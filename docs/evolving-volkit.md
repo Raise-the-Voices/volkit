@@ -39,5 +39,5 @@ Not used: workers.vc, GovKit, proxies.
 |---|---|
 | DNS record `vols.raisethevoices.org` | Missing (NXDOMAIN, 2026-11-29); the app answers on VM 513 |
 | VolKit's LinkedTrust OIDC client | Not registered |
-| HQ repo and components (`hq.js`: `<hq-statements>`, `<hq-goals>`, `<hq-principles>`) | Proposed, not created |
+| HQ (`hq.js`: `<hq-statements>`, `<hq-goals>`, `<hq-principles>`) | Models written (Org, Statement, Principle, Goal, Measure, Reading, Link), not on GitHub; no API, components, database or service yet |
 | Tasks card from Taiga | Neither Taiga nor the Marten fork ships a component |
