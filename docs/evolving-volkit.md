@@ -30,7 +30,7 @@ Not used: workers.vc, GovKit, proxies.
 3. **Nav.** Rows in the admin for the cases app, tasks, and the onboarding guide.
 4. **Cases card.** In the cases app: LinkedTrust sign-in next to Google (section 12 step 1: copy
    `template/backend/api/auth.py` and its `Identity` model), then `static/embed/cases.js` showing
-   counts from the existing `/api/persons/statistics/` (`backend/cases/views.py:530`), `vols.raisethevoices.org` in `EMBED_ORIGINS`. It replaces the
+   counts from the existing `/api/persons/statistics/` (cases repo, `backend/cases/views.py`, `def statistics`), `vols.raisethevoices.org` in `EMBED_ORIGINS`. It replaces the
    link-only card `dashboard/templates/dashboard/cards/cases.html`.
 
 ## Waiting on others
