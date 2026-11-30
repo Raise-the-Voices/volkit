@@ -1,16 +1,16 @@
 # Brief: helping volunteers reach their goals
 
-For the developer building RTV's volunteer tools. It gives the frame, the pieces to build on, and
-the tasks known so far. The UI, the order and the details are yours, worked out with the volunteer
-coordinators as you show them working screens.
+Context for building RTV's volunteer tools: the frame, the pieces that exist, and the tasks known
+so far. The UI, the order and the details are the developer's, shaped with the volunteer
+coordinators.
 
 ## The aim
 
-Volunteers come to RTV with goals of their own and the campaigns they care about: stop the war in
-Sudan, stop enforced disappearances in Balochistan. The tools help them reach those goals: see
-where a campaign stands, find work they can pick up, reach the right contacts, promote the right
-articles, link to the cases behind it. The volunteer chooses; the tools make the choice easy and
-the effort count. They never assign or direct.
+Volunteers come to RTV with goals of their own and campaigns they care about: stop the war in
+Sudan, stop enforced disappearances in Balochistan. Sometimes they hold assigned tasks; sometimes
+they are trying to get something done on their own. Either way the tools support them: where a
+campaign stands, work that is open, the right contacts, articles worth sharing, the cases behind
+it, all a click away.
 
 One principle, in the project owner's words: "elevate the people directly on the ground, the
 people directly affected, more than we elevate ourselves."
@@ -62,13 +62,13 @@ people directly affected, more than we elevate ourselves."
 | Project owner decisions: where RTV's Odoo runs; VolKit membership table | | |
 | DNS record `vols.raisethevoices.org`; VolKit's LinkedTrust OIDC client | infrastructure | Missing |
 
-## How to proceed
+## Working context
 
-- Work on RTV's actual campaigns, tasks and contacts, not sample data. Show coordinators working
-  screens; their feedback goes on the `voluntask` board.
-- New data gets its own app or goes in the app that owns it, never copied into VolKit. Ask the
-  project owner before a new repo, database or service.
-- Dev VM (VM 200): run on a free port 8000-8099 (`/opt/shared/cobox/vm200-ports.md`). RTV server
-  (VM 513): VolKit deploys with `deploy/ansible/`; Taiga, Marten and Ghost stay untouched.
-- Elm and Chiku serve other teams too: a change there keeps them working.
-- Small commits to main, pushed.
+- RTV's own campaigns, tasks and contacts are the material; coordinators' feedback is on the
+  `voluntask` board.
+- New data lives in the app that owns it, or a new app; VolKit holds no copies. A new repo,
+  database or service needs the project owner's OK.
+- Dev VM (VM 200): free ports 8000-8099 in `/opt/shared/cobox/vm200-ports.md`. RTV server (VM 513):
+  VolKit deploys with `deploy/ansible/`; Taiga, Marten and Ghost run alongside it.
+- Elm and Chiku also serve LinkedTrust and workers.vc.
+- The team commits small changes to main and pushes.
