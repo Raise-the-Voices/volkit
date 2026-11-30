@@ -13,7 +13,7 @@ pull), Learning, My impact (no source of record chosen).
 
 Deploy: `deploy/ansible/` (see the playbook header and `example-vars.yml`).
 
-How it grows, and what is ready to build: [docs/evolving-volkit.md](docs/evolving-volkit.md). Brief for the volunteer tools: [docs/volunteer-tools-brief.md](docs/volunteer-tools-brief.md).
+How it grows, and what is ready to build: [docs/evolving-volkit.md](docs/evolving-volkit.md). Brief for helping volunteers reach their goals: [docs/volunteer-goals-brief.md](docs/volunteer-goals-brief.md).
 
 A dashboard app: where people land. Sign-in, a nav bar, and dashboards of web components
 from other apps, each person arranging their own. Made from [Cooperation-org/baobab](https://github.com/Cooperation-org/baobab); its rules are
