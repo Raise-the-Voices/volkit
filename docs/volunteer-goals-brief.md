@@ -36,7 +36,7 @@ people directly affected, more than we elevate ourselves."
 | Articles | Ghost, `raisethevoices.org` | VolKit already shows team and own articles. |
 | Goals, principles | HQ, a baobab backend: [design](https://github.com/Whats-Cookin/projects/blob/main/Internal/11-25-2026-hq-design.md) | Models written, not on GitHub yet; no API or components. |
 | Who is in RTV, their role | VolKit membership table, free-text role | Waiting on the project owner's OK |
-| Look and feel, nav, cards | VolKit `theme.css`, nav rows in the admin, `dashboards/home.json` | Yours |
+| Look and feel, nav, cards | VolKit `theme.css`, nav rows in the admin, `dashboards/home.json` | Open to change |
 
 ## Overall plan
 
