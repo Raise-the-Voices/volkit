@@ -71,4 +71,5 @@ people directly affected, more than we elevate ourselves."
 - Dev VM (VM 200): free ports 8000-8099 in `/opt/shared/cobox/vm200-ports.md`. RTV server (VM 513):
   VolKit deploys with `deploy/ansible/`; Taiga, Marten and Ghost run alongside it.
 - Elm and Chiku also serve LinkedTrust and workers.vc.
-- The team commits small changes to main and pushes.
+- The team works on a branch per task and opens a pull request when the change is done and
+  verified; see [CLAUDE.md](../CLAUDE.md).
