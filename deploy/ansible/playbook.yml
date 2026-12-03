@@ -22,7 +22,8 @@
     volkit_cases_url: ""
     volkit_embed_origins: ""
     # First-deploy data (apps, nav). Existing rows are never changed.
-    volkit_seed: {apps: [], nav: []}
+    # Empty = deploy/seed.json in the repo. Set it in vars.yml to override.
+    volkit_seed: {}
   tasks:
     - name: Packages
       apt: {name: [git, python3-venv, nginx], state: present}
@@ -45,7 +46,11 @@
       notify: restart volkit
 
     - name: Seed file
-      copy: {content: "{{ volkit_seed | to_nice_json }}", dest: "{{ volkit_dir }}/seed.json", owner: "{{ volkit_user }}", mode: "0600"}
+      copy:
+        content: "{{ (volkit_seed if volkit_seed else lookup('file', volkit_dir + '/app/deploy/seed.json') | from_json) | to_nice_json }}"
+        dest: "{{ volkit_dir }}/seed.json"
+        owner: "{{ volkit_user }}"
+        mode: "0600"
 
     - name: Migrate, collect static, seed
       command: "{{ volkit_dir }}/venv/bin/python manage.py {{ item }}"
