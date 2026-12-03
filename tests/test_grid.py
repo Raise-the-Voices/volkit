@@ -90,3 +90,25 @@ def test_the_classes_on_the_grid_element_are_styled_as_the_grid_element():
         assert re.search(r"dashboard-grid\.%s(?![\w-])" % name, css), f"{name} is not styled"
         assert not re.search(r"dashboard-grid \.%s(?![\w-])" % name, css), \
             f"{name} is styled as something below the grid element"
+
+
+def referenced(text):
+    """The files a script reaches for, by name."""
+    return {Path(p).name for p in re.findall(r"'([^']+\.js)'", text)}
+
+
+def test_no_part_is_left_orphaned():
+    """Every part is imported by another part, or by the door. A part nothing
+    imports is dead code that still looks like part of the grid."""
+    parts = {p.name for p in GRID.glob("*.js")}
+    reached = referenced(GRID_JS.read_text())
+    for p in GRID.glob("*.js"):
+        reached |= referenced(p.read_text())
+    assert parts <= reached, f"imported by nothing: {sorted(parts - reached)}"
+
+
+def test_the_door_names_every_part():
+    """The door's comment is the list of the parts. It is kept true."""
+    door = GRID_JS.read_text()
+    for p in GRID.glob("*.js"):
+        assert p.name in door, f"{p.name} is not named in the door"
