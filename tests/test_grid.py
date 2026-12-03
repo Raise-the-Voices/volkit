@@ -1,0 +1,68 @@
+"""The grid component: the stylesheet it brings, and the rules it has to keep.
+
+The component is JavaScript, so these are the checks that can be made on the
+files themselves: the page brings both parts, the rules grid.js keeps inline are
+the ones grid.css has, and the classes the script puts on the grid element are
+styled as the grid element and not as something below it.
+"""
+
+import re
+from pathlib import Path
+
+import pytest
+from django.contrib.auth import get_user_model
+
+EMBED = Path(__file__).resolve().parents[1] / "dashboard" / "static" / "embed"
+GRID_JS = EMBED / "grid.js"
+GRID_CSS = EMBED / "grid.css"
+
+
+@pytest.fixture
+def person(db):
+    return get_user_model().objects.create_user(username="a@example.com", email="a@example.com")
+
+
+def rules(css):
+    """The rules of a stylesheet, as (selector, declarations), whitespace collapsed."""
+    css = re.sub(r"/\*.*?\*/", "", css, flags=re.S)
+    return [(" ".join(selector.split()), " ".join(declarations.split()))
+            for selector, declarations in re.findall(r"([^{}]+)\{([^{}]*)\}", css)]
+
+
+def fallback_rules():
+    """The rules grid.js keeps inline, for a page that loads only the script."""
+    js = GRID_JS.read_text()
+    block = re.search(r"var FALLBACK_CSS = \[(.*?)\]\.join", js, re.S)
+    assert block, "grid.js keeps no FALLBACK_CSS"
+    return rules("\n".join(re.findall(r"'([^']*)'", block.group(1))))
+
+
+def test_the_dashboard_page_brings_the_grid_and_its_styles(client, person):
+    client.force_login(person)
+    body = client.get("/").content.decode()
+    assert '<link rel="stylesheet" href="/static/embed/grid.css">' in body
+    assert '<script src="/static/embed/grid.js" defer></script>' in body
+    assert '<dashboard-grid data-up="http://testserver" data-dashboard="home">' in body
+
+
+def test_every_fallback_rule_is_in_the_stylesheet():
+    """grid.js keeps a copy of the layout rules, for a page without grid.css.
+    The two copies must not drift apart."""
+    have = rules(GRID_CSS.read_text())
+    for selector, declarations in fallback_rules():
+        # The copy is written with :where(), so the stylesheet always wins.
+        selector = selector.replace(":where(dashboard-grid)", "dashboard-grid")
+        assert (selector, declarations) in have, f"{selector} is not in grid.css"
+
+
+def test_the_classes_on_the_grid_element_are_styled_as_the_grid_element():
+    """bg-narrow, bg-one and bg-static go on the <dashboard-grid> element itself.
+    A stylesheet that looks for them below it never matches, and the mode it
+    styles never happens."""
+    css = GRID_CSS.read_text()
+    classes = re.findall(r"this\.classList\.toggle\('(bg-[a-z-]+)'", GRID_JS.read_text())
+    assert classes, "the script puts no class on the grid element"
+    for name in classes:
+        assert re.search(r"dashboard-grid\.%s(?![\w-])" % name, css), f"{name} is not styled"
+        assert not re.search(r"dashboard-grid \.%s(?![\w-])" % name, css), \
+            f"{name} is styled as something below the grid element"
