@@ -78,7 +78,7 @@ A dashboard is a file, `dashboards/<name>.json`, its cards in default order:
     {"id": "apps", "w": 12, "title": "Apps", "template": "dashboard/cards/apps.html"},
     {"id": "people", "w": 6, "title": "People", "app": "crm", "tag": "crm-people"},
     {"id": "mine", "w": 6, "title": "Mine", "tag": "volkit-mine", "script": "embed/volkit.js"},
-    {"id": "cases", "w": 6, "title": "Cases", "template": "dashboard/cards/cases.html", "requires": "CASES_URL"},
+    {"id": "cases", "w": 6, "title": "Cases", "template": "dashboard/cards/cases.html", "requires": "VOLKIT_CASES_URL"},
     {"id": "claims", "w": 6, "title": "Claims", "tag": "lt-claims",
      "script": "https://demos.linkedtrust.us/baobab/components/lt-claims.js",
      "attrs": {"data-up": "https://live.linkedtrust.us", "data-query": "our-group"}}

@@ -40,6 +40,7 @@ URL.
 | `ghost/views.py` | `/api/articles/team/`, `/api/articles/mine/` |
 | `tests/` | pytest. `pytest.ini` names the settings the tests use |
 | `deploy/ansible/` | The deploy, run on the server itself. `example-vars.yml` is the template for `vars.yml`, never committed |
+| `deploy/seed.json` | The apps and nav places a fresh deploy gets. Rows that exist are never changed |
 | `docs/` | `evolving-volkit.md` (patterns, state), `volunteer-goals-brief.md` (the product brief) |
 
 ## Run it
@@ -132,7 +133,25 @@ Ghost holds the articles; VolKit reads them and copies nothing.
   and PT Serif.
 - `dashboards/home.json` is the card list: `template`, or `tag` with `app` or `script`. `w` is
   the width out of 12. `requires` names a setting; the card shows only while it is set.
+- One slot per topic, one implementation per slot: a link now, an app's component later. The
+  change is that card's `template` becoming `app` and `tag`. Slots sit in the order a person
+  reads them, and that order is a coordinator's call.
+- The link a card points at is the one the system that owns the record uses. Keep its shape.
 - A card that cannot be shown is left out and the reason logged. Never show it broken.
+
+## The grid
+
+`dashboard/static/embed/grid.js` stays one file and one plain script: another app mounts the
+grid with one script tag, and that URL is a published shape. It loads the parts in `grid/`,
+which are ES modules reached only through it. A part is not a published link.
+One part, one job: the element (`element.js`), the arrangement (`state.js`), the server
+(`api.js`), the controls (`toolbar.js`, `add-menu.js`, `tabs.js`), the card's heading
+(`card.js`), the watching (`watchers.js`), the DOM (`dom.js`), the styles (`styles.js`).
+A part that does two jobs is two parts. The door's comment lists them and is kept true.
+`grid/grid.css` sits beside the parts; the page links it. `styles.js` keeps a copy of the
+layout rules for a page that loads only the script, and the copy must not drift from the
+stylesheet. A test holds them to that.
+The grid reads a person's arrangement and saves what the person did. It never rewrites it.
 
 ## Security and data safety
 
@@ -194,12 +213,25 @@ Before a task or a PR is called done:
 Then look at it as a person would: open the page, click every card, check the phone width. A
 service that starts is not a test.
 
+## This machine
+
+The repo: `/home/aya/volkit`. Dev server: `.venv/bin/python manage.py runserver 8099`; 8000 is
+Taiga on this host. Sign in at `/admin/` as the superuser: VolKit's LinkedTrust client is not
+registered yet.
+The deployed copy is `/opt/volkit` behind nginx. It is not edited by hand; a change reaches it
+through `deploy/ansible/` and a pull request.
+Taiga runs on this host as well. It is another app: its own repo, its own deploy. VolKit does
+not read it.
+`volkit-dev.sqlite3` and `.claude/` stay out of git.
+
 ## Stop and ask
 
 - A new shared setting name, or a change to a published link shape.
 - A new table holding data about people or work.
 - Anything that makes one piece require another to be running.
 - A new repo, database or service; anything that copies another system's data.
+- An endpoint on another app's backend that does not exist yet, or a shape not agreed with
+  that app's people.
 - A change to LinkedTrust, to GovKit, or to the deploy.
 
 Write what did not fit in the repo's own notes; do not work around it.
