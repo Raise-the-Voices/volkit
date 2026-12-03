@@ -81,8 +81,15 @@ def dashboard(request, dashboard="home"):
     allowed = {origin(a.embed_url) for a in apps.values() if a.embed_url}
     cards, scripts = [], []
     for c in spec.get("cards", []):
-        if c.get("requires") and not getattr(settings, c["requires"], None):
-            continue
+        if c.get("requires"):
+            name = c["requires"]
+            if not hasattr(settings, name):
+                # A name that is not a setting is a mistake, not a card that is off.
+                log.warning("dashboard %s: card %r wants the setting %r, which does not exist",
+                            dashboard, c.get("id"), name)
+                continue
+            if not getattr(settings, name):
+                continue
         card, problem = build_card(c, apps, allowed)
         if problem:
             log.warning("dashboard %s: card %r left out: %s", dashboard, c.get("id"), problem)

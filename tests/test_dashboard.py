@@ -146,3 +146,27 @@ def test_library_cards_only_from_an_app_origin(client, person, tmp_path, monkeyp
     body = client.get("/").content.decode()
     assert '<lt-claims data-query="elmwood" data-up="https://live.linkedtrust.us"></lt-claims>' in body
     assert "evil" not in body
+
+
+def test_a_card_whose_setting_does_not_exist_is_logged(client, person, tmp_path, monkeypatch, caplog):
+    """A name that is not a setting is a mistake, not a card that is off."""
+    (tmp_path / "home.json").write_text(json.dumps({"title": "Home", "cards": [
+        {"id": "typo", "w": 6, "title": "Typo", "template": "dashboard/cards/apps.html",
+         "requires": "CASES_URL"},
+    ]}))
+    monkeypatch.setattr(views, "DASHBOARDS", tmp_path)
+    client.force_login(person)
+    assert 'data-card="typo"' not in client.get("/").content.decode()
+    assert "CASES_URL" in caplog.text
+
+
+def test_a_card_whose_setting_is_unset_is_off_and_says_nothing(client, person, tmp_path, monkeypatch, caplog):
+    """A setting that is unset means the card is off. That is not worth a warning."""
+    (tmp_path / "home.json").write_text(json.dumps({"title": "Home", "cards": [
+        {"id": "cases", "w": 6, "title": "Cases", "template": "dashboard/cards/apps.html",
+         "requires": "VOLKIT_CASES_URL"},
+    ]}))
+    monkeypatch.setattr(views, "DASHBOARDS", tmp_path)
+    client.force_login(person)
+    assert 'data-card="cases"' not in client.get("/").content.decode()
+    assert "VOLKIT_CASES_URL" not in caplog.text
