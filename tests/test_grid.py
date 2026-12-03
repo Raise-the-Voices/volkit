@@ -1,9 +1,10 @@
-"""The grid component: the stylesheet it brings, and the rules it has to keep.
+"""The grid: its parts, its stylesheet, and the rules it has to keep.
 
 The component is JavaScript, so these are the checks that can be made on the
-files themselves: the page brings both parts, the rules grid.js keeps inline are
-the ones grid.css has, and the classes the script puts on the grid element are
-styled as the grid element and not as something below it.
+files themselves: the page brings the script and the stylesheet, the rules
+grid/styles.js keeps inline are the ones grid.css has, and the classes the
+script puts on the grid element are styled as the grid element and not as
+something below it.
 """
 
 import re
@@ -13,8 +14,22 @@ import pytest
 from django.contrib.auth import get_user_model
 
 EMBED = Path(__file__).resolve().parents[1] / "dashboard" / "static" / "embed"
+GRID = EMBED / "grid"
 GRID_JS = EMBED / "grid.js"
-GRID_CSS = EMBED / "grid.css"
+GRID_CSS = GRID / "grid.css"
+
+PARTS = [
+    "element.js",
+    "state.js",
+    "api.js",
+    "toolbar.js",
+    "add-menu.js",
+    "tabs.js",
+    "card.js",
+    "watchers.js",
+    "dom.js",
+    "styles.js",
+]
 
 
 @pytest.fixture
@@ -30,23 +45,32 @@ def rules(css):
 
 
 def fallback_rules():
-    """The rules grid.js keeps inline, for a page that loads only the script."""
-    js = GRID_JS.read_text()
+    """The rules grid/styles.js keeps inline, for a page without grid.css."""
+    js = (GRID / "styles.js").read_text()
     block = re.search(r"var FALLBACK_CSS = \[(.*?)\]\.join", js, re.S)
-    assert block, "grid.js keeps no FALLBACK_CSS"
+    assert block, "styles.js keeps no FALLBACK_CSS"
     return rules("\n".join(re.findall(r"'([^']*)'", block.group(1))))
 
 
 def test_the_dashboard_page_brings_the_grid_and_its_styles(client, person):
     client.force_login(person)
     body = client.get("/").content.decode()
-    assert '<link rel="stylesheet" href="/static/embed/grid.css">' in body
+    assert '<link rel="stylesheet" href="/static/embed/grid/grid.css">' in body
     assert '<script src="/static/embed/grid.js" defer></script>' in body
     assert '<dashboard-grid data-up="http://testserver" data-dashboard="home">' in body
 
 
+def test_the_published_file_is_the_door_to_the_parts():
+    """Another app mounts the grid by loading one URL, so that URL stays one file
+    and it loads the parts."""
+    entry = GRID_JS.read_text()
+    assert "grid/element.js" in entry
+    for part in PARTS:
+        assert (GRID / part).exists(), f"{part} is missing"
+
+
 def test_every_fallback_rule_is_in_the_stylesheet():
-    """grid.js keeps a copy of the layout rules, for a page without grid.css.
+    """styles.js keeps a copy of the layout rules, for a page without grid.css.
     The two copies must not drift apart."""
     have = rules(GRID_CSS.read_text())
     for selector, declarations in fallback_rules():
@@ -60,7 +84,7 @@ def test_the_classes_on_the_grid_element_are_styled_as_the_grid_element():
     A stylesheet that looks for them below it never matches, and the mode it
     styles never happens."""
     css = GRID_CSS.read_text()
-    classes = re.findall(r"this\.classList\.toggle\('(bg-[a-z-]+)'", GRID_JS.read_text())
+    classes = re.findall(r"this\.classList\.toggle\('(bg-[a-z-]+)'", (GRID / "element.js").read_text())
     assert classes, "the script puts no class on the grid element"
     for name in classes:
         assert re.search(r"dashboard-grid\.%s(?![\w-])" % name, css), f"{name} is not styled"
