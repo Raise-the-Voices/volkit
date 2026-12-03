@@ -31,7 +31,8 @@ URL.
 | `dashboard/auth.py` | LinkedTrust sign-in. Links an existing account only by a verified, unique email |
 | `dashboard/security.py` | `EmbedSessionAuthentication` (X-Embed, Origin), `ScriptPolicyMiddleware` (CSP) |
 | `dashboard/templatetags/dashboard_tags.py` | `element_card`: a custom element with its `data-*` attributes |
-| `dashboard/static/embed/` | `kit.js` (the shared kit), `nav.js` (`<site-nav>`), `grid.js` (`<dashboard-grid>`), `volkit.js` (the cards), `theme.css` (`--theme-*`) |
+| `dashboard/static/embed/` | `kit.js` (the shared kit), `nav.js` (`<site-nav>`), `grid.js` (the `<dashboard-grid>` door), `volkit.js` (the cards), `theme.css` (`--theme-*`) |
+| `dashboard/static/embed/grid/` | The grid's parts, ES modules: `element.js`, `state.js`, `api.js`, `toolbar.js`, `add-menu.js`, `tabs.js`, `card.js`, `watchers.js`, `dom.js`, `styles.js`, `grid.css` |
 | `dashboard/static/embed/vendor/` | GridStack, third party. Do not edit |
 | `dashboard/templates/dashboard/` | `base.html`, `landing.html`, `login.html`, `dashboard.html`, `cards/` |
 | `dashboards/home.json` | The cards of the home dashboard, in default order |
@@ -119,6 +120,9 @@ Ghost holds the articles; VolKit reads them and copies nothing.
   DOM. A component takes its styling from the page, by tag name.
 - A component is a custom element. It gets `data-up` (its backend), `data-app` (the app's
   page), and whatever `attrs` the dashboard file adds.
+- The grid is the one component with parts: `dashboard/static/embed/grid/` holds them, as ES
+  modules. `dashboard/static/embed/grid.js` loads them and stays one file, because another
+  app mounts the grid with one script tag.
 - Build the DOM with `textContent` and `document.createElement`. Never `innerHTML` or
   `insertAdjacentHTML` with data.
 - A component hides itself when there is nothing to show. `kit.hide(host)` does it.
@@ -182,7 +186,8 @@ request" then "Merge pull request" on GitHub.
 Before a task or a PR is called done:
 
 1. `.venv/bin/pytest` — the whole suite, passing.
-2. `node --check dashboard/static/embed/*.js` — the components parse.
+2. `node --check dashboard/static/embed/*.js` — the components parse. The grid's parts are
+   ES modules: `node --check --input-type=module < dashboard/static/embed/grid/<part>.js`.
 3. `git status` — clean: no stray files, no half-done edits.
 4. If `.github/workflows/` holds a workflow: it passes on the branch.
 
