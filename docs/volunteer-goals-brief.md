@@ -52,7 +52,7 @@ people directly affected, more than we elevate ourselves."
 | Task | Where | Note |
 |---|---|---|
 | Restyle VolKit | volkit | Taiga `voluntask` #1, #7 |
-| Nav rows: cases, tasks, onboarding guide | VolKit admin | No code |
+| Nav rows: cases, tasks, onboarding guide | VolKit admin, `deploy/seed.json` | No code |
 | LinkedTrust sign-in next to Google | testimonies-world | CONTRACT section 12 step 1 |
 | Cases counts card (`static/embed/cases.js`), replacing the link-only card | testimonies-world, volkit `home.json` | Counts only |
 | Tasks card (a campaign's open tasks) | Chiku/Marten fork or a layer over Taiga, on `raisethevoices.org` | Taiga's LinkedTrust sign-in: `taiga-contrib-linkedtrust-auth` |

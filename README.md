@@ -67,9 +67,12 @@ Endpoints, scopes and the flow: `trust_claim_backend/docs/sso-integration.md`.
 Places are rows under Nav places in the admin: a label and a URL, which may be this app,
 another app, or an existing system (Taiga, the CRM).
 
+A fresh deploy gets its places from `deploy/seed.json`. Rows that exist are never changed.
+
 ## Dashboards
 
-A dashboard is a file, `dashboards/<name>.json`, its cards in default order:
+A dashboard is a file, `dashboards/<name>.json`, its cards in default order. The order in the
+file is the order a person reads them.
 
 ```json
 {
