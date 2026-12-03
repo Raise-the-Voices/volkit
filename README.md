@@ -106,4 +106,5 @@ backend decides what the viewer may see; this app holds no permissions.
 ## Links
 
 `/`, `/d/<dashboard>/`, `/api/articles/team/`, `/api/articles/mine/`,
-`/static/embed/volkit.js`. Published link shapes never change (CONTRACT.md section 4).
+`/static/embed/volkit.js`, `/static/embed/grid.js`. Published link shapes never
+change (CONTRACT.md section 4).

@@ -23,6 +23,10 @@
 //
 // Built on GridStack.js (MIT, vendor/). Same conventions as every card: vanilla JS,
 // no shadow DOM, textContent-only writes, quiet failure.
+//
+// One file on purpose: other apps mount <dashboard-grid> by loading this URL, so it
+// must stand alone. The styles live in grid.css beside it; the rules that decide the
+// layout are kept here too, for a page that loads only the script.
 
 (function () {
   'use strict';
@@ -32,6 +36,69 @@
   var BASE = HERE.slice(0, HERE.lastIndexOf('/') + 1);
   var COLS = 12;
   var NARROW = 760;
+
+  // ---- Elements ---------------------------------------------------------
+  // Built with textContent only: nothing from the page or from the API is ever
+  // read as HTML.
+
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = text;
+    return n;
+  }
+
+  function button(text, onClick) {
+    var b = el('button', null, text);
+    b.type = 'button';
+    if (onClick) b.addEventListener('click', onClick);
+    return b;
+  }
+
+  // ---- Styles -----------------------------------------------------------
+  // The grid's styles live in grid.css. A page that loads only this script still
+  // needs the rules that decide the layout, so they are here as well: the same
+  // rules, the same order, the same declarations. :where() keeps their weight
+  // below the stylesheet's, so grid.css always wins where the two meet.
+
+  var FALLBACK_CSS = [
+    ':where(dashboard-grid) { display: block; }',
+    ':where(dashboard-grid) .bg-out { display: none; }',
+    ':where(dashboard-grid) .grid-stack-item-content { overflow: visible !important; }',
+    ':where(dashboard-grid).bg-static .bg-hide { display: none; }',
+    ':where(dashboard-grid).bg-narrow .grid-stack { display: flex; flex-direction: column; gap: 12px; height: auto !important; min-height: 0 !important; }',
+    ':where(dashboard-grid).bg-narrow .grid-stack-item { position: relative !important; top: auto !important; left: auto !important; width: 100% !important; height: auto !important; transform: none !important; }',
+    ':where(dashboard-grid).bg-narrow .grid-stack-item > .grid-stack-item-content { position: relative !important; inset: auto !important; }',
+    ':where(dashboard-grid).bg-narrow .ui-resizable-handle { display: none !important; }',
+    ':where(dashboard-grid).bg-one .grid-stack { height: auto !important; min-height: 0 !important; }',
+    ':where(dashboard-grid).bg-one .grid-stack-item { display: none; }',
+    ':where(dashboard-grid).bg-one .grid-stack-item.bg-current { display: block; position: relative !important; top: auto !important; left: auto !important; width: 100% !important; height: auto !important; transform: none !important; }',
+    ':where(dashboard-grid).bg-one .grid-stack-item.bg-current > .grid-stack-item-content { position: relative !important; inset: auto !important; }',
+    ':where(dashboard-grid).bg-one .ui-resizable-handle { display: none !important; }',
+  ].join('\n');
+
+  function ensureStyles() {
+    var brought = document.querySelector('head link[href*="grid.css"]');
+    if (brought) {
+      // The page brought the stylesheet. If it did not load, the rules below stand in.
+      if (!brought.sheet) installFallback();
+      return;
+    }
+    installFallback();
+    var link = document.createElement('link');
+    link.rel = 'stylesheet';
+    link.href = BASE + 'grid.css';
+    link.dataset.gridStyle = '';
+    document.head.appendChild(link);
+  }
+
+  function installFallback() {
+    if (document.getElementById('dashboard-grid-styles')) return;
+    var s = document.createElement('style');
+    s.id = 'dashboard-grid-styles';
+    s.textContent = FALLBACK_CSS;
+    document.head.appendChild(s);
+  }
 
   function loadGridStack() {
     if (window.GridStack) return Promise.resolve(window.GridStack);
@@ -51,59 +118,9 @@
     });
   }
 
-  function ensureStyles() {
-    if (document.getElementById('dashboard-grid-styles')) return;
-    var s = document.createElement('style');
-    s.id = 'dashboard-grid-styles';
-    s.textContent = [
-      'dashboard-grid { display: block; }',
-      'dashboard-grid .bg-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px 14px; font-size: 12.5px; padding: 0 8px 6px; min-height: 22px; }',
-      'dashboard-grid .bg-tools button { font: inherit; color: var(--theme-muted, #736b5c); background: none; border: 0; padding: 2px 0; cursor: pointer; }',
-      'dashboard-grid .bg-tools button:hover { color: var(--theme-ink, #26221c); text-decoration: underline; }',
-      'dashboard-grid .bg-tools button[aria-pressed="true"] { color: var(--theme-ink, #26221c); font-weight: 600; }',
-      'dashboard-grid .bg-tools .bg-note { color: var(--theme-muted, #736b5c); }',
-      'dashboard-grid .bg-tools a { color: var(--theme-muted, #736b5c); }',
-      'dashboard-grid .bg-tools a:hover { color: var(--theme-ink, #26221c); }',
-      'dashboard-grid .bg-add { position: relative; }',
-      'dashboard-grid .bg-add ul { position: absolute; right: 0; top: 100%; z-index: 20; list-style: none; margin: 4px 0 0; padding: 4px 0; min-width: 12rem; background: var(--theme-surface, #fff); border: 1px solid var(--theme-border, #e6e1d8); border-radius: 8px; box-shadow: 0 6px 20px rgba(0,0,0,0.08); }',
-      'dashboard-grid .bg-add ul[hidden] { display: none; }',
-      'dashboard-grid .bg-add li button { display: block; width: 100%; text-align: left; padding: 6px 12px; color: var(--theme-ink, #26221c); }',
-      'dashboard-grid .bg-tabs { display: flex; flex-wrap: wrap; gap: 4px; padding: 0 8px 10px; }',
-      'dashboard-grid .bg-tabs[hidden] { display: none; }',
-      'dashboard-grid .bg-tabs button { font: inherit; font-size: 13px; color: var(--theme-ink-2, #5d574d); background: none; border: 1px solid var(--theme-border, #e6e1d8); border-radius: 999px; padding: 4px 12px; cursor: pointer; }',
-      'dashboard-grid .bg-tabs button[aria-selected="true"] { color: var(--theme-ink, #26221c); border-color: var(--theme-ink-2, #5d574d); font-weight: 600; }',
-      // the heading is the drag handle; the hide control sits in it
-      'dashboard-grid .grid-stack-item .bg-handle { cursor: grab; }',
-      'dashboard-grid.bg-static .grid-stack-item .bg-handle { cursor: auto; }',
-      'dashboard-grid .grid-stack-item.ui-draggable-dragging .bg-handle { cursor: grabbing; }',
-      'dashboard-grid .bg-hide { font: inherit; font-size: 15px; line-height: 1; color: var(--theme-muted, #736b5c); background: none; border: 0; padding: 0 2px; margin-left: 8px; cursor: pointer; opacity: 0; }',
-      'dashboard-grid .grid-stack-item:hover .bg-hide, dashboard-grid .bg-hide:focus-visible { opacity: 1; }',
-      'dashboard-grid.bg-static .bg-hide { display: none; }',
-      'dashboard-grid .bg-out { display: none; }',
-      'dashboard-grid .grid-stack-item-content { overflow: visible !important; }',
-      'dashboard-grid .grid-stack-item-content > * { margin: 0; }',
-      'dashboard-grid .grid-stack-placeholder > .placeholder-content { border: 1px dashed var(--theme-border, #cbc4b6); border-radius: 10px; background: transparent; }',
-      // narrow screens: one column in normal flow, ordered by syncStatic()
-      'dashboard-grid.bg-narrow .grid-stack { display: flex; flex-direction: column; gap: 12px; height: auto !important; min-height: 0 !important; }',
-      'dashboard-grid.bg-narrow .grid-stack-item { position: relative !important; top: auto !important; left: auto !important; width: 100% !important; height: auto !important; transform: none !important; }',
-      'dashboard-grid.bg-narrow .grid-stack-item > .grid-stack-item-content { position: relative !important; inset: auto !important; }',
-      'dashboard-grid.bg-narrow .ui-resizable-handle { display: none !important; }',
-      // one at a time: the chosen card, full width, in normal flow
-      'dashboard-grid.bg-one .grid-stack { height: auto !important; min-height: 0 !important; }',
-      'dashboard-grid.bg-one .grid-stack-item { display: none; }',
-      'dashboard-grid.bg-one .grid-stack-item.bg-current { display: block; position: relative !important; top: auto !important; left: auto !important; width: 100% !important; height: auto !important; transform: none !important; }',
-      'dashboard-grid.bg-one .grid-stack-item.bg-current > .grid-stack-item-content { position: relative !important; inset: auto !important; }',
-      'dashboard-grid.bg-one .ui-resizable-handle { display: none !important; }',
-    ].join('\n');
-    document.head.appendChild(s);
-  }
-
-  function el(tag, cls, text) {
-    var n = document.createElement(tag);
-    if (cls) n.className = cls;
-    if (text != null) n.textContent = text;
-    return n;
-  }
+  // ---- The arrangement --------------------------------------------------
+  // What the person saved, and where each card sits. Bookkeeping only: it knows
+  // nothing about the DOM and nothing about the network.
 
   // Default positions: pack the cards left to right in page order, 12 columns a
   // row. y is only an ordering key; heights come from content and the grid packs up.
@@ -116,6 +133,288 @@
     });
     return out;
   }
+
+  class LayoutState {
+    constructor(cards) {
+      this.cards = cards;
+      this.defaultPos = defaults(cards);
+      this.saved = { items: {}, hidden: [], view: 'grid', current: '' };
+      this.canSave = false;
+    }
+
+    // Where a card was put on a wide screen: what the person saved, else the default.
+    // A card the person has not placed yet goes after everything they arranged.
+    intended(id) {
+      if (this.saved.items[id]) return this.saved.items[id];
+      var d = this.defaultPos[id];
+      if (!Object.keys(this.saved.items).length) return d;
+      return { x: d.x, y: 100000 + d.y, w: d.w };
+    }
+
+    // Cards on the grid in reading order: top to bottom, left to right.
+    // On a narrow screen the grid's own rows are distorted by tall content, so the
+    // order comes from where the cards were put on a wide one.
+    order(nodes, narrow) {
+      var self = this;
+      var placed = (nodes || []).filter(function (n) { return n.id; }).map(function (n) {
+        var p = narrow ? self.intended(n.id) : n;
+        return { id: n.id, x: p.x, y: p.y };
+      });
+      placed.sort(function (a, b) { return a.y - b.y || a.x - b.x; });
+      return placed.map(function (n) { return n.id; });
+    }
+
+    // Positions of what is on the grid now, merged over what was saved, so a card
+    // that is absent today keeps its place for the day it comes back.
+    merge(nodes) {
+      var items = Object.assign({}, this.saved.items);
+      (nodes || []).forEach(function (n) {
+        if (n.id) items[n.id] = { x: n.x, y: n.y, w: n.w };
+      });
+      return items;
+    }
+
+    // The arrangement as it is now: to save, or to undo a reset with.
+    snapshot(nodes) {
+      return {
+        items: this.merge(nodes),
+        hidden: this.saved.hidden.slice(),
+        view: this.saved.view,
+        current: this.saved.current,
+      };
+    }
+
+    // Take an arrangement as it was saved, or as it was handed over.
+    apply(layout) {
+      this.saved = {
+        items: layout.items || {},
+        hidden: layout.hidden || [],
+        view: layout.view || 'grid',
+        current: layout.current || '',
+      };
+      this.defaultPos = defaults(this.cards);
+    }
+  }
+
+  // ---- The layout endpoint ----------------------------------------------
+  // The person's own arrangement, in the dashboard app. It is theirs: nobody
+  // else writes it, and this app copies nothing from it.
+
+  class LayoutApi {
+    constructor(up, dashboard) {
+      this.up = up;
+      this.dashboard = dashboard;
+    }
+
+    url() {
+      return this.up + '/api/me/layouts/' + encodeURIComponent(this.dashboard) + '/';
+    }
+
+    // The saved arrangement, or null when there is none to keep: signed out, or
+    // the dashboard app unreachable.
+    load() {
+      if (!this.up) return Promise.resolve(null);
+      return fetch(this.url(), { credentials: 'include' })
+        .then(function (r) {
+          if (!r.ok) throw new Error(r.status);
+          return r.json();
+        })
+        .then(function (data) {
+          var l = (data && data.layout) || {};
+          return {
+            items: l.items && typeof l.items === 'object' && !Array.isArray(l.items) ? l.items : {},
+            // Kept even for cards not on this page today, so the choice holds when they return.
+            hidden: Array.isArray(l.hidden) ? l.hidden.filter(function (id) { return typeof id === 'string'; }) : [],
+            view: l.view === 'one' ? 'one' : 'grid',
+            current: typeof l.current === 'string' ? l.current : '',
+          };
+        })
+        .catch(function () { return null; });
+    }
+
+    put(layout) {
+      return fetch(this.url(), {
+        method: 'PUT',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json', 'X-Embed': '1' },
+        body: JSON.stringify({ layout: layout }),
+      })
+        .then(function (r) { if (!r.ok) throw new Error(r.status); });
+    }
+
+    remove() {
+      return fetch(this.url(), {
+        method: 'DELETE', credentials: 'include', headers: { 'X-Embed': '1' },
+      })
+        .then(function (r) { if (!r.ok) throw new Error(r.status); });
+    }
+  }
+
+  // ---- The pieces a person sees -----------------------------------------
+
+  // The "Add a card" dropdown: the cards the person hid, waiting to come back.
+  class AddMenu {
+    constructor(onPick) {
+      var self = this;
+      this.el = el('span', 'bg-add');
+      this.button = button('Add a card', function (e) {
+        e.stopPropagation();
+        self.toggle();
+      });
+      this.list = el('ul');
+      this.list.hidden = true;
+      this.el.append(this.button, this.list);
+      this.button.setAttribute('aria-haspopup', 'true');
+      this.button.setAttribute('aria-expanded', 'false');
+      document.addEventListener('click', function () { self.close(); });
+    }
+
+    toggle() {
+      this.list.hidden = !this.list.hidden;
+      this.button.setAttribute('aria-expanded', String(!this.list.hidden));
+    }
+
+    close() {
+      if (this.list.hidden) return;
+      this.list.hidden = true;
+      this.button.setAttribute('aria-expanded', 'false');
+    }
+
+    // entries: the hidden cards, [{id, title}].
+    render(entries, canSave, onPick) {
+      var self = this;
+      this.list.textContent = '';
+      entries.forEach(function (entry) {
+        var li = el('li');
+        li.appendChild(button(entry.title, function () {
+          self.close();
+          onPick(entry.id);
+        }));
+        self.list.appendChild(li);
+      });
+      this.el.hidden = !canSave || !this.list.children.length;
+    }
+  }
+
+  // The row of controls above the cards: what the grid shows, and what a person
+  // can change about it.
+  class Toolbar {
+    constructor(actions) {
+      this.el = el('div', 'bg-tools');
+      this.note = el('span', 'bg-note');
+      this.grid = button('All cards', function () { actions.view('grid', true); });
+      this.one = button('One at a time', function () { actions.view('one', true); });
+      this.add = new AddMenu(function (id) { actions.show(id); });
+      this.reset = button('Reset', function () { actions.reset(); });
+      this.el.append(this.note, this.grid, this.one, this.add.el, this.reset);
+      this.el.hidden = true;
+    }
+
+    // Links the page wants beside these controls (e.g. another view of the same
+    // dashboard) are marked data-tool and join the row.
+    takeLinks(host) {
+      var self = this;
+      Array.prototype.slice.call(host.querySelectorAll(':scope > [data-tool]')).forEach(function (t) {
+        self.el.appendChild(t);
+      });
+    }
+
+    // Signed out, or the dashboard app unreachable: an arrangement could not be
+    // kept, so nothing can be moved and only the page's own links show in the row.
+    setEditable(on) {
+      [this.grid, this.one, this.add.el, this.reset].forEach(function (b) { b.hidden = !on; });
+    }
+
+    setView(view) {
+      this.grid.setAttribute('aria-pressed', String(view === 'grid'));
+      this.one.setAttribute('aria-pressed', String(view === 'one'));
+    }
+
+    setNote(text) {
+      this.note.textContent = text;
+    }
+
+    // What was just done, and the way back.
+    showReset(undo) {
+      this.note.textContent = '';
+      this.note.append('Reset. ', undo);
+    }
+  }
+
+  // The row of tabs, shown when the grid shows one card at a time.
+  class ViewTabs {
+    constructor(onPick) {
+      this.el = el('div', 'bg-tabs');
+      this.el.setAttribute('role', 'tablist');
+      this.el.hidden = true;
+      this.onPick = onPick;
+    }
+
+    // entries: the cards on the grid, [{id, title}]; current: the one on show.
+    render(entries, current) {
+      var self = this;
+      this.el.textContent = '';
+      entries.forEach(function (entry) {
+        var b = button(entry.title, function () { self.onPick(entry.id); });
+        b.setAttribute('role', 'tab');
+        b.setAttribute('aria-selected', String(entry.id === current));
+        self.el.appendChild(b);
+      });
+    }
+  }
+
+  // The card's heading becomes the drag handle and carries the hide control.
+  function cardTitle(card) {
+    if (card.node.dataset.title) return card.node.dataset.title;
+    var t = card.node.querySelector('.card-title, h2');
+    return t ? t.firstChild && t.firstChild.nodeType === 3 ? t.firstChild.textContent.trim() : t.textContent.trim() : card.id;
+  }
+
+  function decorateHead(card, onHide) {
+    var head = card.node.querySelector('.card-head, .card-header, h2');
+    if (!head) return;
+    head.classList.add('bg-handle');
+    var hide = el('button', 'bg-hide', '×');
+    hide.type = 'button';
+    hide.setAttribute('aria-label', 'Hide ' + cardTitle(card));
+    hide.addEventListener('mousedown', function (e) { e.stopPropagation(); });
+    hide.addEventListener('click', function (e) {
+      e.stopPropagation();
+      onHide(card.id);
+    });
+    head.appendChild(hide);
+  }
+
+  // ---- Watching the cards -----------------------------------------------
+  // A card fills in, empties itself or hides itself: the grid follows.
+
+  class CardWatchers {
+    constructor(change, resize) {
+      this.change = change;
+      this.resize = resize;
+      this.observers = [];
+    }
+
+    watch(card) {
+      var self = this;
+      var sync = function () { self.change(card); };
+      var attributes = new MutationObserver(sync);
+      attributes.observe(card.node, {
+        attributes: true, attributeFilter: ['hidden'], childList: true, subtree: true,
+      });
+      this.observers.push(attributes);
+      var children = new MutationObserver(sync);
+      children.observe(card.content, { childList: true });
+      this.observers.push(children);
+      if (window.ResizeObserver) {
+        var size = new ResizeObserver(function () { self.resize(card); });
+        size.observe(card.node);
+        this.observers.push(size);
+      }
+    }
+  }
+
+  // ---- The element -------------------------------------------------------
 
   class DashboardGrid extends HTMLElement {
     connectedCallback() {
@@ -133,78 +432,33 @@
       });
       this.byId = {};
       this.cards.forEach(function (c) { self.byId[c.id] = c; });
-      this.defaultPos = defaults(this.cards);
-      this.saved = { items: {}, hidden: [], view: 'grid', current: '' };
-      this.canSave = false;
-
+      this.state = new LayoutState(this.cards);
+      this.api = new LayoutApi(this.up, this.dashboard);
       this.buildFrame();
-      Promise.all([loadGridStack(), this.fetchLayout()])
+      Promise.all([loadGridStack(), this.loadLayout()])
         .then(function (r) { self.start(r[0]); })
         .catch(function () { self.fallback(); });
     }
 
-    // GridStack could not load: the cards stay where the page put them, as a plain
-    // stack. Nothing to arrange, nothing lost.
-    fallback() {
-      this.tools.hidden = true;
+    // The arrangement the person saved, if they are signed in and the app answers.
+    loadLayout() {
       var self = this;
-      this.cards.forEach(function (c) { if (c.node.parentNode === c.content) self.appendChild(c.node); });
-      this.gridEl.remove();
-    }
-
-    fetchLayout() {
-      var self = this;
-      if (!this.up) return Promise.resolve();
-      return fetch(this.layoutUrl(), { credentials: 'include' })
-        .then(function (r) {
-          if (!r.ok) throw new Error(r.status);
-          return r.json();
-        })
-        .then(function (data) {
-          var l = (data && data.layout) || {};
-          self.canSave = true;
-          self.saved = {
-            items: l.items && typeof l.items === 'object' && !Array.isArray(l.items) ? l.items : {},
-            // Kept even for cards not on this page today, so the choice holds when they return.
-            hidden: Array.isArray(l.hidden) ? l.hidden.filter(function (id) { return typeof id === 'string'; }) : [],
-            view: l.view === 'one' ? 'one' : 'grid',
-            current: typeof l.current === 'string' ? l.current : '',
-          };
-        })
-        .catch(function () { self.canSave = false; });
-    }
-
-    layoutUrl() {
-      return this.up + '/api/me/layouts/' + encodeURIComponent(this.dashboard) + '/';
+      return this.api.load().then(function (layout) {
+        if (!layout) { self.state.canSave = false; return; }
+        self.state.canSave = true;
+        self.state.apply(layout);
+      });
     }
 
     buildFrame() {
       var self = this;
-      this.tools = el('div', 'bg-tools');
-      this.note = el('span', 'bg-note');
-      this.btnGrid = el('button', null, 'All cards');
-      this.btnOne = el('button', null, 'One at a time');
-      this.addWrap = el('span', 'bg-add');
-      this.btnAdd = el('button', null, 'Add a card');
-      this.addList = el('ul');
-      this.addList.hidden = true;
-      this.addWrap.append(this.btnAdd, this.addList);
-      this.btnReset = el('button', null, 'Reset');
-      [this.btnGrid, this.btnOne, this.btnAdd, this.btnReset].forEach(function (b) { b.type = 'button'; });
-      this.btnAdd.setAttribute('aria-haspopup', 'true');
-      this.btnAdd.setAttribute('aria-expanded', 'false');
-      this.tools.append(this.note, this.btnGrid, this.btnOne, this.addWrap, this.btnReset);
-      // Links the page wants beside these controls (e.g. another view of the same
-      // dashboard) are marked data-tool and join the row.
-      Array.prototype.slice.call(this.querySelectorAll(':scope > [data-tool]')).forEach(function (t) {
-        self.tools.appendChild(t);
+      this.toolbar = new Toolbar({
+        view: function (view, persist) { self.setView(view, persist); },
+        reset: function () { self.reset(); },
+        show: function (id) { self.showCard(id); },
       });
-      this.tools.hidden = true;
-
-      this.tabs = el('div', 'bg-tabs');
-      this.tabs.setAttribute('role', 'tablist');
-      this.tabs.hidden = true;
-
+      this.toolbar.takeLinks(this);
+      this.tabs = new ViewTabs(function (id) { self.select(id, true); });
       this.gridEl = el('div', 'grid-stack');
       // Every card stays in the page from the start, parked (display:none) until it
       // has something to show: its components load, and the page's own scripts can
@@ -217,46 +471,23 @@
         self.gridEl.appendChild(item);
         c.item = item;
         c.content = content;
-        self.decorate(c);
+        decorateHead(c, function (id) { self.hideCard(id); });
       });
-      this.prepend(this.tools, this.tabs, this.gridEl);
-
-      this.btnGrid.addEventListener('click', function () { self.setView('grid', true); });
-      this.btnOne.addEventListener('click', function () { self.setView('one', true); });
-      this.btnReset.addEventListener('click', function () { self.reset(); });
-      this.btnAdd.addEventListener('click', function (e) {
-        e.stopPropagation();
-        var open = self.addList.hidden;
-        self.addList.hidden = !open;
-        self.btnAdd.setAttribute('aria-expanded', String(open));
-      });
-      document.addEventListener('click', function () {
-        self.addList.hidden = true;
-        self.btnAdd.setAttribute('aria-expanded', 'false');
-      });
+      this.prepend(this.toolbar.el, this.tabs.el, this.gridEl);
     }
 
-    // The card's heading becomes the drag handle and carries the hide control.
-    decorate(c) {
+    // GridStack could not load: the cards stay where the page put them, as a plain
+    // stack. Nothing to arrange, nothing lost.
+    fallback() {
+      this.toolbar.el.hidden = true;
       var self = this;
-      var head = c.node.querySelector('.card-head, .card-header, h2');
-      if (!head) return;
-      head.classList.add('bg-handle');
-      var hide = el('button', 'bg-hide', '×');
-      hide.type = 'button';
-      hide.setAttribute('aria-label', 'Hide ' + this.title(c));
-      hide.addEventListener('mousedown', function (e) { e.stopPropagation(); });
-      hide.addEventListener('click', function (e) {
-        e.stopPropagation();
-        self.hideCard(c.id);
+      this.cards.forEach(function (c) {
+        if (c.node.parentNode === c.content) self.appendChild(c.node);
+        // Nothing can be arranged without the grid, so there is nothing to hide.
+        var hide = c.node.querySelector('.bg-hide');
+        if (hide) hide.remove();
       });
-      head.appendChild(hide);
-    }
-
-    title(c) {
-      if (c.node.dataset.title) return c.node.dataset.title;
-      var t = c.node.querySelector('.card-title, h2');
-      return t ? t.firstChild && t.firstChild.nodeType === 3 ? t.firstChild.textContent.trim() : t.textContent.trim() : c.id;
+      this.gridEl.remove();
     }
 
     start(GS) {
@@ -273,29 +504,31 @@
       }, this.gridEl);
 
       this.present = {};
-      this.cards.forEach(function (c) {
-        self.watch(c);
-      });
+      this.watchers = new CardWatchers(
+        function (card) { self.syncCard(card); },
+        function (card) {
+          if (self.present[card.id] && self.grid) self.grid.resizeToContent(card.item);
+        }
+      );
+      this.cards.forEach(function (c) { self.watchers.watch(c); });
       this.relayout();
       // Signed out, or the dashboard app unreachable: an arrangement could not be kept, so
       // nothing can be moved and only the page's own links show in the row.
-      if (!this.canSave) {
-        [this.btnGrid, this.btnOne, this.addWrap, this.btnReset].forEach(function (b) { b.hidden = true; });
-      }
-      this.tools.hidden = false;
+      if (!this.state.canSave) this.toolbar.setEditable(false);
+      this.toolbar.el.hidden = false;
       this.syncStatic();
       window.addEventListener('resize', function () { self.syncStatic(); });
 
       this.grid.on('dragstop resizestop', function () { self.save(); self.syncStatic(); });
       this.renderAddList();
-      this.setView(this.saved.view, false);
+      this.setView(this.state.saved.view, false);
     }
 
     // A card is on the grid when it is still in the page, not hidden by itself, and
     // not hidden by the person.
     shouldShow(c) {
       return c.node.isConnected && c.node.parentNode === c.content && !c.node.hidden
-        && this.saved.hidden.indexOf(c.id) === -1 && !this.empty(c);
+        && this.state.saved.hidden.indexOf(c.id) === -1 && !this.empty(c);
     }
 
     // A card marked data-autohide leaves the grid while everything in it besides its
@@ -306,20 +539,6 @@
         return !n.classList.contains('card-header');
       });
       return parts.every(function (n) { return n.hidden || !n.childNodes.length; });
-    }
-
-    watch(c) {
-      var self = this;
-      var sync = function () { self.syncCard(c); };
-      new MutationObserver(sync).observe(c.node, {
-        attributes: true, attributeFilter: ['hidden'], childList: true, subtree: true,
-      });
-      new MutationObserver(sync).observe(c.content, { childList: true });
-      if (window.ResizeObserver) {
-        new ResizeObserver(function () {
-          if (self.present[c.id] && self.grid) self.grid.resizeToContent(c.item);
-        }).observe(c.node);
-      }
     }
 
     syncCard(c) {
@@ -334,7 +553,7 @@
       var self = this;
       var show = this.cards.filter(function (c) { return self.shouldShow(c); });
       show.sort(function (a, b) {
-        var p = self.intended(a.id), q = self.intended(b.id);
+        var p = self.state.intended(a.id), q = self.state.intended(b.id);
         return p.y - q.y || p.x - q.x;
       });
       this.grid.batchUpdate();
@@ -350,12 +569,12 @@
       // them up: the order holds, the gaps close.
       var rows = [];
       show.forEach(function (c) {
-        var y = self.intended(c.id).y;
+        var y = self.state.intended(c.id).y;
         if (rows.indexOf(y) === -1) rows.push(y);
       });
       rows.sort(function (a, b) { return a - b; });
       show.forEach(function (c) {
-        var p = self.intended(c.id);
+        var p = self.state.intended(c.id);
         c.item.classList.remove('bg-out');
         c.item.classList.add('grid-stack-item');
         self.grid.makeWidget(c.item, {
@@ -374,7 +593,7 @@
     syncStatic() {
       if (!this.grid) return;
       var narrow = window.innerWidth <= NARROW;
-      var fixed = narrow || this.saved.view === 'one' || !this.canSave;
+      var fixed = narrow || this.state.saved.view === 'one' || !this.state.canSave;
       this.grid.setStatic(fixed);
       this.classList.toggle('bg-static', fixed);
       this.classList.toggle('bg-narrow', narrow);
@@ -382,160 +601,114 @@
       this.inOrder().forEach(function (id, i) { self.byId[id].item.style.order = i; });
     }
 
-    // Where a card was put on a wide screen: what the person saved, else the default.
-    // A card the person has not placed yet goes after everything they arranged.
-    intended(id) {
-      if (this.saved.items[id]) return this.saved.items[id];
-      var d = this.defaultPos[id];
-      if (!Object.keys(this.saved.items).length) return d;
-      return { x: d.x, y: 100000 + d.y, w: d.w };
+    // Cards on the grid in reading order.
+    inOrder() {
+      return this.state.order(this.nodes(), window.innerWidth <= NARROW);
     }
 
-    // Positions of what is on the grid now, merged over what was saved, so a card
-    // that is absent today keeps its place for the day it comes back.
+    // What the grid holds right now.
+    nodes() {
+      return this.grid ? (this.grid.engine.nodes || []) : [];
+    }
+
+    // Positions of what is on the grid now, merged over what was saved.
     collect() {
-      var items = Object.assign({}, this.saved.items);
-      (this.grid.engine.nodes || []).forEach(function (n) {
-        if (n.id) items[n.id] = { x: n.x, y: n.y, w: n.w };
-      });
-      return items;
+      return this.state.merge(this.nodes());
     }
 
     save() {
       if (!this.grid || window.innerWidth <= NARROW) return;
-      this.saved.items = this.collect();
-      this.put(this.saved);
+      this.state.saved.items = this.collect();
+      this.put(this.state.saved);
     }
 
     put(layout) {
       var self = this;
-      if (!this.canSave) return Promise.resolve();
-      this.note.textContent = '';
-      return fetch(this.layoutUrl(), {
-        method: 'PUT',
-        credentials: 'include',
-        headers: { 'Content-Type': 'application/json', 'X-Embed': '1' },
-        body: JSON.stringify({ layout: layout }),
-      })
-        .then(function (r) { if (!r.ok) throw new Error(r.status); })
-        .catch(function () { self.note.textContent = 'This arrangement is not saved.'; });
+      if (!this.state.canSave) return Promise.resolve();
+      this.toolbar.setNote('');
+      return this.api.put(layout)
+        .catch(function () { self.toolbar.setNote('This arrangement is not saved.'); });
     }
 
     hideCard(id) {
-      if (this.saved.hidden.indexOf(id) !== -1) return;
-      this.saved.items = this.collect();
-      this.saved.hidden = this.saved.hidden.concat([id]);
+      if (!this.grid) return;
+      if (this.state.saved.hidden.indexOf(id) !== -1) return;
+      this.state.saved.items = this.collect();
+      this.state.saved.hidden = this.state.saved.hidden.concat([id]);
       this.syncCard(this.byId[id]);
       this.renderAddList();
-      this.put(this.saved);
+      this.put(this.state.saved);
     }
 
     showCard(id) {
-      this.saved.hidden = this.saved.hidden.filter(function (h) { return h !== id; });
+      this.state.saved.hidden = this.state.saved.hidden.filter(function (h) { return h !== id; });
       var c = this.byId[id];
-      delete this.saved.items[id];
-      this.defaultPos[id] = { x: 0, y: 100000, w: c.w };
+      delete this.state.saved.items[id];
+      this.state.defaultPos[id] = { x: 0, y: 100000, w: c.w };
       this.syncCard(c);
       this.renderAddList();
       this.save();
-      if (this.saved.view === 'one') this.select(id);
+      if (this.state.saved.view === 'one') this.select(id);
     }
 
     renderAddList() {
       var self = this;
-      this.addList.textContent = '';
-      this.saved.hidden.forEach(function (id) {
+      var entries = [];
+      this.state.saved.hidden.forEach(function (id) {
         var c = self.byId[id];
         if (!c || !c.node.isConnected) return;
-        var li = el('li');
-        var b = el('button', null, self.title(c));
-        b.type = 'button';
-        b.addEventListener('click', function () {
-          self.addList.hidden = true;
-          self.showCard(id);
-        });
-        li.appendChild(b);
-        self.addList.appendChild(li);
+        entries.push({ id: id, title: cardTitle(c) });
       });
-      this.addWrap.hidden = !this.canSave || !this.addList.children.length;
+      this.toolbar.add.render(entries, this.state.canSave, function (id) { self.showCard(id); });
     }
 
     reset() {
       var self = this;
-      var before = JSON.parse(JSON.stringify(Object.assign({}, this.saved, { items: this.collect() })));
+      var before = JSON.parse(JSON.stringify(this.state.snapshot(this.nodes())));
       this.applyLayout({ items: {}, hidden: [], view: 'grid', current: '' });
-      this.note.textContent = '';
-      var deleted = !this.canSave ? Promise.resolve() : fetch(this.layoutUrl(), {
-        method: 'DELETE', credentials: 'include', headers: { 'X-Embed': '1' },
-      }).then(function (r) { if (!r.ok) throw new Error(r.status); })
-        .catch(function () { self.note.textContent = 'The reset is not saved.'; });
-      var undo = el('button', null, 'Undo');
-      undo.type = 'button';
-      undo.addEventListener('click', function () {
+      this.toolbar.setNote('');
+      var deleted = !this.state.canSave ? Promise.resolve() : this.api.remove()
+        .catch(function () { self.toolbar.setNote('The reset is not saved.'); });
+      var undo = button('Undo', function () {
         self.applyLayout(before);
-        self.note.textContent = '';
+        self.toolbar.setNote('');
         deleted.then(function () { self.put(before); });
       });
-      deleted.then(function () { if (!self.note.textContent) self.note.append('Reset. ', undo); });
+      deleted.then(function () { if (!self.toolbar.note.textContent) self.toolbar.showReset(undo); });
     }
 
     applyLayout(layout) {
-      this.saved = {
-        items: layout.items || {}, hidden: layout.hidden || [],
-        view: layout.view || 'grid', current: layout.current || '',
-      };
-      this.defaultPos = defaults(this.cards);
+      this.state.apply(layout);
       this.relayout();
       this.renderAddList();
-      this.setView(this.saved.view, false);
+      this.setView(this.state.saved.view, false);
     }
 
     setView(view, persist) {
-      this.saved.view = view;
+      this.state.saved.view = view;
       this.classList.toggle('bg-one', view === 'one');
-      this.btnGrid.setAttribute('aria-pressed', String(view === 'grid'));
-      this.btnOne.setAttribute('aria-pressed', String(view === 'one'));
-      this.tabs.hidden = view !== 'one';
+      this.toolbar.setView(view);
+      this.tabs.el.hidden = view !== 'one';
       this.syncStatic();
       this.renderTabs();
-      if (persist) { this.saved.items = this.collect(); this.put(this.saved); }
+      if (persist) { this.state.saved.items = this.collect(); this.put(this.state.saved); }
     }
 
     renderTabs() {
       var self = this;
-      if (this.saved.view !== 'one' || !this.grid) return;
+      if (this.state.saved.view !== 'one' || !this.grid) return;
       var order = this.inOrder();
-      if (order.indexOf(this.saved.current) === -1) this.saved.current = order[0] || '';
-      this.tabs.textContent = '';
-      order.forEach(function (id) {
-        var b = el('button', null, self.title(self.byId[id]));
-        b.type = 'button';
-        b.setAttribute('role', 'tab');
-        b.setAttribute('aria-selected', String(id === self.saved.current));
-        b.addEventListener('click', function () { self.select(id, true); });
-        self.tabs.appendChild(b);
-      });
-      this.cards.forEach(function (c) { c.item.classList.toggle('bg-current', c.id === self.saved.current); });
+      if (order.indexOf(this.state.saved.current) === -1) this.state.saved.current = order[0] || '';
+      this.tabs.render(order.map(function (id) {
+        return { id: id, title: cardTitle(self.byId[id]) };
+      }), this.state.saved.current);
+      this.cards.forEach(function (c) { c.item.classList.toggle('bg-current', c.id === self.state.saved.current); });
     }
 
     select(id, persist) {
-      this.saved.current = id;
+      this.state.saved.current = id;
       this.renderTabs();
-      if (persist) this.put(Object.assign({}, this.saved, { items: this.collect() }));
-    }
-
-    // Cards on the grid in reading order: top to bottom, left to right.
-    // On a narrow screen the grid's own rows are distorted by tall content, so the
-    // order comes from where the cards were put on a wide one.
-    inOrder() {
-      var self = this;
-      var narrow = window.innerWidth <= NARROW;
-      var nodes = (this.grid.engine.nodes || []).filter(function (n) { return n.id; }).map(function (n) {
-        var p = narrow ? self.intended(n.id) : n;
-        return { id: n.id, x: p.x, y: p.y };
-      });
-      nodes.sort(function (a, b) { return a.y - b.y || a.x - b.x; });
-      return nodes.map(function (n) { return n.id; });
+      if (persist) this.put(Object.assign({}, this.state.saved, { items: this.collect() }));
     }
   }
 
