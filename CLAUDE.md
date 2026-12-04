@@ -20,8 +20,9 @@ it. It copies no data: a record another system owns is shown there and linked to
 | Path | What |
 |---|---|
 | `config/settings.py`, `config/settings_test.py` | Every value from the environment (django-environ); `.env` is read at startup, except under tests, where the values are fixed: SQLite in memory, no Postgres |
-| `dashboard/models.py` | The only tables: `Identity`, `App`, `NavPlace`, `DashLayout` |
+| `dashboard/models.py` | The only tables: `Identity`, `App`, `NavPlace`, `DashLayout`, `OnboardingState` |
 | `dashboard/api.py` | `/api/nav/`, `/api/logout/`, `/api/me/layouts/<dashboard>/` |
+| `dashboard/onboarding.py`, `dashboard/onboarding.json` | VolKit's own onboarding list, the person's ticks: `/api/me/onboarding/` |
 | `dashboard/views.py`, `dashboard/templatetags/` | The pages: `/` and `/d/<dashboard>/`, the cards built from `dashboards/*.json`; `element_card` renders a custom element with its `data-*` attributes |
 | `dashboard/auth.py`, `dashboard/security.py` | LinkedTrust sign-in, linking an account only by a verified, unique email; `EmbedSessionAuthentication` (X-Embed, Origin), `ScriptPolicyMiddleware` (CSP) |
 | `dashboard/static/embed/` | `kit.js` (the shared kit), `nav.js` (`<site-nav>`), `grid.js` (the `<dashboard-grid>` door), `volkit.js` (the cards), `theme.css` (`--theme-*`) |
