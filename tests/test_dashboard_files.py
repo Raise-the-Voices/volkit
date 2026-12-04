@@ -70,3 +70,10 @@ def test_the_readme_example_names_settings_that_exist():
     assert names, "the README shows no requires"
     for name in names:
         assert hasattr(settings, name), f"the README names {name}, which is not a setting"
+
+
+def test_a_cards_title_level_is_one_we_know(cards):
+    for c in cards:
+        assert c.get("title_level", "") in ("", "eyebrow"), (
+            f"{c['id']}: title_level {c.get('title_level')!r} is not a level"
+        )

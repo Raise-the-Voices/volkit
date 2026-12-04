@@ -21,6 +21,7 @@ FONT_TOKENS = {"--theme-font-body", "--theme-font-head", "--theme-font-mono"}
 
 HEX = re.compile(r"#[0-9a-fA-F]{3,8}\b")
 RGB = re.compile(r"\b(?:rgba?|hsla?)\s*\(")
+FONT = re.compile(r"\bfont(?:-size)?\s*:[^;}]*")
 
 
 def var_calls(text):
@@ -147,3 +148,12 @@ def test_the_theme_has_a_value_for_every_token_it_uses():
     for path in styled_files():
         for name, _ in var_calls(path.read_text()):
             assert name in tokens, f"{path.name} names {name}, which the theme does not have"
+
+
+def test_no_font_size_is_written_outside_the_theme():
+    """A size written in a stylesheet is a second place to change it. The theme
+    holds the scale; every rule names a step of it."""
+    for path in styled_files():
+        left = without_var_calls(path.read_text())
+        for decl in FONT.findall(left):
+            assert "px" not in decl, f"{path.name} writes a font size: {decl.strip()!r}"

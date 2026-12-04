@@ -148,6 +148,32 @@ def test_library_cards_only_from_an_app_origin(client, person, tmp_path, monkeyp
     assert "evil" not in body
 
 
+def test_a_cards_title_level_reaches_the_page(client, person, tmp_path, monkeypatch):
+    """A card's own file says whether its title is a heading or an eyebrow."""
+    (tmp_path / "home.json").write_text(json.dumps({"title": "Home", "cards": [
+        {"id": "index", "w": 3, "title": "Getting started", "title_level": "eyebrow",
+         "template": "dashboard/cards/apps.html"},
+        {"id": "cases", "w": 6, "title": "Cases", "template": "dashboard/cards/apps.html"},
+    ]}))
+    monkeypatch.setattr(views, "DASHBOARDS", tmp_path)
+    client.force_login(person)
+    body = client.get("/").content.decode()
+    assert '<span class="card-title eyebrow">Getting started</span>' in body
+    assert '<span class="card-title">Cases</span>' in body
+
+
+def test_a_title_level_we_do_not_know_is_logged(client, person, tmp_path, monkeypatch, caplog):
+    """The card still shows; its title stays a heading."""
+    (tmp_path / "home.json").write_text(json.dumps({"title": "Home", "cards": [
+        {"id": "cases", "w": 6, "title": "Cases", "title_level": "shouty",
+         "template": "dashboard/cards/apps.html"},
+    ]}))
+    monkeypatch.setattr(views, "DASHBOARDS", tmp_path)
+    client.force_login(person)
+    assert '<span class="card-title">Cases</span>' in client.get("/").content.decode()
+    assert "title_level" in caplog.text
+
+
 def test_a_card_whose_setting_does_not_exist_is_logged(client, person, tmp_path, monkeypatch, caplog):
     """A name that is not a setting is a mistake, not a card that is off."""
     (tmp_path / "home.json").write_text(json.dumps({"title": "Home", "cards": [
