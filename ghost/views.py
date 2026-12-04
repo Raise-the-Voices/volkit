@@ -5,6 +5,7 @@ import logging
 
 from django.http import Http404
 from django.urls import path
+from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
@@ -37,12 +38,18 @@ def answer(fetch):
 
 
 class TeamArticles(APIView):
+    """The site's published posts, for anyone signed in."""
+
+    permission_classes = [IsAuthenticated]
+
     def get(self, request):
         return answer(lambda: client.team_posts(limit_of(request, 4, 4)))
 
 
 class MyArticles(APIView):
     """Drafts are matched to a Ghost author by email, so only a verified email counts."""
+
+    permission_classes = [IsAuthenticated]
 
     def get(self, request):
         if not email_verified(request):
