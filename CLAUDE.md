@@ -2,18 +2,15 @@
 
 Read [AGENTS.md](AGENTS.md) first: this app's rules, and
 [baobab's AGENTS.md](https://github.com/Cooperation-org/baobab/blob/main/AGENTS.md), its checks
-on a diff. This file adds the engineering workflow and the quality standards below. AGENTS.md
-and CONTRACT.md say what the product is; this file says how the work is done here.
+on a diff. This file adds the engineering workflow and the quality standards below.
 
 ## What this is
 
 VolKit is the Raise the Voices volunteer dashboard: one page, what is next for me. A dashboard
 app: sign-in, a nav bar, and dashboards of web components from other apps, each person
 arranging their own. It holds no permissions and no list of members: each app's backend
-decides what the viewer sees.
-
-It grows by cards, not by pages: a card is a component another app ships, and VolKit arranges
-it. It copies no data: a record another system owns is shown there and linked to by URL.
+decides what the viewer sees. It grows by cards, not by pages, and copies no data: a record
+another system owns is shown there and linked to by URL.
 
 ## Where things are
 
@@ -21,13 +18,12 @@ it. It copies no data: a record another system owns is shown there and linked to
 |---|---|
 | `config/settings.py`, `config/settings_test.py` | Every value from the environment (django-environ); `.env` is read at startup, except under tests, where the values are fixed: SQLite in memory, no Postgres |
 | `dashboard/models.py` | The only tables: `Identity`, `App`, `NavPlace`, `DashLayout`, `OnboardingState` |
-| `dashboard/api.py` | `/api/nav/`, `/api/logout/`, `/api/me/layouts/<dashboard>/` |
-| `dashboard/onboarding.py`, `dashboard/onboarding.json` | VolKit's own onboarding list, the person's ticks: `/api/me/onboarding/` |
-| `dashboard/views.py`, `dashboard/templatetags/` | The pages: `/` and `/d/<dashboard>/`, the cards built from `dashboards/*.json`; `element_card` renders a custom element with its `data-*` attributes |
-| `dashboard/auth.py`, `dashboard/security.py` | LinkedTrust sign-in, linking an account only by a verified, unique email; `EmbedSessionAuthentication` (X-Embed, Origin), `ScriptPolicyMiddleware` (CSP) |
-| `dashboard/static/embed/` | `kit.js` (the shared kit), `nav.js` (`<site-nav>`), `grid.js` (the `<dashboard-grid>` door), `volkit.js` (the cards), `theme.css` (`--theme-*`) |
-| `dashboard/static/embed/grid/` | The grid's parts, ES modules, and `grid.css` beside them (see The grid) |
-| `dashboard/static/embed/vendor/` | GridStack, third party. Do not edit |
+| `dashboard/cards.py` | The rules for a card: what a dashboard file says, what shows, what is left out |
+| `dashboard/views.py`, `dashboard/templatetags/` | The pages: `/` and `/d/<dashboard>/`; `element_card` renders a custom element with its `data-*` attributes |
+| `dashboard/layouts.py`, `dashboard/nav.py`, `dashboard/onboarding.py` | The endpoints: `/api/me/layouts/<dashboard>/`, `/api/nav/`, `/api/logout/`, `/api/me/onboarding/` |
+| `dashboard/auth.py`, `dashboard/session.py`, `dashboard/security.py` | LinkedTrust sign-in, linking an account only by a verified, unique email; what the sign-in leaves in the session; `EmbedSessionAuthentication` (X-Embed, Origin), `ScriptPolicyMiddleware` (CSP) |
+| `dashboard/context.py`, `dashboard/net.py` | The page's own facts (its name, its own origin, the cases URL); the origins, written once |
+| `dashboard/static/embed/` | `kit.js` (the shared kit), `nav.js` (`<site-nav>`), `grid.js` (the `<dashboard-grid>` door), `volkit.js` and `volkit.css` (the cards, and their own styles), `theme.css` (`--theme-*`); `grid/` (the grid's parts, ES modules, and `grid.css` beside them, see The grid); `vendor/` (GridStack, third party. Do not edit) |
 | `dashboard/templates/dashboard/` | `base.html`, `landing.html`, `login.html`, `dashboard.html`, `cards/` |
 | `dashboards/home.json` | The cards of the home dashboard, in default order |
 | `ghost/` | Ghost Content API (team posts) and Admin API (the person's own drafts); `/api/articles/team/`, `/api/articles/mine/` |
@@ -78,10 +74,9 @@ From baobab, as checks on a diff:
   hints on new functions where they help.
 - Validate everything that comes in: DRF serializers, or explicit checks where there is no
   serializer. Watch for N+1 queries: `select_related`, `prefetch_related`.
-- A model change ships with a migration and a test.
-- A view module ends with its own `urls` list; `config/urls.py` includes it. Keep it that way:
-  an app's API surface stays inside the app.
-- `dashboard/models.py` is the only file with tables.
+- A model change ships with a migration and a test. A view module ends with its own `urls`
+  list; `config/urls.py` includes it, so an app's API surface stays inside the app.
+  `dashboard/models.py` is the only file with tables.
 - Pages are Django templates; there is no build step for CSS or JS: `dashboard.css` and
   `embed/theme.css` are served as they are.
 
@@ -90,22 +85,20 @@ From baobab, as checks on a diff:
 Ghost holds the articles; VolKit reads them and copies nothing.
 
 - `ghost/client.py` is the only place that talks to Ghost. It stays out of the views.
-- Team posts: the Content API, the newest four, cached five minutes.
-- Own posts: the Admin API, matched by email, never cached, and only when the sign-in said
-  the email is verified.
+- Team posts: the Content API, the newest four, cached five minutes. Own posts: the Admin API,
+  matched by email, never cached, and only when the sign-in said the email is verified.
 - Ghost unset, or Ghost down: `/api/articles/...` answers `404` and the card hides. A request
   to Ghost times out after five seconds; the Admin key is `id:secret`, its token HS256, five
-  minutes.
-- The cases app has its own sign-in; its card is a link until VolKit knows its URL.
+  minutes. The cases app has its own sign-in; its card is a link until VolKit knows its URL.
 
 ## The frontend components
 
 - `dashboard/static/embed/*.js` is vanilla JavaScript: no framework, no build step, no shadow
-  DOM. A component takes its styling from the page, by tag name.
+  DOM. A component takes its styling from the page, by tag name, and a published one brings its
+  own stylesheet with it: `volkit.js` loads `volkit.css`, so a card looks the same anywhere.
 - A component is a custom element. It gets `data-up` (its backend), `data-app` (the app's
-  page), and whatever `attrs` the dashboard file adds.
-- The grid is the one component with parts; they live in `dashboard/static/embed/grid/` (see
-  The grid).
+  page), and whatever `attrs` the dashboard file adds. The grid is the one with parts, in
+  `dashboard/static/embed/grid/` (see The grid).
 - Build the DOM with `textContent` and `document.createElement`, never `innerHTML`.
 - `kit.js` holds the shared kit: `getJSON`, `post`, `hide`, `changed`; `kit.hide(host)` hides a card.
 - Look and feel lives in `theme.css` as `--theme-*` variables: the RTV volunteer dashboard
@@ -118,8 +111,8 @@ Ghost holds the articles; VolKit reads them and copies nothing.
   never a hex, an rgba or a size.
 - **One rule, one place.** A value two files need is written once and read from there; a file
   does one thing. Nothing is copied to keep a file self-contained, except a published
-  component's fallbacks: `nav.js` and `grid.css` carry the theme's values for a page that
-  loads no `theme.css`, and a test holds those fallbacks to it.
+  component's fallbacks: `nav.js`, `grid.css` and `volkit.css` carry the theme's values for a
+  page that loads no `theme.css`, and a test holds those fallbacks to it.
 - `dashboards/home.json` is the card list: `template`, or `tag` with `app` or `script`. `w` is
   the width out of 12. `requires` names a setting; the card shows only while it is set.
   `title_level` is the level of the card's title: a heading, or `eyebrow`.
@@ -148,10 +141,10 @@ The grid reads a person's arrangement and saves what the person did. It never re
   `document.createElement`, never `innerHTML` or `insertAdjacentHTML`.
 - **No secrets in the code.** API keys, hostnames and credentials come from the environment
   through `config/settings.py`; every new setting is added to `.env.example`.
-- **Keep the checks between pieces.** CSRF protection; `credentials: 'include'` on
-  cross-origin fetches; an explicit permission class on every `/api/` endpoint
-  (`IsAuthenticated` by default, `AllowAny` only where the endpoint is public). A write from
-  another origin needs `X-Embed: 1` and an `Origin` in `EMBED_ORIGINS`; refusals are logged.
+- **Keep the checks between pieces.** CSRF protection; `credentials: 'include'` on cross-origin
+  fetches; an explicit permission class on every `/api/` endpoint (`IsAuthenticated` unless the
+  endpoint is public). A write from another origin needs `X-Embed: 1` and an `Origin` in
+  `EMBED_ORIGINS`; refusals are logged.
 - **The apps list is the trust boundary.** The CSP allows scripts from this app and from the
   apps' web components files only. A script on a dashboard runs as the viewer.
 
@@ -167,24 +160,22 @@ The grid reads a person's arrangement and saves what the person did. It never re
   rebase-merge.
 
 Branch prefixes: `feat/` new behaviour for a person, `fix/` a bug, `refactor/` code changed,
-behaviour not, `docs/` docs only, `chore/` tooling, dependencies, CI, deploy.
-
-Branch name: the prefix, then the task in the imperative, lowercase, with dashes:
-`feat/ghost-admin-key`, `fix/card-width-on-phones`. One task per branch.
+behaviour not, `docs/` docs only, `chore/` tooling, dependencies, CI, deploy. The name is the
+prefix, then the task in the imperative, lowercase, with dashes: `feat/ghost-admin-key`.
+One task per branch.
 
 Commit message: `<type>: <subject>`, imperative, under 72 characters. Types: `feat`, `fix`,
 `refactor`, `test`, `docs`, `chore`, `build`, `ci`. The body says why, not what the diff says.
 
 PR title: the same subject. PR body: Summary, Changes, Testing. Merge: a merge commit, so the
-branch's commits stay readable. `git merge --no-ff <branch>` on `main`, or "Create a pull
-request" then "Merge pull request" on GitHub.
+branch's commits stay readable: `git merge --no-ff <branch>` on `main`.
 
 ## Verification gate
 
 Before a task or a PR is called done:
 
 1. `.venv/bin/pytest` — the whole suite, passing (`pytest.ini` names the settings).
-2. `node --check dashboard/static/embed/*.js` — the components parse. The grid's parts are
+2. `node --check dashboard/static/embed/*.js` — the components parse; the grid's parts are
    ES modules: `node --check --input-type=module < dashboard/static/embed/grid/<part>.js`.
 3. `git status` — clean: no stray files, no half-done edits. If `.github/workflows/` holds a
    workflow, it passes on the branch.
@@ -195,20 +186,18 @@ service that starts is not a test.
 ## This machine
 
 The repo: `/home/aya/volkit`. Dev server: `.venv/bin/python manage.py runserver 8099`; 8000 is
-Taiga on this host. Sign in at `/admin/` as the superuser: VolKit's LinkedTrust client is not
-registered yet. The deployed copy is `/opt/volkit` behind nginx: it is not edited by hand, a
-change reaches it through `deploy/ansible/` and a pull request. Taiga runs on this host as
-well, another app with its own repo and deploy; VolKit does not read it.
-`volkit-dev.sqlite3` and `.claude/` stay out of git.
+Taiga on this host, another app with its own repo and deploy; VolKit does not read it. Sign in
+at `/admin/` as the superuser: VolKit's LinkedTrust client is not registered yet. The deployed
+copy is `/opt/volkit` behind nginx: it is not edited by hand, a change reaches it through
+`deploy/ansible/` and a pull request. `volkit-dev.sqlite3` and `.claude/` stay out of git.
 
 ## Stop and ask
 
 - A new shared setting name, or a change to a published link shape.
 - A new table holding data about people or work; a new repo, database or service; anything that
   copies another system's data.
-- Anything that makes one piece require another to be running.
-- An endpoint on another app's backend that does not exist yet, or a shape not agreed with
-  that app's people.
+- Anything that makes one piece require another to be running; an endpoint on another app's
+  backend that does not exist yet, or a shape not agreed with that app's people.
 - A change to LinkedTrust, to GovKit, or to the deploy.
 
 Write what did not fit in the repo's own notes; do not work around it.
