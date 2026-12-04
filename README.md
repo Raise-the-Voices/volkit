@@ -9,8 +9,8 @@ The Raise the Voices volunteer dashboard: one page, what is next for me.
 | My articles | the person's own posts incl. drafts, Ghost Admin API, matched by email; only when the sign-in said the email is verified | `VOLKIT_GHOST_ADMIN_KEY` unset |
 | My cases | link to the cases app (its own sign-in for now) | `VOLKIT_CASES_URL` unset |
 
-Not built yet: To do next (Taiga), Upcoming events (Mobilize and Google Calendar, push and
-pull), Learning, My impact (no source of record chosen).
+Not built yet: Upcoming events (Mobilize and Google Calendar, push and pull), Learning,
+My impact (no source of record chosen).
 
 Deploy: `deploy/ansible/` (see the playbook header and `example-vars.yml`).
 
@@ -62,8 +62,21 @@ Endpoints, scopes and the flow: `trust_claim_backend/docs/sso-integration.md`.
 | `/api/me/layouts/<dashboard>/` | GET, PUT, DELETE the person's arrangement |
 | `/api/me/onboarding/` | GET, POST the person's own onboarding: the list, their ticks, the certificate's state |
 | `/api/articles/team/`, `/api/articles/mine/` | The Ghost cards' data, for anyone signed in |
+| `/api/tasks/` | GET the tasks on offer; POST a new one (an editor only) |
+| `/api/tasks/<id>/` | GET, PUT, DELETE one task (an editor writes) |
+| `/api/tasks/<id>/claim/` | POST that this person took the task on; DELETE that they let it go |
 | `/static/embed/volkit.js` | `<volkit-team-articles>`, `<volkit-my-articles>`, `<volkit-getting-started>` |
 | `/static/embed/volkit.css` | The styles of those cards; `volkit.js` brings them with it |
+
+## Do this next
+
+The section between the page's title and the grid says what a volunteer can do next: one
+task, what it takes, and what it earns. The list is VolKit's own — Taiga's tasks stay in
+Taiga. An editor (the staff of this app) writes it in the page itself; a volunteer reads
+it, claims a task and lets it go. A claim is one person's: nobody else sees it.
+
+The help line at the bottom names who to ask and links the team chat:
+`VOLKIT_HELP_NAME` and `VOLKIT_TEAM_CHAT_URL`. Unset: no help line.
 
 ## Nav
 

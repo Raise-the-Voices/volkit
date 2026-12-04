@@ -1,0 +1,66 @@
+// The rules of a task, for the form in the browser: what a task may say, and what
+// is refused. The numbers are the model's own (dashboard/models.py): a test holds
+// the two together, so the form and the server agree on what a task may be.
+//
+// Zod does the checking. The messages are the ones the person reads under the
+// field that is wrong.
+
+import { z } from '../vendor/zod.mjs';
+
+export const LIMITS = {
+  titleMax: 120,
+  descriptionMax: 1000,
+  teamMax: 60,
+  tagMax: 24,
+  tagsMax: 5,
+  minutesMin: 1,
+  minutesMax: 480,
+};
+
+// A tag: letters, numbers, spaces and dashes. Nothing that could carry a meaning.
+const TAG = /^[\p{L}\p{N}][\p{L}\p{N} -]*$/u;
+
+// A link a volunteer follows: https, and something after it.
+const LINK = /^https:\/\/\S+$/i;
+
+export const taskSchema = z.object({
+  title: z.string({ required_error: 'Say what the task is.' })
+    .trim()
+    .min(1, 'Say what the task is.')
+    .max(LIMITS.titleMax, `At most ${LIMITS.titleMax} characters.`),
+  description: z.string({ required_error: 'Say what the volunteer is to do.' })
+    .trim()
+    .min(1, 'Say what the volunteer is to do.')
+    .max(LIMITS.descriptionMax, `At most ${LIMITS.descriptionMax} characters.`),
+  team: z.string()
+    .trim()
+    .max(LIMITS.teamMax, `At most ${LIMITS.teamMax} characters.`),
+  tags: z.array(
+    z.string({ required_error: 'A tag is a few words.' })
+      .trim()
+      .min(1, 'A tag is a few words.')
+      .max(LIMITS.tagMax, `A tag is at most ${LIMITS.tagMax} characters.`)
+      .regex(TAG, 'A tag is words, numbers and dashes.')
+  ).max(LIMITS.tagsMax, `At most ${LIMITS.tagsMax} tags.`),
+  minutes: z.number({ invalid_type_error: 'Say how many minutes it takes.' })
+    .int('Say the whole minutes.')
+    .min(LIMITS.minutesMin, `At least ${LIMITS.minutesMin} minute.`)
+    .max(LIMITS.minutesMax, `At most ${LIMITS.minutesMax} minutes.`),
+  counts_toward_certificate: z.boolean(),
+  url: z.string()
+    .trim()
+    .refine((value) => value === '' || LINK.test(value),
+      'Use a link that starts with https://.'),
+});
+
+// The messages for the fields that are wrong, one per field: the first problem
+// the checker found is the one the person reads. A tag is part of the tags
+// field, so a tag's message goes under the tags.
+export function fieldErrors(error) {
+  const messages = {};
+  (error.issues || []).forEach((issue) => {
+    const field = issue.path.length ? String(issue.path[0]) : '';
+    if (field && !(field in messages)) messages[field] = issue.message;
+  });
+  return messages;
+}

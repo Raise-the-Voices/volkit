@@ -1,0 +1,83 @@
+<section class="next-section" aria-labelledby="next-heading">
+  {% if can_edit_tasks %}
+  <div class="next-add-row">
+    <button type="button" class="btn next-add" data-next-add>+ Add a task</button>
+  </div>
+  {% endif %}
+  <div class="next-head">
+    <h2 class="next-heading" id="next-heading">Do this next</h2>
+    <span class="next-sub">and what it earns you</span>
+  </div>
+  <volkit-do-this-next data-up="{{ app_origin }}"></volkit-do-this-next>
+  {% if can_edit_tasks %}
+  <dialog class="next-dialog" id="next-dialog" aria-labelledby="next-dialog-title">
+    <form class="next-form" id="next-form" novalidate>
+      <h2 class="next-dialog-title" id="next-dialog-title">Add a task</h2>
+      <p class="next-dialog-sub">What a volunteer is to do, and what it takes.</p>
+
+      <div class="next-fields">
+      <div class="field">
+        <label class="field-label" for="next-field-title">The task</label>
+        <input class="field-input" id="next-field-title" name="title" type="text"
+               maxlength="120" autocomplete="off">
+        <p class="field-error" data-error="title" hidden></p>
+      </div>
+
+      <div class="field">
+        <label class="field-label" for="next-field-description">What to do</label>
+        <textarea class="field-input field-text" id="next-field-description" name="description"
+                  rows="4" maxlength="1000"></textarea>
+        <p class="field-error" data-error="description" hidden></p>
+      </div>
+
+      <div class="field-row">
+        <div class="field">
+          <label class="field-label" for="next-field-team">Team</label>
+          <input class="field-input" id="next-field-team" name="team" type="text"
+                 maxlength="60" autocomplete="off">
+          <p class="field-error" data-error="team" hidden></p>
+        </div>
+        <div class="field">
+          <label class="field-label" for="next-field-minutes">Minutes</label>
+          <input class="field-input" id="next-field-minutes" name="minutes" type="number"
+                 min="1" max="480" step="1" value="30">
+          <p class="field-error" data-error="minutes" hidden></p>
+        </div>
+      </div>
+
+      <div class="field">
+        <label class="field-label" for="next-field-tags">Tags</label>
+        <input class="field-input" id="next-field-tags" name="tags" type="text"
+               maxlength="200" autocomplete="off" placeholder="research, translation">
+        <p class="field-hint">A few short labels, separated by commas.</p>
+        <p class="field-error" data-error="tags" hidden></p>
+      </div>
+
+      <div class="field">
+        <label class="field-label" for="next-field-url">Link</label>
+        <input class="field-input" id="next-field-url" name="url" type="url"
+               maxlength="200" autocomplete="off" placeholder="https://">
+        <p class="field-error" data-error="url" hidden></p>
+      </div>
+
+      <div class="field field-check">
+        <input class="field-box" id="next-field-certificate" name="counts_toward_certificate" type="checkbox" checked>
+        <label class="field-label" for="next-field-certificate">It counts toward the volunteer's certificate</label>
+      </div>
+      </div>
+
+      <div class="next-dialog-actions">
+        <button type="submit" class="btn next-save">Save the task</button>
+        <button type="button" class="btn next-quiet" data-next-cancel>Cancel</button>
+        <button type="button" class="btn next-danger" data-next-delete hidden>Delete</button>
+      </div>
+
+      <div class="next-confirm" data-next-confirm hidden>
+        <p class="next-confirm-text">Delete this task? It cannot be undone.</p>
+        <button type="button" class="btn next-danger" data-next-delete-yes>Delete it</button>
+        <button type="button" class="btn next-quiet" data-next-delete-no>Keep it</button>
+      </div>
+    </form>
+  </dialog>
+  {% endif %}
+</section>

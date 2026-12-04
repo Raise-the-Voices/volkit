@@ -143,3 +143,26 @@ def test_the_model_will_not_take_a_link_that_is_not_https():
     task = Task(title="Write the report", description="It is short.", url="http://cases.example/khalid")
     with pytest.raises(ValidationError):
         task.full_clean()
+
+
+def test_the_section_is_not_there_when_there_is_nothing_to_do(client, person):
+    client.force_login(person)
+    assert "<volkit-do-this-next" not in client.get("/").content.decode()
+
+
+def test_the_section_is_there_when_there_is_a_task(client, person):
+    Task.objects.create(title="Write the report", description="It is short.")
+    client.force_login(person)
+    page = client.get("/").content.decode()
+    assert "<volkit-do-this-next" in page
+    assert "Do this next" in page
+
+
+def test_the_add_button_is_for_the_editor_only(client, person, editor):
+    Task.objects.create(title="Write the report", description="It is short.")
+    client.force_login(person)
+    assert "data-next-add" not in client.get("/").content.decode()
+    client.force_login(editor)
+    editor_page = client.get("/").content.decode()
+    assert "data-next-add" in editor_page
+    assert 'id="next-dialog"' in editor_page

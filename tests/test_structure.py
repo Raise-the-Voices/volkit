@@ -13,13 +13,13 @@ from django.conf import settings
 from django.urls import get_resolver
 from rest_framework.views import APIView
 
-from dashboard import layouts, nav, onboarding
+from dashboard import layouts, nav, onboarding, tasks
 from ghost import views as ghost_views
 
 ROOT = Path(__file__).resolve().parents[1]
 EMBED = ROOT / "dashboard" / "static" / "embed"
 
-API_MODULES = [layouts, nav, onboarding, ghost_views]
+API_MODULES = [layouts, nav, onboarding, tasks, ghost_views]
 
 
 def routes(patterns):

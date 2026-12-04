@@ -17,30 +17,50 @@
       return base;
     }
 
-    // GET JSON with the viewer's own session. Rejects on anything but a 200.
-    function getJSON(host, path) {
+    // Any request to this app's API, with the viewer's own session. A write
+    // carries X-Embed, so the server knows where it came from. The answer is
+    // the status and what the server said; when the server refuses, the error
+    // carries both, so the caller can say what went wrong.
+    function request(host, method, path, body) {
       return Promise.resolve()
-        .then(function () { return fetch(up(host) + path, { credentials: 'include' }); })
+        .then(function () {
+          var options = { method: method, credentials: 'include', headers: {} };
+          if (method !== 'GET' && method !== 'HEAD') {
+            options.headers['Content-Type'] = 'application/json';
+            options.headers['X-Embed'] = '1';
+            options.body = JSON.stringify(body === undefined ? {} : body);
+          }
+          return fetch(up(host) + path, options);
+        })
         .then(function (response) {
-          if (response.status !== 200) throw new Error('http ' + response.status);
-          return response.json();
+          return response.text().then(function (text) {
+            var data = null;
+            if (text) {
+              try { data = JSON.parse(text); } catch (error) { data = null; }
+            }
+            if (!response.ok) {
+              var failure = new Error('http ' + response.status);
+              failure.status = response.status;
+              failure.data = data;
+              throw failure;
+            }
+            return { status: response.status, data: data };
+          });
         });
     }
 
+    // GET JSON with the viewer's own session. Rejects on anything but a 200.
+    function getJSON(host, path) {
+      return request(host, 'GET', path).then(function (answer) {
+        if (answer.status !== 200) throw new Error('http ' + answer.status);
+        return answer.data;
+      });
+    }
+
     function post(host, path, body) {
-      return Promise.resolve()
-        .then(function () {
-          return fetch(up(host) + path, {
-            method: 'POST',
-            credentials: 'include',
-            headers: { 'Content-Type': 'application/json', 'X-Embed': '1' },
-            body: JSON.stringify(body),
-          });
-        })
-        .then(function (response) {
-          if (!response.ok) throw new Error('http ' + response.status);
-          return response.status === 204 ? null : response.json();
-        });
+      return request(host, 'POST', path, body).then(function (answer) {
+        return answer.status === 204 ? null : answer.data;
+      });
     }
 
     function hide(host) {
@@ -52,7 +72,7 @@
       document.dispatchEvent(new CustomEvent(slug + ':changed', { detail: { type: type, id: id } }));
     }
 
-    return { getJSON: getJSON, post: post, hide: hide, changed: changed };
+    return { getJSON: getJSON, post: post, request: request, hide: hide, changed: changed };
   }
 
   (window.embedKits = window.embedKits || {})[HERE] = embedKit;

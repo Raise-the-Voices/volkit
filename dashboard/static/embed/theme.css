@@ -31,10 +31,11 @@
   --theme-size-wordmark: 17px;    /* the site name in the nav bar */
   --theme-size-section: 16.5px;   /* the dashboard's title */
   --theme-size-card-title: 15px;  /* a card's title */
+  --theme-size-task-title: 17px;  /* the title of the task on offer */
   --theme-size-body: 14.5px;      /* the page's text */
   --theme-size-row: 13.5px;       /* a row's text */
   --theme-size-nav: 13px;         /* the nav bar, the grid's tabs */
-  --theme-size-control: 12.5px;   /* a control's label */
+  --theme-size-control: 12.5px;   /* a control's label, a small chip */
   --theme-size-meta: 12px;        /* dates, counts, hints */
   --theme-size-label: 11.5px;     /* an eyebrow, a small caption */
   --theme-size-badge: 11px;       /* a badge */

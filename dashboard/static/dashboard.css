@@ -20,5 +20,57 @@ h1 { font: var(--theme-weight-bold) var(--theme-size-page)/var(--theme-leading-t
    says which of its titles is one. */
 .eyebrow { font: var(--theme-weight-bold) var(--theme-size-label)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-eyebrow); text-transform: uppercase; color: var(--theme-muted); }
 .card-app { margin-left: auto; font-size: var(--theme-size-meta); color: var(--theme-muted); text-decoration: none; }
-@media (max-width: 760px) { .page { padding: 0 12px 32px; } }
+@media (max-width: 760px) { .page { padding: 0 12px 32px; } .next-card { padding: 16px; } .field-row { grid-template-columns: 1fr; } .next-actions { gap: 10px; } }
 .dash-title { margin: 14px 0 10px; font: var(--theme-weight-bold) var(--theme-size-section)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-tight); }
+/* The "Do this next" section: the task a volunteer can pick up, what it takes,
+   and what it earns. The mock's shape (demos.linkedtrust.us/i/rtv-volunteer-dash/).
+   Colours and the type come from embed/theme.css. */
+.next-section { display: grid; gap: 13px; margin: 0 0 28px; }
+.next-add-row { display: flex; }
+.next-add { font: var(--theme-weight-bold) var(--theme-size-row)/var(--theme-leading) var(--theme-font-body); color: var(--theme-accent-deep); background: transparent; border: 1px solid var(--theme-border-strong); border-radius: var(--theme-radius); padding: 7px 14px; cursor: pointer; }
+.next-add:hover { color: var(--theme-accent); border-color: var(--theme-accent); }
+.next-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.next-heading { margin: 0; font: var(--theme-weight-bold) var(--theme-size-section)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-tight); }
+.next-sub { font: var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
+.next-card { background: var(--theme-surface); border: 1.5px solid var(--theme-accent); border-radius: var(--theme-radius-card); padding: 20px; box-shadow: var(--theme-shadow); }
+.next-task-title { margin: 2px 0 6px; font: var(--theme-weight-bold) var(--theme-size-task-title)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-tight); }
+.next-task-why { color: var(--theme-ink-2); }
+.next-meta { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+.next-chip { font: var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink-2); background: var(--theme-neutral-soft); border-radius: var(--theme-radius-pill); padding: 4px 12px; white-space: nowrap; }
+.next-actions { display: flex; align-items: center; gap: 12px; margin-top: 16px; flex-wrap: wrap; }
+.next-alt { font: var(--theme-size-nav)/var(--theme-leading) var(--theme-font-body); color: var(--theme-accent-deep); background: none; border: 0; padding: 0; text-decoration: none; cursor: pointer; }
+.next-alt:hover { text-decoration: underline; }
+.next-claimed { color: var(--theme-ink-2); background: var(--theme-neutral-soft); border-color: var(--theme-border-strong); cursor: default; }
+.next-picker { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--theme-border); }
+.next-picker-list { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.next-picker-item { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; width: 100%; text-align: left; font: var(--theme-weight-medium) var(--theme-size-row)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink); background: transparent; border: 1px solid var(--theme-border); border-radius: var(--theme-radius); padding: 8px 12px; cursor: pointer; }
+.next-picker-item:hover { border-color: var(--theme-accent); }
+.next-picker-time { font: var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
+.next-help { margin: 14px 0 0; font: var(--theme-size-label)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
+.next-edit-row { display: flex; justify-content: flex-end; margin-top: 12px; }
+.next-status { min-height: 1em; margin: 8px 0 0; font: var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
+.next-status-error { color: var(--theme-bad); }
+.next-empty { margin: 0; color: var(--theme-muted); }
+/* The editor's form: the same fields for everyone, the messages under the ones
+   that are wrong. */
+.next-dialog { width: calc(100% - 32px); max-width: 460px; padding: 22px; color: var(--theme-ink); background: var(--theme-surface); border: 1px solid var(--theme-border-strong); border-radius: var(--theme-radius-card); box-shadow: var(--theme-shadow-menu); }
+.next-form { display: grid; gap: 14px; }
+.next-dialog-title { margin: 0; font: var(--theme-weight-bold) var(--theme-size-card-title)/var(--theme-leading-tight) var(--theme-font-head); }
+.next-dialog-sub { margin: -8px 0 0; font: var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
+.next-fields { display: grid; gap: 12px; }
+.field { display: grid; gap: 5px; }
+.field-row { display: grid; grid-template-columns: 1fr 130px; gap: 12px; }
+.field-label { font: var(--theme-weight-bold) var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); }
+.field-input { font: var(--theme-size-row)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink); background: var(--theme-surface); border: 1px solid var(--theme-border-strong); border-radius: var(--theme-radius); padding: 8px 10px; }
+.field-input:focus { outline: 2px solid var(--theme-accent); outline-offset: 1px; }
+.field-text { resize: vertical; }
+.field-hint { margin: 0; font: var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
+.field-error { margin: 0; font: var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-bad); }
+.field-check { display: flex; align-items: center; gap: 8px; }
+.field-box { width: 16px; height: 16px; accent-color: var(--theme-accent); }
+.next-dialog-actions { display: flex; align-items: center; gap: 10px; }
+.next-quiet { color: var(--theme-ink); background: transparent; border-color: var(--theme-border-strong); }
+.next-quiet:hover { background: var(--theme-neutral-soft); border-color: var(--theme-neutral-soft); }
+.next-danger { color: var(--theme-surface); background: var(--theme-bad); border-color: var(--theme-bad); }
+.next-confirm { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding-top: 14px; border-top: 1px solid var(--theme-border); }
+.next-confirm-text { flex: 1 1 100%; margin: 0; font: var(--theme-weight-medium) var(--theme-size-row)/var(--theme-leading) var(--theme-font-body); }
