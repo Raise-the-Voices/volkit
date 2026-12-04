@@ -47,7 +47,8 @@ h1 { font: var(--theme-weight-bold) var(--theme-size-page)/var(--theme-leading-t
 .next-picker-item:hover { border-color: var(--theme-accent); }
 .next-picker-time { font: var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
 .next-help { margin: 14px 0 0; font: var(--theme-size-label)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
-.next-edit-row { display: flex; justify-content: flex-end; margin-top: 12px; }
+.next-edit-row { display: flex; justify-content: flex-end; gap: 14px; margin-top: 12px; }
+.next-remove { color: var(--theme-bad); }
 .next-status { min-height: 1em; margin: 8px 0 0; font: var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
 .next-status-error { color: var(--theme-bad); }
 .next-empty { margin: 0; color: var(--theme-muted); }

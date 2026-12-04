@@ -251,6 +251,12 @@
       var edit = quietButton('Edit this task', function () { host.openForm(task); });
       edit.classList.add('next-edit');
       row.appendChild(edit);
+      var remove = quietButton('Delete this task', function () {
+        host.openForm(task);
+        host.askDelete();
+      });
+      remove.classList.add('next-remove');
+      row.appendChild(remove);
       return row;
     }
 
@@ -336,12 +342,16 @@
     }
 
     askDelete() {
+      var heading = this.dialog.querySelector('#next-dialog-title');
+      if (heading) heading.textContent = 'Delete the task';
       this.form.querySelector('.next-fields').hidden = true;
       this.form.querySelector('.next-dialog-actions').hidden = true;
       this.confirm.hidden = false;
     }
 
     hideConfirm() {
+      var heading = this.dialog.querySelector('#next-dialog-title');
+      if (heading) heading.textContent = this.editing ? 'Edit the task' : 'Add a task';
       this.form.querySelector('.next-fields').hidden = false;
       this.form.querySelector('.next-dialog-actions').hidden = false;
       this.confirm.hidden = true;
