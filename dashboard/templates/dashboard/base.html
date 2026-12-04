@@ -12,7 +12,7 @@
 {% block head %}{% endblock %}
 </head>
 <body>
-<site-nav data-up="{{ request.scheme }}://{{ request.get_host }}"></site-nav>
+<site-nav data-up="{{ app_origin }}"></site-nav>
 <main class="page">{% block content %}{% endblock %}</main>
 <script src="{% static 'embed/nav.js' %}" defer></script>
 {% block scripts %}{% endblock %}

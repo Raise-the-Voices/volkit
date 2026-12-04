@@ -2,17 +2,12 @@
 
 The cards of a dashboard, and the rules for them, are in cards.py."""
 
-from django.conf import settings
 from django.contrib.auth.views import redirect_to_login
 from django.shortcuts import render
 
 from .cards import cards_for, load_dashboard
 from .models import App
 from .net import url_origin
-
-
-def site(request):
-    return {"site_name": settings.SITE_NAME}
 
 
 def home(request):

@@ -4,7 +4,7 @@
 {% block head %}<link rel="stylesheet" href="{% static 'embed/grid/grid.css' %}">{% endblock %}
 {% block content %}
 <h1 class="dash-title">{{ title }}</h1>
-<dashboard-grid data-up="{{ request.scheme }}://{{ request.get_host }}" data-dashboard="{{ dashboard }}">
+<dashboard-grid data-up="{{ app_origin }}" data-dashboard="{{ dashboard }}">
   {% for c in cards %}
   <section class="card" data-card="{{ c.id }}" data-w="{{ c.w }}" data-autohide>
     <div class="card-header">
