@@ -1,0 +1,43 @@
+/* VolKit's own cards: <volkit-team-articles>, <volkit-my-articles> and
+   <volkit-getting-started>. A page that loads embed/volkit.js gets this
+   stylesheet with it, so a card looks the same wherever it is mounted.
+
+   Colours and the type come from embed/theme.css. The values here are the
+   theme's own, for a page that loads no theme.css. */
+
+volkit-team-articles ul, volkit-my-articles ul { list-style: none; margin: 0; padding: 0; }
+volkit-team-articles li, volkit-my-articles li { display: flex; align-items: baseline; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--theme-border-strong, #e2e6e5); }
+volkit-team-articles li:last-child, volkit-my-articles li:last-child { border-bottom: none; }
+volkit-team-articles li a, volkit-my-articles li a { color: var(--theme-ink, #161a1a); text-decoration: none; }
+volkit-team-articles li a:hover, volkit-my-articles li a:hover { text-decoration: underline; }
+/* the time, the status: the same row, pushed to the right */
+volkit-team-articles li > :last-child, volkit-my-articles li > :last-child { margin-left: auto; }
+volkit-team-articles li time, volkit-my-articles li time { flex: none; font-size: var(--theme-size-meta, 12px); color: var(--theme-muted, #6b7372); font-variant-numeric: tabular-nums; }
+volkit-my-articles .badge { flex: none; font-size: var(--theme-size-badge, 11px); font-weight: var(--theme-weight-bold, 700); border-radius: var(--theme-radius-pill, 999px); padding: 2px 9px; background: var(--theme-neutral-soft, #eef1f0); color: var(--theme-accent-deep, #1d5257); white-space: nowrap; }
+
+/* The getting-started card: the mock's index column. Its title is the mock's
+   label, an eyebrow, and the count sits beside it in the card's heading. */
+volkit-getting-started .gs-list { list-style: none; margin: 0; padding: 0; }
+volkit-getting-started .gs-list li { display: flex; align-items: center; gap: 10px; padding: 8px; border-bottom: none; }
+volkit-getting-started .gs-list li > :last-child { margin-left: 0; }
+volkit-getting-started .gs-step:hover { background: var(--theme-neutral-soft, #eef1f0); }
+volkit-getting-started .gs-text { flex: 1; font-size: var(--theme-size-row, 13.5px); }
+volkit-getting-started .gs-text a { color: var(--theme-ink, #161a1a); text-decoration: none; }
+volkit-getting-started .gs-text a:hover { text-decoration: underline; }
+volkit-getting-started .gs-box { appearance: none; -webkit-appearance: none; flex: none; width: 16px; height: 16px; margin: 0; border: 1.5px solid var(--theme-muted, #6b7372); border-radius: 4px; background: var(--theme-surface, #ffffff); position: relative; cursor: pointer; }
+volkit-getting-started .gs-box:checked { background: var(--theme-ok, #006300); border-color: var(--theme-ok, #006300); }
+volkit-getting-started .gs-box:checked + .gs-text { color: var(--theme-ink-2, #4c5453); }
+volkit-getting-started .gs-box:focus-visible { outline: 2px solid var(--theme-accent, #25646a); outline-offset: 2px; }
+/* the checkmark, the way the mock draws it */
+volkit-getting-started .gs-box:checked::after, volkit-getting-started .gs-seal.gs-done::after { content: ""; position: absolute; left: 4.5px; top: 1.5px; width: 4px; height: 8px; border: solid var(--theme-on-accent, #ffffff); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+volkit-getting-started .gs-cert { display: flex; align-items: center; gap: 10px; border-top: 1px solid var(--theme-border-strong, #e2e6e5); margin-top: 10px; padding: 12px 8px 0; }
+volkit-getting-started .gs-seal { flex: none; width: 16px; height: 16px; border: 1.5px solid var(--theme-muted, #6b7372); border-radius: 4px; background: var(--theme-surface, #ffffff); position: relative; }
+volkit-getting-started .gs-seal.gs-done { background: var(--theme-ok, #006300); border-color: var(--theme-ok, #006300); }
+volkit-getting-started .gs-cert-title { font-weight: var(--theme-weight-bold, 700); }
+volkit-getting-started .gs-hint { font-size: var(--theme-size-meta, 12px); color: var(--theme-muted, #6b7372); margin: 2px 0 0; padding: 0 8px; }
+volkit-getting-started .gs-guide { display: block; margin-top: 12px; padding: 8px; font-size: var(--theme-size-control, 12.5px); color: var(--theme-accent-deep, #1d5257); text-decoration: none; }
+volkit-getting-started .gs-guide:hover { text-decoration: underline; }
+
+/* The count of steps done, in the card's heading: the host page's row of the
+   title and the count, so the count sits at the far end of it. */
+.gs-count { margin-left: auto; font-size: var(--theme-size-meta, 12px); color: var(--theme-muted, #6b7372); font-variant-numeric: tabular-nums; }

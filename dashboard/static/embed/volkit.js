@@ -1,6 +1,5 @@
 // VolKit cards. Vanilla custom elements: no framework, no build step, no shadow
-// DOM. Style them from the host page by tag name. Each hides itself when it has
-// nothing to show.
+// DOM. Each hides itself when it has nothing to show.
 //
 //   <volkit-team-articles data-up="<VolKit>">
 //     The newest published articles (max 4), each a link to read and share.
@@ -9,12 +8,30 @@
 //   <volkit-getting-started data-up="<VolKit>">
 //     VolKit's own onboarding list: the steps, what the person has done of them,
 //     and the certificate's state.
+//
+// The cards bring their own styles with them: this file loads volkit.css, so a
+// card looks the same on a page that loads no stylesheet of its own. The host
+// page's own styles are still welcome; the cards do not depend on them.
+//
+// One thing the host page gives the getting-started card: a `.card` with a
+// `.card-header` in it. The count of steps done goes in that heading, beside
+// the title.
 
 (function () {
   'use strict';
 
   var SLUG = 'volkit';
   var KIT = new URL('kit.js', document.currentScript.src).href;
+  var CSS = new URL('volkit.css', document.currentScript.src).href;
+
+  // The cards' own stylesheet, unless the page brought it already.
+  function ensureStyles() {
+    if (document.querySelector('link[href$="volkit.css"]')) return;
+    var link = document.createElement('link');
+    link.rel = 'stylesheet';
+    link.href = CSS;
+    document.head.appendChild(link);
+  }
 
   function loadKit() {
     return new Promise(function (resolve, reject) {
@@ -202,6 +219,7 @@
     count.setAttribute('title', data.done + ' of ' + data.total + ' steps done');
   }
 
+  ensureStyles();
   loadKit().then(define, function () {
     document.querySelectorAll('volkit-team-articles, volkit-my-articles, volkit-getting-started')
       .forEach(function (card) { card.hidden = true; });
