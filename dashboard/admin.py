@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import App, DashLayout, Identity, NavPlace
+from .models import App, DashLayout, Identity, NavPlace, OnboardingState
 
 
 @admin.register(App)
@@ -16,3 +16,8 @@ class NavPlaceAdmin(admin.ModelAdmin):
 
 admin.site.register(Identity)
 admin.site.register(DashLayout)
+
+
+@admin.register(OnboardingState)
+class OnboardingStateAdmin(admin.ModelAdmin):
+    list_display = ("user", "updated_at")

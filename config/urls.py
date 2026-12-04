@@ -3,7 +3,7 @@ from django.urls import include, path
 
 from linkedtrust_auth.views import RedirectView
 
-from dashboard import api, auth, views
+from dashboard import api, auth, onboarding, views
 from ghost import views as ghost_views
 
 urlpatterns = [
@@ -13,6 +13,7 @@ urlpatterns = [
     path("auth/linkedtrust/redirect", RedirectView.as_view(), name="linkedtrust_start"),
     path("auth/linkedtrust/callback", auth.Callback.as_view(), name="linkedtrust_callback"),
     path("api/", include(api.urls)),
+    path("api/", include(onboarding.urls)),
     path("api/", include(ghost_views.urls)),
     path("", views.home, name="home"),
     path("d/<slug:dashboard>/", views.dashboard, name="dashboard"),

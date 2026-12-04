@@ -58,3 +58,15 @@ class DashLayout(models.Model):
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=["user", "dashboard"], name="uniq_dash_layout")]
+
+
+class OnboardingState(models.Model):
+    """What the signed-in person has done of VolKit's own onboarding list. The list
+    itself is `dashboard/onboarding.json`; this holds the steps they ticked."""
+
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="onboarding")
+    done = models.JSONField(default=list, help_text="The ids of the steps this person ticked.")
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return f"onboarding for {self.user}"

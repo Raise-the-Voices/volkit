@@ -1,0 +1,13 @@
+{
+  "steps": [
+    {"id": "team-chat", "label": "Join the team chat",
+     "url": "https://help.raisethevoices.org/onboarding/#/start/get-connected"},
+    {"id": "meet-team", "label": "Meet your team",
+     "url": "https://help.raisethevoices.org/onboarding/#/teams/teams"},
+    {"id": "case-tools", "label": "Learn the case tools",
+     "url": "https://help.raisethevoices.org/onboarding/#/work/cases-database"},
+    {"id": "first-tasks", "label": "First real tasks",
+     "url": "https://help.raisethevoices.org/onboarding/#/warmup/set-up-a-meeting"}
+  ],
+  "guide_url": "https://help.raisethevoices.org/onboarding/"
+}
