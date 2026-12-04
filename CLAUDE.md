@@ -129,8 +129,9 @@ Ghost holds the articles; VolKit reads them and copies nothing.
 - A component hides itself when there is nothing to show. `kit.hide(host)` does it.
 - `kit.js` holds the shared kit: `getJSON`, `post`, `hide`, `changed`. It is copied into
   another app's repo, never imported.
-- Look and feel lives in `theme.css` as `--theme-*` variables. Accent teal `#25646a`; PT Sans
-  and PT Serif.
+- Look and feel lives in `theme.css` as `--theme-*` variables. The palette and the type are
+  the RTV volunteer dashboard mock's (Taiga `#1`): PT Sans, teal accent `#25646a`, a hairline
+  between things, a soft shadow under a card, dark mode with the reader's system.
 - `dashboards/home.json` is the card list: `template`, or `tag` with `app` or `script`. `w` is
   the width out of 12. `requires` names a setting; the card shows only while it is set.
 - One slot per topic, one implementation per slot: a link now, an app's component later. The

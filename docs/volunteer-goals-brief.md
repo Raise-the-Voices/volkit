@@ -51,7 +51,7 @@ people directly affected, more than we elevate ourselves."
 
 | Task | Where | Note |
 |---|---|---|
-| Restyle VolKit | volkit | Taiga `voluntask` #1, #7 |
+| Restyle VolKit | volkit | Taiga `voluntask` #1: the mock, [demos.linkedtrust.us/i/rtv-volunteer-dash/](https://demos.linkedtrust.us/i/rtv-volunteer-dash/). #7 wires it into VolunTask and waits on #6 |
 | Nav rows: cases, tasks, onboarding guide | VolKit admin, `deploy/seed.json` | No code |
 | LinkedTrust sign-in next to Google | testimonies-world | CONTRACT section 12 step 1 |
 | Cases counts card (`static/embed/cases.js`), replacing the link-only card | testimonies-world, volkit `home.json` | Counts only |
