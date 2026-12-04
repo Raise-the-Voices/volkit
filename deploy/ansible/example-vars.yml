@@ -9,6 +9,9 @@ volkit_ghost_url: https://raisethevoices.org
 volkit_ghost_content_key: ""
 volkit_ghost_admin_key: ""
 volkit_cases_url: https://cases.raisethevoices.org
+# Who a volunteer asks for help with a task (e.g. amebo), and the team chat. Unset: no help line.
+volkit_help_name: ""
+volkit_team_chat_url: ""
 # The origins of the other apps' pages that mount this app's nav and cards.
 volkit_embed_origins: ""
 # Empty = deploy/seed.json in the repo (the nav places). Set it to override them.
