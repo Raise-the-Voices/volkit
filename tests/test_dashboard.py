@@ -4,7 +4,7 @@ import pytest
 from django.contrib.auth import get_user_model
 from django.test import Client, override_settings
 
-from dashboard import views
+from dashboard import cards
 from dashboard.auth import person_for, safe_next
 from dashboard.models import App, DashLayout, NavPlace
 
@@ -120,7 +120,7 @@ def test_cards_from_apps_own_scripts_and_requires(client, person, settings, tmp_
         {"id": "mine", "w": 6, "title": "Mine", "tag": "acme-mine", "script": "embed/acme.js"},
         {"id": "cases", "w": 6, "title": "Cases", "template": "dashboard/cards/apps.html", "requires": "CASES_URL"},
     ]}))
-    monkeypatch.setattr(views, "DASHBOARDS", tmp_path)
+    monkeypatch.setattr(cards, "DASHBOARDS", tmp_path)
     client.force_login(person)
     body = client.get("/").content.decode()
     assert '<h1 class="dash-title">Volunteer Dashboard</h1>' in body
@@ -138,7 +138,7 @@ def test_library_cards_only_from_an_app_origin(client, person, tmp_path, monkeyp
          "attrs": {"data-up": "https://live.linkedtrust.us", "data-query": "elmwood"}},
         {"id": "bad", "tag": "evil-card", "script": "https://evil.example/x.js"},
     ]}))
-    monkeypatch.setattr(views, "DASHBOARDS", tmp_path)
+    monkeypatch.setattr(cards, "DASHBOARDS", tmp_path)
     client.force_login(person)
     assert 'data-card="claims"' not in client.get("/").content.decode()
     assert "not an app's origin" in caplog.text
@@ -155,7 +155,7 @@ def test_a_cards_title_level_reaches_the_page(client, person, tmp_path, monkeypa
          "template": "dashboard/cards/apps.html"},
         {"id": "cases", "w": 6, "title": "Cases", "template": "dashboard/cards/apps.html"},
     ]}))
-    monkeypatch.setattr(views, "DASHBOARDS", tmp_path)
+    monkeypatch.setattr(cards, "DASHBOARDS", tmp_path)
     client.force_login(person)
     body = client.get("/").content.decode()
     assert '<span class="card-title eyebrow">Getting started</span>' in body
@@ -168,7 +168,7 @@ def test_a_title_level_we_do_not_know_is_logged(client, person, tmp_path, monkey
         {"id": "cases", "w": 6, "title": "Cases", "title_level": "shouty",
          "template": "dashboard/cards/apps.html"},
     ]}))
-    monkeypatch.setattr(views, "DASHBOARDS", tmp_path)
+    monkeypatch.setattr(cards, "DASHBOARDS", tmp_path)
     client.force_login(person)
     assert '<span class="card-title">Cases</span>' in client.get("/").content.decode()
     assert "title_level" in caplog.text
@@ -180,7 +180,7 @@ def test_a_card_whose_setting_does_not_exist_is_logged(client, person, tmp_path,
         {"id": "typo", "w": 6, "title": "Typo", "template": "dashboard/cards/apps.html",
          "requires": "CASES_URL"},
     ]}))
-    monkeypatch.setattr(views, "DASHBOARDS", tmp_path)
+    monkeypatch.setattr(cards, "DASHBOARDS", tmp_path)
     client.force_login(person)
     assert 'data-card="typo"' not in client.get("/").content.decode()
     assert "CASES_URL" in caplog.text
@@ -192,7 +192,7 @@ def test_a_card_whose_setting_is_unset_is_off_and_says_nothing(client, person, t
         {"id": "cases", "w": 6, "title": "Cases", "template": "dashboard/cards/apps.html",
          "requires": "VOLKIT_CASES_URL"},
     ]}))
-    monkeypatch.setattr(views, "DASHBOARDS", tmp_path)
+    monkeypatch.setattr(cards, "DASHBOARDS", tmp_path)
     client.force_login(person)
     assert 'data-card="cases"' not in client.get("/").content.decode()
     assert "VOLKIT_CASES_URL" not in caplog.text
