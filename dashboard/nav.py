@@ -1,7 +1,7 @@
-"""The dashboard app's JSON, under /api/: the nav, sign-out, and each person's own
-arrangement of a dashboard."""
+"""The nav bar's data: the places, who is signed in, and signing out.
 
-import json
+<site-nav> reads this from any page, so it is public to anyone: the places are
+only for someone signed in."""
 
 from django.conf import settings
 from django.contrib.auth import logout
@@ -10,28 +10,7 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from .models import DashLayout, NavPlace
-
-
-class LayoutView(APIView):
-    """GET/PUT/DELETE the signed-in person's own arrangement of one dashboard."""
-
-    MAX_BYTES = 32_000
-
-    def get(self, request, dashboard):
-        row = DashLayout.objects.filter(user=request.user, dashboard=dashboard).first()
-        return Response({"layout": row.layout if row else {}})
-
-    def put(self, request, dashboard):
-        layout = request.data.get("layout") if isinstance(request.data, dict) else None
-        if not isinstance(layout, dict) or len(json.dumps(layout)) > self.MAX_BYTES:
-            return Response({"detail": "layout must be an object under 32 KB"}, status=400)
-        DashLayout.objects.update_or_create(user=request.user, dashboard=dashboard, defaults={"layout": layout})
-        return Response({"layout": layout})
-
-    def delete(self, request, dashboard):
-        DashLayout.objects.filter(user=request.user, dashboard=dashboard).delete()
-        return Response({"layout": {}})
+from .models import NavPlace
 
 
 class NavView(APIView):
@@ -62,5 +41,4 @@ class LogoutView(APIView):
 urls = [
     path("nav/", NavView.as_view()),
     path("logout/", LogoutView.as_view()),
-    path("me/layouts/<slug:dashboard>/", LayoutView.as_view()),
 ]
