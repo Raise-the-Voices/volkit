@@ -109,17 +109,20 @@ Ghost holds the articles; VolKit reads them and copies nothing.
 - Build the DOM with `textContent` and `document.createElement`, never `innerHTML`.
 - `kit.js` holds the shared kit: `getJSON`, `post`, `hide`, `changed`; `kit.hide(host)` hides a card.
 - Look and feel lives in `theme.css` as `--theme-*` variables: the RTV volunteer dashboard
-  mock's palette and type (Taiga `#1`). PT Sans, teal accent `#25646a`, hairlines, a soft
-  shadow under a card, dark mode with the reader's system.
-- **Colours come from `theme.css`.** Every colour, surface, border, text, state and accent is
-  a `--theme-*` variable there. `dashboard.css` and a component's styles name the variable,
-  never a hex or an rgba.
+  mock's palette and type (Taiga `#1`). PT Sans for the text, PT Serif for the headings, a
+  teal accent `#25646a`, hairlines, a soft shadow under a card, dark mode with the reader's
+  system.
+- **Colours and type come from `theme.css`.** Every colour, surface, border, text, state and
+  accent is a `--theme-*` variable there, and so is every size, weight, tracking and leading:
+  the scale is the theme's. `dashboard.css` and a component's styles name the variable,
+  never a hex, an rgba or a size.
 - **One rule, one place.** A value two files need is written once and read from there; a file
   does one thing. Nothing is copied to keep a file self-contained, except a published
   component's fallbacks: `nav.js` and `grid.css` carry the theme's values for a page that
   loads no `theme.css`, and a test holds those fallbacks to it.
 - `dashboards/home.json` is the card list: `template`, or `tag` with `app` or `script`. `w` is
   the width out of 12. `requires` names a setting; the card shows only while it is set.
+  `title_level` is the level of the card's title: a heading, or `eyebrow`.
 - One slot per topic, one implementation per slot: a link now, an app's component later. The
   change is that card's `template` becoming `app` and `tag`. Slots sit in the order a person
   reads them, and that order is a coordinator's call.
