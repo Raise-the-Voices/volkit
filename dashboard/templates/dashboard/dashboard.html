@@ -8,7 +8,7 @@
   {% for c in cards %}
   <section class="card" data-card="{{ c.id }}" data-w="{{ c.w }}" data-autohide>
     <div class="card-header">
-      <span class="card-title">{{ c.title }}</span>
+      <span class="card-title{% if c.title_level == 'eyebrow' %} eyebrow{% endif %}">{{ c.title }}</span>
     </div>
     {% if c.template %}{% include c.template %}{% else %}{% element_card c %}{% endif %}
   </section>

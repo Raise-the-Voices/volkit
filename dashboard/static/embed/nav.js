@@ -23,7 +23,7 @@
     var s = document.createElement('style');
     s.id = 'site-nav-styles';
     s.textContent = [
-      'site-nav { display: block; min-height: 44px; background: var(--theme-surface, #ffffff); border-bottom: 1px solid var(--theme-border-strong, #e2e6e5); font: 13px/1 var(--theme-font-body, system-ui, sans-serif); }',
+      'site-nav { display: block; min-height: 44px; background: var(--theme-surface, #ffffff); border-bottom: 1px solid var(--theme-border-strong, #e2e6e5); font: var(--theme-size-nav, 13px)/1 var(--theme-font-body, system-ui, sans-serif); }',
       'site-nav .bn-bar { display: flex; align-items: center; gap: 2px; height: 44px; padding: 0 16px; }',
       'site-nav .bn-places { flex: 1; min-width: 0; display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; }',
       'site-nav .bn-places::-webkit-scrollbar { display: none; }',
@@ -31,8 +31,8 @@
       'site-nav .bn-me { max-width: 12em; overflow: hidden; text-overflow: ellipsis; }',
       'site-nav a { color: var(--theme-ink-2, #4c5453); text-decoration: none; padding: 6px 10px; border-radius: var(--theme-radius-pill, 999px); white-space: nowrap; }',
       'site-nav a:hover { color: var(--theme-ink, #161a1a); background: var(--theme-neutral-soft, #eef1f0); }',
-      'site-nav a[aria-current="page"] { color: var(--theme-ink, #161a1a); font-weight: 600; }',
-      'site-nav .bn-site { font-weight: 700; font-size: 17px; letter-spacing: -0.01em; color: var(--theme-accent-deep, #1d5257); padding-left: 0; }',
+      'site-nav a[aria-current="page"] { color: var(--theme-ink, #161a1a); font-weight: var(--theme-weight-medium, 600); }',
+      'site-nav .bn-site { font-weight: var(--theme-weight-bold, 700); font-size: var(--theme-size-wordmark, 17px); letter-spacing: var(--theme-track-tight, -0.01em); color: var(--theme-accent-deep, #1d5257); padding-left: 0; }',
       'site-nav .bn-account { position: relative; }',
       'site-nav .bn-me { font: inherit; color: var(--theme-ink-2, #4c5453); background: none; border: 0; padding: 6px 12px; border-radius: var(--theme-radius-pill, 999px); cursor: pointer; white-space: nowrap; }',
       'site-nav .bn-me:hover { background: var(--theme-neutral-soft, #eef1f0); }',

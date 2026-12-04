@@ -102,8 +102,9 @@ A card is one of:
   (add the library under Apps), because a script on the page runs as the viewer.
 
 `attrs` adds `data-*` attributes (see COMPONENTS.md). `requires`: shown only while that setting
-is set. `w`: width out of 12. A card that cannot be shown is left out and the reason logged.
-Each person's arrangement is theirs.
+is set. `w`: width out of 12. `title_level`: `eyebrow` for a card whose title is the mock's
+small uppercase label instead of a heading. A card that cannot be shown is left out and the
+reason logged. Each person's arrangement is theirs.
 
 An app (its URL, API and web components file) is a row under Apps in the admin. Each app's
 backend decides what the viewer may see; this app holds no permissions.
