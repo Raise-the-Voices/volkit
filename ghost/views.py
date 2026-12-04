@@ -23,9 +23,12 @@ def limit_of(request, default, most):
 
 
 def answer(fetch):
+    """The posts, or 404: Ghost unset, down, or answering something we cannot read.
+
+    Only those hide the card. A mistake in our own code is not swallowed."""
     try:
         posts = fetch()
-    except Exception:
+    except (OSError, ValueError, KeyError):
         log.exception("ghost read failed")
         raise Http404
     if posts is None:
