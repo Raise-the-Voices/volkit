@@ -58,7 +58,7 @@ TEMPLATES = [
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
                 "dashboard.views.site",
-                "config.context.volkit",
+                "dashboard.context.volkit",
             ],
         },
     },

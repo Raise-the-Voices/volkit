@@ -8,7 +8,7 @@ from django.urls import path
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from dashboard.auth import EMAIL_VERIFIED
+from dashboard.session import email_verified
 
 from . import client
 
@@ -42,7 +42,7 @@ class MyArticles(APIView):
     """Drafts are matched to a Ghost author by email, so only a verified email counts."""
 
     def get(self, request):
-        if not request.session.get(EMAIL_VERIFIED):
+        if not email_verified(request):
             log.warning("articles/mine: %s refused, email not verified at sign-in", request.user.pk)
             raise Http404
         return answer(lambda: client.my_posts(request.user.email, limit_of(request, 5, 10)))

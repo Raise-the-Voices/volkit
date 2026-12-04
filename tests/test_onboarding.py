@@ -1,24 +1,12 @@
 """VolKit's own onboarding list: the steps, the person's ticks, and the certificate
 that depends on them. Only the person changes their own."""
 
-import pytest
-from django.contrib.auth import get_user_model
 from django.test import Client
 
 from dashboard.models import OnboardingState
 
 EMBED = {"HTTP_X_EMBED": "1", "HTTP_ORIGIN": "https://cards.example"}
 URL = "/api/me/onboarding/"
-
-
-@pytest.fixture
-def person(db):
-    return get_user_model().objects.create_user(username="a@example.com", email="a@example.com")
-
-
-@pytest.fixture
-def other(db):
-    return get_user_model().objects.create_user(username="s@example.com", email="s@example.com")
 
 
 def tick(client, step, done=True):
