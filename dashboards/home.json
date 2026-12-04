@@ -1,6 +1,7 @@
 {
   "title": "Volunteer Dashboard",
   "cards": [
+    {"id": "getting-started", "w": 3, "title": "Getting started", "tag": "volkit-getting-started", "script": "embed/volkit.js"},
     {"id": "cases", "w": 6, "title": "My cases", "template": "dashboard/cards/cases.html", "requires": "VOLKIT_CASES_URL"},
     {"id": "my-articles", "w": 6, "title": "My articles", "tag": "volkit-my-articles", "script": "embed/volkit.js"},
     {"id": "team-articles", "w": 6, "title": "From the team: a little help?", "tag": "volkit-team-articles", "script": "embed/volkit.js"}
