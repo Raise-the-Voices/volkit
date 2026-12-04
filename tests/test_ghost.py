@@ -1,17 +1,10 @@
 from unittest import mock
 
-import pytest
-from django.contrib.auth import get_user_model
 from django.test import override_settings
 
 from dashboard.session import EMAIL_VERIFIED
 
 GHOST = {"VOLKIT_GHOST_URL": "https://ghost.example", "VOLKIT_GHOST_CONTENT_KEY": "k"}
-
-
-@pytest.fixture
-def person(db):
-    return get_user_model().objects.create_user(username="v@example.com", email="v@example.com")
 
 
 def verified(client):
@@ -55,7 +48,7 @@ def test_my_articles_are_the_persons_own(client, person):
         r = client.get("/api/articles/mine/")
     assert r.json() == [{"title": "Draft", "status": "draft", "updated_at": "2026-09-20",
                          "edit_url": "https://ghost.example/ghost/#/editor/post/p1"}]
-    assert get.call_args_list[0][0][1]["filter"] == "email:'v@example.com'"
+    assert get.call_args_list[0][0][1]["filter"] == "email:'a@example.com'"
     assert get.call_args_list[1][0][1]["filter"] == "authors:vee"
 
 
