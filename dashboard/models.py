@@ -1,9 +1,38 @@
-"""The dashboard app's data: sign-in ids, which apps' web components it shows, the nav, and how
-each person arranged each dashboard. Nothing else lives here (CONTRACT.md section 8).
+"""The dashboard app's data: sign-in ids, which apps' web components it shows, the nav, how
+each person arranged each dashboard, and the tasks a volunteer can pick up. Nothing else
+lives here (CONTRACT.md section 8).
 Who may see what is decided by each app's own backend, never here."""
 
 from django.conf import settings
+from django.core.exceptions import ValidationError
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
+
+# The limits a task has. They are written down once here, and the browser's form
+# holds to the same numbers (dashboard/static/next/schema.mjs): a test holds the
+# two together.
+TITLE_MAX = 120
+DESCRIPTION_MAX = 1000
+TEAM_MAX = 60
+TAG_MAX = 24
+TAGS_MAX = 5
+MINUTES_MIN = 1
+MINUTES_MAX = 480
+
+
+def https_only(value):
+    """A link a volunteer follows: https, nothing else."""
+    if value and not value.startswith("https://"):
+        raise ValidationError("Use a link that starts with https://.")
+
+
+def tags_are_small(value):
+    """The tags of a task: a few short labels."""
+    if not isinstance(value, list) or len(value) > TAGS_MAX:
+        raise ValidationError(f"{TAGS_MAX} tags at most.")
+    for tag in value:
+        if not isinstance(tag, str) or not tag.strip() or len(tag) > TAG_MAX:
+            raise ValidationError(f"A tag is one to {TAG_MAX} characters.")
 
 
 class Identity(models.Model):
@@ -70,3 +99,45 @@ class OnboardingState(models.Model):
 
     def __str__(self):
         return f"onboarding for {self.user}"
+
+
+class Task(models.Model):
+    """A task a volunteer can pick up: what to do, what it takes, what it earns.
+
+    This app's own list of what a volunteer can do next. It is not another
+    system's tasks: those live where that system keeps them."""
+
+    title = models.CharField(max_length=TITLE_MAX, help_text="What the task is.")
+    description = models.TextField(max_length=DESCRIPTION_MAX, help_text="What the volunteer is to do.")
+    team = models.CharField(max_length=TEAM_MAX, blank=True, help_text="The team or scope it belongs to.")
+    tags = models.JSONField(default=list, validators=[tags_are_small], help_text="Short labels: what kind of work it is.")
+    minutes = models.PositiveSmallIntegerField(
+        default=30,
+        validators=[MinValueValidator(MINUTES_MIN), MaxValueValidator(MINUTES_MAX)],
+        help_text="How long it takes, in minutes.")
+    counts_toward_certificate = models.BooleanField(default=True, help_text="Whether it counts toward the volunteer's certificate.")
+    url = models.URLField(blank=True, validators=[https_only], help_text="Where the work is done.")
+    order = models.PositiveSmallIntegerField(default=0, help_text="The order the tasks are offered in.")
+    active = models.BooleanField(default=True, help_text="Whether it is offered at all.")
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["order", "id"]
+
+    def __str__(self):
+        return self.title
+
+
+class TaskClaim(models.Model):
+    """That one person took a task on. It is nobody else's business."""
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="task_claims")
+    task = models.ForeignKey(Task, on_delete=models.CASCADE, related_name="claims")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["user", "task"], name="uniq_task_claim")]
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"{self.user} claimed {self.task}"
