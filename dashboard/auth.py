@@ -12,9 +12,9 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from linkedtrust_auth import views as lt
 
 from .models import Identity
+from .session import EMAIL_VERIFIED
 
 NEXT_KEY = "signin_next"
-EMAIL_VERIFIED = "email_verified"
 
 
 def safe_next(request, raw):
