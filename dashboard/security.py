@@ -7,7 +7,7 @@ from rest_framework.authentication import SessionAuthentication
 from rest_framework.exceptions import PermissionDenied
 
 from .models import App
-from .net import app_origin
+from .net import app_origin, url_origin
 
 
 class EmbedSessionAuthentication(SessionAuthentication):
@@ -42,11 +42,6 @@ class ScriptPolicyMiddleware:
     def __call__(self, request):
         response = self.get_response(request)
         if response.get("Content-Type", "").startswith("text/html") and not request.path.startswith("/admin/"):
-            origins = sorted({origin(p.embed_url) for p in App.objects.exclude(embed_url="")})
+            origins = sorted({url_origin(p.embed_url) for p in App.objects.exclude(embed_url="")})
             response["Content-Security-Policy"] = "script-src 'self' " + " ".join(origins)
         return response
-
-
-def origin(url):
-    scheme, _, rest = url.partition("://")
-    return f"{scheme}://{rest.split('/', 1)[0]}"

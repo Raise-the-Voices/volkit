@@ -17,7 +17,7 @@ from django.shortcuts import render
 from django.templatetags.static import static
 
 from .models import App
-from .security import origin
+from .net import url_origin
 
 TAG = re.compile(r"^[a-z][a-z0-9]*-[a-z0-9-]+$")
 ATTR = re.compile(r"^data-[a-z0-9-]+$")
@@ -77,8 +77,8 @@ def build_card(c, apps, allowed):
         card.update(app=app, script=app.embed_url or None)
     elif "script" in c:
         if "://" in c["script"]:
-            if origin(c["script"]) not in allowed:
-                return None, f"{origin(c['script'])} is not an app's origin (add it under Apps)"
+            if url_origin(c["script"]) not in allowed:
+                return None, f"{url_origin(c['script'])} is not an app's origin (add it under Apps)"
             card["script"] = c["script"]
         else:
             card.update(own=True, script=static(c["script"]))
@@ -92,7 +92,7 @@ def dashboard(request, dashboard="home"):
         return redirect_to_login(request.get_full_path(), "/auth/login/")
     spec = load_dashboard(dashboard)
     apps = {a.slug: a for a in App.objects.order_by("name")}
-    allowed = {origin(a.embed_url) for a in apps.values() if a.embed_url}
+    allowed = {url_origin(a.embed_url) for a in apps.values() if a.embed_url}
     cards, scripts = [], []
     for c in spec.get("cards", []):
         if c.get("requires"):
