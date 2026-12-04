@@ -80,7 +80,6 @@ file is the order a person reads them.
 {
   "title": "Home",
   "cards": [
-    {"id": "apps", "w": 12, "title": "Apps", "template": "dashboard/cards/apps.html"},
     {"id": "people", "w": 6, "title": "People", "app": "crm", "tag": "crm-people"},
     {"id": "mine", "w": 6, "title": "Mine", "tag": "volkit-mine", "script": "embed/volkit.js"},
     {"id": "cases", "w": 6, "title": "Cases", "template": "dashboard/cards/cases.html", "requires": "VOLKIT_CASES_URL"},

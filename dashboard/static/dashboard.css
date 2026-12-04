@@ -30,9 +30,6 @@ h1 { font: var(--theme-weight-bold) var(--theme-size-page)/var(--theme-leading-t
 .card li time { flex: none; }
 .badge { flex: none; font-size: var(--theme-size-badge); font-weight: var(--theme-weight-bold); border-radius: var(--theme-radius-pill); padding: 2px 9px; background: var(--theme-neutral-soft); color: var(--theme-accent-deep); white-space: nowrap; }
 @media (max-width: 760px) { .page { padding: 0 12px 32px; } }
-.apps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; }
-.apps a { display: block; padding: 14px 16px; border: 1px solid var(--theme-border); border-radius: var(--theme-radius-card); color: var(--theme-ink); text-decoration: none; font-weight: var(--theme-weight-medium); }
-.apps a:hover { border-color: var(--theme-accent); }
 .dash-title { margin: 14px 0 10px; font: var(--theme-weight-bold) var(--theme-size-section)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-tight); }
 /* The getting-started card: the mock's index column. Its title is the mock's
    label, an eyebrow, and the count sits beside it. */

@@ -25,5 +25,5 @@ def dashboard(request, dashboard="home"):
     cards, scripts = cards_for(spec, dashboard, apps, allowed)
     return render(request, "dashboard/dashboard.html", {
         "dashboard": dashboard, "title": spec.get("title", dashboard),
-        "cards": cards, "scripts": scripts, "apps": list(apps.values()),
+        "cards": cards, "scripts": scripts,
     })

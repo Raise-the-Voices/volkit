@@ -118,7 +118,7 @@ def test_cards_from_apps_own_scripts_and_requires(client, person, settings, tmp_
     (tmp_path / "home.json").write_text(json.dumps({"title": "Volunteer Dashboard", "cards": [
         {"id": "people", "w": 6, "title": "People", "app": "crm", "tag": "crm-people"},
         {"id": "mine", "w": 6, "title": "Mine", "tag": "acme-mine", "script": "embed/acme.js"},
-        {"id": "cases", "w": 6, "title": "Cases", "template": "dashboard/cards/apps.html", "requires": "CASES_URL"},
+        {"id": "cases", "w": 6, "title": "Cases", "template": "dashboard/cards/cases.html", "requires": "CASES_URL"},
     ]}))
     monkeypatch.setattr(cards, "DASHBOARDS", tmp_path)
     client.force_login(person)
@@ -152,8 +152,8 @@ def test_a_cards_title_level_reaches_the_page(client, person, tmp_path, monkeypa
     """A card's own file says whether its title is a heading or an eyebrow."""
     (tmp_path / "home.json").write_text(json.dumps({"title": "Home", "cards": [
         {"id": "index", "w": 3, "title": "Getting started", "title_level": "eyebrow",
-         "template": "dashboard/cards/apps.html"},
-        {"id": "cases", "w": 6, "title": "Cases", "template": "dashboard/cards/apps.html"},
+         "template": "dashboard/cards/cases.html"},
+        {"id": "cases", "w": 6, "title": "Cases", "template": "dashboard/cards/cases.html"},
     ]}))
     monkeypatch.setattr(cards, "DASHBOARDS", tmp_path)
     client.force_login(person)
@@ -166,7 +166,7 @@ def test_a_title_level_we_do_not_know_is_logged(client, person, tmp_path, monkey
     """The card still shows; its title stays a heading."""
     (tmp_path / "home.json").write_text(json.dumps({"title": "Home", "cards": [
         {"id": "cases", "w": 6, "title": "Cases", "title_level": "shouty",
-         "template": "dashboard/cards/apps.html"},
+         "template": "dashboard/cards/cases.html"},
     ]}))
     monkeypatch.setattr(cards, "DASHBOARDS", tmp_path)
     client.force_login(person)
@@ -177,7 +177,7 @@ def test_a_title_level_we_do_not_know_is_logged(client, person, tmp_path, monkey
 def test_a_card_whose_setting_does_not_exist_is_logged(client, person, tmp_path, monkeypatch, caplog):
     """A name that is not a setting is a mistake, not a card that is off."""
     (tmp_path / "home.json").write_text(json.dumps({"title": "Home", "cards": [
-        {"id": "typo", "w": 6, "title": "Typo", "template": "dashboard/cards/apps.html",
+        {"id": "typo", "w": 6, "title": "Typo", "template": "dashboard/cards/cases.html",
          "requires": "CASES_URL"},
     ]}))
     monkeypatch.setattr(cards, "DASHBOARDS", tmp_path)
@@ -189,7 +189,7 @@ def test_a_card_whose_setting_does_not_exist_is_logged(client, person, tmp_path,
 def test_a_card_whose_setting_is_unset_is_off_and_says_nothing(client, person, tmp_path, monkeypatch, caplog):
     """A setting that is unset means the card is off. That is not worth a warning."""
     (tmp_path / "home.json").write_text(json.dumps({"title": "Home", "cards": [
-        {"id": "cases", "w": 6, "title": "Cases", "template": "dashboard/cards/apps.html",
+        {"id": "cases", "w": 6, "title": "Cases", "template": "dashboard/cards/cases.html",
          "requires": "VOLKIT_CASES_URL"},
     ]}))
     monkeypatch.setattr(cards, "DASHBOARDS", tmp_path)
