@@ -77,6 +77,13 @@ STORAGES = {
     "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
     "staticfiles": {"BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage"},
 }
+# In development the stylesheet a browser holds must not outlive the file it
+# came from: Django's own static handler sends no cache headers, so a browser
+# keeps the copy it has and a changed file shows up minutes later, or not at
+# all. WhiteNoise serves the files from the app's own directories and asks the
+# browser to check again on every reload. The development server runs with
+# --nostatic, or Django's handler answers first.
+WHITENOISE_USE_FINDERS = DEBUG
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 # Sessions: host-only, HttpOnly, Lax (CONTRACT.md section 5).
