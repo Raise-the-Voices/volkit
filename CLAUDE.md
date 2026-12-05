@@ -110,11 +110,16 @@ Ghost holds the articles; VolKit reads them and copies nothing.
   accent is a `--theme-*` variable there, and so is every size, weight, tracking and leading:
   the scale is the theme's. `dashboard.css` and a component's styles name the variable,
   never a hex, an rgba or a size.
+  The type scale is `--theme-size-*`, one step per job, and it is a ladder: the steps go
+  down. The spacing scale is `--theme-space-*`; the widths, the hairlines, the focus ring
+  and the durations have their own names. A test holds `dashboard.css` to that: it writes
+  no size of its own (a media query takes no `var()`, so it is the one exception).
 - **One rule, one place.** A value two files need is written once and read from there; a file
   does one thing. Nothing is copied to keep a file self-contained, except a published
   component's fallbacks: `nav.js`, `grid.css` and `volkit.css` carry the theme's values for a
   page that loads no `theme.css`, and a test holds those fallbacks to it.
-- `dashboards/home.json` is the card list: `template`, or `tag` with `app` or `script`. `w` is
+- `dashboards/home.json` is the card list: `template`, `section`, or `tag` with `app` or
+  `script`. A `section` is a card that brings its own heading and body. `w` is
   the width out of 12. `requires` names a setting; the card shows only while it is set.
   `title_level` is the level of the card's title: a heading, or `eyebrow`.
 - One slot per topic, one implementation per slot: a link now, an app's component later. The
@@ -125,10 +130,14 @@ Ghost holds the articles; VolKit reads them and copies nothing.
 
 ## The "Do this next" section
 
-Page furniture between the page's title and the grid, not a card: it says what a volunteer
-can do next. The list is this app's own — Taiga's tasks stay in Taiga — and an editor (the
-staff of this app, `is_staff`) writes it; a volunteer reads it, claims a task and lets it
-go. A claim is one person's: nobody else sees it, and nobody else can take it away.
+A card of the grid, in the middle of the top row beside Getting started: it says what a
+volunteer can do next. It brings its own section (`"section"` in the dashboard file), so it
+has a heading of its own and the editor's button in the same row. Every task is in the
+list, newest first unless the editor has given an order. The list shows three to begin
+with, so a long list does not stretch the page, and "Read all (N)" opens the rest. The
+list is this app's own — Taiga's tasks stay in Taiga — and an editor (the staff of this
+app, `is_staff`) writes it; a volunteer reads it, claims a task and lets it go. A claim is
+one person's: nobody else sees it, and nobody else can take it away.
 `dashboard/static/next/schema.mjs` holds the rules of the form and exports `LIMITS`, which a
 test holds to the model's own limits; the vendored Zod checks the form before it is sent,
 and the server checks it again.
