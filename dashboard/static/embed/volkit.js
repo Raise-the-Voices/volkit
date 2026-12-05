@@ -6,6 +6,9 @@
 //     The newest published articles (max 4), each a link to read and share.
 //   <volkit-my-articles data-up="<VolKit>">
 //     The signed-in person's own articles, drafts included, each a link to edit.
+//   <volkit-getting-started data-up="<VolKit>">
+//     VolKit's own onboarding list: the steps, what the person has done of them,
+//     and the certificate's state.
 
 (function () {
   'use strict';
@@ -102,10 +105,105 @@
       if (t) li.appendChild(t);
       return li;
     });
+    defineGettingStarted(kit);
+  }
+
+  // The getting-started card: the steps, the person's ticks, the certificate.
+  function defineGettingStarted(kit) {
+    if (customElements.get('volkit-getting-started')) return;
+    customElements.define('volkit-getting-started', class extends HTMLElement {
+      connectedCallback() {
+        var host = this;
+        kit.getJSON(host, '/api/me/onboarding/').then(function (data) {
+          if (!data || !Array.isArray(data.steps) || !data.steps.length) return kit.hide(host);
+          paintGettingStarted(host, data, kit);
+        }).catch(function () { kit.hide(host); });
+      }
+    });
+  }
+
+  // The list, the certificate and the guide, drawn from what the server says.
+  function paintGettingStarted(host, data, kit) {
+    var list = document.createElement('ol');
+    list.className = 'gs-list';
+    data.steps.forEach(function (step) {
+      var li = document.createElement('li');
+      li.className = 'gs-step';
+      var box = document.createElement('input');
+      box.type = 'checkbox';
+      box.className = 'gs-box';
+      box.checked = !!step.done;
+      box.setAttribute('aria-label', step.label);
+      box.addEventListener('change', function () {
+        box.disabled = true;
+        kit.post(host, '/api/me/onboarding/', { step: step.id, done: box.checked })
+          .then(function (fresh) { if (fresh) paintGettingStarted(host, fresh, kit); })
+          .catch(function () { box.disabled = false; box.checked = !box.checked; });
+      });
+      var text = document.createElement('span');
+      text.className = 'gs-text';
+      if (safeUrl(step.url)) text.appendChild(link(step.label, step.url));
+      else text.textContent = step.label;
+      li.appendChild(box);
+      li.appendChild(text);
+      list.appendChild(li);
+    });
+    host.replaceChildren(list, certificateBlock(data));
+    if (safeUrl(data.guide_url)) {
+      var guide = link('Open the onboarding guide →', data.guide_url);
+      guide.className = 'gs-guide';
+      host.appendChild(guide);
+    }
+    host.hidden = false;
+    countIn(host, data);
+  }
+
+  // The certificate row and what it says. The guide issues the certificate once
+  // the volunteer says they are done in the volunteer Slack.
+  function certificateBlock(data) {
+    var cert = data.certificate || {};
+    var block = document.createDocumentFragment();
+    var row = document.createElement('div');
+    row.className = 'gs-cert';
+    var seal = document.createElement('span');
+    seal.className = cert.ready ? 'gs-seal gs-done' : 'gs-seal';
+    var title = document.createElement('span');
+    title.className = 'gs-cert-title';
+    title.textContent = 'Onboarding certificate';
+    row.appendChild(seal);
+    row.appendChild(title);
+    var hint = document.createElement('p');
+    hint.className = 'gs-hint';
+    hint.textContent = certificateCopy(cert.remaining || 0);
+    block.appendChild(row);
+    block.appendChild(hint);
+    return block;
+  }
+
+  function certificateCopy(remaining) {
+    if (!remaining) return "All done. Tell us in the volunteer Slack and we'll issue your certificate.";
+    var left = remaining === 1 ? 'One task to go' : remaining + ' tasks to go';
+    return left + '. Finish the list to get your certificate.';
+  }
+
+  // The count sits in the card's heading, where the mock puts the index's numbers.
+  function countIn(host, data) {
+    var card = host.closest('.card');
+    if (!card) return;
+    var head = card.querySelector('.card-header');
+    if (!head) return;
+    var count = head.querySelector('.gs-count');
+    if (!count) {
+      count = document.createElement('span');
+      count.className = 'gs-count';
+      head.appendChild(count);
+    }
+    count.textContent = data.done + '/' + data.total;
+    count.setAttribute('title', data.done + ' of ' + data.total + ' steps done');
   }
 
   loadKit().then(define, function () {
-    document.querySelectorAll('volkit-team-articles, volkit-my-articles')
+    document.querySelectorAll('volkit-team-articles, volkit-my-articles, volkit-getting-started')
       .forEach(function (card) { card.hidden = true; });
   });
 })();

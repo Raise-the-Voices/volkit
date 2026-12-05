@@ -36,6 +36,13 @@ Not used: workers.vc, GovKit, proxies.
    `template/backend/api/auth.py` and its `Identity` model), then `static/embed/cases.js` showing
    counts from the existing `/api/persons/statistics/` (cases repo, `backend/cases/views.py`, `def statistics`), `vols.raisethevoices.org` in `EMBED_ORIGINS`. It replaces the
    link-only card `dashboard/templates/dashboard/cards/cases.html`.
+5. **Getting started card.** VolKit's own onboarding list, `dashboard/onboarding.json`: the
+   guide's steps, each a link into the guide at help.raisethevoices.org. The person's ticks
+   are one row each (`OnboardingState`); the counts and the certificate's state follow from
+   them. The guide keeps its own checkboxes in the browser, and the team issues the
+   certificate after the volunteer says they are done in the volunteer Slack
+   (`finish/certificate.md`): the card says so, it does not promise an automatic issue.
+   A step that another system can report moves to that system's card when it has one.
 
 ## Waiting on others
 
