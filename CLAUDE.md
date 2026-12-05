@@ -31,7 +31,8 @@ URL.
 | `dashboard/auth.py` | LinkedTrust sign-in. Links an existing account only by a verified, unique email |
 | `dashboard/security.py` | `EmbedSessionAuthentication` (X-Embed, Origin), `ScriptPolicyMiddleware` (CSP) |
 | `dashboard/templatetags/dashboard_tags.py` | `element_card`: a custom element with its `data-*` attributes |
-| `dashboard/static/embed/` | `kit.js` (the shared kit), `nav.js` (`<site-nav>`), `grid.js` (`<dashboard-grid>`), `volkit.js` (the cards), `theme.css` (`--theme-*`) |
+| `dashboard/static/embed/` | `kit.js` (the shared kit), `nav.js` (`<site-nav>`), `grid.js` (the `<dashboard-grid>` door), `volkit.js` (the cards), `theme.css` (`--theme-*`) |
+| `dashboard/static/embed/grid/` | The grid's parts, ES modules: `element.js`, `state.js`, `api.js`, `toolbar.js`, `add-menu.js`, `tabs.js`, `card.js`, `watchers.js`, `dom.js`, `styles.js`, `grid.css` |
 | `dashboard/static/embed/vendor/` | GridStack, third party. Do not edit |
 | `dashboard/templates/dashboard/` | `base.html`, `landing.html`, `login.html`, `dashboard.html`, `cards/` |
 | `dashboards/home.json` | The cards of the home dashboard, in default order |
@@ -39,6 +40,7 @@ URL.
 | `ghost/views.py` | `/api/articles/team/`, `/api/articles/mine/` |
 | `tests/` | pytest. `pytest.ini` names the settings the tests use |
 | `deploy/ansible/` | The deploy, run on the server itself. `example-vars.yml` is the template for `vars.yml`, never committed |
+| `deploy/seed.json` | The apps and nav places a fresh deploy gets. Rows that exist are never changed |
 | `docs/` | `evolving-volkit.md` (patterns, state), `volunteer-goals-brief.md` (the product brief) |
 
 ## Run it
@@ -119,6 +121,9 @@ Ghost holds the articles; VolKit reads them and copies nothing.
   DOM. A component takes its styling from the page, by tag name.
 - A component is a custom element. It gets `data-up` (its backend), `data-app` (the app's
   page), and whatever `attrs` the dashboard file adds.
+- The grid is the one component with parts: `dashboard/static/embed/grid/` holds them, as ES
+  modules. `dashboard/static/embed/grid.js` loads them and stays one file, because another
+  app mounts the grid with one script tag.
 - Build the DOM with `textContent` and `document.createElement`. Never `innerHTML` or
   `insertAdjacentHTML` with data.
 - A component hides itself when there is nothing to show. `kit.hide(host)` does it.
@@ -128,7 +133,25 @@ Ghost holds the articles; VolKit reads them and copies nothing.
   and PT Serif.
 - `dashboards/home.json` is the card list: `template`, or `tag` with `app` or `script`. `w` is
   the width out of 12. `requires` names a setting; the card shows only while it is set.
+- One slot per topic, one implementation per slot: a link now, an app's component later. The
+  change is that card's `template` becoming `app` and `tag`. Slots sit in the order a person
+  reads them, and that order is a coordinator's call.
+- The link a card points at is the one the system that owns the record uses. Keep its shape.
 - A card that cannot be shown is left out and the reason logged. Never show it broken.
+
+## The grid
+
+`dashboard/static/embed/grid.js` stays one file and one plain script: another app mounts the
+grid with one script tag, and that URL is a published shape. It loads the parts in `grid/`,
+which are ES modules reached only through it. A part is not a published link.
+One part, one job: the element (`element.js`), the arrangement (`state.js`), the server
+(`api.js`), the controls (`toolbar.js`, `add-menu.js`, `tabs.js`), the card's heading
+(`card.js`), the watching (`watchers.js`), the DOM (`dom.js`), the styles (`styles.js`).
+A part that does two jobs is two parts. The door's comment lists them and is kept true.
+`grid/grid.css` sits beside the parts; the page links it. `styles.js` keeps a copy of the
+layout rules for a page that loads only the script, and the copy must not drift from the
+stylesheet. A test holds them to that.
+The grid reads a person's arrangement and saves what the person did. It never rewrites it.
 
 ## Security and data safety
 
@@ -189,12 +212,24 @@ request" then "Merge pull request" on GitHub.
 Before a task or a PR is called done:
 
 1. `.venv/bin/pytest` — the whole suite, passing.
-2. `node --check dashboard/static/embed/*.js` — the components parse.
+2. `node --check dashboard/static/embed/*.js` — the components parse. The grid's parts are
+   ES modules: `node --check --input-type=module < dashboard/static/embed/grid/<part>.js`.
 3. `git status` — clean: no stray files, no half-done edits.
 4. If `.github/workflows/` holds a workflow: it passes on the branch.
 
 Then look at it as a person would: open the page, click every card, check the phone width. A
 service that starts is not a test.
+
+## This machine
+
+The repo: `/home/aya/volkit`. Dev server: `.venv/bin/python manage.py runserver 8099`; 8000 is
+Taiga on this host. Sign in at `/admin/` as the superuser: VolKit's LinkedTrust client is not
+registered yet.
+The deployed copy is `/opt/volkit` behind nginx. It is not edited by hand; a change reaches it
+through `deploy/ansible/` and a pull request.
+Taiga runs on this host as well. It is another app: its own repo, its own deploy. VolKit does
+not read it.
+`volkit-dev.sqlite3` and `.claude/` stay out of git.
 
 ## Stop and ask
 
@@ -202,6 +237,8 @@ service that starts is not a test.
 - A new table holding data about people or work.
 - Anything that makes one piece require another to be running.
 - A new repo, database or service; anything that copies another system's data.
+- An endpoint on another app's backend that does not exist yet, or a shape not agreed with
+  that app's people.
 - A change to LinkedTrust, to GovKit, or to the deploy.
 
 Write what did not fit in the repo's own notes; do not work around it.

@@ -27,4 +27,6 @@ jobs:
         run: python -m pytest
 
       - name: Components parse
-        run: for f in dashboard/static/embed/*.js; do node --check "$f"; done
+        run: |
+          for f in dashboard/static/embed/*.js; do node --check "$f"; done
+          for f in dashboard/static/embed/grid/*.js; do node --check --input-type=module < "$f"; done

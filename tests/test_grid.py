@@ -1,0 +1,114 @@
+"""The grid: its parts, its stylesheet, and the rules it has to keep.
+
+The component is JavaScript, so these are the checks that can be made on the
+files themselves: the page brings the script and the stylesheet, the rules
+grid/styles.js keeps inline are the ones grid.css has, and the classes the
+script puts on the grid element are styled as the grid element and not as
+something below it.
+"""
+
+import re
+from pathlib import Path
+
+import pytest
+from django.contrib.auth import get_user_model
+
+EMBED = Path(__file__).resolve().parents[1] / "dashboard" / "static" / "embed"
+GRID = EMBED / "grid"
+GRID_JS = EMBED / "grid.js"
+GRID_CSS = GRID / "grid.css"
+
+PARTS = [
+    "element.js",
+    "state.js",
+    "api.js",
+    "toolbar.js",
+    "add-menu.js",
+    "tabs.js",
+    "card.js",
+    "watchers.js",
+    "dom.js",
+    "styles.js",
+]
+
+
+@pytest.fixture
+def person(db):
+    return get_user_model().objects.create_user(username="a@example.com", email="a@example.com")
+
+
+def rules(css):
+    """The rules of a stylesheet, as (selector, declarations), whitespace collapsed."""
+    css = re.sub(r"/\*.*?\*/", "", css, flags=re.S)
+    return [(" ".join(selector.split()), " ".join(declarations.split()))
+            for selector, declarations in re.findall(r"([^{}]+)\{([^{}]*)\}", css)]
+
+
+def fallback_rules():
+    """The rules grid/styles.js keeps inline, for a page without grid.css."""
+    js = (GRID / "styles.js").read_text()
+    block = re.search(r"var FALLBACK_CSS = \[(.*?)\]\.join", js, re.S)
+    assert block, "styles.js keeps no FALLBACK_CSS"
+    return rules("\n".join(re.findall(r"'([^']*)'", block.group(1))))
+
+
+def test_the_dashboard_page_brings_the_grid_and_its_styles(client, person):
+    client.force_login(person)
+    body = client.get("/").content.decode()
+    assert '<link rel="stylesheet" href="/static/embed/grid/grid.css">' in body
+    assert '<script src="/static/embed/grid.js" defer></script>' in body
+    assert '<dashboard-grid data-up="http://testserver" data-dashboard="home">' in body
+
+
+def test_the_published_file_is_the_door_to_the_parts():
+    """Another app mounts the grid by loading one URL, so that URL stays one file
+    and it loads the parts."""
+    entry = GRID_JS.read_text()
+    assert "grid/element.js" in entry
+    for part in PARTS:
+        assert (GRID / part).exists(), f"{part} is missing"
+
+
+def test_every_fallback_rule_is_in_the_stylesheet():
+    """styles.js keeps a copy of the layout rules, for a page without grid.css.
+    The two copies must not drift apart."""
+    have = rules(GRID_CSS.read_text())
+    for selector, declarations in fallback_rules():
+        # The copy is written with :where(), so the stylesheet always wins.
+        selector = selector.replace(":where(dashboard-grid)", "dashboard-grid")
+        assert (selector, declarations) in have, f"{selector} is not in grid.css"
+
+
+def test_the_classes_on_the_grid_element_are_styled_as_the_grid_element():
+    """bg-narrow, bg-one and bg-static go on the <dashboard-grid> element itself.
+    A stylesheet that looks for them below it never matches, and the mode it
+    styles never happens."""
+    css = GRID_CSS.read_text()
+    classes = re.findall(r"this\.classList\.toggle\('(bg-[a-z-]+)'", (GRID / "element.js").read_text())
+    assert classes, "the script puts no class on the grid element"
+    for name in classes:
+        assert re.search(r"dashboard-grid\.%s(?![\w-])" % name, css), f"{name} is not styled"
+        assert not re.search(r"dashboard-grid \.%s(?![\w-])" % name, css), \
+            f"{name} is styled as something below the grid element"
+
+
+def referenced(text):
+    """The files a script reaches for, by name."""
+    return {Path(p).name for p in re.findall(r"'([^']+\.js)'", text)}
+
+
+def test_no_part_is_left_orphaned():
+    """Every part is imported by another part, or by the door. A part nothing
+    imports is dead code that still looks like part of the grid."""
+    parts = {p.name for p in GRID.glob("*.js")}
+    reached = referenced(GRID_JS.read_text())
+    for p in GRID.glob("*.js"):
+        reached |= referenced(p.read_text())
+    assert parts <= reached, f"imported by nothing: {sorted(parts - reached)}"
+
+
+def test_the_door_names_every_part():
+    """The door's comment is the list of the parts. It is kept true."""
+    door = GRID_JS.read_text()
+    for p in GRID.glob("*.js"):
+        assert p.name in door, f"{p.name} is not named in the door"

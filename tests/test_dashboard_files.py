@@ -1,0 +1,72 @@
+"""The files the dashboard app ships with: the card list of the home dashboard, and
+the example of one in the README.
+
+They are read as files, so a card that cannot work is found here rather than by a
+person on a page.
+"""
+
+import json
+import re
+from pathlib import Path
+
+import pytest
+from django.conf import settings
+
+ROOT = Path(__file__).resolve().parents[1]
+HOME = ROOT / "dashboards" / "home.json"
+README = ROOT / "README.md"
+TEMPLATES = ROOT / "dashboard" / "templates"
+STATIC = ROOT / "dashboard" / "static"
+TAG = re.compile(r"^[a-z][a-z0-9]*-[a-z0-9-]+$")
+
+
+@pytest.fixture
+def cards():
+    return json.loads(HOME.read_text())["cards"]
+
+
+def test_every_card_has_its_own_id(cards):
+    ids = [c.get("id") for c in cards]
+    assert all(ids), "a card has no id"
+    assert len(ids) == len(set(ids)), "two cards share an id"
+
+
+def test_every_card_is_shaped_like_a_card(cards):
+    for c in cards:
+        kinds = [k for k in ("template", "app", "script") if k in c]
+        assert len(kinds) == 1, f"{c['id']}: needs exactly one of template, app, script"
+        assert 1 <= int(c.get("w", 4)) <= 12, f"{c['id']}: w is out of 12"
+
+
+def test_every_card_names_files_that_exist(cards):
+    for c in cards:
+        if "template" in c:
+            path = TEMPLATES / c["template"]
+        elif "script" in c:
+            script = c["script"]
+            if "://" in script:
+                continue  # another origin's file; the view checks it is an app's origin
+            path = STATIC / script
+        else:
+            continue  # an app's component; the App row names the file
+        assert path.is_file(), f"{c['id']}: {path.name} does not exist"
+
+
+def test_every_card_is_a_custom_element_name(cards):
+    for c in cards:
+        if "template" in c:
+            continue
+        assert TAG.match(c.get("tag", "")), f"{c['id']}: {c.get('tag')!r} is not a custom element name"
+
+
+def test_every_required_setting_is_a_setting(cards):
+    for c in cards:
+        if "requires" in c:
+            assert hasattr(settings, c["requires"]), f"{c['id']}: there is no setting {c['requires']}"
+
+
+def test_the_readme_example_names_settings_that_exist():
+    names = re.findall(r'"requires":\s*"([A-Z_]+)"', README.read_text())
+    assert names, "the README shows no requires"
+    for name in names:
+        assert hasattr(settings, name), f"the README names {name}, which is not a setting"

@@ -1,6 +1,7 @@
 {% extends "dashboard/base.html" %}
 {% load static dashboard_tags %}
 {% block title %}{{ title }} · {{ site_name }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'embed/grid/grid.css' %}">{% endblock %}
 {% block content %}
 <h1 class="dash-title">{{ title }}</h1>
 <dashboard-grid data-up="{{ request.scheme }}://{{ request.get_host }}" data-dashboard="{{ dashboard }}">
