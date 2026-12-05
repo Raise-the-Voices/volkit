@@ -26,7 +26,9 @@
   --theme-font-mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
   --theme-radius: 7px;
   --theme-radius-card: 10px;
+  --theme-radius-pill: 999px;
   --theme-shadow: 0 1px 3px rgba(22, 26, 26, 0.07);
+  --theme-shadow-menu: 0 6px 20px rgba(0, 0, 0, 0.08);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -45,5 +47,6 @@
     --theme-on-accent: #101413;
     --theme-ok: #4cc44c; --theme-warn: #d9a441; --theme-bad: #e07a7a;
     --theme-shadow: none;
+    --theme-shadow-menu: none;
   }
 }
