@@ -11,7 +11,7 @@ env = environ.Env()
 if not os.environ.get("RUNNING_TESTS"):
     environ.Env.read_env(BASE_DIR / ".env")  # tests never read a developer's .env
 
-SITE_NAME = env("SITE_NAME", default="VolKit")
+SITE_NAME = env("SITE_NAME", default="VolKit").strip() or "VolKit"
 SECRET_KEY = env("SECRET_KEY")
 DEBUG = env.bool("DEBUG", default=False)
 ALLOWED_HOSTS = env.list("ALLOWED_HOSTS", default=["localhost", "127.0.0.1"])
@@ -118,6 +118,8 @@ REST_FRAMEWORK = {
 VOLKIT_GHOST_URL = env("VOLKIT_GHOST_URL", default="").rstrip("/")
 VOLKIT_GHOST_CONTENT_KEY = env("VOLKIT_GHOST_CONTENT_KEY", default="")
 VOLKIT_GHOST_ADMIN_KEY = env("VOLKIT_GHOST_ADMIN_KEY", default="")
+# The task board: the app that holds the tasks a volunteer is given.
+VOLKIT_TASK_BOARD_URL = env("VOLKIT_TASK_BOARD_URL", default="").strip()
 # The cases app. Its own sign-in; the card is a link until it signs in with LinkedTrust.
 VOLKIT_CASES_URL = env("VOLKIT_CASES_URL", default="").rstrip("/")
 # Who a volunteer asks for help with a task, and the team chat where they can.

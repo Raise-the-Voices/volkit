@@ -1,5 +1,6 @@
 """The JSON endpoints: the person's own layout, the nav places, and signing out."""
 
+from django.contrib.auth import get_user_model
 from django.test import Client
 
 from conftest import EMBED
@@ -53,3 +54,42 @@ def test_sign_out_from_the_nav(client, person):
     assert client.get("/api/nav/").json()["me"]
     assert client.post("/api/logout/", **EMBED).status_code == 204
     assert client.get("/api/nav/").json()["me"] is None
+
+
+def test_the_nav_holds_the_keys_it_always_held(client, person):
+    """The nav's shape is published: the row of tools is added, nothing is
+    taken away."""
+    client.force_login(person)
+    got = client.get("/api/nav/").json()
+    assert set(got) == {"site", "places", "me", "login_url", "tools"}
+    assert got["site"]["name"]
+    assert got["login_url"]
+
+
+def test_the_nav_holds_the_row_of_tools_and_who_is_signed_in(client, person):
+    client.force_login(person)
+    got = client.get("/api/nav/").json()
+    assert got["tools"]
+    assert got["me"]["name"] == person.email
+    assert got["me"]["initials"] == "A"
+    assert got["me"]["since"] == person.date_joined.date().isoformat()
+
+
+def test_the_row_of_tools_is_not_shown_to_a_signed_out_visitor(client, db):
+    assert client.get("/api/nav/").json()["tools"] == []
+
+
+def test_the_mark_on_the_person_is_the_first_of_their_names(client, db):
+    person = get_user_model().objects.create_user(username="a@example.com", email="a@example.com",
+                                                   first_name="Amina", last_name="H.")
+    client.force_login(person)
+    got = client.get("/api/nav/").json()
+    assert got["me"]["name"] == "Amina H."
+    assert got["me"]["initials"] == "AH"
+
+
+def test_the_staff_of_the_app_are_given_no_volunteer_badge(client, person):
+    person.is_staff = True
+    person.save()
+    client.force_login(person)
+    assert "since" not in client.get("/api/nav/").json()["me"]
