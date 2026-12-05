@@ -9,9 +9,5 @@ volkit_ghost_url: https://raisethevoices.org
 volkit_ghost_content_key: ""
 volkit_ghost_admin_key: ""
 volkit_cases_url: https://cases.raisethevoices.org
-volkit_seed:
-  nav:
-    - {label: Handbook, url: "https://help.raisethevoices.org/onboarding/"}
-    - {label: Tasks, url: "https://tasks.raisethevoices.org/"}
-    - {label: Cases, url: "https://cases.raisethevoices.org/"}
-    - {label: RTV site, url: "https://raisethevoices.org/"}
+# Empty = deploy/seed.json in the repo (the nav places). Set it to override them.
+volkit_seed: {}

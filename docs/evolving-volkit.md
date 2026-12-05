@@ -27,7 +27,8 @@ Not used: workers.vc, GovKit, proxies.
 
 1. **Run it.** README, "Run it".
 2. **Look and feel.** `theme.css`. Accent and fonts today: teal `#25646a`, PT Sans / PT Serif.
-3. **Nav.** Rows in the admin for the cases app, tasks, and the onboarding guide.
+3. **Nav.** `deploy/seed.json`: the cases app, tasks, and the onboarding guide. Rows that
+   exist are never changed.
 4. **Cases card.** In the cases app: LinkedTrust sign-in next to Google (section 12 step 1: copy
    `template/backend/api/auth.py` and its `Identity` model), then `static/embed/cases.js` showing
    counts from the existing `/api/persons/statistics/` (cases repo, `backend/cases/views.py`, `def statistics`), `vols.raisethevoices.org` in `EMBED_ORIGINS`. It replaces the
