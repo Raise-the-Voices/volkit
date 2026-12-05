@@ -4,31 +4,31 @@
 
 dashboard-grid { display: block; }
 dashboard-grid .bg-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px 14px; font-size: 12.5px; padding: 0 8px 6px; min-height: 22px; }
-dashboard-grid .bg-tools button { font: inherit; color: var(--theme-muted, #736b5c); background: none; border: 0; padding: 2px 0; cursor: pointer; }
-dashboard-grid .bg-tools button:hover { color: var(--theme-ink, #26221c); text-decoration: underline; }
-dashboard-grid .bg-tools button[aria-pressed="true"] { color: var(--theme-ink, #26221c); font-weight: 600; }
-dashboard-grid .bg-tools .bg-note { color: var(--theme-muted, #736b5c); }
-dashboard-grid .bg-tools a { color: var(--theme-muted, #736b5c); }
-dashboard-grid .bg-tools a:hover { color: var(--theme-ink, #26221c); }
+dashboard-grid .bg-tools button { font: inherit; color: var(--theme-muted, #828a89); background: none; border: 0; padding: 2px 0; cursor: pointer; }
+dashboard-grid .bg-tools button:hover { color: var(--theme-ink, #161a1a); text-decoration: underline; }
+dashboard-grid .bg-tools button[aria-pressed="true"] { color: var(--theme-ink, #161a1a); font-weight: 600; }
+dashboard-grid .bg-tools .bg-note { color: var(--theme-muted, #828a89); }
+dashboard-grid .bg-tools a { color: var(--theme-muted, #828a89); }
+dashboard-grid .bg-tools a:hover { color: var(--theme-ink, #161a1a); }
 dashboard-grid .bg-add { position: relative; }
-dashboard-grid .bg-add ul { position: absolute; right: 0; top: 100%; z-index: 20; list-style: none; margin: 4px 0 0; padding: 4px 0; min-width: 12rem; background: var(--theme-surface, #fff); border: 1px solid var(--theme-border, #e6e1d8); border-radius: 8px; box-shadow: 0 6px 20px rgba(0,0,0,0.08); }
+dashboard-grid .bg-add ul { position: absolute; right: 0; top: 100%; z-index: 20; list-style: none; margin: 4px 0 0; padding: 4px 0; min-width: 12rem; background: var(--theme-surface, #fff); border: 1px solid var(--theme-border, rgba(22,26,26,0.10)); border-radius: 8px; box-shadow: 0 6px 20px rgba(0,0,0,0.08); }
 dashboard-grid .bg-add ul[hidden] { display: none; }
-dashboard-grid .bg-add li button { display: block; width: 100%; text-align: left; padding: 6px 12px; color: var(--theme-ink, #26221c); }
+dashboard-grid .bg-add li button { display: block; width: 100%; text-align: left; padding: 6px 12px; color: var(--theme-ink, #161a1a); }
 dashboard-grid .bg-tabs { display: flex; flex-wrap: wrap; gap: 4px; padding: 0 8px 10px; }
 dashboard-grid .bg-tabs[hidden] { display: none; }
-dashboard-grid .bg-tabs button { font: inherit; font-size: 13px; color: var(--theme-ink-2, #5d574d); background: none; border: 1px solid var(--theme-border, #e6e1d8); border-radius: 999px; padding: 4px 12px; cursor: pointer; }
-dashboard-grid .bg-tabs button[aria-selected="true"] { color: var(--theme-ink, #26221c); border-color: var(--theme-ink-2, #5d574d); font-weight: 600; }
+dashboard-grid .bg-tabs button { font: inherit; font-size: 13px; color: var(--theme-ink-2, #4c5453); background: none; border: 1px solid var(--theme-border, rgba(22,26,26,0.10)); border-radius: 999px; padding: 4px 12px; cursor: pointer; }
+dashboard-grid .bg-tabs button[aria-selected="true"] { color: var(--theme-ink, #161a1a); border-color: var(--theme-ink-2, #4c5453); font-weight: 600; }
 /* the heading is the drag handle; the hide control sits in it */
 dashboard-grid .grid-stack-item .bg-handle { cursor: grab; }
 dashboard-grid.bg-static .grid-stack-item .bg-handle { cursor: auto; }
 dashboard-grid .grid-stack-item.ui-draggable-dragging .bg-handle { cursor: grabbing; }
-dashboard-grid .bg-hide { font: inherit; font-size: 15px; line-height: 1; color: var(--theme-muted, #736b5c); background: none; border: 0; padding: 0 2px; margin-left: 8px; cursor: pointer; opacity: 0; }
+dashboard-grid .bg-hide { font: inherit; font-size: 15px; line-height: 1; color: var(--theme-muted, #828a89); background: none; border: 0; padding: 0 2px; margin-left: 8px; cursor: pointer; opacity: 0; }
 dashboard-grid .grid-stack-item:hover .bg-hide, dashboard-grid .bg-hide:focus-visible { opacity: 1; }
 dashboard-grid.bg-static .bg-hide { display: none; }
 dashboard-grid .bg-out { display: none; }
 dashboard-grid .grid-stack-item-content { overflow: visible !important; }
 dashboard-grid .grid-stack-item-content > * { margin: 0; }
-dashboard-grid .grid-stack-placeholder > .placeholder-content { border: 1px dashed var(--theme-border, #cbc4b6); border-radius: 10px; background: transparent; }
+dashboard-grid .grid-stack-placeholder > .placeholder-content { border: 1px dashed var(--theme-border, #e2e6e5); border-radius: 10px; background: transparent; }
 /* narrow screens: one column in normal flow, ordered by syncStatic() */
 dashboard-grid.bg-narrow .grid-stack { display: flex; flex-direction: column; gap: 12px; height: auto !important; min-height: 0 !important; }
 dashboard-grid.bg-narrow .grid-stack-item { position: relative !important; top: auto !important; left: auto !important; width: 100% !important; height: auto !important; transform: none !important; }

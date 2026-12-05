@@ -1,25 +1,49 @@
 /* The dashboard app's look, as CSS custom properties only (CONTRACT.md section 7).
-   Starting values: GovKit's (govkit/static/govkit.css); accent and fonts are
-   Raise the Voices' (teal #25646a, PT Sans / PT Serif, from the Marturia app.css). */
+   The palette and the type are the RTV volunteer dashboard mock's
+   (demos.linkedtrust.us/i/rtv-volunteer-dash/, Taiga #1): one family, PT Sans;
+   a teal accent; a hairline between things; a soft shadow under a card.
+   The names here are published: only their values change. */
 :root {
-  --theme-bg: #faf9f6;
-  --theme-surface: #fffefb;
-  --theme-ink: #26221c;
-  --theme-ink-2: #5d574d;
-  --theme-muted: #8a8378;
-  --theme-border: #e6e1d8;
-  --theme-border-strong: #cbc4b6;
-  --theme-neutral-soft: #edeae3;
+  color-scheme: light;
+  --theme-bg: #f7f8f7;
+  --theme-surface: #ffffff;
+  --theme-ink: #161a1a;
+  --theme-ink-2: #4c5453;
+  /* The mock's grey is #828a89: 3.5:1 on white, under WCAG 2.2 AA's 4.5:1 for
+     the 12px meta text. This one is the same grey a shade darker: 4.9:1. */
+  --theme-muted: #6b7372;
+  --theme-border: rgba(22, 26, 26, 0.10);
+  --theme-border-strong: #e2e6e5;
+  --theme-neutral-soft: #eef1f0;
   --theme-accent: #25646a;
-  --theme-accent-deep: #1c4d52;
+  --theme-accent-deep: #1d5257;
   --theme-on-accent: #ffffff;
   --theme-cat-0: #007fa3; --theme-cat-1: #c94f58; --theme-cat-2: #5c8a27;
   --theme-cat-3: #9d4270; --theme-cat-4: #a3780a; --theme-cat-5: #009b83;
-  --theme-ok: #4a7020; --theme-warn: #8a6508; --theme-bad: #b03a44;
+  --theme-ok: #006300; --theme-warn: #8a5a00; --theme-bad: #a03232;
   --theme-font-body: "PT Sans", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --theme-font-head: "PT Serif", Charter, "Bitstream Charter", "Iowan Old Style", Georgia, Cambria, serif;
+  --theme-font-head: "PT Sans", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --theme-font-mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
-  --theme-radius: 6px;
+  --theme-radius: 7px;
   --theme-radius-card: 10px;
-  color-scheme: light;
+  --theme-shadow: 0 1px 3px rgba(22, 26, 26, 0.07);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --theme-bg: #101413;
+    --theme-surface: #1a1f1e;
+    --theme-ink: #f2f4f3;
+    --theme-ink-2: #bec6c5;
+    --theme-muted: #828a89;
+    --theme-border: rgba(242, 244, 243, 0.10);
+    --theme-border-strong: #2b3231;
+    --theme-neutral-soft: #252b2a;
+    --theme-accent: #5aa3aa;
+    --theme-accent-deep: #8ec4c9;
+    --theme-on-accent: #101413;
+    --theme-ok: #4cc44c; --theme-warn: #d9a441; --theme-bad: #e07a7a;
+    --theme-shadow: none;
+  }
 }

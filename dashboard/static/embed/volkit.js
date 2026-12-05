@@ -55,20 +55,51 @@
     return a;
   }
 
+  // How old a post is, the way the mock shows it: "2h", "3d", "24 Jul".
+  function ago(iso) {
+    var then = Date.parse(iso);
+    if (isNaN(then)) return '';
+    var minutes = Math.floor((Date.now() - then) / 60000);
+    if (minutes < 1) return 'now';
+    if (minutes < 60) return minutes + 'm';
+    var hours = Math.floor(minutes / 60);
+    if (hours < 24) return hours + 'h';
+    var days = Math.floor(hours / 24);
+    if (days < 7) return days + 'd';
+    return new Date(then).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+  }
+
+  function when(iso) {
+    if (!iso) return null;
+    var text = ago(iso);
+    if (!text) return null;
+    var t = document.createElement('time');
+    t.dateTime = iso;
+    t.textContent = text;
+    return t;
+  }
+
   function define(kit) {
     defineList(kit, 'volkit-team-articles', '/articles/team/', function (post) {
       if (!safeUrl(post.url)) return null;
       var li = document.createElement('li');
       li.appendChild(link(post.title, post.url));
+      var t = when(post.published_at);
+      if (t) li.appendChild(t);
       return li;
     });
     defineList(kit, 'volkit-my-articles', '/articles/mine/', function (post) {
       if (!safeUrl(post.edit_url)) return null;
       var li = document.createElement('li');
       li.appendChild(link(post.title || '(untitled)', post.edit_url));
-      var status = document.createElement('small');
-      status.textContent = ' ' + post.status;
-      li.appendChild(status);
+      if (post.status) {
+        var status = document.createElement('span');
+        status.className = 'badge';
+        status.textContent = post.status;
+        li.appendChild(status);
+      }
+      var t = when(post.updated_at);
+      if (t) li.appendChild(t);
       return li;
     });
   }
