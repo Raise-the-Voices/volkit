@@ -1,73 +1,93 @@
-<section class="next-section" aria-labelledby="next-heading">
-  {% if can_edit_tasks %}
-  <div class="next-add-row">
-    <button type="button" class="btn next-add" data-next-add>+ Add a task</button>
-  </div>
-  {% endif %}
+{% comment %}
+The "Do this next" card: the tasks a volunteer can pick up, what each one takes, and
+what it earns. It is a card of the grid, in the middle column, beside Getting started.
+The editor's form is in here too, and the button that opens it sits in the card's
+heading row. Nothing is here when there is no task to show and nobody to add one.
+{% endcomment %}
+{% if has_tasks or can_edit_tasks %}
+<section class="card next-section" data-card="{{ card.id }}" data-w="{{ card.w }}" aria-labelledby="next-heading">
   <div class="next-head">
-    <h2 class="next-heading" id="next-heading">Do this next</h2>
-    <span class="next-sub">and what it earns you</span>
+    <div class="next-head-text">
+      <h2 class="next-heading" id="next-heading">Do this next</h2>
+      <span class="next-sub">and what it earns you</span>
+    </div>
+    {% if can_edit_tasks %}
+    <button type="button" class="btn next-add" data-next-add>+ Add a task</button>
+    {% endif %}
   </div>
   <volkit-do-this-next data-up="{{ app_origin }}"></volkit-do-this-next>
   {% if can_edit_tasks %}
   <dialog class="next-dialog" id="next-dialog" aria-labelledby="next-dialog-title">
     <form class="next-form" id="next-form" novalidate>
-      <h2 class="next-dialog-title" id="next-dialog-title">Add a task</h2>
-      <p class="next-dialog-sub">What a volunteer is to do, and what it takes.</p>
+      <div class="next-dialog-head">
+        <div class="next-dialog-heading">
+          <h2 class="next-dialog-title" id="next-dialog-title">Add a task</h2>
+          <p class="next-dialog-sub" data-next-sub>What a volunteer is to do, and what it takes.</p>
+        </div>
+        <button type="button" class="next-close" data-next-close aria-label="Close">&times;</button>
+      </div>
 
       <div class="next-fields">
       <div class="field">
         <label class="field-label" for="next-field-title">The task</label>
         <input class="field-input" id="next-field-title" name="title" type="text"
-               maxlength="120" autocomplete="off">
-        <p class="field-error" data-error="title" hidden></p>
+               maxlength="120" autocomplete="off" required aria-label="The task"
+               aria-describedby="next-error-title" placeholder="A short name for the task">
+        <p class="field-error" id="next-error-title" data-error="title" role="alert" hidden></p>
       </div>
 
       <div class="field">
         <label class="field-label" for="next-field-description">What to do</label>
         <textarea class="field-input field-text" id="next-field-description" name="description"
-                  rows="4" maxlength="1000"></textarea>
-        <p class="field-error" data-error="description" hidden></p>
+                  rows="4" maxlength="1000" required aria-label="What to do"
+                  aria-describedby="next-error-description"
+                  placeholder="What to do, and what done looks like"></textarea>
+        <p class="field-error" id="next-error-description" data-error="description" role="alert" hidden></p>
       </div>
 
       <div class="field-row">
         <div class="field">
           <label class="field-label" for="next-field-team">Team</label>
           <input class="field-input" id="next-field-team" name="team" type="text"
-                 maxlength="60" autocomplete="off">
-          <p class="field-error" data-error="team" hidden></p>
+                 maxlength="60" autocomplete="off" aria-label="Team"
+                 aria-describedby="next-error-team" placeholder="Which team it belongs to">
+          <p class="field-error" id="next-error-team" data-error="team" role="alert" hidden></p>
         </div>
         <div class="field">
           <label class="field-label" for="next-field-minutes">Minutes</label>
           <input class="field-input" id="next-field-minutes" name="minutes" type="number"
-                 min="1" max="480" step="1" value="30">
-          <p class="field-error" data-error="minutes" hidden></p>
+                 min="1" max="480" step="1" value="30" aria-label="Minutes"
+                 aria-describedby="next-error-minutes">
+          <p class="field-error" id="next-error-minutes" data-error="minutes" role="alert" hidden></p>
         </div>
       </div>
 
       <div class="field">
         <label class="field-label" for="next-field-tags">Tags</label>
         <input class="field-input" id="next-field-tags" name="tags" type="text"
-               maxlength="200" autocomplete="off" placeholder="research, translation">
-        <p class="field-hint">A few short labels, separated by commas.</p>
-        <p class="field-error" data-error="tags" hidden></p>
+               maxlength="200" autocomplete="off" aria-label="Tags"
+               aria-describedby="next-hint-tags next-error-tags" placeholder="research, translation">
+        <p class="field-hint" id="next-hint-tags">A few short labels, separated by commas.</p>
+        <p class="field-error" id="next-error-tags" data-error="tags" role="alert" hidden></p>
       </div>
 
       <div class="field">
         <label class="field-label" for="next-field-url">Link</label>
         <input class="field-input" id="next-field-url" name="url" type="url"
-               maxlength="200" autocomplete="off" placeholder="https://">
-        <p class="field-error" data-error="url" hidden></p>
+               maxlength="200" autocomplete="off" aria-label="Link"
+               aria-describedby="next-error-url" placeholder="https://">
+        <p class="field-error" id="next-error-url" data-error="url" role="alert" hidden></p>
       </div>
 
       <div class="field field-check">
-        <input class="field-box" id="next-field-certificate" name="counts_toward_certificate" type="checkbox" checked>
+        <input class="field-box" id="next-field-certificate" name="counts_toward_certificate" type="checkbox" checked
+               aria-label="It counts toward the volunteer's certificate">
         <label class="field-label" for="next-field-certificate">It counts toward the volunteer's certificate</label>
       </div>
       </div>
 
       <div class="next-dialog-actions">
-        <button type="submit" class="btn next-save">Save the task</button>
+        <button type="submit" class="btn next-save" data-next-save>Save the task</button>
         <button type="button" class="btn next-quiet" data-next-cancel>Cancel</button>
         <button type="button" class="btn next-danger" data-next-delete hidden>Delete</button>
       </div>
@@ -81,3 +101,4 @@
   </dialog>
   {% endif %}
 </section>
+{% endif %}

@@ -1,6 +1,10 @@
 """The tasks a volunteer can pick up: the list, the editor's changes, and one
 person's claim. An editor is the staff of this app; a volunteer reads."""
 
+import json
+import re
+from pathlib import Path
+
 import pytest
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
@@ -9,6 +13,9 @@ from conftest import EMBED
 from dashboard.models import Task, TaskClaim
 
 LIST = "/api/tasks/"
+ROOT = Path(__file__).resolve().parents[1]
+STATIC = ROOT / "dashboard" / "static"
+HOME = ROOT / "dashboards" / "home.json"
 
 
 @pytest.fixture
@@ -166,3 +173,264 @@ def test_the_add_button_is_for_the_editor_only(client, person, editor):
     editor_page = client.get("/").content.decode()
     assert "data-next-add" in editor_page
     assert 'id="next-dialog"' in editor_page
+
+
+# --- The editor's form: the markup a person reads, and the styles behind it. ---
+
+def _rules(css):
+    """The rules of a stylesheet: (selector, declarations)."""
+    css = re.sub(r"/\*.*?\*/", "", css, flags=re.S)
+    return [(s.strip(), dict(re.findall(r"([-\w]+)\s*:\s*([^;]+);", body)))
+            for selector, body in re.findall(r"([^{}]+)\{([^{}]*)\}", css)
+            for s in selector.split(",")]
+
+
+def _declarations(css, selector):
+    """What one selector says."""
+    for name, decls in _rules(css):
+        if name == selector:
+            return decls
+    raise AssertionError("no rule for %s" % selector)
+
+
+def _theme():
+    """The theme's tokens: name -> value."""
+    css = (STATIC / "embed" / "theme.css").read_text()
+    block = re.search(r":root\s*\{(.*?)\}", css, re.S)
+    return {name: value.strip()
+            for name, value in re.findall(r"(--[\w-]+)\s*:\s*([^;]+);", block.group(1))}
+
+
+def _rgb(value):
+    """A colour as (r, g, b): a hex value, or the name of a theme token."""
+    if value.startswith("--"):
+        value = _theme()[value]
+    value = value.strip().lstrip("#")
+    if len(value) == 3:
+        value = "".join(c * 2 for c in value)
+    return tuple(int(value[i:i + 2], 16) for i in (0, 2, 4))
+
+
+def _lum(colour):
+    def f(v):
+        v /= 255
+        return v / 12.92 if v <= 0.03928 else ((v + 0.055) / 1.055) ** 2.4
+    r, g, b = colour
+    return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b)
+
+
+def _ratio(one, other):
+    """How well two colours can be read against each other."""
+    first, second = _lum(one), _lum(other)
+    return (max(first, second) + 0.05) / (min(first, second) + 0.05)
+
+
+def _size(declaration):
+    """The size a rule says, in pixels."""
+    token = re.search(r"--theme-size-[\w-]+", declaration).group(0)
+    return float(_theme()[token].replace("px", ""))
+
+
+BUTTON_RULES = (".btn", ".btn:hover", ".next-add",
+                ".next-head .next-add:hover", ".next-head .next-add:active")
+
+
+def _on_the_button(css, state):
+    """What lands on the "+ Add a task" button, in this state."""
+    winners = {}
+    for order, (selector, decls) in enumerate(_rules(css)):
+        if selector not in BUTTON_RULES:
+            continue
+        if (":hover" in selector or ":active" in selector) and state != "hover":
+            continue
+        weight = (len(re.findall(r"\.[\w-]+", selector))
+                  + len(re.findall(r":(?!:)[\w-]+", selector)), order)
+        for prop, value in decls.items():
+            if prop not in winners or winners[prop][0] < weight:
+                winners[prop] = (weight, value)
+    return {prop: value for prop, (_, value) in winners.items()}
+
+
+def test_the_add_button_sits_in_the_head_row(client, editor):
+    """The section's heading row holds the button, not a row of its own above."""
+    client.force_login(editor)
+    page = client.get("/").content.decode()
+    assert "next-add-row" not in page
+    head = re.search(r'<div class="next-head">(.*?)</div>\s*<volkit-do-this-next', page, re.S)
+    assert head, "the head row is not there"
+    assert 'id="next-heading"' in head.group(1)
+    assert "data-next-add" in head.group(1), "the add button is not in the head row"
+
+
+def test_the_form_has_a_way_out(client, editor):
+    """A close button at the top, besides Escape and the backdrop."""
+    client.force_login(editor)
+    page = client.get("/").content.decode()
+    assert 'data-next-close' in page
+    assert 'aria-label="Close"' in page
+
+
+def test_a_task_that_is_not_there_has_nothing_to_delete(client, editor):
+    """Adding a task: no delete button, and no deletion to confirm."""
+    client.force_login(editor)
+    page = client.get("/").content.decode()
+    assert re.search(r"<button[^>]*data-next-delete[^>]*hidden", page)
+    assert re.search(r"data-next-confirm[^>]*hidden", page)
+
+
+def test_every_field_is_named(client, editor):
+    """Every field has a label a screen reader reads, and the same name on it."""
+    client.force_login(editor)
+    page = client.get("/").content.decode()
+    fields = re.findall(r'<(?:input|textarea)\b[^>]*name="([^"]+)"[^>]*>', page)
+    assert fields
+    for name in fields:
+        tag = re.search(r'<(?:input|textarea)\b[^>]*name="%s"[^>]*>' % name, page).group(0)
+        assert 'aria-label="' in tag, name
+        identifier = re.search(r'id="([^"]+)"', tag).group(1)
+        assert '<label class="field-label" for="%s"' % identifier in page, name
+
+
+def test_a_hidden_row_of_the_form_stays_hidden():
+    """The form's rows are laid out as flex rows, and `hidden` loses to a
+    display rule: the stylesheet puts `hidden` back."""
+    css = (STATIC / "dashboard.css").read_text()
+    assert re.search(r"\.next-dialog\s+\[hidden\]\s*\{[^}]*display:\s*none", css, re.S)
+
+
+def test_the_add_button_can_be_read_when_it_is_hovered():
+    """It used to go dark under the pointer, with dark text on it."""
+    css = (STATIC / "dashboard.css").read_text()
+    for state in ("rest", "hover"):
+        on = _on_the_button(css, state)
+        text = _rgb(re.search(r"--theme-[\w-]+", on["color"]).group(0))
+        fill = on["background"]
+        back = _rgb("--theme-bg") if "transparent" in fill else _rgb(
+            re.search(r"--theme-[\w-]+", fill).group(0))
+        assert _ratio(text, back) >= 4.5, "%s: %s on %s" % (state, on["color"], fill)
+
+
+def test_the_modal_s_title_is_bigger_than_a_field_s_label():
+    css = (STATIC / "dashboard.css").read_text()
+    title = _declarations(css, ".next-dialog-title")
+    label = _declarations(css, ".field-label")
+    assert _size(title["font"]) > _size(label["font"])
+
+
+# --- Where the section sits, and what it holds. ---
+
+def test_nothing_in_the_list_touches():
+    """There is room between the pills, between the button and the link, and
+    between the editor's two controls. The room is a step of the theme."""
+    css = (STATIC / "dashboard.css").read_text()
+    for selector in (".next-head", ".next-meta", ".next-actions", ".next-item-edit"):
+        gaps = [decls.get("gap") for name, decls in _rules(css) if name == selector]
+        assert gaps, "%s has no rule" % selector
+        for gap in gaps:
+            assert gap and re.fullmatch(r"var\(--theme-space-\d+\)", gap), \
+                "%s has no room between its parts: %r" % (selector, gap)
+
+
+def test_the_section_is_the_second_card_of_the_dashboard():
+    """Getting started is on the left, Do this next beside it: the middle of
+    the top row, not a band of its own above the columns."""
+    cards = json.loads(HOME.read_text())["cards"]
+    order = [c["id"] for c in cards]
+    assert order.index("getting-started") < order.index("do-this-next")
+    widths = {c["id"]: c["w"] for c in cards}
+    assert widths["getting-started"] == 3
+    assert widths["do-this-next"] == 6
+
+
+def test_the_section_is_inside_the_grid(client, person):
+    Task.objects.create(title="Write the report", description="It is short.")
+    client.force_login(person)
+    page = client.get("/").content.decode()
+    grid = page.index("<dashboard-grid")
+    end = page.index("</dashboard-grid>")
+    card = page.index('data-card="do-this-next"')
+    assert grid < card < end, "the section is not a card of the grid"
+    assert page.index('data-card="getting-started"') < card
+
+
+def test_the_section_is_a_card_of_its_own(client, person):
+    Task.objects.create(title="Write the report", description="It is short.")
+    client.force_login(person)
+    page = client.get("/").content.decode()
+    tag = re.search(r'<section class="[^"]*next-section[^"]*"[^>]*data-card="do-this-next"[^>]*>', page)
+    assert tag, "the section is not a card of the grid"
+    assert 'data-w="6"' in tag.group(0)
+
+
+def test_every_task_is_in_the_list(client, person):
+    """Every task is in the list: the first few to begin with, the rest one
+    click away. Nothing is behind a picker."""
+    js = (STATIC / "next.js").read_text()
+    assert "this.tasks.slice(0, VISIBLE)" in js, "the list is not built from the tasks"
+    assert "this.expanded ? this.tasks" in js, "the list never opens"
+    assert "next-picker" not in js, "the tasks are behind a button again"
+    assert "next-edit-row" not in js, "the tasks are in a row of their own again"
+
+
+def test_the_list_shows_three_tasks_to_begin_with():
+    """A long list stretches the page down, so the list shows three to begin
+    with and the rest is one click away."""
+    js = (STATIC / "next.js").read_text()
+    assert re.search(r"var VISIBLE = \d+;", js), "the list has no cap"
+    cap = int(re.search(r"var VISIBLE = (\d+);", js).group(1))
+    assert cap == 3, "the list shows %d tasks to begin with" % cap
+    assert "this.tasks.length > VISIBLE" in js, "the button shows even with nothing to open"
+    assert "Read all (" in js, "the button does not say how many are waiting"
+
+
+def test_the_button_that_opens_the_list_is_accessible():
+    """It says what it does, and to what: the state and the list it points at."""
+    js = (STATIC / "next.js").read_text()
+    assert "aria-expanded" in js, "the button does not say whether the list is open"
+    assert "aria-controls" in js, "the button does not point at the list"
+    assert "list.id = this.listId" in js, "the list has no id to point at"
+    assert "button.type = 'button'" in js, "the button submits something"
+
+
+def test_a_task_that_was_just_saved_is_on_show():
+    """The list opens if the task that was just saved is not among the ones on
+    show: it is there to be read."""
+    js = (STATIC / "next.js").read_text()
+    assert "host.fresh" in js, "the list does not look for the task that was saved"
+    assert "this.expanded = true" in js, "the list does not open for it"
+
+
+def test_the_classes_the_list_uses_are_styled():
+    """A class the script puts on the page has a rule in the stylesheet."""
+    js = (STATIC / "next.js").read_text()
+    css = (STATIC / "dashboard.css").read_text()
+    for name in ("next-list", "next-item", "next-item-new", "next-task-title",
+                 "next-task-why", "next-meta", "next-chip", "next-actions",
+                 "next-item-edit", "next-alt", "next-more", "next-empty",
+                 "next-help", "next-status"):
+        assert name in js, "%s is not used by the script" % name
+        assert re.search(r"\.%s\b" % re.escape(name), css), "%s has no rule" % name
+
+
+def test_a_saved_task_is_marked_as_new(client, person):
+    """The task that was just saved is the one the eye goes to."""
+    js = (STATIC / "next.js").read_text()
+    assert "next-item-new" in js
+    assert "host.reload(answer.data)" in js, "the list is not read again after a save"
+
+
+def test_the_newest_task_comes_first(client, person):
+    Task.objects.create(title="The older one", description="It is short.")
+    Task.objects.create(title="The newer one", description="It is short.")
+    client.force_login(person)
+    got = client.get(LIST).json()
+    assert [t["title"] for t in got["tasks"]] == ["The newer one", "The older one"]
+
+
+def test_the_order_the_editor_gives_comes_first(client, person):
+    Task.objects.create(title="Later", description="It is short.", order=5)
+    Task.objects.create(title="Sooner", description="It is short.", order=1)
+    client.force_login(person)
+    got = client.get(LIST).json()
+    assert [t["title"] for t in got["tasks"]] == ["Sooner", "Later"]
+

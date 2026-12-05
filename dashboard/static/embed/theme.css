@@ -29,9 +29,10 @@
      the text is, not how big it is. */
   --theme-size-page: 20px;        /* a page's own heading */
   --theme-size-wordmark: 17px;    /* the site name in the nav bar */
-  --theme-size-section: 16.5px;   /* the dashboard's title */
+  --theme-size-dialog-title: 17px;/* the editor form's own title */
+  --theme-size-section: 16.5px;   /* the dashboard's title, a section's heading */
   --theme-size-card-title: 15px;  /* a card's title */
-  --theme-size-task-title: 17px;  /* the title of the task on offer */
+  --theme-size-task-title: 15px;  /* the title of a task, in the list */
   --theme-size-body: 14.5px;      /* the page's text */
   --theme-size-row: 13.5px;       /* a row's text */
   --theme-size-nav: 13px;         /* the nav bar, the grid's tabs */
@@ -45,6 +46,28 @@
   --theme-track-eyebrow: 0.06em;
   --theme-leading: 1.45;
   --theme-leading-tight: 1.3;
+  /* The spacing scale: the room between things and inside them. The same step
+     means the same room wherever it is used. */
+  --theme-space-2: 2px;
+  --theme-space-4: 4px;
+  --theme-space-8: 8px;
+  --theme-space-10: 10px;
+  --theme-space-12: 12px;
+  --theme-space-16: 16px;
+  --theme-space-20: 20px;
+  --theme-space-24: 24px;
+  --theme-space-32: 32px;
+  --theme-space-48: 48px;
+  /* The widths of the things the page holds. */
+  --theme-width-page: 1400px;     /* the page itself */
+  --theme-width-dialog: 520px;    /* the editor's form */
+  --theme-width-field: 130px;     /* the short field beside a long one */
+  --theme-control-box: 28px;      /* a square control, like the form's close */
+  --theme-control-check: 16px;    /* a checkbox in the form */
+  --theme-hairline: 1px;          /* a border between things */
+  --theme-hairline-strong: 1.5px; /* an emphasised border, on the section's card */
+  --theme-focus-ring: 2px;        /* the ring around the thing being used */
+  --theme-duration-mark: 2.6s;    /* how long a task that was just saved shows */
   --theme-radius: 7px;
   --theme-radius-card: 10px;
   --theme-radius-pill: 999px;

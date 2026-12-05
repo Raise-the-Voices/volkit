@@ -2,9 +2,9 @@
 // and what it earns. It is this app's own list, and it talks to this app's own
 // backend, given as data-up.
 //
-// The card, the claim, the picker and the editor's form are here. The rules of
-// the form live in next/schema.mjs; this file shows what the server says, and
-// keeps out of the way of what a person reads.
+// The list of tasks, the claim on one of them and the editor's form are here.
+// The rules of the form live in next/schema.mjs; this file shows what the server
+// says, and keeps out of the way of what a person reads.
 
 (function () {
   'use strict';
@@ -13,6 +13,13 @@
   var KIT = new URL('embed/kit.js', HERE).href;
   var SCHEMA = new URL('next/schema.mjs', HERE).href;
   var SLUG = 'volkit-next';
+
+  // How many tasks the list shows before it is opened. A long list stretches the
+  // page down; the rest is one click away.
+  var VISIBLE = 3;
+
+  // The list's own id, so the button that opens it can point at it.
+  var COUNT = 0;
 
   function loadKit() {
     return new Promise(function (resolve, reject) {
@@ -72,11 +79,12 @@
     connectedCallback() {
       var host = this;
       this.tasks = [];
-      this.current = null;
       this.canEdit = false;
       this.help = null;
       this.editing = null;
-      this.pickerOpen = false;
+      this.fresh = null;
+      this.expanded = false;
+      this.listId = 'volkit-next-list-' + (++COUNT);
       this.schemaPromise = null;
       this.status = document.createElement('p');
       this.status.className = 'next-status';
@@ -98,38 +106,80 @@
     }
 
     // What the server said: the list, whether this person may change it, and who
-    // to ask for help. The task on offer stays on offer, and is the server's own
-    // version of it.
-    take(data) {
+    // to ask for help. Every task is in the list, in the order the server gives
+    // them. A task that was just saved is the one the eye goes to.
+    take(data, focus) {
       this.canEdit = !!(data && data.can_edit);
       this.help = (data && data.help) || null;
       this.tasks = (data && Array.isArray(data.tasks)) ? data.tasks : [];
-      var onOffer = this.current ? this.current.id : null;
-      this.current = this.tasks.filter(function (task) { return task.id === onOffer; })[0]
-        || this.tasks[0] || null;
+      this.fresh = (focus && focus.id) ? focus.id : null;
     }
 
+    // The list of tasks. Every task a volunteer can do is here, with what it
+    // takes and what it earns. The first few are on show to begin with, and the
+    // rest is one click away: a long list does not stretch the page down.
     paint() {
-      var task = this.current;
-      if (!task) {
+      var host = this;
+      if (!this.tasks.length) {
         var empty = document.createElement('p');
         empty.className = 'next-empty';
         empty.textContent = 'There is no task yet. Add one.';
         this.replaceChildren(empty, this.status);
         return;
       }
-      var card = document.createElement('div');
-      card.className = 'next-card';
+      var shown = this.expanded ? this.tasks : this.tasks.slice(0, VISIBLE);
+      // The task that was just saved is on top of the list. If it is not among
+      // the ones on show, the list opens: it is there to be read.
+      if (this.fresh && !shown.some(function (task) { return task.id === host.fresh; })) {
+        this.expanded = true;
+        shown = this.tasks;
+      }
+      var list = document.createElement('ul');
+      list.className = 'next-list';
+      list.id = this.listId;
+      shown.forEach(function (task) { list.appendChild(host.item(task)); });
+      var parts = [list];
+      if (this.tasks.length > VISIBLE) parts.push(this.moreButton());
+      if (this.help) parts.push(this.helpLine());
+      parts.push(this.status);
+      this.replaceChildren.apply(this, parts);
+      this.fresh = null;
+    }
 
-      var title = document.createElement('div');
+    // The button that opens the rest of the list, and closes it again. It says
+    // how many tasks are waiting.
+    moreButton() {
+      var host = this;
+      var button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'next-alt next-more';
+      button.setAttribute('aria-expanded', this.expanded ? 'true' : 'false');
+      button.setAttribute('aria-controls', this.listId);
+      button.textContent = this.expanded ? 'Show fewer' : 'Read all (' + this.tasks.length + ')';
+      button.addEventListener('click', function () {
+        host.expanded = !host.expanded;
+        host.paint();
+      });
+      return button;
+    }
+
+    // One task: what it is, what it takes, what it earns, and what a person can
+    // do with it.
+    item(task) {
+      var li = document.createElement('li');
+      li.className = 'next-item';
+      li.setAttribute('data-task', task.id);
+      if (this.fresh === task.id) li.classList.add('next-item-new');
+
+      var title = document.createElement('h3');
       title.className = 'next-task-title';
       title.textContent = task.title;
-      card.appendChild(title);
+      li.appendChild(title);
 
       var why = document.createElement('div');
       why.className = 'next-task-why';
       why.textContent = task.description;
-      card.appendChild(why);
+      li.appendChild(why);
 
       var meta = document.createElement('div');
       meta.className = 'next-meta';
@@ -137,14 +187,10 @@
       (task.tags || []).forEach(function (tag) { meta.appendChild(chip(tag)); });
       meta.appendChild(chip(minutes(task.minutes)));
       if (task.counts_toward_certificate) meta.appendChild(chip('Counts toward your certificate'));
-      card.appendChild(meta);
+      li.appendChild(meta);
 
-      card.appendChild(this.actions(task));
-      if (this.tasks.length > 1) card.appendChild(this.picker(task));
-      if (this.help) card.appendChild(this.helpLine());
-      if (this.canEdit) card.appendChild(this.editRow(task));
-
-      this.replaceChildren(card, this.status);
+      li.appendChild(this.actions(task));
+      return li;
     }
 
     actions(task) {
@@ -180,48 +226,21 @@
         row.appendChild(open);
       }
 
-      if (this.tasks.length > 1) {
-        var pick = quietButton('or pick another from the board', function () {
-          host.pickerOpen = !host.pickerOpen;
-          host.paint();
+      // The editor's own controls, away from the volunteer's.
+      if (this.canEdit) {
+        var edit = document.createElement('span');
+        edit.className = 'next-item-edit';
+        edit.appendChild(quietButton('Edit this task', function () { host.openForm(task); }));
+        var remove = quietButton('Delete this task', function () {
+          host.openForm(task);
+          host.askDelete();
         });
-        pick.classList.add('next-pick');
-        pick.setAttribute('aria-expanded', this.pickerOpen ? 'true' : 'false');
-        row.appendChild(pick);
+        remove.classList.add('next-remove');
+        edit.appendChild(remove);
+        row.appendChild(edit);
       }
 
       return row;
-    }
-
-    // The other tasks, to pick from: the board, in the page.
-    picker(task) {
-      var host = this;
-      var box = document.createElement('div');
-      box.className = 'next-picker';
-      box.hidden = !this.pickerOpen;
-      var list = document.createElement('ul');
-      list.className = 'next-picker-list';
-      this.tasks.forEach(function (other) {
-        if (other.id === task.id) return;
-        var li = document.createElement('li');
-        var button = document.createElement('button');
-        button.type = 'button';
-        button.className = 'next-picker-item';
-        button.textContent = other.title;
-        var time = document.createElement('span');
-        time.className = 'next-picker-time';
-        time.textContent = minutes(other.minutes);
-        button.appendChild(time);
-        button.addEventListener('click', function () {
-          host.pickerOpen = false;
-          host.current = other;
-          host.paint();
-        });
-        li.appendChild(button);
-        list.appendChild(li);
-      });
-      box.appendChild(list);
-      return box;
     }
 
     helpLine() {
@@ -242,22 +261,6 @@
       }
       line.appendChild(document.createTextNode(' in the team chat.'));
       return line;
-    }
-
-    editRow(task) {
-      var host = this;
-      var row = document.createElement('div');
-      row.className = 'next-edit-row';
-      var edit = quietButton('Edit this task', function () { host.openForm(task); });
-      edit.classList.add('next-edit');
-      row.appendChild(edit);
-      var remove = quietButton('Delete this task', function () {
-        host.openForm(task);
-        host.askDelete();
-      });
-      remove.classList.add('next-remove');
-      row.appendChild(remove);
-      return row;
     }
 
     claim(task) {
@@ -299,22 +302,44 @@
       });
       var cancel = this.form.querySelector('[data-next-cancel]');
       if (cancel) cancel.addEventListener('click', function () { host.closeForm(); });
+      var close = this.form.querySelector('[data-next-close]');
+      if (close) close.addEventListener('click', function () { host.closeForm(); });
       var remove = this.form.querySelector('[data-next-delete]');
       if (remove) remove.addEventListener('click', function () { host.askDelete(); });
       var yes = this.form.querySelector('[data-next-delete-yes]');
       if (yes) yes.addEventListener('click', function () { host.remove(); });
       var no = this.form.querySelector('[data-next-delete-no]');
       if (no) no.addEventListener('click', function () { host.hideConfirm(); });
+      // The escape key closes the dialog on its own. This puts the form back as
+      // it was, so the next time it opens it is not half a delete.
+      this.dialog.addEventListener('close', function () { host.editing = null; });
+      // A click on the backdrop, outside the dialog, closes it too.
+      this.dialog.addEventListener('click', function (event) {
+        if (event.target !== host.dialog) return;
+        var box = host.dialog.getBoundingClientRect();
+        var outside = event.clientX < box.left || event.clientX > box.right
+          || event.clientY < box.top || event.clientY > box.bottom;
+        if (outside) host.closeForm();
+      });
+    }
+
+    // The form's heading, and the line under it.
+    setTitle(title, sub) {
+      var heading = this.dialog.querySelector('#next-dialog-title');
+      if (heading) heading.textContent = title;
+      var under = this.form.querySelector('[data-next-sub]');
+      if (under) under.textContent = sub;
     }
 
     openForm(task) {
       var form = this.form;
       if (!form) return;
       this.editing = task || null;
-      this.pickerOpen = false;
       this.clearErrors();
-      var heading = this.dialog.querySelector('#next-dialog-title');
-      if (heading) heading.textContent = task ? 'Edit the task' : 'Add a task';
+      this.setTitle(task ? 'Edit the task' : 'Add a task',
+        'What a volunteer is to do, and what it takes.');
+      var save = form.querySelector('[data-next-save]');
+      if (save) save.textContent = task ? 'Save changes' : 'Save the task';
       form.querySelector('.next-fields').hidden = false;
       form.querySelector('.next-dialog-actions').hidden = false;
       this.confirm.hidden = true;
@@ -342,16 +367,17 @@
     }
 
     askDelete() {
-      var heading = this.dialog.querySelector('#next-dialog-title');
-      if (heading) heading.textContent = 'Delete the task';
+      this.setTitle('Delete the task', 'This task goes off the board for good.');
       this.form.querySelector('.next-fields').hidden = true;
       this.form.querySelector('.next-dialog-actions').hidden = true;
       this.confirm.hidden = false;
+      var yes = this.form.querySelector('[data-next-delete-yes]');
+      if (yes) yes.focus();
     }
 
     hideConfirm() {
-      var heading = this.dialog.querySelector('#next-dialog-title');
-      if (heading) heading.textContent = this.editing ? 'Edit the task' : 'Add a task';
+      this.setTitle(this.editing ? 'Edit the task' : 'Add a task',
+        'What a volunteer is to do, and what it takes.');
       this.form.querySelector('.next-fields').hidden = false;
       this.form.querySelector('.next-dialog-actions').hidden = false;
       this.confirm.hidden = true;
@@ -385,10 +411,11 @@
         var editing = host.editing;
         var path = editing ? '/api/tasks/' + editing.id + '/' : '/api/tasks/';
         host.kit.request(host, editing ? 'PUT' : 'POST', path, parsed.data)
-          .then(function () {
+          .then(function (answer) {
             host.closeForm();
             host.say(editing ? 'The task was changed.' : 'The task was added.');
-            host.reload();
+            // The saved task is the one on offer, so it is there to be read.
+            host.reload(answer.data);
           })
           .catch(function (error) {
             host.say('The task was not saved.', true);
@@ -405,13 +432,20 @@
 
     showErrors(messages) {
       var form = this.form;
+      var first = null;
       Object.keys(messages).forEach(function (field) {
         var slot = form.querySelector('[data-error="' + field + '"]');
         if (!slot) return;
         var message = messages[field];
-        slot.textContent = Array.isArray(message) ? message[0] : String(message);
         slot.hidden = false;
+        slot.textContent = Array.isArray(message) ? message[0] : String(message);
+        var input = form.querySelector('[name="' + field + '"]');
+        if (!input) return;
+        input.setAttribute('aria-invalid', 'true');
+        if (!first) first = input;
       });
+      // The person is sent to the field that is wrong, not left to find it.
+      if (first) first.focus();
     }
 
     clearErrors() {
@@ -420,13 +454,16 @@
         slot.textContent = '';
         slot.hidden = true;
       });
+      this.form.querySelectorAll('[aria-invalid]').forEach(function (input) {
+        input.removeAttribute('aria-invalid');
+      });
     }
 
-    reload() {
+    reload(focus) {
       var host = this;
       return this.kit.getJSON(this, '/api/tasks/')
         .then(function (data) {
-          host.take(data);
+          host.take(data, focus);
           host.paint();
         })
         .catch(function () {

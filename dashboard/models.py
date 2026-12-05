@@ -122,7 +122,9 @@ class Task(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        ordering = ["order", "id"]
+        # The order the editor gives a task comes first; the newest of the rest
+        # comes next, so a task that was just written is the one on offer.
+        ordering = ["order", "-id"]
 
     def __str__(self):
         return self.title

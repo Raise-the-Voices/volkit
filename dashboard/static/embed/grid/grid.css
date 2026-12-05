@@ -3,7 +3,7 @@
    of the layout rules inline, for a page that loads only the script. */
 
 dashboard-grid { display: block; }
-dashboard-grid .bg-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px 14px; font-size: var(--theme-size-control, 12.5px); padding: 0 8px 6px; min-height: 22px; }
+dashboard-grid .bg-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px 14px; font-size: var(--theme-size-control, 12.5px); padding: 0 8px 12px; min-height: 22px; }
 dashboard-grid .bg-tools button { font: inherit; color: var(--theme-muted, #6b7372); background: none; border: 0; padding: 2px 0; cursor: pointer; }
 dashboard-grid .bg-tools button:hover { color: var(--theme-ink, #161a1a); text-decoration: underline; }
 dashboard-grid .bg-tools button[aria-pressed="true"] { color: var(--theme-ink, #161a1a); font-weight: var(--theme-weight-medium, 600); }

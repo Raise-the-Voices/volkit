@@ -2,9 +2,10 @@
 
 A dashboard is a file, dashboards/<name>.json: its cards in default order. A card is a
 template in this dashboard app, or a custom element: this dashboard app's own, an app's,
-or one from a library on an app's origin. A card with "requires" shows only while that
-setting is set. A card that cannot be shown is left out and logged. How each person
-arranges it is theirs."""
+or one from a library on an app's origin. A card may also bring its own section: the
+heading and the body it needs, when the card's shape is not the usual one. A card with
+"requires" shows only while that setting is set. A card that cannot be shown is left out
+and logged. How each person arranges it is theirs."""
 
 import json
 import logging
@@ -49,6 +50,10 @@ def build_card(c, apps, allowed):
     if not card["id"]:
         return None, "no id"
     card["title_level"] = title_level(c.get("title_level", ""), card["id"])
+    if "section" in c:
+        # The card brings its own section: its own heading, its own body.
+        card["section"] = c["section"]
+        return card, None
     if "template" in c:
         card["template"] = c["template"]
         return card, None
