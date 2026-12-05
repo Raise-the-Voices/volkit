@@ -42,11 +42,25 @@ def load_dashboard(name):
     return json.loads(path.read_text())
 
 
+# The levels a card's title can be: a heading (the default) or an eyebrow, the
+# mock's small uppercase label. A level we do not know is a mistake in the card's
+# file: it is logged, and the title stays a heading.
+TITLE_LEVELS = ("", "eyebrow")
+
+
+def title_level(level, card_id):
+    if level in TITLE_LEVELS:
+        return level
+    log.warning("card %r: title_level %r is not a level", card_id, level)
+    return ""
+
+
 def build_card(c, apps, allowed):
     """One card from a dashboard file, or the reason it cannot be shown."""
     card = {"id": c.get("id"), "w": int(c.get("w", 4)), "title": c.get("title", "")}
     if not card["id"]:
         return None, "no id"
+    card["title_level"] = title_level(c.get("title_level", ""), card["id"])
     if "template" in c:
         card["template"] = c["template"]
         return card, None

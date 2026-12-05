@@ -27,9 +27,10 @@ Not used: workers.vc, GovKit, proxies.
 
 1. **Run it.** README, "Run it".
 2. **Look and feel.** `theme.css`: the RTV volunteer dashboard mock's palette and type,
-   [the mock](https://demos.linkedtrust.us/i/rtv-volunteer-dash/) (Taiga `#1`). PT Sans, teal
-   accent, a hairline between things, a soft shadow under a card, dark mode with the reader's
-   system. The mock's panels are VolKit's card slots, in the same order.
+   [the mock](https://demos.linkedtrust.us/i/rtv-volunteer-dash/) (Taiga `#1`). PT Sans for the
+   text, PT Serif for the headings, a teal accent, a hairline between things, a soft shadow
+   under a card, dark mode with the reader's system. The mock's panels are VolKit's card slots,
+   in the same order.
 3. **Nav.** `deploy/seed.json`: the cases app, tasks, and the onboarding guide. Rows that
    exist are never changed.
 4. **Cases card.** In the cases app: LinkedTrust sign-in next to Google (section 12 step 1: copy

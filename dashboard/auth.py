@@ -5,16 +5,16 @@ signed in anywhere else passes straight through (CONTRACT.md section 1)."""
 from urllib.parse import urlsplit
 
 from django.conf import settings
-from django.contrib.auth import get_user_model, login, logout
+from django.contrib.auth import get_user_model, login
 from django.db import transaction
 from django.shortcuts import redirect, render
 from django.utils.http import url_has_allowed_host_and_scheme
 from linkedtrust_auth import views as lt
 
 from .models import Identity
+from .session import EMAIL_VERIFIED
 
 NEXT_KEY = "signin_next"
-EMAIL_VERIFIED = "email_verified"
 
 
 def safe_next(request, raw):
@@ -43,12 +43,6 @@ def login_page(request):
         "providers": settings.AUTH_PROVIDERS,
         "error": error,
     })
-
-
-def logout_view(request):
-    if request.method == "POST":
-        logout(request)
-    return redirect("/")
 
 
 @transaction.atomic

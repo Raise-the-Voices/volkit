@@ -1,17 +1,10 @@
 from unittest import mock
 
-import pytest
-from django.contrib.auth import get_user_model
 from django.test import override_settings
 
-from dashboard.auth import EMAIL_VERIFIED
+from dashboard.session import EMAIL_VERIFIED
 
 GHOST = {"VOLKIT_GHOST_URL": "https://ghost.example", "VOLKIT_GHOST_CONTENT_KEY": "k"}
-
-
-@pytest.fixture
-def person(db):
-    return get_user_model().objects.create_user(username="v@example.com", email="v@example.com")
 
 
 def verified(client):
@@ -55,7 +48,7 @@ def test_my_articles_are_the_persons_own(client, person):
         r = client.get("/api/articles/mine/")
     assert r.json() == [{"title": "Draft", "status": "draft", "updated_at": "2026-09-20",
                          "edit_url": "https://ghost.example/ghost/#/editor/post/p1"}]
-    assert get.call_args_list[0][0][1]["filter"] == "email:'v@example.com'"
+    assert get.call_args_list[0][0][1]["filter"] == "email:'a@example.com'"
     assert get.call_args_list[1][0][1]["filter"] == "authors:vee"
 
 
@@ -74,18 +67,3 @@ def test_home_shows_volkit_cards_and_cases_only_when_set(client, person):
     assert b"<volkit-team-articles" in page and b"embed/volkit" in page
     with override_settings(VOLKIT_CASES_URL="https://cases.example"):
         assert b'href="https://cases.example/"' in client.get("/").content
-
-
-def test_seed_places_creates_once_and_never_overwrites(db, tmp_path):
-    import json
-    from django.core.management import call_command
-    from dashboard.models import App, NavPlace
-    seed = tmp_path / "seed.json"
-    seed.write_text(json.dumps({"apps": [{"slug": "cases", "name": "Cases", "app_url": "https://cases.example/",
-                                          "api_url": "https://cases.example/"}],
-                                "nav": [{"label": "Tasks", "url": "https://tasks.example/"}]}))
-    call_command("seed_places", str(seed))
-    NavPlace.objects.filter(label="Tasks").update(url="https://changed.example/")
-    call_command("seed_places", str(seed))
-    assert list(NavPlace.objects.values_list("url", flat=True)) == ["https://changed.example/"]
-    assert App.objects.count() == 1

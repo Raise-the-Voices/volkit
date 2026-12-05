@@ -10,9 +10,6 @@ something below it.
 import re
 from pathlib import Path
 
-import pytest
-from django.contrib.auth import get_user_model
-
 EMBED = Path(__file__).resolve().parents[1] / "dashboard" / "static" / "embed"
 GRID = EMBED / "grid"
 GRID_JS = EMBED / "grid.js"
@@ -30,11 +27,6 @@ PARTS = [
     "dom.js",
     "styles.js",
 ]
-
-
-@pytest.fixture
-def person(db):
-    return get_user_model().objects.create_user(username="a@example.com", email="a@example.com")
 
 
 def rules(css):

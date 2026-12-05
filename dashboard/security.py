@@ -7,6 +7,7 @@ from rest_framework.authentication import SessionAuthentication
 from rest_framework.exceptions import PermissionDenied
 
 from .models import App
+from .net import app_origin
 
 
 class EmbedSessionAuthentication(SessionAuthentication):
@@ -24,7 +25,7 @@ class EmbedSessionAuthentication(SessionAuthentication):
     def enforce_csrf(self, request):
         if request.headers.get("X-Embed") == "1":
             sent = request.headers.get("Origin", "")
-            if sent in settings.EMBED_ORIGINS or sent == f"{request.scheme}://{request.get_host()}":
+            if sent in settings.EMBED_ORIGINS or sent == app_origin(request):
                 return
             logging.getLogger(__name__).warning("refused: write from origin %r, %s %s", sent, request.method, request.path)
             raise PermissionDenied("origin not allowed")
