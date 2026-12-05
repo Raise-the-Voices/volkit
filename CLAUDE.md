@@ -148,6 +148,13 @@ Ghost holds the articles; VolKit reads them and copies nothing.
 ## Git and GitHub
 
 - **Never commit to `main`.** Every task gets its own branch.
+- **Start every branch from an up-to-date `main`, never from another feature branch.**
+  `git fetch origin && git checkout -b feat/<task> origin/main`. A branch cut from an unmerged
+  feature branch carries that branch's commits and files into your pull request, so the reviewer
+  reads work this task never touched. If `main` moved while you worked, merge it in
+  (`git merge origin/main`) before you open the pull request.
+- **One task per branch, one pull request per branch.** The pull request holds this task's
+  commits and files, and nothing else.
 - **One commit per logical step**, atomic, Conventional Commits.
 - **Authorship is the user's alone.** No `Co-Authored-By:` trailer, no AI attribution of any
   kind, in commit messages or PR descriptions.
