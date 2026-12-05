@@ -81,9 +81,16 @@ def test_a_place_with_no_name_is_left_out():
     assert [t["label"] for t in got] == ["Onboarding guide"]
 
 
-def test_the_component_has_a_top_row_and_a_row_of_tools():
-    """The bar has two rows: the one that names the site, and the one that
-    holds the places."""
+def test_the_component_holds_the_places_in_one_row():
+    """The bar is one row: the name, the places, the account."""
     js = (STATIC / "embed" / "nav.js").read_text()
     assert "'bn-bar'" in js
     assert "'bn-tools'" in js
+    assert "bar.appendChild(tools)" in js
+
+
+def test_the_places_are_links_and_not_badges():
+    """A row of links: no box around them, and no letter badge in front of them."""
+    js = (STATIC / "embed" / "nav.js").read_text()
+    assert "'bn-tool'" in js
+    assert "bn-ic" not in js

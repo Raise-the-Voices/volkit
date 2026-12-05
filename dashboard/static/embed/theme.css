@@ -62,6 +62,7 @@
   --theme-width-page: 1400px;     /* the page itself */
   --theme-width-dialog: 520px;    /* the editor's form */
   --theme-width-field: 130px;     /* the short field beside a long one */
+  --theme-height-bar: 48px;       /* the nav bar's height */
   --theme-control-box: 28px;      /* a square control, like the form's close */
   --theme-control-check: 16px;    /* a checkbox in the form */
   --theme-hairline: 1px;          /* a border between things */

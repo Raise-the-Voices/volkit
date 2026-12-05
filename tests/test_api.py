@@ -71,7 +71,6 @@ def test_the_nav_holds_the_row_of_tools_and_who_is_signed_in(client, person):
     got = client.get("/api/nav/").json()
     assert got["tools"]
     assert got["me"]["name"] == person.email
-    assert got["me"]["initials"] == "A"
     assert got["me"]["since"] == person.date_joined.date().isoformat()
 
 
@@ -79,13 +78,12 @@ def test_the_row_of_tools_is_not_shown_to_a_signed_out_visitor(client, db):
     assert client.get("/api/nav/").json()["tools"] == []
 
 
-def test_the_mark_on_the_person_is_the_first_of_their_names(client, db):
+def test_the_name_of_the_person_is_the_name_they_signed_in_with(client, db):
     person = get_user_model().objects.create_user(username="a@example.com", email="a@example.com",
                                                    first_name="Amina", last_name="H.")
     client.force_login(person)
     got = client.get("/api/nav/").json()
     assert got["me"]["name"] == "Amina H."
-    assert got["me"]["initials"] == "AH"
 
 
 def test_the_staff_of_the_app_are_given_no_volunteer_badge(client, person):

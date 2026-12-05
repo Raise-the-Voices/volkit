@@ -14,20 +14,14 @@ from .models import NavPlace
 from .navtools import row
 
 
-def initials(name):
-    """The letters on the person's mark: the first of their first two names."""
-    words = [w for w in (name or "").split() if w]
-    return "".join(w[0] for w in words[:2]).upper()
-
-
 def me_of(user):
-    """Who is signed in: their name, their mark, and when they joined.
+    """Who is signed in: their name, and when they joined.
 
     The join date is the day the account was made, which is the day they signed
     in for the first time. The staff of this app are not volunteers, so they
     are given no badge."""
     name = user.get_full_name() or user.email or user.get_username()
-    me = {"name": name, "initials": initials(name)}
+    me = {"name": name}
     if not (user.is_staff or user.is_superuser):
         me["since"] = user.date_joined.date().isoformat()
     return me
