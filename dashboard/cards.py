@@ -4,8 +4,9 @@ A dashboard is a file, dashboards/<name>.json: its cards in default order. A car
 template in this dashboard app, or a custom element: this dashboard app's own, an app's,
 or one from a library on an app's origin. A card may also bring its own section: the
 heading and the body it needs, when the card's shape is not the usual one. A card with
-"requires" shows only while that setting is set. A card that cannot be shown is left out
-and logged. How each person arranges it is theirs."""
+"requires" shows only while that setting is set. A card marked "sidebar" sits in the
+page's own column, beside the grid, and stays in view while the page scrolls. A card
+that cannot be shown is left out and logged. How each person arranges it is theirs."""
 
 import json
 import logging
@@ -46,9 +47,15 @@ def title_level(level, card_id):
 
 def build_card(c, apps, allowed):
     """One card from a dashboard file, or the reason it cannot be shown."""
-    card = {"id": c.get("id"), "w": int(c.get("w", 4)), "title": c.get("title", "")}
+    card = {"id": c.get("id"), "title": c.get("title", "")}
     if not card["id"]:
         return None, "no id"
+    if c.get("sidebar"):
+        # A card in the sidebar: the page's own column, beside the grid. Its
+        # width is the page's, so it has no width out of twelve.
+        card["sidebar"] = True
+    else:
+        card["w"] = int(c.get("w", 4))
     card["title_level"] = title_level(c.get("title_level", ""), card["id"])
     if "section" in c:
         # The card brings its own section: its own heading, its own body.
@@ -96,7 +103,8 @@ def setting_is_on(card, dashboard):
 
 
 def cards_for(spec, dashboard, apps, allowed):
-    """The cards the page shows, and the scripts they need, in the file's order."""
+    """The cards the page shows: the ones in the sidebar, the ones the grid holds,
+    and the scripts they need, in the file's order."""
     cards, scripts = [], []
     for c in spec.get("cards", []):
         if not setting_is_on(c, dashboard):
@@ -108,4 +116,6 @@ def cards_for(spec, dashboard, apps, allowed):
         if card.get("script") and card["script"] not in scripts:
             scripts.append(card["script"])
         cards.append(card)
-    return cards, scripts
+    side = [c for c in cards if c.get("sidebar")]
+    grid = [c for c in cards if not c.get("sidebar")]
+    return side, grid, scripts

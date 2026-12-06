@@ -35,6 +35,9 @@ def test_every_card_is_shaped_like_a_card(cards):
     for c in cards:
         kinds = [k for k in ("template", "section", "app", "script") if k in c]
         assert len(kinds) == 1, f"{c['id']}: needs exactly one of template, section, app, script"
+        if c.get("sidebar"):
+            assert "w" not in c, f"{c['id']}: a card in the sidebar has no width out of twelve"
+            continue
         assert 1 <= int(c.get("w", 4)) <= 12, f"{c['id']}: w is out of 12"
 
 
@@ -82,12 +85,15 @@ def test_a_cards_title_level_is_one_we_know(cards):
 
 
 def test_the_top_row_of_the_dashboard_is_full(cards):
-    """The top row reads as the columns of the mock: Getting started on the
-    left, Do this next in the middle, a narrow card on the right. A row that
-    ends early leaves a hole, and a hole looks like something that went wrong.
+    """The top row of the grid reads as the columns of the mock: Do this next on
+    the left, a narrow card on the right. A row that ends early leaves a hole,
+    and a hole looks like something that went wrong. The sidebar is not a card
+    of the grid: it has the page's own column, beside the grid.
     """
     row, x = [], 0
     for c in cards:
+        if c.get("sidebar"):
+            continue
         w = int(c.get("w", 4))
         if x + w > 12:
             break

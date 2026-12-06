@@ -22,9 +22,25 @@ h1 { font: var(--theme-weight-bold) var(--theme-size-page)/var(--theme-leading-t
 .card-app { margin-left: auto; font-size: var(--theme-size-meta); color: var(--theme-muted); text-decoration: none; }
 @media (max-width: 760px) { .page { padding: 0 var(--theme-space-12) var(--theme-space-32); } .next-section { padding: var(--theme-space-16); } .field-row { grid-template-columns: 1fr; } .next-actions { gap: var(--theme-space-12); } .next-item-edit { gap: var(--theme-space-12); } }
 .dash-title { margin: var(--theme-space-16) 0 var(--theme-space-10); font: var(--theme-weight-bold) var(--theme-size-section)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-tight); }
+/* The page's two columns: the sidebar with Getting started, and the grid of
+   cards. The sidebar stays in view while the page scrolls: the mock's rule
+   (demos.linkedtrust.us/i/rtv-volunteer-dash/). Below the width where the grid
+   needs the whole page to hold its twelve columns, the sidebar sits above it. */
+.dash-cols { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--theme-space-24); align-items: start; }
+.dash-side { position: sticky; top: var(--theme-space-16); }
+.dash-side .card { width: var(--theme-width-side); }
+/* A card with nothing to show hides. The grid takes such a card off the grid;
+   in the sidebar there is no grid to do it, so the card hides itself. */
+.dash-side .card:not(:has(> *:not(.card-header):not([hidden]):not(:empty))) { display: none; }
+@media (max-width: 1100px) {
+  .dash-cols { grid-template-columns: minmax(0, 1fr); }
+  .dash-side { position: static; }
+  .dash-side .card { width: auto; }
+}
 /* The "Do this next" card: the tasks a volunteer can pick up, what each one takes,
-   and what it earns. It is a card of the grid, in the middle column, beside
-   Getting started. The mock's shape (demos.linkedtrust.us/i/rtv-volunteer-dash/).
+   and what it earns. It is a card of the grid, at the left of the main column,
+   beside the sidebar with Getting started. The mock's shape
+   (demos.linkedtrust.us/i/rtv-volunteer-dash/).
    Colours and the type come from embed/theme.css. */
 .card.next-section { border: var(--theme-hairline-strong) solid var(--theme-accent); }
 .next-section { display: grid; gap: var(--theme-space-12); }

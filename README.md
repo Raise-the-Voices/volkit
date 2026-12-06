@@ -151,6 +151,10 @@ is set. `w`: width out of 12. `title_level`: `eyebrow` for a card whose title is
 small uppercase label instead of a heading. A card that cannot be shown is left out and the
 reason logged. Each person's arrangement is theirs.
 
+`sidebar`: the card sits in the page's own column, beside the grid, and stays in view while
+the page scrolls. It has no `w`: the page gives it its width. A card of the grid cannot do
+this: the grid holds a card in a cell, and a card cannot travel out of its cell.
+
 An app (its URL, API and web components file) is a row under Apps in the admin. Each app's
 backend decides what the viewer may see; this app holds no permissions.
 
