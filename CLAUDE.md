@@ -27,7 +27,8 @@ another system owns is shown there and linked to by URL.
 | `dashboard/static/embed/` | `kit.js` (the shared kit), `nav.js` (`<site-nav>`), `grid.js` (the `<dashboard-grid>` door), `volkit.js` and `volkit.css` (the cards, and their own styles), `theme.css` (`--theme-*`); `grid/` (the grid's parts, ES modules, and `grid.css` beside them, see The grid); `vendor/` (GridStack, third party. Do not edit) |
 | `dashboard/static/next.js`, `dashboard/static/next/schema.mjs` | The "Do this next" element, and the rules of its form (Zod); `dashboard/static/vendor/zod.mjs` (third party. Do not edit) |
 | `dashboard/static/amplify.js`, `dashboard/static/amplify/schema.mjs` | The Amplify element (`<volkit-amplify>`, `<volkit-share>`), and the rules of its form (Zod) |
-| `dashboard/templates/dashboard/` | `base.html`, `landing.html`, `login.html`, `dashboard.html`, `next.html`, `amplify.html`, `amplify_post.html`, `cards/` |
+| `dashboard/static/cases.js` | The "Cases that need a voice" element (`<volkit-cases>`) |
+| `dashboard/templates/dashboard/` | `base.html`, `landing.html`, `login.html`, `dashboard.html`, `next.html`, `cases.html`, `amplify.html`, `amplify_post.html`, `cards/` |
 | `dashboards/home.json` | The cards of the home dashboard, in default order |
 | `ghost/` | Ghost Content API (team posts) and Admin API (the person's own drafts); `/api/articles/team/`, `/api/articles/mine/` |
 | `deploy/` | The ansible deploy, run on the server itself (`example-vars.yml` is the template for `vars.yml`, never committed); `seed.json` holds the apps and nav places a fresh deploy gets. Rows that exist are never changed |
@@ -148,7 +149,7 @@ and the server checks it again.
 
 ## The Amplify section
 
-A card of the grid, below My cases: the posts a volunteer can share. It brings its own
+A card of the grid, under "Cases that need a voice": the posts a volunteer can share. It brings its own
 section (`"section"` in the dashboard file), so it has a heading of its own and the
 editor's button in the same row. A post says who it is from, the facts it holds and where
 it points. It holds the link and the facts, never words to post: the words are the
@@ -167,6 +168,28 @@ where the post points, and the Open Graph tags a link preview needs. The page is
 because a post is made to be shared; the address is built from the request, so it is right
 on whatever host this app is answered on. A share is written down per person (`PostShare`),
 and the card says "Shared" beside a post this person has shared; nobody else sees it.
+
+## The "Cases that need a voice" section
+
+A card of the grid, in the middle column under "Do this next": the cases that are
+waiting for a report, and what a volunteer can do about each one. It brings its own
+section (`"section"` in the dashboard file), so it has a heading of its own, a short
+line under it, and a note under the list. The rows come from the cases app, which
+keeps the records and decides what may be shown: a partial name, a disclosed
+location, no location where the case withholds one. VolKit copies nothing and
+decides nothing about what may be seen.
+
+Each row says the name, the status and where the case is, how long ago it was last
+reported on, and three things a volunteer can do: "Search for news", "Share case"
+and "Draft a question". The name and "Share case" go to the case's own page in the
+cases app. The other two go to the volunteer guide, whose address this app's own
+backend holds. The list shows three to begin with, so a long list does not stretch
+the page, and "Read more (N more)" opens the rest. The card hides when there is
+nothing to show: a card with nothing to show is not on the page.
+
+The staleness steps (a case that has gone 30 days without a report is stale, 90 is
+urgent) are the cases app's own, so the card and the app that holds the case say
+the same thing about it.
 
 ## The nav bar
 
