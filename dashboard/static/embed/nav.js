@@ -11,12 +11,17 @@
 // the dashboard app (GET <data-up>/api/nav/), shown to anyone signed in. No hostname
 // is built here. Signed out: the site name and "Sign in". Quiet failure: if the
 // dashboard app does not answer, the bar shows nothing.
+// On a narrow screen the places do not fit in the row: they go behind a "Menu"
+// button and open under the bar, so the row stays one row.
 // Vanilla JS, no shadow DOM, textContent-only writes. Restyle from the host page
 // with `site-nav .bn-bar`, `site-nav a`, `site-nav a[aria-current="page"]`.
 
 (function () {
   'use strict';
   if (window.customElements && customElements.get('site-nav')) return;
+
+  // Counts the bars, so each bar's places have an id of their own.
+  var SEQ = 0;
 
   // The dashboard app that served this file; data-up overrides it.
   var ORIGIN = document.currentScript ? new URL(document.currentScript.src).origin : '';
@@ -53,9 +58,16 @@
       'site-nav a:hover { color: var(--theme-ink, #161a1a); }',
       'site-nav a[aria-current="page"] { color: var(--theme-accent-deep, #1d5257); font-weight: var(--theme-weight-bold, 700); }',
       'site-nav .bn-signin { margin-left: auto; }',
-      // On a narrow screen the places drop to a row of their own under the name
-      // and the account, and they get room under the finger.
-      '@media (max-width: 760px) { site-nav .bn-inner { padding: 0 var(--theme-space-12, 12px); } site-nav .bn-bar { gap: var(--theme-space-10, 10px); } site-nav .bn-tools { order: 3; flex: 0 0 100%; justify-content: flex-start; padding-bottom: var(--theme-space-8, 8px); } site-nav .bn-account { margin-left: auto; } site-nav .bn-tool { padding: var(--theme-space-8, 8px) var(--theme-space-12, 12px); } }',
+      // The button that opens the places on a narrow screen: the bar is one
+      // row, and the places would not fit in it.
+      'site-nav .bn-burger { display: none; align-items: center; gap: var(--theme-space-8, 8px); flex: none; font: var(--theme-weight-medium, 600) var(--theme-size-nav, 13px)/1 var(--theme-font-body, system-ui, sans-serif); color: var(--theme-ink-2, #4c5453); background: none; border: 0; padding: var(--theme-space-8, 8px) var(--theme-space-10, 10px); border-radius: var(--theme-radius-pill, 999px); cursor: pointer; white-space: nowrap; }',
+      'site-nav .bn-burger:hover { color: var(--theme-ink, #161a1a); background: var(--theme-neutral-soft, #eef1f0); }',
+      'site-nav .bn-burger:focus-visible { outline: var(--theme-focus-ring, 2px) solid var(--theme-accent, #25646a); outline-offset: var(--theme-focus-ring, 2px); }',
+      'site-nav .bn-burger-bars { display: grid; gap: var(--theme-space-4, 4px); width: var(--theme-space-12, 12px); }',
+      'site-nav .bn-burger-bars span { display: block; height: var(--theme-space-2, 2px); background: currentColor; border-radius: var(--theme-radius-pill, 999px); }',
+      // Below this width the places do not fit in one row with the name and the
+      // account: they go behind a button, and open under the bar.
+      '@media (max-width: 900px) { site-nav .bn-inner { padding: 0 var(--theme-space-12, 12px); } site-nav .bn-bar { position: relative; flex-wrap: nowrap; gap: var(--theme-space-10, 10px); } site-nav .bn-tools { display: none; position: absolute; top: 100%; left: 0; right: 0; z-index: 40; flex-direction: column; align-items: flex-start; gap: var(--theme-space-2, 2px); padding: var(--theme-space-8, 8px) 0; background: var(--theme-surface, #ffffff); border-bottom: var(--theme-hairline, 1px) solid var(--theme-border-strong, #e2e6e5); box-shadow: var(--theme-shadow-menu, 0 6px 20px rgba(0, 0, 0, 0.08)); } site-nav .bn-bar.bn-open .bn-tools { display: flex; } site-nav .bn-burger { display: inline-flex; } site-nav .bn-account { flex: 0 1 auto; width: auto; min-width: 0; margin-left: auto; } site-nav .bn-me { display: block; max-width: 12em; } site-nav .bn-tool { padding: var(--theme-space-8, 8px) var(--theme-space-12, 12px); } }',
     ].join('\n');
     document.head.appendChild(s);
   }
@@ -120,6 +132,8 @@
         // The dashboard app's front page carries its own Sign in; say it once.
         bar.appendChild(link(nav.login_url + '?next=' + encodeURIComponent(location.href), 'Sign in', 'bn-signin'));
       }
+      var burger = this.burger(bar, tools);
+      if (burger) bar.appendChild(burger);
       return bar;
     }
 
@@ -129,8 +143,42 @@
       if (!tools.length) return null;
       var row = document.createElement('div');
       row.className = 'bn-tools';
+      row.id = 'bn-tools-' + (++SEQ);
       tools.forEach(function (t) { row.appendChild(this.tool(t)); }, this);
       return row;
+    }
+
+    // The button that opens the places when the bar is too narrow for them. On a
+    // wide screen it is hidden and the places sit in the bar itself.
+    burger(bar, tools) {
+      if (!tools) return null;
+      var button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'bn-burger';
+      button.setAttribute('aria-expanded', 'false');
+      button.setAttribute('aria-controls', tools.id);
+      var bars = document.createElement('span');
+      bars.className = 'bn-burger-bars';
+      bars.setAttribute('aria-hidden', 'true');
+      for (var i = 0; i < 3; i++) bars.appendChild(document.createElement('span'));
+      button.appendChild(bars);
+      button.appendChild(document.createTextNode('Menu'));
+      function close() {
+        bar.classList.remove('bn-open');
+        button.setAttribute('aria-expanded', 'false');
+      }
+      button.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var open = !bar.classList.contains('bn-open');
+        bar.classList.toggle('bn-open', open);
+        button.setAttribute('aria-expanded', String(open));
+      });
+      // A click anywhere else, or the Escape key, closes the places again.
+      document.addEventListener('click', close);
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') close();
+      });
+      return button;
     }
 
     // One tool: its name and where it goes.

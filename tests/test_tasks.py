@@ -295,7 +295,9 @@ def test_a_hidden_row_of_the_form_stays_hidden():
     """The form's rows are laid out as flex rows, and `hidden` loses to a
     display rule: the stylesheet puts `hidden` back."""
     css = (STATIC / "dashboard.css").read_text()
-    assert re.search(r"\.next-dialog\s+\[hidden\]\s*\{[^}]*display:\s*none", css, re.S)
+    for dialog in (".next-dialog", ".amplify-dialog"):
+        assert re.search(r"%s[^{]*\[hidden\][^{]*\{[^}]*display:\s*none" % re.escape(dialog),
+                         css, re.S), dialog
 
 
 def test_the_add_button_can_be_read_when_it_is_hovered():
@@ -350,7 +352,18 @@ def test_the_section_is_inside_the_grid(client, person):
     end = page.index("</dashboard-grid>")
     card = page.index('data-card="do-this-next"')
     assert grid < card < end, "the section is not a card of the grid"
-    assert page.index('data-card="getting-started"') < card
+
+
+def test_the_getting_started_card_is_in_the_sidebar(client, person):
+    """It is the page's own column, beside the grid: it stays in view while the
+    page scrolls, and the person cannot drag it about."""
+    client.force_login(person)
+    page = client.get("/").content.decode()
+    side = page.index('<aside class="dash-side">')
+    end = page.index("</aside>")
+    card = page.index('data-card="getting-started"')
+    assert side < card < end, "Getting started is not in the sidebar"
+    assert page.index("<dashboard-grid") > end, "the sidebar is not beside the grid"
 
 
 def test_the_section_is_a_card_of_its_own(client, person):

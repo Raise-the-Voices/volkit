@@ -5,7 +5,7 @@ The editor's form is in here too, and the button that opens it sits in the card'
 heading row. Nothing is here when there is no task to show and nobody to add one.
 {% endcomment %}
 {% if has_tasks or can_edit_tasks %}
-<section class="card next-section" data-card="{{ card.id }}" data-w="{{ card.w }}" aria-labelledby="next-heading">
+<section class="card next-section" data-card="{{ card.id }}" data-w="{{ card.w }}"{% if "x" in card %} data-x="{{ card.x }}" data-y="{{ card.y }}"{% endif %} aria-labelledby="next-heading">
   <div class="next-head">
     <div class="next-head-text">
       <h2 class="next-heading" id="next-heading">Do this next</h2>

@@ -41,3 +41,15 @@ volkit-getting-started .gs-guide:hover { text-decoration: underline; }
 /* The count of steps done, in the card's heading: the host page's row of the
    title and the count, so the count sits at the far end of it. */
 .gs-count { margin-left: auto; font-size: var(--theme-size-meta, 12px); color: var(--theme-muted, #6b7372); font-variant-numeric: tabular-nums; }
+
+/* The button that opens the checklist on a narrow screen. It sits in the card's
+   heading, beside the count. There the card stands above everything else, and
+   an open list pushes the rest of the page down. On a wide screen the list is
+   beside the other cards and stays open, and the button is not there. */
+.gs-toggle { display: none; font: var(--theme-weight-medium, 600) var(--theme-size-control, 12.5px)/1 var(--theme-font-body, system-ui, sans-serif); color: var(--theme-accent-deep, #1d5257); background: none; border: 0; padding: var(--theme-space-4, 4px) 0; cursor: pointer; }
+.gs-toggle:hover { text-decoration: underline; }
+.gs-toggle:focus-visible { outline: var(--theme-focus-ring, 2px) solid var(--theme-accent, #25646a); outline-offset: var(--theme-focus-ring, 2px); }
+@media (max-width: 760px) {
+  .gs-toggle { display: inline-block; }
+  volkit-getting-started:not(.gs-open) > * { display: none; }
+}

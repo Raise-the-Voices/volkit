@@ -5,13 +5,21 @@
 // The grid is twelve columns wide.
 export var COLS = 12;
 
-// Default positions: pack the cards left to right in page order, 12 columns a
-// row. y is only an ordering key; heights come from content and the grid packs up.
+// Default positions: the cards that say where they go sit there, in the column
+// and the row the page gives them. The rest are packed left to right in page
+// order, below them, 12 columns a row. y is only an ordering key; heights come
+// from content and the grid packs up.
 export function defaults(cards) {
   var out = {}, x = 0, row = 0;
   cards.forEach(function (c) {
+    if (c.x === undefined) return;
+    out[c.id] = { x: c.x, y: c.y, w: c.w };
+    if (c.y + 1 > row) row = c.y + 1;
+  });
+  cards.forEach(function (c) {
+    if (c.x !== undefined) return;
     if (x + c.w > COLS) { x = 0; row += 1; }
-    out[c.id] = { x: x, y: row * 100, w: c.w };
+    out[c.id] = { x: x, y: row, w: c.w };
     x += c.w;
   });
   return out;
@@ -34,7 +42,7 @@ export class LayoutState {
     return { x: d.x, y: 100000 + d.y, w: d.w };
   }
 
-  // Cards on the grid in reading order: top to bottom, left to right.
+  // Cards on the grid in reading order: the columns in turn, each from the top.
   // On a narrow screen the grid's own rows are distorted by tall content, so the
   // order comes from where the cards were put on a wide one.
   order(nodes, narrow) {
@@ -43,7 +51,7 @@ export class LayoutState {
       var p = narrow ? self.intended(n.id) : n;
       return { id: n.id, x: p.x, y: p.y };
     });
-    placed.sort(function (a, b) { return a.y - b.y || a.x - b.x; });
+    placed.sort(function (a, b) { return a.x - b.x || a.y - b.y; });
     return placed.map(function (n) { return n.id; });
   }
 

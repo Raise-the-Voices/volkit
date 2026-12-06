@@ -70,7 +70,13 @@ class DashboardGrid extends HTMLElement {
       return n.dataset && n.dataset.card;
     }).map(function (n) {
       var w = parseInt(n.dataset.w, 10);
-      return { id: n.dataset.card, node: n, w: w > 0 && w <= COLS ? w : 4 };
+      var card = { id: n.dataset.card, node: n, w: w > 0 && w <= COLS ? w : 4 };
+      // Where the card sits by default: the column and the row the page gives
+      // it. A card without them is packed into the row after the ones that do.
+      var x = parseInt(n.dataset.x, 10);
+      var y = parseInt(n.dataset.y, 10);
+      if (!isNaN(x) && !isNaN(y)) { card.x = x; card.y = y; }
+      return card;
     });
     this.byId = {};
     this.cards.forEach(function (c) { self.byId[c.id] = c; });
@@ -116,6 +122,24 @@ class DashboardGrid extends HTMLElement {
       decorateHead(c, function (id) { self.hideCard(id); });
     });
     this.prepend(this.toolbar.el, this.tabs.el, this.gridEl);
+    // The page may want the row of controls in a row of its own, beside its
+    // heading: it marks the place with data-grid-tools. Without a place, the
+    // controls stay at the top of the grid, as they always were.
+    var slot = this.toolsSlot();
+    if (slot) slot.appendChild(this.toolbar.el);
+  }
+
+  // The place the page marks for the row of controls, if it marks one.
+  toolsSlot() {
+    var parent = this.parentElement;
+    if (!parent) return null;
+    var slots = parent.querySelectorAll('[data-grid-tools]');
+    for (var i = 0; i < slots.length; i++) {
+      if (slots[i].dataset.gridTools) continue;  // a grid has taken this one
+      slots[i].dataset.gridTools = 'taken';
+      return slots[i];
+    }
+    return null;
   }
 
   // GridStack could not load: the cards stay where the page put them, as a plain
@@ -230,8 +254,9 @@ class DashboardGrid extends HTMLElement {
   }
 
   // A narrow screen shows the cards as one column, in the order a person reads
-  // the wide layout (top to bottom, left to right). The wide layout itself is
-  // untouched, so nothing a person arranged is lost by opening it on a phone.
+  // the wide layout (the columns in turn, each from the top). The wide layout
+  // itself is untouched, so nothing a person arranged is lost by opening it on a
+  // phone.
   syncStatic() {
     if (!this.grid) return;
     var narrow = window.innerWidth <= NARROW;

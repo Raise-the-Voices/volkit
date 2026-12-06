@@ -19,6 +19,17 @@ TAGS_MAX = 5
 MINUTES_MIN = 1
 MINUTES_MAX = 480
 
+# The limits a post has. They are written down once here, and the browser's form
+# holds to the same numbers (dashboard/static/amplify/schema.mjs): a test holds the
+# two together.
+AUTHOR_MAX = 80
+INITIALS_MAX = 4
+HANDLE_MAX = 60
+SUMMARY_MAX = 300
+FACT_MAX = 60
+FACTS_MAX = 5
+URL_MAX = 200
+
 
 def https_only(value):
     """A link a volunteer follows: https, nothing else."""
@@ -33,6 +44,15 @@ def tags_are_small(value):
     for tag in value:
         if not isinstance(tag, str) or not tag.strip() or len(tag) > TAG_MAX:
             raise ValidationError(f"A tag is one to {TAG_MAX} characters.")
+
+
+def facts_are_small(value):
+    """The facts of a post: a few short labels."""
+    if not isinstance(value, list) or len(value) > FACTS_MAX:
+        raise ValidationError(f"{FACTS_MAX} facts at most.")
+    for fact in value:
+        if not isinstance(fact, str) or not fact.strip() or len(fact) > FACT_MAX:
+            raise ValidationError(f"A fact is one to {FACT_MAX} characters.")
 
 
 class Identity(models.Model):
@@ -143,3 +163,60 @@ class TaskClaim(models.Model):
 
     def __str__(self):
         return f"{self.user} claimed {self.task}"
+
+
+class ShareablePost(models.Model):
+    """A post a volunteer can share: who it is from, what it is about, the facts
+    it holds, and where it points.
+
+    This app's own list of what there is to amplify. A post carries the facts and
+    the words are the volunteer's; nothing here is written for them to post. The
+    link a volunteer shares is this app's own page for the post: the post has one,
+    and it is public, because a post is made to be shared."""
+
+    author = models.CharField(max_length=AUTHOR_MAX, help_text="Who the post is from.")
+    initials = models.CharField(max_length=INITIALS_MAX, blank=True,
+                                 help_text="The letters on the badge. Left empty, they are worked out from the author.")
+    handle = models.CharField(max_length=HANDLE_MAX, blank=True,
+                              help_text="The account's handle, if it has one.")
+    summary = models.TextField(max_length=SUMMARY_MAX,
+                               help_text="What the post is about: the facts, not words to post.")
+    facts = models.JSONField(default=list, validators=[facts_are_small],
+                             help_text="The facts it holds: short labels.")
+    source_url = models.URLField(max_length=URL_MAX, blank=True, validators=[https_only],
+                                  help_text="Where the post points: the case or the source. Optional.")
+    active = models.BooleanField(default=True, help_text="Whether it is offered at all.")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        # The newest post is the one on offer: it is what is new to share.
+        ordering = ["-created_at", "-id"]
+
+    def __str__(self):
+        return self.summary[:60]
+
+    @property
+    def badge(self):
+        """The letters on the badge: the ones written down, or the first letter of
+        each of the first three words of the author's name."""
+        if self.initials.strip():
+            return self.initials.strip()
+        return "".join(word[0] for word in self.author.split()[:3] if word).upper()
+
+
+class PostShare(models.Model):
+    """That one person shared a post. It is nobody else's business.
+
+    A share is one person's: nobody else sees it, and nobody else can take it
+    away. It is kept so the card can say the post has been shared."""
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="post_shares")
+    post = models.ForeignKey(ShareablePost, on_delete=models.CASCADE, related_name="shares")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["user", "post"], name="uniq_post_share")]
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"{self.user} shared {self.post}"

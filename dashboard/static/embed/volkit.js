@@ -24,6 +24,9 @@
   var KIT = new URL('kit.js', document.currentScript.src).href;
   var CSS = new URL('volkit.css', document.currentScript.src).href;
 
+  // Counts the cards, so each one has an id of its own.
+  var SEQ = 0;
+
   // The cards' own stylesheet, unless the page brought it already.
   function ensureStyles() {
     if (document.querySelector('link[href$="volkit.css"]')) return;
@@ -173,6 +176,7 @@
     }
     host.hidden = false;
     countIn(host, data);
+    foldIn(host);
   }
 
   // The certificate row and what it says. The guide issues the certificate once
@@ -217,6 +221,34 @@
     }
     count.textContent = data.done + '/' + data.total;
     count.setAttribute('title', data.done + ' of ' + data.total + ' steps done');
+  }
+
+  // The button that opens the checklist on a narrow screen. There the card
+  // stands above everything else, and an open list pushes the rest of the page
+  // down; on a wide screen the list is beside the other cards and stays open,
+  // and the button is not there.
+  function foldIn(host) {
+    var card = host.closest('.card');
+    if (!card) return;
+    var head = card.querySelector('.card-header');
+    if (!head) return;
+    if (!host.id) host.id = 'volkit-getting-started-' + (++SEQ);
+    var button = head.querySelector('.gs-toggle');
+    if (!button) {
+      button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'gs-toggle';
+      button.setAttribute('aria-controls', host.id);
+      head.appendChild(button);
+      button.addEventListener('click', function () {
+        var open = host.classList.toggle('gs-open');
+        button.setAttribute('aria-expanded', String(open));
+        button.textContent = open ? 'Hide' : 'Show';
+      });
+    }
+    var open = host.classList.contains('gs-open');
+    button.setAttribute('aria-expanded', String(open));
+    button.textContent = open ? 'Hide' : 'Show';
   }
 
   ensureStyles();

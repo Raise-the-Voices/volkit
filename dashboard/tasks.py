@@ -10,22 +10,13 @@ from django.conf import settings
 from django.shortcuts import get_object_or_404
 from django.urls import path
 from rest_framework import serializers
-from rest_framework.permissions import BasePermission, IsAuthenticated
+from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from .models import (MINUTES_MAX, MINUTES_MIN, TAG_MAX, TAGS_MAX, Task,
                      TaskClaim)
-
-
-class IsTaskEditor(BasePermission):
-    """The people who may write tasks: the staff of this app."""
-
-    message = "Only an editor may change the tasks."
-
-    def has_permission(self, request, view):
-        user = request.user
-        return bool(user and user.is_authenticated and user.is_staff)
+from .security import IsEditor
 
 
 class TaskSerializer(serializers.ModelSerializer):
@@ -71,7 +62,7 @@ class TaskListView(APIView):
 
     def get_permissions(self):
         if self.request.method == "POST":
-            return [IsAuthenticated(), IsTaskEditor()]
+            return [IsAuthenticated(), IsEditor()]
         return super().get_permissions()
 
     def get(self, request):
@@ -96,7 +87,7 @@ class TaskDetailView(APIView):
 
     def get_permissions(self):
         if self.request.method in ("PUT", "PATCH", "DELETE"):
-            return [IsAuthenticated(), IsTaskEditor()]
+            return [IsAuthenticated(), IsEditor()]
         return super().get_permissions()
 
     def get(self, request, pk):
