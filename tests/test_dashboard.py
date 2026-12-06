@@ -174,4 +174,4 @@ def test_a_cards_place_reaches_the_grid(client, person):
     can put it there."""
     client.force_login(person)
     page = client.get("/").content.decode()
-    assert 'data-card="my-articles" data-w="4" data-x="8" data-y="1"' in page
+    assert 'data-card="my-articles" data-w="4" data-x="8" data-y="0"' in page

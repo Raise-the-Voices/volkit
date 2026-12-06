@@ -191,7 +191,9 @@ Each person's arrangement is theirs.
 
 The page has three areas: the sidebar on the left, the grid in the middle, and the narrow
 column on the right. The sidebar is the page's own column, not the grid's: a card there is
-not arranged, and it does not move.
+not arranged, and it does not move. On a narrow screen the grid is one column, and the
+cards come in the order of the columns: the middle column from the top, then the narrow
+column beside it.
 
 An app (its URL, API and web components file) is a row under Apps in the admin. Each app's
 backend decides what the viewer may see; this app holds no permissions.

@@ -131,3 +131,27 @@ def test_the_grid_puts_a_card_where_the_file_says():
     assert got["b"] == {"x": 8, "y": 0, "w": 4}, "a card is not where the file says"
     assert got["c"] == {"x": 0, "y": 1, "w": 8}, "a card is not where the file says"
     assert got["d"] == {"x": 0, "y": 2, "w": 4}, "a card that says nothing is not packed after the rest"
+
+
+def test_a_narrow_screen_reads_the_columns_in_turn():
+    """On a phone the cards are one column: the middle column first, from the
+    top, then the narrow column beside it."""
+    script = (
+        "import { LayoutState } from './dashboard/static/embed/grid/state.js';\n"
+        "const s = new LayoutState([\n"
+        "  { id: 'tasks', x: 0, y: 0, w: 8 },\n"
+        "  { id: 'articles', x: 8, y: 0, w: 4 },\n"
+        "  { id: 'cases', x: 0, y: 1, w: 8 },\n"
+        "]);\n"
+        "const nodes = [\n"
+        "  { id: 'tasks', x: 0, y: 0 },\n"
+        "  { id: 'articles', x: 8, y: 0 },\n"
+        "  { id: 'cases', x: 0, y: 1 },\n"
+        "];\n"
+        "console.log(JSON.stringify(s.order(nodes, true)));\n"
+    )
+    out = subprocess.run(["node", "--input-type=module", "-e", script], cwd=ROOT,
+                         capture_output=True, text=True)
+    assert out.returncode == 0, out.stderr
+    assert json.loads(out.stdout) == ["tasks", "cases", "articles"], \
+        "a phone does not read the columns in turn"

@@ -42,7 +42,7 @@ export class LayoutState {
     return { x: d.x, y: 100000 + d.y, w: d.w };
   }
 
-  // Cards on the grid in reading order: top to bottom, left to right.
+  // Cards on the grid in reading order: the columns in turn, each from the top.
   // On a narrow screen the grid's own rows are distorted by tall content, so the
   // order comes from where the cards were put on a wide one.
   order(nodes, narrow) {
@@ -51,7 +51,7 @@ export class LayoutState {
       var p = narrow ? self.intended(n.id) : n;
       return { id: n.id, x: p.x, y: p.y };
     });
-    placed.sort(function (a, b) { return a.y - b.y || a.x - b.x; });
+    placed.sort(function (a, b) { return a.x - b.x || a.y - b.y; });
     return placed.map(function (n) { return n.id; });
   }
 

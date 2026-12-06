@@ -332,22 +332,39 @@ def test_the_section_sits_below_the_cases_slot():
 
 
 def test_the_amplify_section_starts_a_row_of_its_own():
-    """The row before it is full, so the section is read on a row of its own."""
+    """Every row above it is full, so the section is read on a row of its own."""
     cards = json.loads(HOME.read_text())["cards"]
     by_id = {c["id"]: c for c in cards}
-    assert by_id["amplify"]["y"] == 1, "the section is not on a row of its own"
-    above = [c for c in cards if not c.get("sidebar") and int(c["y"]) == 0]
-    assert sum(int(c["w"]) for c in above) == 12, "the row above the section is not full"
+    rows = {}
+    for c in cards:
+        if c.get("sidebar"):
+            continue
+        rows.setdefault(int(c["y"]), []).append(c)
+    for y, row in rows.items():
+        if y >= int(by_id["amplify"]["y"]):
+            continue
+        assert sum(int(c["w"]) for c in row) == 12, f"row {y} is not full"
 
 
 def test_the_section_is_in_the_middle_column():
-    """The section is in the middle column, under the tasks: not on the left,
-    and not in the narrow column on the right."""
+    """The section is in the middle column, under the tasks and the cases: not
+    on the left, and not in the narrow column on the right."""
     cards = json.loads(HOME.read_text())["cards"]
     by_id = {c["id"]: c for c in cards}
     assert by_id["amplify"]["x"] == 0, "the section is not at the left of the grid"
     assert by_id["amplify"]["w"] == 8, "the section is not the middle column"
     assert by_id["amplify"]["y"] > by_id["do-this-next"]["y"], "the section is not under the tasks"
+    assert by_id["amplify"]["y"] > by_id["cases"]["y"], "the section is not under the cases"
+
+
+def test_the_cases_card_is_in_the_middle_column():
+    """The cases card is in the middle column too, between the tasks and the
+    posts a volunteer can share."""
+    cards = json.loads(HOME.read_text())["cards"]
+    by_id = {c["id"]: c for c in cards}
+    assert by_id["cases"]["x"] == 0, "the cases card is not at the left of the grid"
+    assert by_id["cases"]["w"] == 8, "the cases card is not the middle column"
+    assert by_id["cases"]["y"] > by_id["do-this-next"]["y"], "the cases card is not under the tasks"
 
 
 # --- The share actions: what a person can do with a post. ---

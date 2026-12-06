@@ -3,9 +3,9 @@
   "cards": [
     {"id": "getting-started", "sidebar": true, "title_level": "eyebrow", "title": "Getting started", "tag": "volkit-getting-started", "script": "embed/volkit.js"},
     {"id": "do-this-next", "w": 8, "x": 0, "y": 0, "title": "Do this next", "section": "dashboard/next.html"},
-    {"id": "cases", "w": 4, "x": 8, "y": 0, "title": "My cases", "template": "dashboard/cards/cases.html", "requires": "VOLKIT_CASES_URL"},
-    {"id": "amplify", "w": 8, "x": 0, "y": 1, "title": "Amplify", "section": "dashboard/amplify.html"},
-    {"id": "my-articles", "w": 4, "x": 8, "y": 1, "title": "My articles", "tag": "volkit-my-articles", "script": "embed/volkit.js"},
-    {"id": "team-articles", "w": 4, "x": 8, "y": 2, "title": "From the team: a little help?", "tag": "volkit-team-articles", "script": "embed/volkit.js"}
+    {"id": "cases", "w": 8, "x": 0, "y": 1, "title": "My cases", "template": "dashboard/cards/cases.html", "requires": "VOLKIT_CASES_URL"},
+    {"id": "amplify", "w": 8, "x": 0, "y": 2, "title": "Amplify", "section": "dashboard/amplify.html"},
+    {"id": "my-articles", "w": 4, "x": 8, "y": 0, "title": "My articles", "tag": "volkit-my-articles", "script": "embed/volkit.js"},
+    {"id": "team-articles", "w": 4, "x": 8, "y": 1, "title": "From the team: a little help?", "tag": "volkit-team-articles", "script": "embed/volkit.js"}
   ]
 }

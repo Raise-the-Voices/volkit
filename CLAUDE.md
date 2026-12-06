@@ -205,7 +205,9 @@ and it is not a card of the grid — the person cannot drag it about, and a card
 to show hides itself. Below the width where the grid needs the whole page to hold its
 twelve columns, the sidebar sits above the grid. The other two areas are the grid's own
 columns: a card's `x` and `y` say where it sits by default, and a person's saved
-arrangement overrides them.
+arrangement overrides them. On a narrow screen the grid is one column, and the cards come
+in the order of the columns: the middle column from the top, then the narrow column
+beside it.
 
 ## Security and data safety
 

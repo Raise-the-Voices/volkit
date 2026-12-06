@@ -236,8 +236,9 @@ class DashboardGrid extends HTMLElement {
   }
 
   // A narrow screen shows the cards as one column, in the order a person reads
-  // the wide layout (top to bottom, left to right). The wide layout itself is
-  // untouched, so nothing a person arranged is lost by opening it on a phone.
+  // the wide layout (the columns in turn, each from the top). The wide layout
+  // itself is untouched, so nothing a person arranged is lost by opening it on a
+  // phone.
   syncStatic() {
     if (!this.grid) return;
     var narrow = window.innerWidth <= NARROW;

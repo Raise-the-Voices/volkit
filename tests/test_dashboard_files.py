@@ -114,8 +114,8 @@ def test_the_rows_of_the_dashboard_are_full(cards):
 
 
 def test_the_file_s_order_is_the_reading_order(cards):
-    """The file is the order a person reads the cards in: row by row, and in a
-    row, from the left."""
+    """The file is the order a person reads the cards in: the middle column
+    from the top, then the narrow column beside it."""
     grid = [c for c in cards if not c.get("sidebar")]
-    reading = sorted(grid, key=lambda c: (int(c["y"]), int(c["x"])))
+    reading = sorted(grid, key=lambda c: (int(c["x"]), int(c["y"])))
     assert [c["id"] for c in reading] == [c["id"] for c in grid]
