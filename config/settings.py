@@ -120,3 +120,7 @@ VOLKIT_GHOST_CONTENT_KEY = env("VOLKIT_GHOST_CONTENT_KEY", default="")
 VOLKIT_GHOST_ADMIN_KEY = env("VOLKIT_GHOST_ADMIN_KEY", default="")
 # The cases app. Its own sign-in; the card is a link until it signs in with LinkedTrust.
 VOLKIT_CASES_URL = env("VOLKIT_CASES_URL", default="").rstrip("/")
+# Who a volunteer asks for help with a task, and the team chat where they can.
+# Unset: the "Do this next" section shows no help line.
+VOLKIT_HELP_NAME = env("VOLKIT_HELP_NAME", default="").strip()
+VOLKIT_TEAM_CHAT_URL = env("VOLKIT_TEAM_CHAT_URL", default="").strip()

@@ -1,6 +1,7 @@
 from django.contrib import admin
 
-from .models import App, DashLayout, Identity, NavPlace, OnboardingState
+from .models import (App, DashLayout, Identity, NavPlace, OnboardingState, Task,
+                     TaskClaim)
 
 
 @admin.register(App)
@@ -21,3 +22,15 @@ admin.site.register(DashLayout)
 @admin.register(OnboardingState)
 class OnboardingStateAdmin(admin.ModelAdmin):
     list_display = ("user", "updated_at")
+
+
+@admin.register(Task)
+class TaskAdmin(admin.ModelAdmin):
+    list_display = ("title", "team", "minutes", "order", "active")
+    list_editable = ("order", "active")
+    search_fields = ("title", "description", "team")
+
+
+@admin.register(TaskClaim)
+class TaskClaimAdmin(admin.ModelAdmin):
+    list_display = ("user", "task", "created_at")

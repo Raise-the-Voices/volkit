@@ -157,3 +157,71 @@ def test_no_font_size_is_written_outside_the_theme():
         left = without_var_calls(path.read_text())
         for decl in FONT.findall(left):
             assert "px" not in decl, f"{path.name} writes a font size: {decl.strip()!r}"
+
+
+def without_media(css):
+    """The stylesheet without its media queries: a size inside one cannot be a
+    variable, because a media query takes no var()."""
+    out = []
+    i = 0
+    while True:
+        start = css.find("@media", i)
+        if start == -1:
+            out.append(css[i:])
+            break
+        out.append(css[i:start])
+        depth, j = 1, css.find("{", start) + 1
+        while j < len(css) and depth:
+            if css[j] == "{":
+                depth += 1
+            elif css[j] == "}":
+                depth -= 1
+            j += 1
+        i = j
+    return "".join(out)
+
+
+def test_the_page_s_stylesheet_names_every_size():
+    """A size written in the stylesheet is a second place to change it. The
+    theme holds the scale; every rule names a step of it."""
+    css = without_media((STATIC / "dashboard.css").read_text())
+    sizes = re.findall(r"\d*\.?\d+px", without_var_calls(css))
+    assert not sizes, f"dashboard.css writes a size: {sizes[0]}"
+
+
+def test_the_section_s_script_writes_no_size():
+    """The same in the script: a size there is a size written out."""
+    js = (STATIC / "next.js").read_text()
+    sizes = re.findall(r"\d*\.?\d+(?:px|em|rem)\b", js)
+    assert not sizes, f"next.js writes a size: {sizes[0]}"
+
+
+def test_the_type_scale_is_a_ladder():
+    """The steps go down: a rule names a step of the scale, and the scale has
+    one size for each job."""
+    sizes = [float(size) for size in
+             re.findall(r"--theme-size-[\w-]+:\s*(\d*\.?\d+)px", THEME.read_text())]
+    assert sizes, "the theme has no size"
+    assert sizes == sorted(sizes, reverse=True), f"the scale is not a ladder: {sizes}"
+
+
+def test_a_task_s_title_is_not_bigger_than_the_card_it_is_in():
+    """The card's heading is the biggest thing in the card: a task in the list
+    is under it, not over it."""
+    tokens = theme_tokens()
+
+    def size(name):
+        return float(tokens[name].replace("px", ""))
+
+    assert size("--theme-size-task-title") <= size("--theme-size-section")
+    assert size("--theme-size-task-title") <= size("--theme-size-card-title")
+
+
+def test_the_form_s_title_is_bigger_than_a_field_s_label():
+    """The form is its own surface: its title is above the labels in it."""
+    tokens = theme_tokens()
+
+    def size(name):
+        return float(tokens[name].replace("px", ""))
+
+    assert size("--theme-size-dialog-title") > size("--theme-size-control")

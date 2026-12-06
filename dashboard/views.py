@@ -6,7 +6,7 @@ from django.contrib.auth.views import redirect_to_login
 from django.shortcuts import render
 
 from .cards import cards_for, load_dashboard
-from .models import App
+from .models import App, Task
 from .net import url_origin
 
 
@@ -26,4 +26,8 @@ def dashboard(request, dashboard="home"):
     return render(request, "dashboard/dashboard.html", {
         "dashboard": dashboard, "title": spec.get("title", dashboard),
         "cards": cards, "scripts": scripts,
+        # The "Do this next" section: an editor sees it even with no tasks yet, so
+        # they can add one; a volunteer sees it only when there is something to do.
+        "can_edit_tasks": request.user.is_staff,
+        "has_tasks": Task.objects.filter(active=True).exists(),
     })

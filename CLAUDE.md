@@ -17,14 +17,15 @@ another system owns is shown there and linked to by URL.
 | Path | What |
 |---|---|
 | `config/settings.py`, `config/settings_test.py` | Every value from the environment (django-environ); `.env` is read at startup, except under tests, where the values are fixed: SQLite in memory, no Postgres |
-| `dashboard/models.py` | The only tables: `Identity`, `App`, `NavPlace`, `DashLayout`, `OnboardingState` |
+| `dashboard/models.py` | The only tables: `Identity`, `App`, `NavPlace`, `DashLayout`, `OnboardingState`, `Task`, `TaskClaim` |
 | `dashboard/cards.py` | The rules for a card: what a dashboard file says, what shows, what is left out |
 | `dashboard/views.py`, `dashboard/templatetags/` | The pages: `/` and `/d/<dashboard>/`; `element_card` renders a custom element with its `data-*` attributes |
-| `dashboard/layouts.py`, `dashboard/nav.py`, `dashboard/onboarding.py` | The endpoints: `/api/me/layouts/<dashboard>/`, `/api/nav/`, `/api/logout/`, `/api/me/onboarding/` |
+| `dashboard/layouts.py`, `dashboard/nav.py`, `dashboard/onboarding.py`, `dashboard/tasks.py` | The endpoints: `/api/me/layouts/<dashboard>/`, `/api/nav/`, `/api/logout/`, `/api/me/onboarding/`, `/api/tasks/`, `/api/tasks/<id>/`, `/api/tasks/<id>/claim/` |
 | `dashboard/auth.py`, `dashboard/session.py`, `dashboard/security.py` | LinkedTrust sign-in, linking an account only by a verified, unique email; what the sign-in leaves in the session; `EmbedSessionAuthentication` (X-Embed, Origin), `ScriptPolicyMiddleware` (CSP) |
 | `dashboard/context.py`, `dashboard/net.py` | The page's own facts (its name, its own origin, the cases URL); the origins, written once |
 | `dashboard/static/embed/` | `kit.js` (the shared kit), `nav.js` (`<site-nav>`), `grid.js` (the `<dashboard-grid>` door), `volkit.js` and `volkit.css` (the cards, and their own styles), `theme.css` (`--theme-*`); `grid/` (the grid's parts, ES modules, and `grid.css` beside them, see The grid); `vendor/` (GridStack, third party. Do not edit) |
-| `dashboard/templates/dashboard/` | `base.html`, `landing.html`, `login.html`, `dashboard.html`, `cards/` |
+| `dashboard/static/next.js`, `dashboard/static/next/schema.mjs` | The "Do this next" element, and the rules of its form (Zod); `dashboard/static/vendor/zod.mjs` (third party. Do not edit) |
+| `dashboard/templates/dashboard/` | `base.html`, `landing.html`, `login.html`, `dashboard.html`, `next.html`, `cards/` |
 | `dashboards/home.json` | The cards of the home dashboard, in default order |
 | `ghost/` | Ghost Content API (team posts) and Admin API (the person's own drafts); `/api/articles/team/`, `/api/articles/mine/` |
 | `deploy/` | The ansible deploy, run on the server itself (`example-vars.yml` is the template for `vars.yml`, never committed); `seed.json` holds the apps and nav places a fresh deploy gets. Rows that exist are never changed |
@@ -100,7 +101,7 @@ Ghost holds the articles; VolKit reads them and copies nothing.
   page), and whatever `attrs` the dashboard file adds. The grid is the one with parts, in
   `dashboard/static/embed/grid/` (see The grid).
 - Build the DOM with `textContent` and `document.createElement`, never `innerHTML`.
-- `kit.js` holds the shared kit: `getJSON`, `post`, `hide`, `changed`; `kit.hide(host)` hides a card.
+- `kit.js` holds the shared kit: `getJSON`, `post`, `request`, `hide`, `changed`; `kit.hide(host)` hides a card.
 - Look and feel lives in `theme.css` as `--theme-*` variables: the RTV volunteer dashboard
   mock's palette and type (Taiga `#1`). PT Sans for the text, PT Serif for the headings, a
   teal accent `#25646a`, hairlines, a soft shadow under a card, dark mode with the reader's
@@ -109,11 +110,16 @@ Ghost holds the articles; VolKit reads them and copies nothing.
   accent is a `--theme-*` variable there, and so is every size, weight, tracking and leading:
   the scale is the theme's. `dashboard.css` and a component's styles name the variable,
   never a hex, an rgba or a size.
+  The type scale is `--theme-size-*`, one step per job, and it is a ladder: the steps go
+  down. The spacing scale is `--theme-space-*`; the widths, the hairlines, the focus ring
+  and the durations have their own names. A test holds `dashboard.css` to that: it writes
+  no size of its own (a media query takes no `var()`, so it is the one exception).
 - **One rule, one place.** A value two files need is written once and read from there; a file
   does one thing. Nothing is copied to keep a file self-contained, except a published
   component's fallbacks: `nav.js`, `grid.css` and `volkit.css` carry the theme's values for a
   page that loads no `theme.css`, and a test holds those fallbacks to it.
-- `dashboards/home.json` is the card list: `template`, or `tag` with `app` or `script`. `w` is
+- `dashboards/home.json` is the card list: `template`, `section`, or `tag` with `app` or
+  `script`. A `section` is a card that brings its own heading and body. `w` is
   the width out of 12. `requires` names a setting; the card shows only while it is set.
   `title_level` is the level of the card's title: a heading, or `eyebrow`.
 - One slot per topic, one implementation per slot: a link now, an app's component later. The
@@ -121,6 +127,20 @@ Ghost holds the articles; VolKit reads them and copies nothing.
   reads them, and that order is a coordinator's call.
 - The link a card points at is the one the system that owns the record uses. Keep its shape.
 - A card that cannot be shown is left out and the reason logged. Never show it broken.
+
+## The "Do this next" section
+
+A card of the grid, in the middle of the top row beside Getting started: it says what a
+volunteer can do next. It brings its own section (`"section"` in the dashboard file), so it
+has a heading of its own and the editor's button in the same row. Every task is in the
+list, newest first unless the editor has given an order. The list shows three to begin
+with, so a long list does not stretch the page, and "Read all (N)" opens the rest. The
+list is this app's own — Taiga's tasks stay in Taiga — and an editor (the staff of this
+app, `is_staff`) writes it; a volunteer reads it, claims a task and lets it go. A claim is
+one person's: nobody else sees it, and nobody else can take it away.
+`dashboard/static/next/schema.mjs` holds the rules of the form and exports `LIMITS`, which a
+test holds to the model's own limits; the vendored Zod checks the form before it is sent,
+and the server checks it again.
 
 ## The grid
 
@@ -182,8 +202,9 @@ branch's commits stay readable: `git merge --no-ff <branch>` on `main`.
 Before a task or a PR is called done:
 
 1. `.venv/bin/pytest` — the whole suite, passing (`pytest.ini` names the settings).
-2. `node --check dashboard/static/embed/*.js` — the components parse; the grid's parts are
-   ES modules: `node --check --input-type=module < dashboard/static/embed/grid/<part>.js`.
+2. `node --check dashboard/static/embed/*.js` and `node --check dashboard/static/next.js` —
+   the components parse; the grid's parts and `next/schema.mjs` are ES modules:
+   `node --check --input-type=module < dashboard/static/embed/grid/<part>.js`.
 3. `git status` — clean: no stray files, no half-done edits. If `.github/workflows/` holds a
    workflow, it passes on the branch.
 

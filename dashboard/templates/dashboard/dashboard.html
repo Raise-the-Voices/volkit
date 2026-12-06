@@ -6,17 +6,22 @@
 <h1 class="dash-title">{{ title }}</h1>
 <dashboard-grid data-up="{{ app_origin }}" data-dashboard="{{ dashboard }}">
   {% for c in cards %}
+  {% if c.section %}
+  {% include c.section with card=c %}
+  {% else %}
   <section class="card" data-card="{{ c.id }}" data-w="{{ c.w }}" data-autohide>
     <div class="card-header">
       <span class="card-title{% if c.title_level == 'eyebrow' %} eyebrow{% endif %}">{{ c.title }}</span>
     </div>
     {% if c.template %}{% include c.template %}{% else %}{% element_card c %}{% endif %}
   </section>
+  {% endif %}
   {% endfor %}
 </dashboard-grid>
 {% endblock %}
 {% block scripts %}
 <script src="{% static 'embed/grid.js' %}" defer></script>
+<script src="{% static 'next.js' %}" defer></script>
 {% for s in scripts %}<script src="{{ s }}" defer></script>
 {% endfor %}
 {% endblock %}

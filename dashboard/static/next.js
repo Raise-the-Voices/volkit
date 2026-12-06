@@ -1,0 +1,479 @@
+// The "Do this next" section: the task a volunteer can pick up, what it takes,
+// and what it earns. It is this app's own list, and it talks to this app's own
+// backend, given as data-up.
+//
+// The list of tasks, the claim on one of them and the editor's form are here.
+// The rules of the form live in next/schema.mjs; this file shows what the server
+// says, and keeps out of the way of what a person reads.
+
+(function () {
+  'use strict';
+
+  var HERE = document.currentScript.src;
+  var KIT = new URL('embed/kit.js', HERE).href;
+  var SCHEMA = new URL('next/schema.mjs', HERE).href;
+  var SLUG = 'volkit-next';
+
+  // How many tasks the list shows before it is opened. A long list stretches the
+  // page down; the rest is one click away.
+  var VISIBLE = 3;
+
+  // The list's own id, so the button that opens it can point at it.
+  var COUNT = 0;
+
+  function loadKit() {
+    return new Promise(function (resolve, reject) {
+      if (window.embedKits && window.embedKits[KIT]) return resolve(window.embedKits[KIT](SLUG));
+      var script = document.createElement('script');
+      script.src = KIT;
+      script.onload = function () { resolve(window.embedKits[KIT](SLUG)); };
+      script.onerror = reject;
+      document.head.appendChild(script);
+    });
+  }
+
+  function chip(text) {
+    var span = document.createElement('span');
+    span.className = 'next-chip';
+    span.textContent = text;
+    return span;
+  }
+
+  function minutes(value) {
+    return 'About ' + value + (value === 1 ? ' minute' : ' minutes');
+  }
+
+  // A quiet text button: the mock's "or pick another from the board".
+  function quietButton(text, onClick) {
+    var button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'next-alt';
+    button.textContent = text;
+    button.addEventListener('click', onClick);
+    return button;
+  }
+
+  // What the form holds, in the shape the checker wants.
+  function readForm(form) {
+    var field = function (name) {
+      return form.querySelector('[name="' + name + '"]');
+    };
+    var text = function (name) {
+      var input = field(name);
+      return input ? input.value : '';
+    };
+    var tags = text('tags').split(',').map(function (tag) { return tag.trim(); }).filter(Boolean);
+    var certificate = field('counts_toward_certificate');
+    return {
+      title: text('title'),
+      description: text('description'),
+      team: text('team'),
+      tags: tags,
+      minutes: Number(text('minutes')),
+      counts_toward_certificate: certificate ? certificate.checked : false,
+      url: text('url'),
+    };
+  }
+
+  customElements.define('volkit-do-this-next', class extends HTMLElement {
+    connectedCallback() {
+      var host = this;
+      this.tasks = [];
+      this.canEdit = false;
+      this.help = null;
+      this.editing = null;
+      this.fresh = null;
+      this.expanded = false;
+      this.listId = 'volkit-next-list-' + (++COUNT);
+      this.schemaPromise = null;
+      this.status = document.createElement('p');
+      this.status.className = 'next-status';
+      this.status.setAttribute('role', 'status');
+      this.section = this.closest('.next-section');
+      this.dialog = this.section ? this.section.querySelector('#next-dialog') : null;
+      this.form = this.dialog ? this.dialog.querySelector('#next-form') : null;
+      this.confirm = this.form ? this.form.querySelector('[data-next-confirm]') : null;
+      this.wire();
+      loadKit().then(function (kit) {
+        host.kit = kit;
+        return kit.getJSON(host, '/api/tasks/');
+      }).then(function (data) {
+        host.take(data);
+        host.paint();
+      }).catch(function () {
+        host.say('The tasks could not be loaded.', true);
+      });
+    }
+
+    // What the server said: the list, whether this person may change it, and who
+    // to ask for help. Every task is in the list, in the order the server gives
+    // them. A task that was just saved is the one the eye goes to.
+    take(data, focus) {
+      this.canEdit = !!(data && data.can_edit);
+      this.help = (data && data.help) || null;
+      this.tasks = (data && Array.isArray(data.tasks)) ? data.tasks : [];
+      this.fresh = (focus && focus.id) ? focus.id : null;
+    }
+
+    // The list of tasks. Every task a volunteer can do is here, with what it
+    // takes and what it earns. The first few are on show to begin with, and the
+    // rest is one click away: a long list does not stretch the page down.
+    paint() {
+      var host = this;
+      if (!this.tasks.length) {
+        var empty = document.createElement('p');
+        empty.className = 'next-empty';
+        empty.textContent = 'There is no task yet. Add one.';
+        this.replaceChildren(empty, this.status);
+        return;
+      }
+      var shown = this.expanded ? this.tasks : this.tasks.slice(0, VISIBLE);
+      // The task that was just saved is on top of the list. If it is not among
+      // the ones on show, the list opens: it is there to be read.
+      if (this.fresh && !shown.some(function (task) { return task.id === host.fresh; })) {
+        this.expanded = true;
+        shown = this.tasks;
+      }
+      var list = document.createElement('ul');
+      list.className = 'next-list';
+      list.id = this.listId;
+      shown.forEach(function (task) { list.appendChild(host.item(task)); });
+      var parts = [list];
+      if (this.tasks.length > VISIBLE) parts.push(this.moreButton());
+      if (this.help) parts.push(this.helpLine());
+      parts.push(this.status);
+      this.replaceChildren.apply(this, parts);
+      this.fresh = null;
+    }
+
+    // The button that opens the rest of the list, and closes it again. It says
+    // how many tasks are waiting.
+    moreButton() {
+      var host = this;
+      var button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'next-alt next-more';
+      button.setAttribute('aria-expanded', this.expanded ? 'true' : 'false');
+      button.setAttribute('aria-controls', this.listId);
+      button.textContent = this.expanded ? 'Show fewer' : 'Read all (' + this.tasks.length + ')';
+      button.addEventListener('click', function () {
+        host.expanded = !host.expanded;
+        host.paint();
+      });
+      return button;
+    }
+
+    // One task: what it is, what it takes, what it earns, and what a person can
+    // do with it.
+    item(task) {
+      var li = document.createElement('li');
+      li.className = 'next-item';
+      li.setAttribute('data-task', task.id);
+      if (this.fresh === task.id) li.classList.add('next-item-new');
+
+      var title = document.createElement('h3');
+      title.className = 'next-task-title';
+      title.textContent = task.title;
+      li.appendChild(title);
+
+      var why = document.createElement('div');
+      why.className = 'next-task-why';
+      why.textContent = task.description;
+      li.appendChild(why);
+
+      var meta = document.createElement('div');
+      meta.className = 'next-meta';
+      if (task.team) meta.appendChild(chip(task.team));
+      (task.tags || []).forEach(function (tag) { meta.appendChild(chip(tag)); });
+      meta.appendChild(chip(minutes(task.minutes)));
+      if (task.counts_toward_certificate) meta.appendChild(chip('Counts toward your certificate'));
+      li.appendChild(meta);
+
+      li.appendChild(this.actions(task));
+      return li;
+    }
+
+    actions(task) {
+      var host = this;
+      var row = document.createElement('div');
+      row.className = 'next-actions';
+
+      if (task.claimed) {
+        var done = document.createElement('button');
+        done.type = 'button';
+        done.className = 'btn next-claimed';
+        done.textContent = 'Claimed by you';
+        done.disabled = true;
+        row.appendChild(done);
+        var release = quietButton('release it', function () { host.release(task); });
+        release.classList.add('next-release');
+        row.appendChild(release);
+      } else {
+        var claim = document.createElement('button');
+        claim.type = 'button';
+        claim.className = 'btn';
+        claim.textContent = 'Claim this task';
+        claim.addEventListener('click', function () { host.claim(task); });
+        row.appendChild(claim);
+      }
+
+      if (task.url && /^https:\/\//i.test(task.url)) {
+        var open = document.createElement('a');
+        open.className = 'next-alt';
+        open.href = task.url;
+        open.rel = 'noopener';
+        open.textContent = 'open the task';
+        row.appendChild(open);
+      }
+
+      // The editor's own controls, away from the volunteer's.
+      if (this.canEdit) {
+        var edit = document.createElement('span');
+        edit.className = 'next-item-edit';
+        edit.appendChild(quietButton('Edit this task', function () { host.openForm(task); }));
+        var remove = quietButton('Delete this task', function () {
+          host.openForm(task);
+          host.askDelete();
+        });
+        remove.classList.add('next-remove');
+        edit.appendChild(remove);
+        row.appendChild(edit);
+      }
+
+      return row;
+    }
+
+    helpLine() {
+      var help = this.help;
+      var line = document.createElement('p');
+      line.className = 'next-help';
+      line.appendChild(document.createTextNode('Stuck or not sure? Ask '));
+      var who = document.createElement('strong');
+      who.textContent = help.name ? '@' + help.name : 'the team';
+      if (help.chat_url && /^https:\/\//i.test(help.chat_url)) {
+        var link = document.createElement('a');
+        link.href = help.chat_url;
+        link.rel = 'noopener';
+        link.textContent = who.textContent;
+        line.appendChild(link);
+      } else {
+        line.appendChild(who);
+      }
+      line.appendChild(document.createTextNode(' in the team chat.'));
+      return line;
+    }
+
+    claim(task) {
+      var host = this;
+      this.say('Claiming the task…');
+      this.kit.request(this, 'POST', '/api/tasks/' + task.id + '/claim/', {})
+        .then(function () {
+          task.claimed = true;
+          host.say('The task is yours.');
+          host.paint();
+        })
+        .catch(function (error) {
+          host.say(error.status === 403 ? 'You cannot claim this task.' : 'The task was not claimed.', true);
+        });
+    }
+
+    release(task) {
+      var host = this;
+      this.kit.request(this, 'DELETE', '/api/tasks/' + task.id + '/claim/', {})
+        .then(function () {
+          task.claimed = false;
+          host.say('The task is free again.');
+          host.paint();
+        })
+        .catch(function () {
+          host.say('The task was not let go.', true);
+        });
+    }
+
+    // The editor's form: add a task, change one, or delete one.
+    wire() {
+      var host = this;
+      var add = this.section ? this.section.querySelector('[data-next-add]') : null;
+      if (add) add.addEventListener('click', function () { host.openForm(null); });
+      if (!this.form) return;
+      this.form.addEventListener('submit', function (event) {
+        event.preventDefault();
+        host.save();
+      });
+      var cancel = this.form.querySelector('[data-next-cancel]');
+      if (cancel) cancel.addEventListener('click', function () { host.closeForm(); });
+      var close = this.form.querySelector('[data-next-close]');
+      if (close) close.addEventListener('click', function () { host.closeForm(); });
+      var remove = this.form.querySelector('[data-next-delete]');
+      if (remove) remove.addEventListener('click', function () { host.askDelete(); });
+      var yes = this.form.querySelector('[data-next-delete-yes]');
+      if (yes) yes.addEventListener('click', function () { host.remove(); });
+      var no = this.form.querySelector('[data-next-delete-no]');
+      if (no) no.addEventListener('click', function () { host.hideConfirm(); });
+      // The escape key closes the dialog on its own. This puts the form back as
+      // it was, so the next time it opens it is not half a delete.
+      this.dialog.addEventListener('close', function () { host.editing = null; });
+      // A click on the backdrop, outside the dialog, closes it too.
+      this.dialog.addEventListener('click', function (event) {
+        if (event.target !== host.dialog) return;
+        var box = host.dialog.getBoundingClientRect();
+        var outside = event.clientX < box.left || event.clientX > box.right
+          || event.clientY < box.top || event.clientY > box.bottom;
+        if (outside) host.closeForm();
+      });
+    }
+
+    // The form's heading, and the line under it.
+    setTitle(title, sub) {
+      var heading = this.dialog.querySelector('#next-dialog-title');
+      if (heading) heading.textContent = title;
+      var under = this.form.querySelector('[data-next-sub]');
+      if (under) under.textContent = sub;
+    }
+
+    openForm(task) {
+      var form = this.form;
+      if (!form) return;
+      this.editing = task || null;
+      this.clearErrors();
+      this.setTitle(task ? 'Edit the task' : 'Add a task',
+        'What a volunteer is to do, and what it takes.');
+      var save = form.querySelector('[data-next-save]');
+      if (save) save.textContent = task ? 'Save changes' : 'Save the task';
+      form.querySelector('.next-fields').hidden = false;
+      form.querySelector('.next-dialog-actions').hidden = false;
+      this.confirm.hidden = true;
+      form.querySelector('[data-next-delete]').hidden = !task;
+      var set = function (name, value) {
+        var input = form.querySelector('[name="' + name + '"]');
+        if (input) input.value = value;
+      };
+      set('title', task ? task.title : '');
+      set('description', task ? task.description : '');
+      set('team', task ? task.team : '');
+      set('tags', task ? (task.tags || []).join(', ') : '');
+      set('minutes', task ? task.minutes : 30);
+      set('url', task ? task.url : '');
+      var certificate = form.querySelector('[name="counts_toward_certificate"]');
+      if (certificate) certificate.checked = task ? !!task.counts_toward_certificate : true;
+      this.dialog.showModal();
+      var first = form.querySelector('[name="title"]');
+      if (first) first.focus();
+    }
+
+    closeForm() {
+      if (this.dialog && this.dialog.open) this.dialog.close();
+      this.editing = null;
+    }
+
+    askDelete() {
+      this.setTitle('Delete the task', 'This task goes off the board for good.');
+      this.form.querySelector('.next-fields').hidden = true;
+      this.form.querySelector('.next-dialog-actions').hidden = true;
+      this.confirm.hidden = false;
+      var yes = this.form.querySelector('[data-next-delete-yes]');
+      if (yes) yes.focus();
+    }
+
+    hideConfirm() {
+      this.setTitle(this.editing ? 'Edit the task' : 'Add a task',
+        'What a volunteer is to do, and what it takes.');
+      this.form.querySelector('.next-fields').hidden = false;
+      this.form.querySelector('.next-dialog-actions').hidden = false;
+      this.confirm.hidden = true;
+    }
+
+    remove() {
+      var host = this;
+      var task = this.editing;
+      if (!task) return;
+      this.kit.request(this, 'DELETE', '/api/tasks/' + task.id + '/')
+        .then(function () {
+          host.closeForm();
+          host.say('The task was deleted.');
+          host.reload();
+        })
+        .catch(function () {
+          host.say('The task was not deleted.', true);
+        });
+    }
+
+    save() {
+      var host = this;
+      var values = readForm(this.form);
+      this.schema().then(function (schema) {
+        var parsed = schema.taskSchema.safeParse(values);
+        if (!parsed.success) {
+          host.showErrors(schema.fieldErrors(parsed.error));
+          return;
+        }
+        host.clearErrors();
+        var editing = host.editing;
+        var path = editing ? '/api/tasks/' + editing.id + '/' : '/api/tasks/';
+        host.kit.request(host, editing ? 'PUT' : 'POST', path, parsed.data)
+          .then(function (answer) {
+            host.closeForm();
+            host.say(editing ? 'The task was changed.' : 'The task was added.');
+            // The saved task is the one on offer, so it is there to be read.
+            host.reload(answer.data);
+          })
+          .catch(function (error) {
+            host.say('The task was not saved.', true);
+            if (error.status === 400 && error.data) host.showErrors(error.data);
+          });
+      });
+    }
+
+    // The rules of the form, fetched the first time an editor needs them.
+    schema() {
+      if (!this.schemaPromise) this.schemaPromise = import(SCHEMA);
+      return this.schemaPromise;
+    }
+
+    showErrors(messages) {
+      var form = this.form;
+      var first = null;
+      Object.keys(messages).forEach(function (field) {
+        var slot = form.querySelector('[data-error="' + field + '"]');
+        if (!slot) return;
+        var message = messages[field];
+        slot.hidden = false;
+        slot.textContent = Array.isArray(message) ? message[0] : String(message);
+        var input = form.querySelector('[name="' + field + '"]');
+        if (!input) return;
+        input.setAttribute('aria-invalid', 'true');
+        if (!first) first = input;
+      });
+      // The person is sent to the field that is wrong, not left to find it.
+      if (first) first.focus();
+    }
+
+    clearErrors() {
+      if (!this.form) return;
+      this.form.querySelectorAll('[data-error]').forEach(function (slot) {
+        slot.textContent = '';
+        slot.hidden = true;
+      });
+      this.form.querySelectorAll('[aria-invalid]').forEach(function (input) {
+        input.removeAttribute('aria-invalid');
+      });
+    }
+
+    reload(focus) {
+      var host = this;
+      return this.kit.getJSON(this, '/api/tasks/')
+        .then(function (data) {
+          host.take(data, focus);
+          host.paint();
+        })
+        .catch(function () {
+          host.say('The tasks could not be loaded.', true);
+        });
+    }
+
+    say(text, isError) {
+      this.status.textContent = text;
+      this.status.classList.toggle('next-status-error', !!isError);
+    }
+  });
+})();

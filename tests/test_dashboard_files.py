@@ -33,8 +33,8 @@ def test_every_card_has_its_own_id(cards):
 
 def test_every_card_is_shaped_like_a_card(cards):
     for c in cards:
-        kinds = [k for k in ("template", "app", "script") if k in c]
-        assert len(kinds) == 1, f"{c['id']}: needs exactly one of template, app, script"
+        kinds = [k for k in ("template", "section", "app", "script") if k in c]
+        assert len(kinds) == 1, f"{c['id']}: needs exactly one of template, section, app, script"
         assert 1 <= int(c.get("w", 4)) <= 12, f"{c['id']}: w is out of 12"
 
 
@@ -42,6 +42,8 @@ def test_every_card_names_files_that_exist(cards):
     for c in cards:
         if "template" in c:
             path = TEMPLATES / c["template"]
+        elif "section" in c:
+            path = TEMPLATES / c["section"]
         elif "script" in c:
             script = c["script"]
             if "://" in script:
@@ -54,7 +56,7 @@ def test_every_card_names_files_that_exist(cards):
 
 def test_every_card_is_a_custom_element_name(cards):
     for c in cards:
-        if "template" in c:
+        if "template" in c or "section" in c:
             continue
         assert TAG.match(c.get("tag", "")), f"{c['id']}: {c.get('tag')!r} is not a custom element name"
 
@@ -77,3 +79,18 @@ def test_a_cards_title_level_is_one_we_know(cards):
         assert c.get("title_level", "") in ("", "eyebrow"), (
             f"{c['id']}: title_level {c.get('title_level')!r} is not a level"
         )
+
+
+def test_the_top_row_of_the_dashboard_is_full(cards):
+    """The top row reads as the columns of the mock: Getting started on the
+    left, Do this next in the middle, a narrow card on the right. A row that
+    ends early leaves a hole, and a hole looks like something that went wrong.
+    """
+    row, x = [], 0
+    for c in cards:
+        w = int(c.get("w", 4))
+        if x + w > 12:
+            break
+        row.append(c["id"])
+        x += w
+    assert x == 12, f"the top row is not full: {row}"

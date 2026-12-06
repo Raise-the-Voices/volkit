@@ -9,8 +9,8 @@ The Raise the Voices volunteer dashboard: one page, what is next for me.
 | My articles | the person's own posts incl. drafts, Ghost Admin API, matched by email; only when the sign-in said the email is verified | `VOLKIT_GHOST_ADMIN_KEY` unset |
 | My cases | link to the cases app (its own sign-in for now) | `VOLKIT_CASES_URL` unset |
 
-Not built yet: To do next (Taiga), Upcoming events (Mobilize and Google Calendar, push and
-pull), Learning, My impact (no source of record chosen).
+Not built yet: Upcoming events (Mobilize and Google Calendar, push and pull), Learning,
+My impact (no source of record chosen).
 
 Deploy: `deploy/ansible/` (see the playbook header and `example-vars.yml`).
 
@@ -62,8 +62,28 @@ Endpoints, scopes and the flow: `trust_claim_backend/docs/sso-integration.md`.
 | `/api/me/layouts/<dashboard>/` | GET, PUT, DELETE the person's arrangement |
 | `/api/me/onboarding/` | GET, POST the person's own onboarding: the list, their ticks, the certificate's state |
 | `/api/articles/team/`, `/api/articles/mine/` | The Ghost cards' data, for anyone signed in |
+| `/api/tasks/` | GET the tasks on offer; POST a new one (an editor only) |
+| `/api/tasks/<id>/` | GET, PUT, DELETE one task (an editor writes) |
+| `/api/tasks/<id>/claim/` | POST that this person took the task on; DELETE that they let it go |
 | `/static/embed/volkit.js` | `<volkit-team-articles>`, `<volkit-my-articles>`, `<volkit-getting-started>` |
 | `/static/embed/volkit.css` | The styles of those cards; `volkit.js` brings them with it |
+
+## Do this next
+
+A card of the grid, in the middle of the top row beside Getting started, says what a
+volunteer can do next: every task, what it takes, and what it earns. The list is VolKit's
+own — Taiga's tasks stay in Taiga. An editor (the staff of this app) writes it in the page
+itself; a volunteer reads it, claims a task and lets it go. A claim is one person's:
+nobody else sees it. The newest task is first, unless the editor has given an order.
+
+The list shows three tasks to begin with, so a long list does not stretch the page down.
+"Read all (N)" opens the rest and "Show fewer" closes it again.
+
+The card brings its own section (`"section": "dashboard/next.html"` in the dashboard file),
+so it can have a heading of its own and the editor's button in the same row.
+
+The help line at the bottom names who to ask and links the team chat:
+`VOLKIT_HELP_NAME` and `VOLKIT_TEAM_CHAT_URL`. Unset: no help line.
 
 ## Nav
 
@@ -94,6 +114,8 @@ file is the order a person reads them.
 A card is one of:
 
 - `template`: a template in this app.
+- `section`: a template in this app that brings the whole card, heading and body, when the
+  card's shape is not the usual one.
 - `tag` + `app`: an app's web component, from its web components file. It gets `data-up` =
   the app's API and `data-app` = the app's URL.
 - `tag` + `script`: this app's own web component, from its static files (start from

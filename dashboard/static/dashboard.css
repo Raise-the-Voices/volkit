@@ -1,24 +1,115 @@
 /* The page's chrome: cards, buttons and rows in the RTV volunteer dashboard
    mock's shape (demos.linkedtrust.us/i/rtv-volunteer-dash/).
-   Colours and the type come from embed/theme.css.
+   Every colour and every size comes from embed/theme.css.
    The cards that are published carry their own rules: embed/volkit.css. */
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--theme-bg); color: var(--theme-ink); font: var(--theme-size-body)/var(--theme-leading) var(--theme-font-body); -webkit-font-smoothing: antialiased; }
 a { color: var(--theme-accent); }
-h1 { font: var(--theme-weight-bold) var(--theme-size-page)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-tight); margin: 8px 0 16px; }
-.page { max-width: 1400px; margin: 0 auto; padding: 0 24px 48px; }
-.btn { display: inline-block; font: var(--theme-weight-bold) var(--theme-size-row)/var(--theme-leading) var(--theme-font-body); color: var(--theme-on-accent); background: var(--theme-accent); border: 1px solid var(--theme-accent); border-radius: var(--theme-radius); padding: 8px 15px; text-decoration: none; cursor: pointer; }
+h1 { font: var(--theme-weight-bold) var(--theme-size-page)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-tight); margin: var(--theme-space-8) 0 var(--theme-space-16); }
+.page { max-width: var(--theme-width-page); margin: 0 auto; padding: 0 var(--theme-space-24) var(--theme-space-48); }
+.btn { display: inline-block; font: var(--theme-weight-bold) var(--theme-size-row)/var(--theme-leading) var(--theme-font-body); color: var(--theme-on-accent); background: var(--theme-accent); border: var(--theme-hairline) solid var(--theme-accent); border-radius: var(--theme-radius); padding: var(--theme-space-8) var(--theme-space-16); text-decoration: none; cursor: pointer; }
 .btn:hover { background: var(--theme-accent-deep); border-color: var(--theme-accent-deep); }
 .note { color: var(--theme-bad); }
-.card { background: var(--theme-surface); border: 1px solid var(--theme-border); border-radius: var(--theme-radius-card); padding: 20px; box-shadow: var(--theme-shadow); }
+.card { background: var(--theme-surface); border: var(--theme-hairline) solid var(--theme-border); border-radius: var(--theme-radius-card); padding: var(--theme-space-20); box-shadow: var(--theme-shadow); }
 .card[hidden] { display: none; }
-.card > * + * { margin-top: 12px; }
+.card > * + * { margin-top: var(--theme-space-12); }
 /* the card's heading: the title, and the count a card puts beside it */
-.card-header { display: flex; align-items: baseline; gap: 8px; }
+.card-header { display: flex; align-items: baseline; gap: var(--theme-space-8); }
 .card-title { font: var(--theme-weight-bold) var(--theme-size-card-title)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-tight); }
 /* An eyebrow: the small label that says what a card is about. A card's own file
    says which of its titles is one. */
 .eyebrow { font: var(--theme-weight-bold) var(--theme-size-label)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-eyebrow); text-transform: uppercase; color: var(--theme-muted); }
 .card-app { margin-left: auto; font-size: var(--theme-size-meta); color: var(--theme-muted); text-decoration: none; }
-@media (max-width: 760px) { .page { padding: 0 12px 32px; } }
-.dash-title { margin: 14px 0 10px; font: var(--theme-weight-bold) var(--theme-size-section)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-tight); }
+@media (max-width: 760px) { .page { padding: 0 var(--theme-space-12) var(--theme-space-32); } .next-section { padding: var(--theme-space-16); } .field-row { grid-template-columns: 1fr; } .next-actions { gap: var(--theme-space-12); } .next-item-edit { gap: var(--theme-space-12); } }
+.dash-title { margin: var(--theme-space-16) 0 var(--theme-space-10); font: var(--theme-weight-bold) var(--theme-size-section)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-tight); }
+/* The "Do this next" card: the tasks a volunteer can pick up, what each one takes,
+   and what it earns. It is a card of the grid, in the middle column, beside
+   Getting started. The mock's shape (demos.linkedtrust.us/i/rtv-volunteer-dash/).
+   Colours and the type come from embed/theme.css. */
+.card.next-section { border: var(--theme-hairline-strong) solid var(--theme-accent); }
+.next-section { display: grid; gap: var(--theme-space-12); }
+/* The card's own rhythm of margins is replaced by the section's gap. */
+.card.next-section > * + * { margin-top: 0; }
+/* The heading row: the card's name on one side, the editor's button on the
+   other. Nothing else sits above it. */
+.next-head { display: flex; align-items: center; justify-content: space-between; gap: var(--theme-space-16); flex-wrap: wrap; }
+.next-head-text { display: flex; align-items: baseline; gap: var(--theme-space-10); flex-wrap: wrap; }
+.next-heading { margin: 0; font: var(--theme-weight-bold) var(--theme-size-section)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-tight); }
+.next-sub { font: var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
+/* The editor's button: quiet, like the rest of the card. Hovered, it says so
+   with a fill and a border, and the text stays dark enough to read on it. */
+.next-add { color: var(--theme-accent-deep); background: transparent; border-color: var(--theme-border-strong); }
+.next-head .next-add:hover,
+.next-head .next-add:active { color: var(--theme-accent-deep); background: var(--theme-neutral-soft); border-color: var(--theme-accent); }
+.next-add:focus-visible { outline: var(--theme-focus-ring) solid var(--theme-accent); outline-offset: var(--theme-focus-ring); }
+/* The list, under the heading row. */
+volkit-do-this-next { display: grid; gap: var(--theme-space-8); }
+/* The tasks, one under the other. Every task is here: nothing is behind a
+   button. */
+.next-list { display: grid; margin: 0; padding: 0; list-style: none; }
+.next-item { display: grid; gap: var(--theme-space-12); padding: var(--theme-space-16) 0; border-top: var(--theme-hairline) solid var(--theme-border); }
+.next-item:first-child { padding-top: 0; border-top: 0; }
+/* A task that was just saved: it says so for a moment, then it is one of the
+   others. */
+.next-item-new { animation: next-item-new var(--theme-duration-mark) ease-out; }
+@keyframes next-item-new { from { background: var(--theme-neutral-soft); } to { background: transparent; } }
+@media (prefers-reduced-motion: reduce) { .next-item-new { animation: none; } }
+.next-task-title { margin: 0; font: var(--theme-weight-bold) var(--theme-size-task-title)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-tight); }
+.next-task-why { color: var(--theme-ink-2); }
+.next-meta { display: flex; gap: var(--theme-space-10); flex-wrap: wrap; }
+.next-chip { font: var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink-2); background: var(--theme-neutral-soft); border-radius: var(--theme-radius-pill); padding: var(--theme-space-4) var(--theme-space-12); white-space: nowrap; }
+/* The row of what a person can do with a task. The button and the link sit on
+   one line of text: their baselines meet. */
+.next-actions { display: flex; align-items: baseline; gap: var(--theme-space-16); flex-wrap: wrap; }
+/* The editor's own controls, at the other end of the row: they are not what a
+   volunteer comes here for. */
+.next-item-edit { display: flex; align-items: baseline; gap: var(--theme-space-20); margin-left: auto; }
+.next-alt { font: var(--theme-size-nav)/var(--theme-leading) var(--theme-font-body); color: var(--theme-accent-deep); background: none; border: 0; padding: 0; text-decoration: none; cursor: pointer; }
+.next-alt:hover { text-decoration: underline; }
+.next-alt:focus-visible { outline: var(--theme-focus-ring) solid var(--theme-accent); outline-offset: var(--theme-space-2); }
+/* The button that opens the rest of the list: the same quiet look as the other
+   text buttons, on a line of its own under the list. */
+.next-more { display: block; width: fit-content; margin-top: var(--theme-space-8); }
+.next-claimed { color: var(--theme-ink-2); background: var(--theme-neutral-soft); border-color: var(--theme-border-strong); cursor: default; }
+.next-help { margin: 0; font: var(--theme-size-label)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
+.next-remove { color: var(--theme-bad); }
+.next-status { min-height: 1em; margin: 0; font: var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
+.next-status-error { color: var(--theme-bad); }
+.next-empty { margin: 0; color: var(--theme-muted); }
+/* The editor's form: the same fields for everyone, the messages under the ones
+   that are wrong. */
+.next-dialog { width: calc(100% - var(--theme-space-32)); max-width: var(--theme-width-dialog); padding: var(--theme-space-24); color: var(--theme-ink); background: var(--theme-surface); border: var(--theme-hairline) solid var(--theme-border-strong); border-radius: var(--theme-radius-card); box-shadow: var(--theme-shadow-menu); }
+.next-form { display: grid; gap: var(--theme-space-16); }
+/* The form's heading, and the way out of it. The title is bigger than a field's
+   label, so the eye knows what the form is before it reads the fields. */
+.next-dialog-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--theme-space-12); }
+.next-dialog-heading { display: grid; gap: var(--theme-space-2); }
+.next-dialog-title { margin: 0; font: var(--theme-weight-bold) var(--theme-size-dialog-title)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-tight); }
+.next-dialog-sub { margin: 0; font: var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
+.next-close { flex: none; display: grid; place-items: center; width: var(--theme-control-box); height: var(--theme-control-box); font: var(--theme-weight-medium) var(--theme-size-section)/var(--theme-leading-tight) var(--theme-font-body); color: var(--theme-muted); background: transparent; border: var(--theme-hairline) solid transparent; border-radius: var(--theme-radius); cursor: pointer; }
+.next-close:hover { color: var(--theme-ink); background: var(--theme-neutral-soft); }
+.next-close:focus-visible { outline: var(--theme-focus-ring) solid var(--theme-accent); outline-offset: var(--theme-focus-ring); }
+.next-fields { display: grid; gap: var(--theme-space-12); }
+.field { display: grid; gap: var(--theme-space-4); }
+.field-row { display: grid; grid-template-columns: 1fr var(--theme-width-field); gap: var(--theme-space-12); }
+.field-label { font: var(--theme-weight-bold) var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink-2); }
+.field-input { font: var(--theme-size-row)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink); background: var(--theme-surface); border: var(--theme-hairline) solid var(--theme-border-strong); border-radius: var(--theme-radius); padding: var(--theme-space-8) var(--theme-space-10); }
+.field-input::placeholder { color: var(--theme-muted); }
+.field-input:focus { outline: var(--theme-focus-ring) solid var(--theme-accent); outline-offset: var(--theme-hairline); }
+.field-text { resize: vertical; }
+.field-hint { margin: 0; font: var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
+.field-error { margin: 0; font: var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-bad); }
+.field-check { display: flex; align-items: center; gap: var(--theme-space-8); }
+.field-box { width: var(--theme-control-check); height: var(--theme-control-check); accent-color: var(--theme-accent); }
+.next-dialog-actions { display: flex; align-items: center; gap: var(--theme-space-10); }
+/* The delete is away from the other two: it is not a primary action. */
+.next-dialog-actions .next-danger { margin-left: auto; }
+.next-quiet { color: var(--theme-ink); background: transparent; border-color: var(--theme-border-strong); }
+.next-quiet:hover { background: var(--theme-neutral-soft); border-color: var(--theme-neutral-soft); }
+.next-danger { color: var(--theme-surface); background: var(--theme-bad); border-color: var(--theme-bad); }
+.next-danger:hover { background: var(--theme-bad); border-color: var(--theme-bad); }
+.next-confirm { display: flex; align-items: center; gap: var(--theme-space-10); flex-wrap: wrap; padding-top: var(--theme-space-16); border-top: var(--theme-hairline) solid var(--theme-border); }
+.next-confirm-text { flex: 1 1 100%; margin: 0; font: var(--theme-weight-medium) var(--theme-size-row)/var(--theme-leading) var(--theme-font-body); }
+/* Hidden is hidden: a row of the form that is hidden stays hidden, even though
+   it is laid out as a flex row. */
+.next-dialog [hidden] { display: none; }
