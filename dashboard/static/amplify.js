@@ -1,0 +1,540 @@
+// The Amplify section: the posts a volunteer can share — who they are from, the
+// facts they hold, and the link they point at. It is this app's own list, and it
+// talks to this app's own backend, given as data-up.
+//
+// A post holds the link and the facts. The words are the volunteer's: the share
+// buttons hand the place the link is one link, and no words of ours.
+//
+// The list of posts and the editor's form are here. The rules of the form live
+// in amplify/schema.mjs; this file shows what the server says, and keeps out of
+// the way of what a person reads.
+
+(function () {
+  'use strict';
+
+  var HERE = document.currentScript.src;
+  var KIT = new URL('embed/kit.js', HERE).href;
+  var SCHEMA = new URL('amplify/schema.mjs', HERE).href;
+  var SLUG = 'volkit-amplify';
+
+  function loadKit() {
+    return new Promise(function (resolve, reject) {
+      if (window.embedKits && window.embedKits[KIT]) return resolve(window.embedKits[KIT](SLUG));
+      var script = document.createElement('script');
+      script.src = KIT;
+      script.onload = function () { resolve(window.embedKits[KIT](SLUG)); };
+      script.onerror = reject;
+      document.head.appendChild(script);
+    });
+  }
+
+  function chip(text) {
+    var span = document.createElement('span');
+    span.className = 'amp-fact';
+    span.textContent = text;
+    return span;
+  }
+
+  // How old a post is, the way the mock shows it: "2h", "Tue", "24 Jul".
+  function when(iso) {
+    var then = Date.parse(iso);
+    if (isNaN(then)) return null;
+    var minutes = Math.floor((Date.now() - then) / 60000);
+    if (minutes < 1) return 'now';
+    if (minutes < 60) return minutes + 'm';
+    var hours = Math.floor(minutes / 60);
+    if (hours < 24) return hours + 'h';
+    var days = Math.floor(hours / 24);
+    if (days < 7) return new Date(then).toLocaleDateString(undefined, { weekday: 'short' });
+    return new Date(then).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+  }
+
+  // A link a volunteer shares: https, nothing else.
+  function isLink(url) {
+    return typeof url === 'string' && /^https:\/\/\S+$/i.test(url);
+  }
+
+  // The places a post can be shared. These are links a person follows, not a
+  // backend this app reads.
+  function destinations(link) {
+    return [
+      { name: 'Bluesky', href: 'https://bsky.app/intent/compose?text=' + encodeURIComponent(link) },
+      { name: 'X', href: 'https://x.com/intent/tweet?url=' + encodeURIComponent(link) },
+      { name: 'WhatsApp', href: 'https://api.whatsapp.com/send?text=' + encodeURIComponent(link) },
+    ];
+  }
+
+  // Put the link on the clipboard. The browser's own way first; the old way
+  // when the browser will not let a page near the clipboard.
+  function writeClipboard(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(text);
+    }
+    return new Promise(function (resolve, reject) {
+      var field = document.createElement('textarea');
+      field.value = text;
+      field.setAttribute('readonly', 'readonly');
+      field.style.position = 'fixed';
+      field.style.opacity = '0';
+      document.body.appendChild(field);
+      field.select();
+      var copied = false;
+      try { copied = document.execCommand('copy'); } catch (error) { copied = false; }
+      field.remove();
+      if (copied) resolve();
+      else reject(new Error('the clipboard is not reachable'));
+    });
+  }
+
+  // What the form holds, in the shape the checker wants.
+  function readForm(form) {
+    var field = function (name) {
+      return form.querySelector('[name="' + name + '"]');
+    };
+    var text = function (name) {
+      var input = field(name);
+      return input ? input.value : '';
+    };
+    var facts = text('facts').split(',').map(function (fact) { return fact.trim(); }).filter(Boolean);
+    return {
+      author: text('author'),
+      initials: text('initials'),
+      handle: text('handle'),
+      summary: text('summary'),
+      facts: facts,
+      url: text('url'),
+    };
+  }
+
+  customElements.define('volkit-amplify', class extends HTMLElement {
+    connectedCallback() {
+      // The grid moves a card when it arranges the page, and a card that moves
+      // is connected again. The work is done once: the list is already there
+      // the second time, and the buttons are wired once.
+      if (this.started) return;
+      this.started = true;
+      var host = this;
+      this.posts = [];
+      this.canEdit = false;
+      this.editing = null;
+      this.fresh = null;
+      this.schemaPromise = null;
+      this.status = document.createElement('p');
+      this.status.className = 'amp-status';
+      this.status.setAttribute('role', 'status');
+      this.section = this.closest('.amplify-section');
+      this.dialog = this.section ? this.section.querySelector('#amplify-dialog') : null;
+      this.form = this.dialog ? this.dialog.querySelector('#amplify-form') : null;
+      this.confirm = this.form ? this.form.querySelector('[data-amplify-confirm]') : null;
+      this.wire();
+      loadKit().then(function (kit) {
+        host.kit = kit;
+        return kit.getJSON(host, '/api/amplify/');
+      }).then(function (data) {
+        host.take(data);
+        host.paint();
+      }).catch(function () {
+        host.say('The posts could not be loaded.', true);
+      });
+    }
+
+    // What the server said: the posts there are, and whether this person may
+    // change them. Every post is in the list, in the order the server gives
+    // them. A post that was just saved is the one the eye goes to.
+    take(data, focus) {
+      this.canEdit = !!(data && data.can_edit);
+      this.posts = (data && Array.isArray(data.posts)) ? data.posts : [];
+      this.fresh = (focus && focus.id) ? focus.id : null;
+    }
+
+    // The posts there are to share. Each one says who it is from, what it holds
+    // and where it points, and what a person can do with it.
+    paint() {
+      var host = this;
+      if (!this.posts.length) {
+        var empty = document.createElement('p');
+        empty.className = 'amp-empty';
+        empty.textContent = this.canEdit
+          ? 'There is no post yet. Add one.'
+          : 'There is no post to share right now.';
+        this.replaceChildren(empty, this.status);
+        this.count(0);
+        return;
+      }
+      var list = document.createElement('ul');
+      list.className = 'amp-list';
+      this.posts.forEach(function (post) { list.appendChild(host.item(post)); });
+      this.replaceChildren(list, this.status);
+      this.count(this.posts.length);
+      this.fresh = null;
+    }
+
+    // The count of posts waiting, beside the card's title. With no posts there
+    // is nothing waiting, so the count is not there either.
+    count(waiting) {
+      var title = this.section ? this.section.querySelector('.amplify-card-title') : null;
+      if (!title) return;
+      var count = title.querySelector('.amplify-count');
+      if (!waiting) {
+        if (count) count.remove();
+        return;
+      }
+      if (!count) {
+        count = document.createElement('span');
+        count.className = 'amplify-count';
+        count.setAttribute('data-amplify-count', '');
+        title.appendChild(count);
+      }
+      count.textContent = waiting + ' waiting';
+    }
+
+    // One post: who it is from, what it holds, where it points, and what a
+    // person can do with it.
+    item(post) {
+      var li = document.createElement('li');
+      li.className = 'amp-post';
+      li.setAttribute('data-post', post.id);
+      if (this.fresh === post.id) li.classList.add('amp-post-new');
+
+      var head = document.createElement('div');
+      head.className = 'amp-post-head';
+
+      var badge = document.createElement('span');
+      badge.className = 'amp-badge';
+      badge.textContent = post.badge || '';
+      badge.setAttribute('aria-hidden', 'true');
+      head.appendChild(badge);
+
+      var name = document.createElement('span');
+      name.className = 'amp-name';
+      name.textContent = post.author;
+      head.appendChild(name);
+
+      if (post.handle) {
+        var handle = document.createElement('span');
+        handle.className = 'amp-handle';
+        handle.textContent = post.handle;
+        head.appendChild(handle);
+      }
+
+      var spacer = document.createElement('span');
+      spacer.className = 'amp-spacer';
+      head.appendChild(spacer);
+
+      var text = when(post.created_at);
+      if (text) {
+        var time = document.createElement('time');
+        time.className = 'amp-when';
+        time.dateTime = post.created_at;
+        time.textContent = text;
+        head.appendChild(time);
+      }
+      li.appendChild(head);
+
+      var summary = document.createElement('p');
+      summary.className = 'amp-post-text';
+      summary.textContent = post.summary;
+      li.appendChild(summary);
+
+      if ((post.facts || []).length) {
+        var facts = document.createElement('div');
+        facts.className = 'amp-facts';
+        post.facts.forEach(function (fact) { facts.appendChild(chip(fact)); });
+        li.appendChild(facts);
+      }
+
+      li.appendChild(this.actions(post));
+      return li;
+    }
+
+    // The row of what a person can do with a post: share it, or take the link.
+    actions(post) {
+      var host = this;
+      var row = document.createElement('div');
+      row.className = 'amp-share';
+      var link = isLink(post.url) ? post.url : '';
+
+      var share = document.createElement('button');
+      share.type = 'button';
+      share.className = 'btn amp-share-btn';
+      share.textContent = 'Share…';
+      share.addEventListener('click', function () { host.share(post); });
+      row.appendChild(share);
+
+      if (link) {
+        destinations(link).forEach(function (target) {
+          var go = document.createElement('a');
+          go.className = 'amp-share-btn';
+          go.href = target.href;
+          go.target = '_blank';
+          go.rel = 'noopener noreferrer';
+          go.textContent = target.name;
+          row.appendChild(go);
+        });
+
+        var copy = document.createElement('button');
+        copy.type = 'button';
+        copy.className = 'amp-share-btn amp-copy';
+        copy.textContent = 'Copy link';
+        copy.addEventListener('click', function () { host.copy(copy, link); });
+        row.appendChild(copy);
+      }
+
+      // The editor's own controls, away from the volunteer's.
+      if (this.canEdit) {
+        var edit = document.createElement('span');
+        edit.className = 'amp-post-edit';
+        edit.appendChild(this.quiet('Edit this post', function () { host.openForm(post); }));
+        var remove = this.quiet('Delete this post', function () {
+          host.openForm(post);
+          host.askDelete();
+        });
+        remove.classList.add('amp-remove');
+        edit.appendChild(remove);
+        row.appendChild(edit);
+      }
+
+      return row;
+    }
+
+    // A quiet text button, like the rest of the card.
+    quiet(text, onClick) {
+      var button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'amp-alt';
+      button.textContent = text;
+      button.addEventListener('click', onClick);
+      return button;
+    }
+
+    // The share button: the phone's own share sheet where there is one, and
+    // the link on the clipboard where there is not.
+    share(post) {
+      var host = this;
+      var link = isLink(post.url) ? post.url : '';
+      if (!link) {
+        this.say('This post has no link to share.', true);
+        return;
+      }
+      if (!navigator.share) {
+        this.copyLink(link);
+        return;
+      }
+      navigator.share({ title: post.summary, url: link }).then(function () {
+        host.say('Shared.');
+      }).catch(function (error) {
+        // The person closed the sheet: nothing went wrong, so nothing is said.
+        if (error && error.name === 'AbortError') return;
+        host.copyLink(link);
+      });
+    }
+
+    // The copy button: the link, and a word that says it worked.
+    copy(button, link) {
+      var host = this;
+      writeClipboard(link).then(function () {
+        var note = document.createElement('span');
+        note.className = 'amp-copied';
+        note.textContent = 'Copied ✓';
+        button.after(note);
+        setTimeout(function () { note.remove(); }, 1600);
+      }).catch(function () {
+        host.say('The link could not be copied.', true);
+      });
+    }
+
+    // No share sheet: the link goes on the clipboard instead.
+    copyLink(link) {
+      var host = this;
+      writeClipboard(link).then(function () {
+        host.say('The link is on the clipboard.');
+      }).catch(function () {
+        host.say('The link could not be copied.', true);
+      });
+    }
+
+    // The editor's form: add a post, change one, or delete one.
+    wire() {
+      var host = this;
+      var add = this.section ? this.section.querySelector('[data-amplify-add]') : null;
+      if (add) add.addEventListener('click', function () { host.openForm(null); });
+      if (!this.form) return;
+      this.form.addEventListener('submit', function (event) {
+        event.preventDefault();
+        host.save();
+      });
+      var cancel = this.form.querySelector('[data-amplify-cancel]');
+      if (cancel) cancel.addEventListener('click', function () { host.closeForm(); });
+      var close = this.form.querySelector('[data-amplify-close]');
+      if (close) close.addEventListener('click', function () { host.closeForm(); });
+      var remove = this.form.querySelector('[data-amplify-delete]');
+      if (remove) remove.addEventListener('click', function () { host.askDelete(); });
+      var yes = this.form.querySelector('[data-amplify-delete-yes]');
+      if (yes) yes.addEventListener('click', function () { host.remove(); });
+      var no = this.form.querySelector('[data-amplify-delete-no]');
+      if (no) no.addEventListener('click', function () { host.hideConfirm(); });
+      // The escape key closes the dialog on its own. This puts the form back as
+      // it was, so the next time it opens it is not half a delete.
+      this.dialog.addEventListener('close', function () { host.editing = null; });
+      // A click on the backdrop, outside the dialog, closes it too.
+      this.dialog.addEventListener('click', function (event) {
+        if (event.target !== host.dialog) return;
+        var box = host.dialog.getBoundingClientRect();
+        var outside = event.clientX < box.left || event.clientX > box.right
+          || event.clientY < box.top || event.clientY > box.bottom;
+        if (outside) host.closeForm();
+      });
+    }
+
+    // The form's heading, and the line under it.
+    setTitle(title, sub) {
+      var heading = this.dialog.querySelector('#amplify-dialog-title');
+      if (heading) heading.textContent = title;
+      var under = this.form.querySelector('[data-amplify-sub]');
+      if (under) under.textContent = sub;
+    }
+
+    openForm(post) {
+      var form = this.form;
+      if (!form) return;
+      this.editing = post || null;
+      this.clearErrors();
+      this.setTitle(post ? 'Edit the post' : 'Add a post',
+        "The link and the facts. The words are the volunteer's.");
+      var save = form.querySelector('[data-amplify-save]');
+      if (save) save.textContent = post ? 'Save changes' : 'Save the post';
+      form.querySelector('.amplify-fields').hidden = false;
+      form.querySelector('.amplify-dialog-actions').hidden = false;
+      this.confirm.hidden = true;
+      form.querySelector('[data-amplify-delete]').hidden = !post;
+      var set = function (name, value) {
+        var input = form.querySelector('[name="' + name + '"]');
+        if (input) input.value = value;
+      };
+      set('author', post ? post.author : '');
+      set('initials', post ? post.initials : '');
+      set('handle', post ? post.handle : '');
+      set('summary', post ? post.summary : '');
+      set('facts', post ? (post.facts || []).join(', ') : '');
+      set('url', post ? post.url : '');
+      this.dialog.showModal();
+      var first = form.querySelector('[name="author"]');
+      if (first) first.focus();
+    }
+
+    closeForm() {
+      if (this.dialog && this.dialog.open) this.dialog.close();
+      this.editing = null;
+    }
+
+    askDelete() {
+      this.setTitle('Delete the post', 'This post goes off the board for good.');
+      this.form.querySelector('.amplify-fields').hidden = true;
+      this.form.querySelector('.amplify-dialog-actions').hidden = true;
+      this.confirm.hidden = false;
+      var yes = this.form.querySelector('[data-amplify-delete-yes]');
+      if (yes) yes.focus();
+    }
+
+    hideConfirm() {
+      this.setTitle(this.editing ? 'Edit the post' : 'Add a post',
+        "The link and the facts. The words are the volunteer's.");
+      this.form.querySelector('.amplify-fields').hidden = false;
+      this.form.querySelector('.amplify-dialog-actions').hidden = false;
+      this.confirm.hidden = true;
+    }
+
+    remove() {
+      var host = this;
+      var post = this.editing;
+      if (!post) return;
+      this.kit.request(this, 'DELETE', '/api/amplify/' + post.id + '/')
+        .then(function () {
+          host.closeForm();
+          host.say('The post was deleted.');
+          host.reload();
+        })
+        .catch(function () {
+          host.say('The post was not deleted.', true);
+        });
+    }
+
+    save() {
+      var host = this;
+      var values = readForm(this.form);
+      this.schema().then(function (schema) {
+        var parsed = schema.postSchema.safeParse(values);
+        if (!parsed.success) {
+          host.showErrors(schema.fieldErrors(parsed.error));
+          return;
+        }
+        host.clearErrors();
+        var editing = host.editing;
+        var path = editing ? '/api/amplify/' + editing.id + '/' : '/api/amplify/';
+        host.kit.request(host, editing ? 'PUT' : 'POST', path, parsed.data)
+          .then(function (answer) {
+            host.closeForm();
+            host.say(editing ? 'The post was changed.' : 'The post was added.');
+            // The saved post is the one on offer, so it is there to be read.
+            host.reload(answer.data);
+          })
+          .catch(function (error) {
+            host.say('The post was not saved.', true);
+            if (error.status === 400 && error.data) host.showErrors(error.data);
+          });
+      });
+    }
+
+    // The rules of the form, fetched the first time an editor needs them.
+    schema() {
+      if (!this.schemaPromise) this.schemaPromise = import(SCHEMA);
+      return this.schemaPromise;
+    }
+
+    showErrors(messages) {
+      var form = this.form;
+      var first = null;
+      Object.keys(messages).forEach(function (field) {
+        var slot = form.querySelector('[data-error="' + field + '"]');
+        if (!slot) return;
+        var message = messages[field];
+        slot.hidden = false;
+        slot.textContent = Array.isArray(message) ? message[0] : String(message);
+        var input = form.querySelector('[name="' + field + '"]');
+        if (!input) return;
+        input.setAttribute('aria-invalid', 'true');
+        if (!first) first = input;
+      });
+      // The person is sent to the field that is wrong, not left to find it.
+      if (first) first.focus();
+    }
+
+    clearErrors() {
+      if (!this.form) return;
+      this.form.querySelectorAll('[data-error]').forEach(function (slot) {
+        slot.textContent = '';
+        slot.hidden = true;
+      });
+      this.form.querySelectorAll('[aria-invalid]').forEach(function (input) {
+        input.removeAttribute('aria-invalid');
+      });
+    }
+
+    reload(focus) {
+      var host = this;
+      return this.kit.getJSON(this, '/api/amplify/')
+        .then(function (data) {
+          host.take(data, focus);
+          host.paint();
+        })
+        .catch(function () {
+          host.say('The posts could not be loaded.', true);
+        });
+    }
+
+    say(text, isError) {
+      this.status.textContent = text;
+      this.status.classList.toggle('amp-status-error', !!isError);
+    }
+  });
+})();

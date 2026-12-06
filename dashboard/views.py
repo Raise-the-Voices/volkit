@@ -6,7 +6,7 @@ from django.contrib.auth.views import redirect_to_login
 from django.shortcuts import render
 
 from .cards import cards_for, load_dashboard
-from .models import App, Task
+from .models import App, ShareablePost, Task
 from .net import url_origin
 
 
@@ -30,4 +30,7 @@ def dashboard(request, dashboard="home"):
         # they can add one; a volunteer sees it only when there is something to do.
         "can_edit_tasks": request.user.is_staff,
         "has_tasks": Task.objects.filter(active=True).exists(),
+        # The Amplify section: the same shape, with the posts there are to share.
+        "can_edit_posts": request.user.is_staff,
+        "post_count": ShareablePost.objects.filter(active=True).count(),
     })

@@ -25,23 +25,27 @@ h1 { font: var(--theme-weight-bold) var(--theme-size-page)/var(--theme-leading-t
 /* The "Do this next" card: the tasks a volunteer can pick up, what each one takes,
    and what it earns. It is a card of the grid, in the middle column, beside
    Getting started. The mock's shape (demos.linkedtrust.us/i/rtv-volunteer-dash/).
-   Colours and the type come from embed/theme.css. */
+   Colours and the type come from embed/theme.css.
+   The Amplify section has the same heading row and the same editor's form, so
+   those rules are written once for both. */
 .card.next-section { border: var(--theme-hairline-strong) solid var(--theme-accent); }
 .next-section { display: grid; gap: var(--theme-space-12); }
 /* The card's own rhythm of margins is replaced by the section's gap. */
 .card.next-section > * + * { margin-top: 0; }
 /* The heading row: the card's name on one side, the editor's button on the
    other. Nothing else sits above it. */
-.next-head { display: flex; align-items: center; justify-content: space-between; gap: var(--theme-space-16); flex-wrap: wrap; }
-.next-head-text { display: flex; align-items: baseline; gap: var(--theme-space-10); flex-wrap: wrap; }
-.next-heading { margin: 0; font: var(--theme-weight-bold) var(--theme-size-section)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-tight); }
-.next-sub { font: var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
+.next-head, .amplify-head { display: flex; align-items: center; justify-content: space-between; gap: var(--theme-space-16); flex-wrap: wrap; }
+.next-head-text, .amplify-head-text { display: flex; align-items: baseline; gap: var(--theme-space-10); flex-wrap: wrap; }
+.next-heading, .amplify-heading { margin: 0; font: var(--theme-weight-bold) var(--theme-size-section)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-tight); }
+.next-sub, .amplify-sub { font: var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
 /* The editor's button: quiet, like the rest of the card. Hovered, it says so
    with a fill and a border, and the text stays dark enough to read on it. */
-.next-add { color: var(--theme-accent-deep); background: transparent; border-color: var(--theme-border-strong); }
+.next-add, .amplify-add { color: var(--theme-accent-deep); background: transparent; border-color: var(--theme-border-strong); }
 .next-head .next-add:hover,
-.next-head .next-add:active { color: var(--theme-accent-deep); background: var(--theme-neutral-soft); border-color: var(--theme-accent); }
-.next-add:focus-visible { outline: var(--theme-focus-ring) solid var(--theme-accent); outline-offset: var(--theme-focus-ring); }
+.next-head .next-add:active,
+.amplify-head .amplify-add:hover,
+.amplify-head .amplify-add:active { color: var(--theme-accent-deep); background: var(--theme-neutral-soft); border-color: var(--theme-accent); }
+.next-add:focus-visible, .amplify-add:focus-visible { outline: var(--theme-focus-ring) solid var(--theme-accent); outline-offset: var(--theme-focus-ring); }
 /* The list, under the heading row. */
 volkit-do-this-next { display: grid; gap: var(--theme-space-8); }
 /* The tasks, one under the other. Every task is here: nothing is behind a
@@ -51,8 +55,8 @@ volkit-do-this-next { display: grid; gap: var(--theme-space-8); }
 .next-item:first-child { padding-top: 0; border-top: 0; }
 /* A task that was just saved: it says so for a moment, then it is one of the
    others. */
-.next-item-new { animation: next-item-new var(--theme-duration-mark) ease-out; }
-@keyframes next-item-new { from { background: var(--theme-neutral-soft); } to { background: transparent; } }
+.next-item-new { animation: mark-new var(--theme-duration-mark) ease-out; }
+@keyframes mark-new { from { background: var(--theme-neutral-soft); } to { background: transparent; } }
 @media (prefers-reduced-motion: reduce) { .next-item-new { animation: none; } }
 .next-task-title { margin: 0; font: var(--theme-weight-bold) var(--theme-size-task-title)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-tight); }
 .next-task-why { color: var(--theme-ink-2); }
@@ -77,19 +81,19 @@ volkit-do-this-next { display: grid; gap: var(--theme-space-8); }
 .next-status-error { color: var(--theme-bad); }
 .next-empty { margin: 0; color: var(--theme-muted); }
 /* The editor's form: the same fields for everyone, the messages under the ones
-   that are wrong. */
-.next-dialog { width: calc(100% - var(--theme-space-32)); max-width: var(--theme-width-dialog); padding: var(--theme-space-24); color: var(--theme-ink); background: var(--theme-surface); border: var(--theme-hairline) solid var(--theme-border-strong); border-radius: var(--theme-radius-card); box-shadow: var(--theme-shadow-menu); }
-.next-form { display: grid; gap: var(--theme-space-16); }
+   that are wrong. Both sections' editors use this form. */
+.next-dialog, .amplify-dialog { width: calc(100% - var(--theme-space-32)); max-width: var(--theme-width-dialog); padding: var(--theme-space-24); color: var(--theme-ink); background: var(--theme-surface); border: var(--theme-hairline) solid var(--theme-border-strong); border-radius: var(--theme-radius-card); box-shadow: var(--theme-shadow-menu); }
+.next-form, .amplify-form { display: grid; gap: var(--theme-space-16); }
 /* The form's heading, and the way out of it. The title is bigger than a field's
    label, so the eye knows what the form is before it reads the fields. */
-.next-dialog-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--theme-space-12); }
-.next-dialog-heading { display: grid; gap: var(--theme-space-2); }
-.next-dialog-title { margin: 0; font: var(--theme-weight-bold) var(--theme-size-dialog-title)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-tight); }
-.next-dialog-sub { margin: 0; font: var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
-.next-close { flex: none; display: grid; place-items: center; width: var(--theme-control-box); height: var(--theme-control-box); font: var(--theme-weight-medium) var(--theme-size-section)/var(--theme-leading-tight) var(--theme-font-body); color: var(--theme-muted); background: transparent; border: var(--theme-hairline) solid transparent; border-radius: var(--theme-radius); cursor: pointer; }
-.next-close:hover { color: var(--theme-ink); background: var(--theme-neutral-soft); }
-.next-close:focus-visible { outline: var(--theme-focus-ring) solid var(--theme-accent); outline-offset: var(--theme-focus-ring); }
-.next-fields { display: grid; gap: var(--theme-space-12); }
+.next-dialog-head, .amplify-dialog-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--theme-space-12); }
+.next-dialog-heading, .amplify-dialog-heading { display: grid; gap: var(--theme-space-2); }
+.next-dialog-title, .amplify-dialog-title { margin: 0; font: var(--theme-weight-bold) var(--theme-size-dialog-title)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-tight); }
+.next-dialog-sub, .amplify-dialog-sub { margin: 0; font: var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
+.next-close, .amplify-close { flex: none; display: grid; place-items: center; width: var(--theme-control-box); height: var(--theme-control-box); font: var(--theme-weight-medium) var(--theme-size-section)/var(--theme-leading-tight) var(--theme-font-body); color: var(--theme-muted); background: transparent; border: var(--theme-hairline) solid transparent; border-radius: var(--theme-radius); cursor: pointer; }
+.next-close:hover, .amplify-close:hover { color: var(--theme-ink); background: var(--theme-neutral-soft); }
+.next-close:focus-visible, .amplify-close:focus-visible { outline: var(--theme-focus-ring) solid var(--theme-accent); outline-offset: var(--theme-focus-ring); }
+.next-fields, .amplify-fields { display: grid; gap: var(--theme-space-12); }
 .field { display: grid; gap: var(--theme-space-4); }
 .field-row { display: grid; grid-template-columns: 1fr var(--theme-width-field); gap: var(--theme-space-12); }
 .field-label { font: var(--theme-weight-bold) var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink-2); }
@@ -101,15 +105,68 @@ volkit-do-this-next { display: grid; gap: var(--theme-space-8); }
 .field-error { margin: 0; font: var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-bad); }
 .field-check { display: flex; align-items: center; gap: var(--theme-space-8); }
 .field-box { width: var(--theme-control-check); height: var(--theme-control-check); accent-color: var(--theme-accent); }
-.next-dialog-actions { display: flex; align-items: center; gap: var(--theme-space-10); }
+.next-dialog-actions, .amplify-dialog-actions { display: flex; align-items: center; gap: var(--theme-space-10); }
 /* The delete is away from the other two: it is not a primary action. */
-.next-dialog-actions .next-danger { margin-left: auto; }
-.next-quiet { color: var(--theme-ink); background: transparent; border-color: var(--theme-border-strong); }
-.next-quiet:hover { background: var(--theme-neutral-soft); border-color: var(--theme-neutral-soft); }
-.next-danger { color: var(--theme-surface); background: var(--theme-bad); border-color: var(--theme-bad); }
-.next-danger:hover { background: var(--theme-bad); border-color: var(--theme-bad); }
-.next-confirm { display: flex; align-items: center; gap: var(--theme-space-10); flex-wrap: wrap; padding-top: var(--theme-space-16); border-top: var(--theme-hairline) solid var(--theme-border); }
-.next-confirm-text { flex: 1 1 100%; margin: 0; font: var(--theme-weight-medium) var(--theme-size-row)/var(--theme-leading) var(--theme-font-body); }
+.next-dialog-actions .next-danger, .amplify-dialog-actions .amplify-danger { margin-left: auto; }
+.next-quiet, .amplify-quiet { color: var(--theme-ink); background: transparent; border-color: var(--theme-border-strong); }
+.next-quiet:hover, .amplify-quiet:hover { background: var(--theme-neutral-soft); border-color: var(--theme-neutral-soft); }
+.next-danger, .amplify-danger { color: var(--theme-surface); background: var(--theme-bad); border-color: var(--theme-bad); }
+.next-danger:hover, .amplify-danger:hover { background: var(--theme-bad); border-color: var(--theme-bad); }
+.next-confirm, .amplify-confirm { display: flex; align-items: center; gap: var(--theme-space-10); flex-wrap: wrap; padding-top: var(--theme-space-16); border-top: var(--theme-hairline) solid var(--theme-border); }
+.next-confirm-text, .amplify-confirm-text { flex: 1 1 100%; margin: 0; font: var(--theme-weight-medium) var(--theme-size-row)/var(--theme-leading) var(--theme-font-body); }
 /* Hidden is hidden: a row of the form that is hidden stays hidden, even though
    it is laid out as a flex row. */
-.next-dialog [hidden] { display: none; }
+.next-dialog [hidden], .amplify-dialog [hidden] { display: none; }
+
+/* The Amplify section: the posts a volunteer can share — who they are from, the
+   facts they hold, and the link they point at. The mock's shape
+   (demos.linkedtrust.us/i/rtv-volunteer-dash/).
+   Colours and the type come from embed/theme.css. */
+.card.amplify-section { display: grid; gap: var(--theme-space-12); }
+.card.amplify-section > * + * { margin-top: 0; }
+/* The posts, under the heading row: the card's own title, the list, and the
+   line that says what the list is for. */
+.amplify-inner { display: grid; gap: var(--theme-space-12); }
+.amplify-card-title { margin: 0; font: var(--theme-weight-bold) var(--theme-size-card-title)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-tight); }
+.amplify-count { margin-left: var(--theme-space-8); font: var(--theme-weight-medium) var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); white-space: nowrap; }
+.amplify-note { margin: 0; font: var(--theme-size-label)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
+.amp-list { display: grid; margin: 0; padding: 0; list-style: none; gap: var(--theme-space-12); }
+/* A post, in its own box: who it is from, what it holds, where it points. */
+.amp-post { display: grid; gap: var(--theme-space-10); padding: var(--theme-space-12) var(--theme-space-16); border: var(--theme-hairline) solid var(--theme-border-strong); border-radius: var(--theme-radius); }
+/* A post that was just saved: it says so for a moment, then it is one of the
+   others. */
+.amp-post-new { animation: mark-new var(--theme-duration-mark) ease-out; }
+@media (prefers-reduced-motion: reduce) { .amp-post-new { animation: none; } }
+/* The post's head: the badge, the name, the handle, and how long ago it was. */
+.amp-post-head { display: flex; align-items: center; gap: var(--theme-space-8); flex-wrap: wrap; }
+.amp-badge { flex: none; display: grid; place-items: center; width: var(--theme-control-avatar); height: var(--theme-control-avatar); border-radius: 50%; font: var(--theme-weight-bold) var(--theme-size-badge)/var(--theme-leading-tight) var(--theme-font-body); color: var(--theme-on-accent); background: var(--theme-accent); }
+.amp-name { font: var(--theme-weight-bold) var(--theme-size-row)/var(--theme-leading-tight) var(--theme-font-body); }
+.amp-handle { font: var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
+.amp-spacer { flex: 1; }
+.amp-when { font: var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.amp-post-text { margin: 0; font: var(--theme-size-row)/var(--theme-leading) var(--theme-font-body); }
+/* The facts: short labels, what the post holds. */
+.amp-facts { display: flex; gap: var(--theme-space-8); flex-wrap: wrap; }
+.amp-fact { font: var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink-2); background: var(--theme-neutral-soft); border-radius: var(--theme-radius-pill); padding: var(--theme-space-4) var(--theme-space-12); white-space: nowrap; }
+/* The row of what a person can do with a post: the share buttons, and the
+   editor's own controls at the other end of it. */
+.amp-share { display: flex; align-items: center; gap: var(--theme-space-8); flex-wrap: wrap; padding-top: var(--theme-space-10); border-top: var(--theme-hairline) solid var(--theme-border); }
+.amp-share-btn { font: var(--theme-weight-bold) var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink); background: var(--theme-surface); border: var(--theme-hairline) solid var(--theme-border); border-radius: var(--theme-radius-pill); padding: var(--theme-space-4) var(--theme-space-12); cursor: pointer; text-decoration: none; white-space: nowrap; }
+.amp-share-btn:hover { border-color: var(--theme-accent); }
+.amp-share-btn:focus-visible { outline: var(--theme-focus-ring) solid var(--theme-accent); outline-offset: var(--theme-space-2); }
+/* The share button that opens the phone's own share sheet: the one that is
+   filled, like the rest of the page's primary buttons. The other ways to share
+   are quiet beside it. */
+.btn.amp-share-btn { font: var(--theme-weight-bold) var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-on-accent); background: var(--theme-accent); border-color: var(--theme-accent); border-radius: var(--theme-radius-pill); padding: var(--theme-space-4) var(--theme-space-12); }
+.btn.amp-share-btn:hover { background: var(--theme-accent-deep); border-color: var(--theme-accent-deep); }
+.amp-copied { font: var(--theme-weight-bold) var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ok); }
+/* The editor's own controls, at the other end of the row: they are not what a
+   volunteer comes here for. */
+.amp-post-edit { display: flex; align-items: baseline; gap: var(--theme-space-20); margin-left: auto; }
+.amp-alt { font: var(--theme-size-nav)/var(--theme-leading) var(--theme-font-body); color: var(--theme-accent-deep); background: none; border: 0; padding: 0; text-decoration: none; cursor: pointer; }
+.amp-alt:hover { text-decoration: underline; }
+.amp-alt:focus-visible { outline: var(--theme-focus-ring) solid var(--theme-accent); outline-offset: var(--theme-space-2); }
+.amp-remove { color: var(--theme-bad); }
+.amp-status { min-height: 1em; margin: 0; font: var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
+.amp-status-error { color: var(--theme-bad); }
+.amp-empty { margin: 0; color: var(--theme-muted); }

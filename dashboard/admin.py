@@ -1,7 +1,7 @@
 from django.contrib import admin
 
-from .models import (App, DashLayout, Identity, NavPlace, OnboardingState, Task,
-                     TaskClaim)
+from .models import (App, DashLayout, Identity, NavPlace, OnboardingState,
+                     ShareablePost, Task, TaskClaim)
 
 
 @admin.register(App)
@@ -34,3 +34,10 @@ class TaskAdmin(admin.ModelAdmin):
 @admin.register(TaskClaim)
 class TaskClaimAdmin(admin.ModelAdmin):
     list_display = ("user", "task", "created_at")
+
+
+@admin.register(ShareablePost)
+class ShareablePostAdmin(admin.ModelAdmin):
+    list_display = ("author", "summary", "active", "created_at")
+    list_editable = ("active",)
+    search_fields = ("author", "handle", "summary")
