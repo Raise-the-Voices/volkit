@@ -125,6 +125,9 @@ The bar is one row: the site's name on the left, the places a volunteer goes to 
 middle, and the person who is signed in on the right. The name of the person opens a menu
 with what is known of them and Sign out.
 
+On a narrow screen the places would not fit in that row with the name and the account, so
+they go behind a "Menu" button and open under the bar. The bar stays one row.
+
 Places are rows under Nav places in the admin: a label and a URL, which may be this app,
 another app, or an existing system (Taiga, the CRM).
 
@@ -194,6 +197,16 @@ column on the right. The sidebar is the page's own column, not the grid's: a car
 not arranged, and it does not move. On a narrow screen the grid is one column, and the
 cards come in the order of the columns: the middle column from the top, then the narrow
 column beside it.
+
+Above them the page's name and the grid's own controls (All cards, One at a time, Reset)
+share one row: the name on the left, the controls on the right. On a narrow screen the
+controls wrap to a row of their own, still at the right. The page marks the place for
+them with `data-grid-tools`, and the grid puts its row of controls there.
+
+Getting started folds away on a narrow screen. There the card stands above everything
+else, and an open list pushes the rest of the page down, so the card's heading carries a
+"Show" button that opens it. On a wide screen the list is beside the other cards, stays
+open, and the button is not there.
 
 An app (its URL, API and web components file) is a row under Apps in the admin. Each app's
 backend decides what the viewer may see; this app holds no permissions.

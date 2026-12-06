@@ -175,3 +175,17 @@ def test_a_cards_place_reaches_the_grid(client, person):
     client.force_login(person)
     page = client.get("/").content.decode()
     assert 'data-card="my-articles" data-w="4" data-x="8" data-y="0"' in page
+
+
+def test_the_name_and_the_controls_share_a_row(client, person):
+    """The page's name on the left, the grid's controls on the right. On a
+    narrow screen the controls wrap to a row of their own, still at the right."""
+    rules = _rules((STATIC / "dashboard.css").read_text())
+    head = rules.get(".dash-head", {})
+    assert head.get("display") == "flex"
+    assert head.get("justify-content") == "space-between"
+    assert head.get("flex-wrap") == "wrap", "the row does not wrap on a narrow screen"
+    client.force_login(person)
+    page = client.get("/").content.decode()
+    assert '<div class="dash-head">' in page
+    assert "data-grid-tools" in page, "the page gives the controls no place of their own"

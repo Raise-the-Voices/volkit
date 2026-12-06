@@ -20,8 +20,16 @@ h1 { font: var(--theme-weight-bold) var(--theme-size-page)/var(--theme-leading-t
    says which of its titles is one. */
 .eyebrow { font: var(--theme-weight-bold) var(--theme-size-label)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-eyebrow); text-transform: uppercase; color: var(--theme-muted); }
 .card-app { margin-left: auto; font-size: var(--theme-size-meta); color: var(--theme-muted); text-decoration: none; }
-@media (max-width: 760px) { .page { padding: 0 var(--theme-space-12) var(--theme-space-32); } .next-section { padding: var(--theme-space-16); } .field-row { grid-template-columns: 1fr; } .next-actions { gap: var(--theme-space-12); } .next-item-edit { gap: var(--theme-space-12); } }
-.dash-title { margin: var(--theme-space-16) 0 var(--theme-space-10); font: var(--theme-weight-bold) var(--theme-size-section)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-tight); }
+@media (max-width: 760px) { .page { padding: 0 var(--theme-space-12) var(--theme-space-32); } .card { padding: var(--theme-space-16); } .field-row { grid-template-columns: 1fr; } .next-actions { gap: var(--theme-space-12); } .next-item-edit { gap: var(--theme-space-12); } }
+/* The page's heading row: the dashboard's name on the left, the grid's own
+   controls on the right. One line while there is room for the two of them, and
+   the controls on a line of their own, still at the right, when there is not. */
+.dash-head { grid-column: 1 / -1; display: flex; align-items: baseline; justify-content: space-between; gap: var(--theme-space-16); flex-wrap: wrap; margin: var(--theme-space-16) 0 0; }
+.dash-title { margin: 0; font: var(--theme-weight-bold) var(--theme-size-section)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-tight); }
+/* The place the grid puts its row of controls: in the page's heading row. */
+.dash-tools { display: flex; align-items: baseline; gap: var(--theme-space-16); flex-wrap: wrap; margin-left: auto; min-width: 0; }
+/* The row of controls takes the room the page gives it, and no room of its own. */
+.dash-tools .bg-tools { padding: 0; }
 /* The page's two columns: the sidebar with Getting started, and the grid of
    cards. The sidebar stays in view while the page scrolls: the mock's rule
    (demos.linkedtrust.us/i/rtv-volunteer-dash/). Below the width where the grid
@@ -71,6 +79,9 @@ volkit-do-this-next { display: grid; gap: var(--theme-space-8); }
 .next-list { display: grid; margin: 0; padding: 0; list-style: none; }
 .next-item { display: grid; gap: var(--theme-space-12); padding: var(--theme-space-16) 0; border-top: var(--theme-hairline) solid var(--theme-border); }
 .next-item:first-child { padding-top: 0; border-top: 0; }
+/* A row of a task takes the room the card has, not the room its longest word
+   asks for. */
+.next-item > * { min-width: 0; }
 /* A task that was just saved: it says so for a moment, then it is one of the
    others. */
 .next-item-new { animation: mark-new var(--theme-duration-mark) ease-out; }
@@ -79,7 +90,8 @@ volkit-do-this-next { display: grid; gap: var(--theme-space-8); }
 .next-task-title { margin: 0; font: var(--theme-weight-bold) var(--theme-size-task-title)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-tight); }
 .next-task-why { color: var(--theme-ink-2); }
 .next-meta { display: flex; gap: var(--theme-space-10); flex-wrap: wrap; }
-.next-chip { font: var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink-2); background: var(--theme-neutral-soft); border-radius: var(--theme-radius-pill); padding: var(--theme-space-4) var(--theme-space-12); white-space: nowrap; }
+/* A chip: a long one wraps inside the card instead of running past its edge. */
+.next-chip { font: var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink-2); background: var(--theme-neutral-soft); border-radius: var(--theme-radius-pill); padding: var(--theme-space-4) var(--theme-space-12); max-width: 100%; overflow-wrap: break-word; }
 /* The row of what a person can do with a task. The button and the link sit on
    one line of text: their baselines meet. */
 .next-actions { display: flex; align-items: baseline; gap: var(--theme-space-16); flex-wrap: wrap; }
@@ -151,6 +163,9 @@ volkit-do-this-next { display: grid; gap: var(--theme-space-8); }
 .amp-list { display: grid; margin: 0; padding: 0; list-style: none; gap: var(--theme-space-12); }
 /* A post, in its own box: who it is from, what it holds, where it points. */
 .amp-post { display: grid; gap: var(--theme-space-10); padding: var(--theme-space-12) var(--theme-space-16); border: var(--theme-hairline) solid var(--theme-border-strong); border-radius: var(--theme-radius); }
+/* A row of a post takes the room the card has, not the room its longest word
+   asks for. */
+.amp-post > * { min-width: 0; }
 /* A post that was just saved: it says so for a moment, then it is one of the
    others. */
 .amp-post-new { animation: mark-new var(--theme-duration-mark) ease-out; }
@@ -165,7 +180,7 @@ volkit-do-this-next { display: grid; gap: var(--theme-space-8); }
 .amp-post-text { margin: 0; font: var(--theme-size-row)/var(--theme-leading) var(--theme-font-body); }
 /* The facts: short labels, what the post holds. */
 .amp-facts { display: flex; gap: var(--theme-space-8); flex-wrap: wrap; }
-.amp-fact { font: var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink-2); background: var(--theme-neutral-soft); border-radius: var(--theme-radius-pill); padding: var(--theme-space-4) var(--theme-space-12); white-space: nowrap; }
+.amp-fact { font: var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink-2); background: var(--theme-neutral-soft); border-radius: var(--theme-radius-pill); padding: var(--theme-space-4) var(--theme-space-12); max-width: 100%; overflow-wrap: break-word; }
 /* The row of what a person can do with a post: the share buttons, and the
    editor's own controls at the other end of it. */
 .amp-share { display: flex; align-items: center; gap: var(--theme-space-8); flex-wrap: wrap; padding-top: var(--theme-space-10); border-top: var(--theme-hairline) solid var(--theme-border); }

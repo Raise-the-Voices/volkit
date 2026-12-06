@@ -32,10 +32,18 @@ def test_every_class_the_component_uses_is_styled_in_its_own_stylesheet():
         assert re.search(r"\.%s(?![\w-])" % name, css), f"{name} is not styled in volkit.css"
 
 
+def rule_selectors(css):
+    """The stylesheet's rules, as their selector lists. A media query wraps
+    rules; it is not one of them."""
+    css = re.sub(r"/\*.*?\*/", "", css, flags=re.S)
+    return [" ".join(selector.split())
+            for selector in re.findall(r"([^{}]*)\{", css)
+            if selector.strip() and not selector.strip().startswith("@")]
+
+
 def test_every_rule_in_the_stylesheet_is_a_card_of_ours():
     """The cards carry their own rules; they do not restyle the page around them."""
-    css = re.sub(r"/\*.*?\*/", "", VOLKIT_CSS.read_text(), flags=re.S)
-    for group in re.findall(r"([^{}]+)\{", css):
+    for group in rule_selectors(VOLKIT_CSS.read_text()):
         for part in group.split(","):
             first = part.strip().split()[0]
             assert first.startswith("volkit-") or first.startswith(".gs-") or first == ".badge", \
@@ -55,3 +63,14 @@ def test_the_component_brings_its_stylesheet():
     assert VOLKIT_CSS.is_file()
     assert "volkit.css" in js
     assert "rel = 'stylesheet'" in js
+
+
+def test_the_checklist_folds_away_on_a_narrow_screen():
+    """There the card stands above everything else, and an open list pushes the
+    rest of the page down. A button opens it there, and only there."""
+    css = VOLKIT_CSS.read_text()
+    assert "@media (max-width: 760px)" in css, "the checklist never folds away"
+    assert ".gs-toggle { display: none" in css, "the button is on every screen"
+    assert "volkit-getting-started:not(.gs-open) > *" in css
+    js = VOLKIT_JS.read_text()
+    assert "host.classList.toggle('gs-open')" in js, "the button opens nothing"

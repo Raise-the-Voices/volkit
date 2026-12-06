@@ -3,8 +3,11 @@
 {% block title %}{{ title }} · {{ site_name }}{% endblock %}
 {% block head %}<link rel="stylesheet" href="{% static 'embed/grid/grid.css' %}"><link rel="stylesheet" href="{% static 'embed/volkit.css' %}">{% endblock %}
 {% block content %}
-<h1 class="dash-title">{{ title }}</h1>
 <div class="dash-cols">
+  <div class="dash-head">
+    <h1 class="dash-title">{{ title }}</h1>
+    <div class="dash-tools" data-grid-tools></div>
+  </div>
   <aside class="dash-side">
     {% for c in side_cards %}{% include "dashboard/card.html" with card=c %}{% endfor %}
   </aside>

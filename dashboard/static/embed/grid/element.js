@@ -122,6 +122,24 @@ class DashboardGrid extends HTMLElement {
       decorateHead(c, function (id) { self.hideCard(id); });
     });
     this.prepend(this.toolbar.el, this.tabs.el, this.gridEl);
+    // The page may want the row of controls in a row of its own, beside its
+    // heading: it marks the place with data-grid-tools. Without a place, the
+    // controls stay at the top of the grid, as they always were.
+    var slot = this.toolsSlot();
+    if (slot) slot.appendChild(this.toolbar.el);
+  }
+
+  // The place the page marks for the row of controls, if it marks one.
+  toolsSlot() {
+    var parent = this.parentElement;
+    if (!parent) return null;
+    var slots = parent.querySelectorAll('[data-grid-tools]');
+    for (var i = 0; i < slots.length; i++) {
+      if (slots[i].dataset.gridTools) continue;  // a grid has taken this one
+      slots[i].dataset.gridTools = 'taken';
+      return slots[i];
+    }
+    return null;
   }
 
   // GridStack could not load: the cards stay where the page put them, as a plain

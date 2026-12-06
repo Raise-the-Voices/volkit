@@ -103,6 +103,15 @@ def test_no_part_is_left_orphaned():
     assert parts <= reached, f"imported by nothing: {sorted(parts - reached)}"
 
 
+def test_the_controls_go_in_the_place_the_page_marks():
+    """The page may give the row of controls a row of its own, beside its
+    heading: it marks the place with data-grid-tools, and the grid puts them
+    there. Without a place, they stay at the top of the grid."""
+    element = (GRID / "element.js").read_text()
+    assert "[data-grid-tools]" in element, "the grid does not look for the page's place"
+    assert "slot.appendChild(this.toolbar.el)" in element, "the controls stay in the grid"
+
+
 def test_the_door_names_every_part():
     """The door's comment is the list of the parts. It is kept true."""
     door = GRID_JS.read_text()

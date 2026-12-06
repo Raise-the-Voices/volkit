@@ -174,6 +174,8 @@ and the card says "Shared" beside a post this person has shared; nobody else see
 other app that loads the file, so every place looks like one. The bar is one row: the
 site's name on the left, the places a volunteer goes to in the middle, and the person who
 is signed in on the right. The name opens a menu with what is known of them and Sign out.
+Below 900px the places would not fit in that row, so they go behind a "Menu" button and
+open under the bar; the row stays one row.
 Its facts come from `GET /api/nav/`: `site`, `places`, `me`, `login_url`, `tools`.
 `dashboard/nav.py` holds who is signed in; `dashboard/navtools.py` holds the places,
 each one from a setting or from the onboarding guide's own URL. A tool with no URL is left
@@ -208,6 +210,17 @@ columns: a card's `x` and `y` say where it sits by default, and a person's saved
 arrangement overrides them. On a narrow screen the grid is one column, and the cards come
 in the order of the columns: the middle column from the top, then the narrow column
 beside it.
+
+Above the three areas is the page's heading row (`dashboard.css`: `.dash-head`): the
+dashboard's name on the left and the grid's own controls on the right, in one row, and on
+a narrow screen the controls wrap to a row of their own, still at the right. The page
+marks the place for them with `data-grid-tools`, and the grid puts its row of controls
+there when it finds one; without a place they stay at the top of the grid.
+
+Getting started folds away on a narrow screen (`volkit.js` and `volkit.css`: the
+`gs-toggle` button and `gs-open`): there the card stands above everything else, and an
+open list pushes the rest of the page down. On a wide screen the list stays open and the
+button is not there.
 
 ## Security and data safety
 
