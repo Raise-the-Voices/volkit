@@ -17,16 +17,17 @@ another system owns is shown there and linked to by URL.
 | Path | What |
 |---|---|
 | `config/settings.py`, `config/settings_test.py` | Every value from the environment (django-environ); `.env` is read at startup, except under tests, where the values are fixed: SQLite in memory, no Postgres |
-| `dashboard/models.py` | The only tables: `Identity`, `App`, `NavPlace`, `DashLayout`, `OnboardingState`, `Task`, `TaskClaim` |
+| `dashboard/models.py` | The only tables: `Identity`, `App`, `NavPlace`, `DashLayout`, `OnboardingState`, `Task`, `TaskClaim`, `ShareablePost` |
 | `dashboard/cards.py` | The rules for a card: what a dashboard file says, what shows, what is left out |
 | `dashboard/views.py`, `dashboard/templatetags/` | The pages: `/` and `/d/<dashboard>/`; `element_card` renders a custom element with its `data-*` attributes |
-| `dashboard/layouts.py`, `dashboard/nav.py`, `dashboard/onboarding.py`, `dashboard/tasks.py` | The endpoints: `/api/me/layouts/<dashboard>/`, `/api/nav/`, `/api/logout/`, `/api/me/onboarding/`, `/api/tasks/`, `/api/tasks/<id>/`, `/api/tasks/<id>/claim/` |
+| `dashboard/layouts.py`, `dashboard/nav.py`, `dashboard/onboarding.py`, `dashboard/tasks.py`, `dashboard/amplify.py` | The endpoints: `/api/me/layouts/<dashboard>/`, `/api/nav/`, `/api/logout/`, `/api/me/onboarding/`, `/api/tasks/`, `/api/tasks/<id>/`, `/api/tasks/<id>/claim/`, `/api/amplify/`, `/api/amplify/<id>/` |
 | `dashboard/navtools.py` | The places in the nav bar: the tools, each from a setting or from the onboarding guide's own URL |
 | `dashboard/auth.py`, `dashboard/session.py`, `dashboard/security.py` | LinkedTrust sign-in, linking an account only by a verified, unique email; what the sign-in leaves in the session; `EmbedSessionAuthentication` (X-Embed, Origin), `ScriptPolicyMiddleware` (CSP) |
 | `dashboard/context.py`, `dashboard/net.py` | The page's own facts (its name, its own origin, the cases URL); the origins, written once |
 | `dashboard/static/embed/` | `kit.js` (the shared kit), `nav.js` (`<site-nav>`), `grid.js` (the `<dashboard-grid>` door), `volkit.js` and `volkit.css` (the cards, and their own styles), `theme.css` (`--theme-*`); `grid/` (the grid's parts, ES modules, and `grid.css` beside them, see The grid); `vendor/` (GridStack, third party. Do not edit) |
 | `dashboard/static/next.js`, `dashboard/static/next/schema.mjs` | The "Do this next" element, and the rules of its form (Zod); `dashboard/static/vendor/zod.mjs` (third party. Do not edit) |
-| `dashboard/templates/dashboard/` | `base.html`, `landing.html`, `login.html`, `dashboard.html`, `next.html`, `cards/` |
+| `dashboard/static/amplify.js`, `dashboard/static/amplify/schema.mjs` | The Amplify element, and the rules of its form (Zod) |
+| `dashboard/templates/dashboard/` | `base.html`, `landing.html`, `login.html`, `dashboard.html`, `next.html`, `amplify.html`, `cards/` |
 | `dashboards/home.json` | The cards of the home dashboard, in default order |
 | `ghost/` | Ghost Content API (team posts) and Admin API (the person's own drafts); `/api/articles/team/`, `/api/articles/mine/` |
 | `deploy/` | The ansible deploy, run on the server itself (`example-vars.yml` is the template for `vars.yml`, never committed); `seed.json` holds the apps and nav places a fresh deploy gets. Rows that exist are never changed |
@@ -143,6 +144,21 @@ one person's: nobody else sees it, and nobody else can take it away.
 test holds to the model's own limits; the vendored Zod checks the form before it is sent,
 and the server checks it again.
 
+## The Amplify section
+
+A card of the grid, below My cases: the posts a volunteer can share. It brings its own
+section (`"section"` in the dashboard file), so it has a heading of its own and the
+editor's button in the same row. A post says who it is from, the facts it holds and the
+link it points at. It holds the link and the facts, never words to post: the words are the
+volunteer's, and nothing here is written for them to copy and paste. The share buttons
+(Share…, Bluesky, X, WhatsApp, Copy link) carry the link and nothing else. The list is this
+app's own; an editor (the staff of this app, `is_staff`) writes it in the page or in the
+admin, a volunteer reads it. A post that is not offered is not on the board. With no post
+to share, the section is not there for a volunteer; an editor still sees it, to add one.
+`dashboard/static/amplify/schema.mjs` holds the rules of the form and exports `LIMITS`,
+which a test holds to the model's own limits; the vendored Zod checks the form before it is
+sent, and the server checks it again.
+
 ## The nav bar
 
 `dashboard/static/embed/nav.js` is `<site-nav>`, mounted on this app's pages and on any
@@ -217,9 +233,10 @@ branch's commits stay readable: `git merge --no-ff <branch>` on `main`.
 Before a task or a PR is called done:
 
 1. `.venv/bin/pytest` — the whole suite, passing (`pytest.ini` names the settings).
-2. `node --check dashboard/static/embed/*.js` and `node --check dashboard/static/next.js` —
-   the components parse; the grid's parts and `next/schema.mjs` are ES modules:
-   `node --check --input-type=module < dashboard/static/embed/grid/<part>.js`.
+2. `node --check dashboard/static/embed/*.js`, `node --check dashboard/static/next.js` and
+   `node --check dashboard/static/amplify.js` —
+   the components parse; the grid's parts, `next/schema.mjs` and `amplify/schema.mjs` are ES
+   modules: `node --check --input-type=module < dashboard/static/embed/grid/<part>.js`.
 3. `git status` — clean: no stray files, no half-done edits. If `.github/workflows/` holds a
    workflow, it passes on the branch.
 

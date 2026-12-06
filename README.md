@@ -8,6 +8,7 @@ The Raise the Voices volunteer dashboard: one page, what is next for me.
 | From the team: a little help? | newest 4 published posts, Ghost Content API | `VOLKIT_GHOST_URL` or `VOLKIT_GHOST_CONTENT_KEY` unset |
 | My articles | the person's own posts incl. drafts, Ghost Admin API, matched by email; only when the sign-in said the email is verified | `VOLKIT_GHOST_ADMIN_KEY` unset |
 | My cases | link to the cases app (its own sign-in for now) | `VOLKIT_CASES_URL` unset |
+| Posts you can share | this app's own posts: who they are from, the facts they hold, the link they point at | never (the card is empty when there is no post to share) |
 
 Not built yet: Upcoming events (Mobilize and Google Calendar, push and pull), Learning,
 My impact (no source of record chosen).
@@ -65,6 +66,8 @@ Endpoints, scopes and the flow: `trust_claim_backend/docs/sso-integration.md`.
 | `/api/tasks/` | GET the tasks on offer; POST a new one (an editor only) |
 | `/api/tasks/<id>/` | GET, PUT, DELETE one task (an editor writes) |
 | `/api/tasks/<id>/claim/` | POST that this person took the task on; DELETE that they let it go |
+| `/api/amplify/` | GET the posts to share; POST a new one (an editor only) |
+| `/api/amplify/<id>/` | GET, PUT, DELETE one post (an editor writes) |
 | `/static/embed/volkit.js` | `<volkit-team-articles>`, `<volkit-my-articles>`, `<volkit-getting-started>` |
 | `/static/embed/volkit.css` | The styles of those cards; `volkit.js` brings them with it |
 
@@ -84,6 +87,26 @@ so it can have a heading of its own and the editor's button in the same row.
 
 The help line at the bottom names who to ask and links the team chat:
 `VOLKIT_HELP_NAME` and `VOLKIT_TEAM_CHAT_URL`. Unset: no help line.
+
+## Amplify
+
+A card of the grid, below My cases: the posts a volunteer can share. It shows who a post is
+from, the facts it holds and the link it points at — and nothing else. The words are the
+volunteer's: no post here is written for them to copy and paste. The footer says so:
+"You get the link and the facts. The words are yours — nothing here is written for you to
+post."
+
+Each post has the share buttons a person wants: Share… (the phone's own share sheet, and
+the clipboard where there is none), Bluesky, X, WhatsApp and Copy link. The buttons carry the
+link, not words.
+
+The list is this app's own. An editor (the staff of this app) writes the posts, in the page
+itself or in the admin; a volunteer reads them. A post that is not offered is not on the
+board. The newest post is first. The count beside the card's title says how many are
+waiting.
+
+The card brings its own section (`"section": "dashboard/amplify.html"` in the dashboard
+file), so it has a heading of its own and the editor's button in the same row.
 
 ## Nav
 
@@ -157,5 +180,7 @@ backend decides what the viewer may see; this app holds no permissions.
 ## Links
 
 `/`, `/d/<dashboard>/`, `/api/articles/team/`, `/api/articles/mine/`,
-`/static/embed/volkit.js`, `/static/embed/volkit.css`, `/static/embed/grid.js`.
+`/api/amplify/`, `/api/amplify/<id>/`, `/static/embed/volkit.js`,
+`/static/embed/volkit.css`, `/static/embed/grid.js`, `/static/amplify.js`,
+`/static/amplify/schema.mjs`.
 Published link shapes never change (CONTRACT.md section 4).
