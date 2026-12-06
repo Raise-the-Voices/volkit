@@ -21,6 +21,7 @@ another system owns is shown there and linked to by URL.
 | `dashboard/cards.py` | The rules for a card: what a dashboard file says, what shows, what is left out |
 | `dashboard/views.py`, `dashboard/templatetags/` | The pages: `/` and `/d/<dashboard>/`; `element_card` renders a custom element with its `data-*` attributes |
 | `dashboard/layouts.py`, `dashboard/nav.py`, `dashboard/onboarding.py`, `dashboard/tasks.py` | The endpoints: `/api/me/layouts/<dashboard>/`, `/api/nav/`, `/api/logout/`, `/api/me/onboarding/`, `/api/tasks/`, `/api/tasks/<id>/`, `/api/tasks/<id>/claim/` |
+| `dashboard/navtools.py` | The places in the nav bar: the tools, each from a setting or from the onboarding guide's own URL |
 | `dashboard/auth.py`, `dashboard/session.py`, `dashboard/security.py` | LinkedTrust sign-in, linking an account only by a verified, unique email; what the sign-in leaves in the session; `EmbedSessionAuthentication` (X-Embed, Origin), `ScriptPolicyMiddleware` (CSP) |
 | `dashboard/context.py`, `dashboard/net.py` | The page's own facts (its name, its own origin, the cases URL); the origins, written once |
 | `dashboard/static/embed/` | `kit.js` (the shared kit), `nav.js` (`<site-nav>`), `grid.js` (the `<dashboard-grid>` door), `volkit.js` and `volkit.css` (the cards, and their own styles), `theme.css` (`--theme-*`); `grid/` (the grid's parts, ES modules, and `grid.css` beside them, see The grid); `vendor/` (GridStack, third party. Do not edit) |
@@ -141,6 +142,20 @@ one person's: nobody else sees it, and nobody else can take it away.
 `dashboard/static/next/schema.mjs` holds the rules of the form and exports `LIMITS`, which a
 test holds to the model's own limits; the vendored Zod checks the form before it is sent,
 and the server checks it again.
+
+## The nav bar
+
+`dashboard/static/embed/nav.js` is `<site-nav>`, mounted on this app's pages and on any
+other app that loads the file, so every place looks like one. The bar is one row: the
+site's name on the left, the places a volunteer goes to in the middle, and the person who
+is signed in on the right. The name opens a menu with what is known of them and Sign out.
+Its facts come from `GET /api/nav/`: `site`, `places`, `me`, `login_url`, `tools`.
+`dashboard/nav.py` holds who is signed in; `dashboard/navtools.py` holds the places,
+each one from a setting or from the onboarding guide's own URL. A tool with no URL is left
+out, and a place whose URL the bar already shows is left out of it, so one URL is one link.
+The menu names only what is really known: the month the person joined. A team is not there:
+no team is known yet, and a badge that named one would be made up. Counts are not there
+either: the apps that hold them are not read by this app.
 
 ## The grid
 

@@ -10,6 +10,7 @@ import re
 from pathlib import Path
 
 from django.conf import settings
+from django.test import override_settings
 from django.urls import get_resolver
 from rest_framework.views import APIView
 
@@ -93,3 +94,20 @@ def test_a_component_names_no_host_of_its_own():
         left = comment_free(path.read_text())
         assert "http://" not in left and "https://" not in left, \
             f"{path.name} names a host of its own"
+
+
+def test_the_files_are_served_from_the_app_in_development_only():
+    """In development the stylesheet is the file in the app, so a change shows
+    up without a collectstatic. In production it is the collected copy, under a
+    name that says what it holds."""
+    assert settings.WHITENOISE_USE_FINDERS is settings.DEBUG
+
+
+def test_the_development_server_sends_the_browser_back_for_the_stylesheet(client):
+    """Django's own static handler sends no cache headers, so a browser keeps
+    the stylesheet it has and a changed file shows up minutes later, or not at
+    all. The development server tells the browser to check again instead."""
+    with override_settings(DEBUG=True, WHITENOISE_USE_FINDERS=True):
+        got = client.get("/static/dashboard.css")
+    assert got.status_code == 200
+    assert got["Cache-Control"] == "max-age=0, public"
