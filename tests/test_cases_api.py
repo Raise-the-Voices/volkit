@@ -59,7 +59,7 @@ def test_a_volunteer_reads_the_stale_cases(client, person):
             "status_label": "Detained",
             "location": {"country": "Sudan", "display": "Port Sudan"},
             "days_since_last_report": 94,
-            "href": "https://cases.example/persons/12/",
+            "href": "https://cases.example/persons/12",
         }],
         "total": 1,
     }
@@ -89,6 +89,7 @@ def test_a_case_that_carries_more_than_it_should_leaks_nothing(client, person):
         advocate_notes="Call his family first.",
         email="khalid@example.com",
         photo_url="https://cases.example/photos/12.jpg",
+        url="https://cases.example/testimonies/persons/12",
     )
     r = read(client, person, [leaky])
     assert r.status_code == 200
@@ -116,15 +117,51 @@ def test_a_case_that_withholds_its_location_has_no_location(client, person):
 def test_the_href_is_the_cases_own_page(client, person):
     r = read(client, person, [upstream(id=7), upstream(id=8)])
     assert [c["href"] for c in r.json()["cases"]] == [
-        "https://cases.example/persons/7/",
-        "https://cases.example/persons/8/",
+        "https://cases.example/persons/7",
+        "https://cases.example/persons/8",
     ]
 
 
 @override_settings(VOLKIT_CASES_URL="https://cases.example/")
-def test_the_href_has_one_slash(client, person):
+def test_the_href_has_no_trailing_slash(client, person):
+    """A trailing slash would send every case link through a redirect."""
     r = read(client, person, [upstream()])
-    assert r.json()["cases"][0]["href"] == "https://cases.example/persons/12/"
+    assert r.json()["cases"][0]["href"] == "https://cases.example/persons/12"
+
+
+@override_settings(VOLKIT_CASES_URL=CASES)
+def test_the_url_the_cases_app_sends_is_the_href(client, person):
+    """The cases app knows where its pages live: its own url is used as it is."""
+    r = read(client, person, [upstream(url="https://cases.example/testimonies/persons/12")])
+    assert r.json()["cases"][0]["href"] == "https://cases.example/testimonies/persons/12"
+
+
+@override_settings(VOLKIT_CASES_URL=CASES)
+def test_the_url_the_cases_app_sends_is_not_built_over(client, person):
+    """Not built over: what it sends is what the volunteer gets, even when it
+    points somewhere we would not have guessed."""
+    r = read(client, person, [upstream(url="https://cases.example/testimonies/person/12")])
+    assert r.json()["cases"][0]["href"] == "https://cases.example/testimonies/person/12"
+
+
+@override_settings(VOLKIT_CASES_URL=CASES)
+def test_the_url_the_cases_app_sends_wins_over_the_one_we_build(client, person):
+    r = read(client, person, [upstream(id=7, url="https://cases.example/testimonies/persons/7")])
+    assert r.json()["cases"][0]["href"] == "https://cases.example/testimonies/persons/7"
+
+
+@override_settings(VOLKIT_CASES_URL=CASES)
+def test_an_empty_url_is_not_used(client, person):
+    r = read(client, person, [upstream(url="")])
+    assert r.json()["cases"][0]["href"] == "https://cases.example/persons/12"
+
+
+@override_settings(VOLKIT_CASES_URL=CASES)
+def test_a_url_that_is_not_a_link_is_not_used(client, person):
+    """A url that is not a link would put something odd in the volunteer's
+    hands; the one we build is a page."""
+    r = read(client, person, [upstream(url={"path": "/persons/12"})])
+    assert r.json()["cases"][0]["href"] == "https://cases.example/persons/12"
 
 
 @override_settings(VOLKIT_CASES_URL=CASES)

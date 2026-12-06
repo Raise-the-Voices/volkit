@@ -9,6 +9,9 @@ The projection below is strict: the row is built key by key, so a field the
 cases app sends that we did not expect is dropped rather than passed on. The
 cases app unset, down, slow, or answering something we cannot read: the list is
 empty and the section hides. It never raises.
+
+The case's own page comes from the cases app, which knows where its pages
+live. We only build one ourselves when it does not send it.
 """
 
 import json
@@ -46,6 +49,20 @@ def _fetch():
         return json.load(r)
 
 
+def _href(case, case_id):
+    """The case's own page: where the cases app says it is, or where we think
+    it is when it does not say.
+
+    The cases app's pages live under its own mount, so the url it sends is
+    used as it is. The one we build is a last resort: it points at the path
+    the page has, with no trailing slash, because a trailing slash sends the
+    reader through a redirect."""
+    url = case.get("url")
+    if isinstance(url, str) and url:
+        return url
+    return f"{_base()}/persons/{case_id}"
+
+
 def _row(case):
     """One case, as the dashboard may show it: the safe fields only.
 
@@ -73,7 +90,7 @@ def _row(case):
             "country": location.get("country") or "",
             "display": location.get("display") or "",
         }
-    row["href"] = f"{_base()}/persons/{case_id}/"
+    row["href"] = _href(case, case_id)
     return row
 
 
