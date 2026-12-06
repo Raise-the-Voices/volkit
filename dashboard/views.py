@@ -23,10 +23,10 @@ def dashboard(request, dashboard="home"):
     spec = load_dashboard(dashboard)
     apps = {a.slug: a for a in App.objects.order_by("name")}
     allowed = {url_origin(a.embed_url) for a in apps.values() if a.embed_url}
-    cards, scripts = cards_for(spec, dashboard, apps, allowed)
+    side, cards, scripts = cards_for(spec, dashboard, apps, allowed)
     return render(request, "dashboard/dashboard.html", {
         "dashboard": dashboard, "title": spec.get("title", dashboard),
-        "cards": cards, "scripts": scripts,
+        "cards": cards, "side_cards": side, "scripts": scripts,
         # The "Do this next" section: an editor sees it even with no tasks yet, so
         # they can add one; a volunteer sees it only when there is something to do.
         "can_edit_tasks": request.user.is_staff,

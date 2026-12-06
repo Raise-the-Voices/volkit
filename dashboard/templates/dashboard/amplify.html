@@ -5,7 +5,7 @@ here is written for them to post. The editor's form is in here too, and the
 button that opens it sits in the section's heading row.
 {% endcomment %}
 {% if post_count or can_edit_posts %}
-<section class="card amplify-section" data-card="{{ card.id }}" data-w="{{ card.w }}" aria-labelledby="amplify-heading">
+<section class="card amplify-section" data-card="{{ card.id }}" data-w="{{ card.w }}"{% if "x" in card %} data-x="{{ card.x }}" data-y="{{ card.y }}"{% endif %} aria-labelledby="amplify-heading">
   <div class="amplify-head">
     <div class="amplify-head-text">
       <h2 class="amplify-heading" id="amplify-heading">Amplify</h2>

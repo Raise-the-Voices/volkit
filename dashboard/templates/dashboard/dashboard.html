@@ -4,20 +4,14 @@
 {% block head %}<link rel="stylesheet" href="{% static 'embed/grid/grid.css' %}"><link rel="stylesheet" href="{% static 'embed/volkit.css' %}">{% endblock %}
 {% block content %}
 <h1 class="dash-title">{{ title }}</h1>
-<dashboard-grid data-up="{{ app_origin }}" data-dashboard="{{ dashboard }}">
-  {% for c in cards %}
-  {% if c.section %}
-  {% include c.section with card=c %}
-  {% else %}
-  <section class="card" data-card="{{ c.id }}" data-w="{{ c.w }}" data-autohide>
-    <div class="card-header">
-      <span class="card-title{% if c.title_level == 'eyebrow' %} eyebrow{% endif %}">{{ c.title }}</span>
-    </div>
-    {% if c.template %}{% include c.template %}{% else %}{% element_card c %}{% endif %}
-  </section>
-  {% endif %}
-  {% endfor %}
-</dashboard-grid>
+<div class="dash-cols">
+  <aside class="dash-side">
+    {% for c in side_cards %}{% include "dashboard/card.html" with card=c %}{% endfor %}
+  </aside>
+  <dashboard-grid data-up="{{ app_origin }}" data-dashboard="{{ dashboard }}">
+    {% for c in cards %}{% include "dashboard/card.html" with card=c %}{% endfor %}
+  </dashboard-grid>
+</div>
 {% endblock %}
 {% block scripts %}
 <script src="{% static 'embed/grid.js' %}" defer></script>

@@ -1,0 +1,13 @@
+{% comment %}
+One card of a dashboard: its heading, and what is in it. A card on the grid is
+arranged by the person; a card in the sidebar stays where the page puts it.
+{% endcomment %}
+{% load dashboard_tags %}
+{% if card.section %}{% include card.section with card=card %}
+{% else %}<section class="card" data-card="{{ card.id }}"{% if card.w %} data-w="{{ card.w }}"{% endif %}{% if "x" in card %} data-x="{{ card.x }}" data-y="{{ card.y }}"{% endif %}{% if not card.sidebar %} data-autohide{% endif %}>
+  <div class="card-header">
+    <span class="card-title{% if card.title_level == 'eyebrow' %} eyebrow{% endif %}">{{ card.title }}</span>
+  </div>
+  {% if card.template %}{% include card.template %}{% else %}{% element_card card %}{% endif %}
+</section>
+{% endif %}

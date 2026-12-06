@@ -35,7 +35,23 @@ def test_every_card_is_shaped_like_a_card(cards):
     for c in cards:
         kinds = [k for k in ("template", "section", "app", "script") if k in c]
         assert len(kinds) == 1, f"{c['id']}: needs exactly one of template, section, app, script"
-        assert 1 <= int(c.get("w", 4)) <= 12, f"{c['id']}: w is out of 12"
+        if c.get("sidebar"):
+            # A card in the sidebar: the page's own column gives it its width.
+            assert "w" not in c, f"{c['id']}: a card in the sidebar has no width of its own"
+        else:
+            assert 1 <= int(c.get("w", 4)) <= 12, f"{c['id']}: w is out of 12"
+
+
+def test_a_card_says_where_it_sits(cards):
+    """A card on the grid says the column and the row. The two go together: one
+    of them alone is a mistake in the file."""
+    for c in cards:
+        if c.get("sidebar"):
+            assert "x" not in c and "y" not in c, f"{c['id']}: a card in the sidebar is not on the grid"
+            continue
+        assert "x" in c and "y" in c, f"{c['id']}: a card on the grid says where it sits"
+        assert 0 <= int(c["x"]) < 12, f"{c['id']}: x is out of 12"
+        assert int(c["y"]) >= 0, f"{c['id']}: y is not a row"
 
 
 def test_every_card_names_files_that_exist(cards):
@@ -81,16 +97,25 @@ def test_a_cards_title_level_is_one_we_know(cards):
         )
 
 
-def test_the_top_row_of_the_dashboard_is_full(cards):
-    """The top row reads as the columns of the mock: Getting started on the
-    left, Do this next in the middle, a narrow card on the right. A row that
-    ends early leaves a hole, and a hole looks like something that went wrong.
-    """
-    row, x = [], 0
+def test_the_rows_of_the_dashboard_are_full(cards):
+    """Two cards never share a column of the same row, and no card reaches past
+    the last column."""
+    placed = []
     for c in cards:
-        w = int(c.get("w", 4))
-        if x + w > 12:
-            break
-        row.append(c["id"])
-        x += w
-    assert x == 12, f"the top row is not full: {row}"
+        if c.get("sidebar"):
+            continue
+        x, w, y = int(c["x"]), int(c["w"]), int(c["y"])
+        assert x + w <= 12, f"{c['id']}: the card reaches past the last column"
+        for other, ox, ow, oy in placed:
+            if oy != y:
+                continue
+            assert x + w <= ox or ox + ow <= x, f"{c['id']} and {other} are in the same place"
+        placed.append((c["id"], x, w, y))
+
+
+def test_the_file_s_order_is_the_reading_order(cards):
+    """The file is the order a person reads the cards in: row by row, and in a
+    row, from the left."""
+    grid = [c for c in cards if not c.get("sidebar")]
+    reading = sorted(grid, key=lambda c: (int(c["y"]), int(c["x"])))
+    assert [c["id"] for c in reading] == [c["id"] for c in grid]

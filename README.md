@@ -157,10 +157,12 @@ file is the order a person reads them.
 {
   "title": "Home",
   "cards": [
-    {"id": "people", "w": 6, "title": "People", "app": "crm", "tag": "crm-people"},
-    {"id": "mine", "w": 6, "title": "Mine", "tag": "volkit-mine", "script": "embed/volkit.js"},
-    {"id": "cases", "w": 6, "title": "Cases", "template": "dashboard/cards/cases.html", "requires": "VOLKIT_CASES_URL"},
-    {"id": "claims", "w": 6, "title": "Claims", "tag": "lt-claims",
+    {"id": "index", "sidebar": true, "title_level": "eyebrow", "title": "Getting started",
+     "tag": "volkit-getting-started", "script": "embed/volkit.js"},
+    {"id": "people", "w": 8, "x": 0, "y": 0, "title": "People", "app": "crm", "tag": "crm-people"},
+    {"id": "mine", "w": 4, "x": 8, "y": 0, "title": "Mine", "tag": "volkit-mine", "script": "embed/volkit.js"},
+    {"id": "cases", "w": 8, "x": 0, "y": 1, "title": "Cases", "template": "dashboard/cards/cases.html", "requires": "VOLKIT_CASES_URL"},
+    {"id": "claims", "w": 4, "x": 8, "y": 1, "title": "Claims", "tag": "lt-claims",
      "script": "https://demos.linkedtrust.us/baobab/components/lt-claims.js",
      "attrs": {"data-up": "https://live.linkedtrust.us", "data-query": "our-group"}}
   ]
@@ -180,10 +182,16 @@ A card is one of:
   (add the library under Apps), because a script on the page runs as the viewer.
 
 `attrs` adds `data-*` attributes to the element, on top of the `data-up` and `data-app` it
-gets from the card's kind. `requires`: shown only while that setting
-is set. `w`: width out of 12. `title_level`: `eyebrow` for a card whose title is the mock's
-small uppercase label instead of a heading. A card that cannot be shown is left out and the
-reason logged. Each person's arrangement is theirs.
+gets from the card's kind. `requires`: shown only while that setting is set. `w`: width out
+of 12. `x` and `y`: the column and the row the card sits on; the two go together. `sidebar`:
+the card goes in the page's own column beside the grid, where it stays in view while the
+page scrolls. `title_level`: `eyebrow` for a card whose title is the mock's small uppercase
+label instead of a heading. A card that cannot be shown is left out and the reason logged.
+Each person's arrangement is theirs.
+
+The page has three areas: the sidebar on the left, the grid in the middle, and the narrow
+column on the right. The sidebar is the page's own column, not the grid's: a card there is
+not arranged, and it does not move.
 
 An app (its URL, API and web components file) is a row under Apps in the admin. Each app's
 backend decides what the viewer may see; this app holds no permissions.

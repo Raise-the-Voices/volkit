@@ -4,13 +4,17 @@ The component is JavaScript, so these are the checks that can be made on the
 files themselves: the page brings the script and the stylesheet, the rules
 grid/styles.js keeps inline are the ones grid.css has, and the classes the
 script puts on the grid element are styled as the grid element and not as
-something below it.
+something below it. The one part that is run is the arrangement's own rules:
+they are pure, so node can be asked.
 """
 
+import json
 import re
+import subprocess
 from pathlib import Path
 
-EMBED = Path(__file__).resolve().parents[1] / "dashboard" / "static" / "embed"
+ROOT = Path(__file__).resolve().parents[1]
+EMBED = ROOT / "dashboard" / "static" / "embed"
 GRID = EMBED / "grid"
 GRID_JS = EMBED / "grid.js"
 GRID_CSS = GRID / "grid.css"
@@ -104,3 +108,26 @@ def test_the_door_names_every_part():
     door = GRID_JS.read_text()
     for p in GRID.glob("*.js"):
         assert p.name in door, f"{p.name} is not named in the door"
+
+
+def test_the_grid_puts_a_card_where_the_file_says():
+    """The dashboard file says where a card sits: the column and the row. That
+    place is the card's default, and a card that says nothing is packed after
+    the ones that do."""
+    script = (
+        "import { defaults } from './dashboard/static/embed/grid/state.js';\n"
+        "console.log(JSON.stringify(defaults([\n"
+        "  { id: 'a', x: 0, y: 0, w: 8 },\n"
+        "  { id: 'b', x: 8, y: 0, w: 4 },\n"
+        "  { id: 'c', x: 0, y: 1, w: 8 },\n"
+        "  { id: 'd', w: 4 },\n"
+        "])));\n"
+    )
+    out = subprocess.run(["node", "--input-type=module", "-e", script], cwd=ROOT,
+                         capture_output=True, text=True)
+    assert out.returncode == 0, out.stderr
+    got = json.loads(out.stdout)
+    assert got["a"] == {"x": 0, "y": 0, "w": 8}, "a card is not where the file says"
+    assert got["b"] == {"x": 8, "y": 0, "w": 4}, "a card is not where the file says"
+    assert got["c"] == {"x": 0, "y": 1, "w": 8}, "a card is not where the file says"
+    assert got["d"] == {"x": 0, "y": 2, "w": 4}, "a card that says nothing is not packed after the rest"

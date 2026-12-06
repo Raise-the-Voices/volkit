@@ -5,13 +5,21 @@
 // The grid is twelve columns wide.
 export var COLS = 12;
 
-// Default positions: pack the cards left to right in page order, 12 columns a
-// row. y is only an ordering key; heights come from content and the grid packs up.
+// Default positions: the cards that say where they go sit there, in the column
+// and the row the page gives them. The rest are packed left to right in page
+// order, below them, 12 columns a row. y is only an ordering key; heights come
+// from content and the grid packs up.
 export function defaults(cards) {
   var out = {}, x = 0, row = 0;
   cards.forEach(function (c) {
+    if (c.x === undefined) return;
+    out[c.id] = { x: c.x, y: c.y, w: c.w };
+    if (c.y + 1 > row) row = c.y + 1;
+  });
+  cards.forEach(function (c) {
+    if (c.x !== undefined) return;
     if (x + c.w > COLS) { x = 0; row += 1; }
-    out[c.id] = { x: x, y: row * 100, w: c.w };
+    out[c.id] = { x: x, y: row, w: c.w };
     x += c.w;
   });
   return out;

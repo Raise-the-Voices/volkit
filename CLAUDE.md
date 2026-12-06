@@ -122,8 +122,10 @@ Ghost holds the articles; VolKit reads them and copies nothing.
   page that loads no `theme.css`, and a test holds those fallbacks to it.
 - `dashboards/home.json` is the card list: `template`, `section`, or `tag` with `app` or
   `script`. A `section` is a card that brings its own heading and body. `w` is
-  the width out of 12. `requires` names a setting; the card shows only while it is set.
-  `title_level` is the level of the card's title: a heading, or `eyebrow`.
+  the width out of 12. `x` and `y` are the column and the row the card sits on, and they
+  go together. `sidebar` puts the card in the page's own column beside the grid, where it
+  stays in view while the page scrolls. `requires` names a setting; the card shows only
+  while it is set. `title_level` is the level of the card's title: a heading, or `eyebrow`.
 - One slot per topic, one implementation per slot: a link now, an app's component later. The
   change is that card's `template` becoming `app` and `tag`. Slots sit in the order a person
   reads them, and that order is a coordinator's call.
@@ -192,6 +194,18 @@ A part that does two jobs is two parts. The door's comment lists them and is kep
 `grid/grid.css` sits beside the parts; the page links it. `styles.js` keeps a copy of the
 layout rules for a page that loads only the script; a test holds the copy to the stylesheet.
 The grid reads a person's arrangement and saves what the person did. It never rewrites it.
+
+## The page's columns
+
+The dashboard page has three areas: the sidebar on the left, the grid in the middle, and
+the narrow column on the right. The sidebar is the page's own column (`dashboard.css`:
+`.dash-cols` and `.dash-side`), not the grid's: a card the dashboard file marks `sidebar`
+goes there, it sticks to the top of the column and stays in view while the page scrolls,
+and it is not a card of the grid — the person cannot drag it about, and a card with nothing
+to show hides itself. Below the width where the grid needs the whole page to hold its
+twelve columns, the sidebar sits above the grid. The other two areas are the grid's own
+columns: a card's `x` and `y` say where it sits by default, and a person's saved
+arrangement overrides them.
 
 ## Security and data safety
 

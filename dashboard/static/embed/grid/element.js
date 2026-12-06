@@ -70,7 +70,13 @@ class DashboardGrid extends HTMLElement {
       return n.dataset && n.dataset.card;
     }).map(function (n) {
       var w = parseInt(n.dataset.w, 10);
-      return { id: n.dataset.card, node: n, w: w > 0 && w <= COLS ? w : 4 };
+      var card = { id: n.dataset.card, node: n, w: w > 0 && w <= COLS ? w : 4 };
+      // Where the card sits by default: the column and the row the page gives
+      // it. A card without them is packed into the row after the ones that do.
+      var x = parseInt(n.dataset.x, 10);
+      var y = parseInt(n.dataset.y, 10);
+      if (!isNaN(x) && !isNaN(y)) { card.x = x; card.y = y; }
+      return card;
     });
     this.byId = {};
     this.cards.forEach(function (c) { self.byId[c.id] = c; });

@@ -60,6 +60,7 @@
   --theme-space-48: 48px;
   /* The widths of the things the page holds. */
   --theme-width-page: 1400px;     /* the page itself */
+  --theme-width-side: 250px;      /* the sidebar's column, the mock's width */
   --theme-width-dialog: 520px;    /* the editor's form */
   --theme-width-post: 640px;      /* the post's own page: a column to read in */
   --theme-width-field: 130px;     /* the short field beside a long one */
