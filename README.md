@@ -214,7 +214,7 @@ backend decides what the viewer may see; this app holds no permissions.
 ## Links
 
 `/`, `/d/<dashboard>/`, `/amplify/<id>/`, `/api/articles/team/`, `/api/articles/mine/`,
-`/api/amplify/`, `/api/amplify/<id>/`, `/api/amplify/<id>/share/`, `/static/embed/volkit.js`,
-`/static/embed/volkit.css`, `/static/embed/grid.js`, `/static/amplify.js`,
-`/static/amplify/schema.mjs`.
+`/api/amplify/`, `/api/amplify/<id>/`, `/api/amplify/<id>/share/`, `/api/cases/`,
+`/static/embed/volkit.js`, `/static/embed/volkit.css`, `/static/embed/grid.js`,
+`/static/amplify.js`, `/static/amplify/schema.mjs`, `/static/cases.js`.
 Published link shapes never change (CONTRACT.md section 4).
