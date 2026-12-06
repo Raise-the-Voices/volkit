@@ -57,7 +57,7 @@ Endpoints, scopes and the flow: `trust_claim_backend/docs/sso-integration.md`.
 | `/static/embed/nav.js` | `<site-nav data-up="<this app>">`: the nav bar, for any other app to mount so everything looks like one place |
 | `/static/embed/theme.css` | The `--theme-*` variables |
 | `/static/embed/grid.js` | `<dashboard-grid>`, the arrangeable dashboard |
-| `/api/nav/` | The nav places, for anyone signed in |
+| `/api/nav/` | The nav bar's facts: `site`, `places`, `me`, `login_url`, `tools` |
 | `/api/logout/` | POST with `X-Embed: 1`: sign out, from the nav on any page |
 | `/api/me/layouts/<dashboard>/` | GET, PUT, DELETE the person's arrangement |
 | `/api/me/onboarding/` | GET, POST the person's own onboarding: the list, their ticks, the certificate's state |
@@ -87,10 +87,32 @@ The help line at the bottom names who to ask and links the team chat:
 
 ## Nav
 
+The bar is one row: the site's name on the left, the places a volunteer goes to in the
+middle, and the person who is signed in on the right. The name of the person opens a menu
+with what is known of them and Sign out.
+
 Places are rows under Nav places in the admin: a label and a URL, which may be this app,
 another app, or an existing system (Taiga, the CRM).
 
 A fresh deploy gets its places from `deploy/seed.json`. Rows that exist are never changed.
+A place whose URL the bar already shows is left out of it, so one URL is one link.
+
+`GET /api/nav/` gives the bar its facts: `site`, `places`, `me`, `login_url` and `tools`.
+`me` holds the person's name and, for a volunteer, the month they joined.
+
+The places come from settings, so nothing is written down twice:
+
+| Tool | From | Left out when |
+|---|---|---|
+| Task board | `VOLKIT_TASK_BOARD_URL` | unset |
+| Cases | `VOLKIT_CASES_URL` | unset |
+| Onboarding guide | the guide's own URL, in `dashboard/onboarding.json` | never |
+| Team chat | `VOLKIT_TEAM_CHAT_URL` | unset |
+| Who to ask, e.g. amebo | `VOLKIT_HELP_NAME`, and the team chat's URL | the name or the URL is unset |
+
+Not in the bar yet, because nothing here holds them: the team a volunteer is on, and the
+counts (open tasks, cases needing attention). The apps that hold them are not read by this
+app.
 
 ## Dashboards
 
