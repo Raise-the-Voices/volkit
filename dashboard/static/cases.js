@@ -25,9 +25,17 @@
   var COUNT = 0;
 
   // The pages of the volunteer guide where the two things are taught. The
-  // guide is RTV's own; these are its pages.
+  // guide is RTV's own (help.raisethevoices.org/onboarding/), and it is docsify:
+  // its routes are the markdown files listed in its own _sidebar.md. These are
+  // real pages of it:
+  //   work/active-cases.md      "From practice to real cases": getting a case
+  //                             seen, when no one is reporting it.
+  //   outreach/raise-a-case.md  bringing a case to someone who could help, as
+  //                             a question, not an accusation.
+  // The guide's address comes from this app's own backend; the paths below are
+  // the guide's own. To check one, read its page in _sidebar.md.
   var GUIDE = {
-    news: '#/contribute/research-a-backgrounder',
+    news: '#/work/active-cases',
     question: '#/outreach/raise-a-case',
   };
 

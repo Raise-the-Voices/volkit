@@ -311,7 +311,7 @@ test('the two guide links are pages of the guide this app names', async () => {
   });
   const news = host.queryAll('.cases-act').find((a) => a.textContent === 'Search for news');
   const question = host.queryAll('.cases-act').find((a) => a.textContent === 'Draft a question');
-  assert.equal(news.href, 'https://help.raisethevoices.org/onboarding/#/contribute/research-a-backgrounder');
+  assert.equal(news.href, 'https://help.raisethevoices.org/onboarding/#/work/active-cases');
   assert.equal(question.href, 'https://help.raisethevoices.org/onboarding/#/outreach/raise-a-case');
 });
 
