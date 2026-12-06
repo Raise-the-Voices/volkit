@@ -3,9 +3,9 @@ that depends on them. Only the person changes their own."""
 
 from django.test import Client
 
+from conftest import EMBED
 from dashboard.models import OnboardingState
 
-EMBED = {"HTTP_X_EMBED": "1", "HTTP_ORIGIN": "https://cards.example"}
 URL = "/api/me/onboarding/"
 
 

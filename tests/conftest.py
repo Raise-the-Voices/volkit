@@ -1,7 +1,11 @@
-"""The fixtures the tests share: the people a test acts on."""
+"""What the tests share: the people a test acts on, and the headers a card sends."""
 
 import pytest
 from django.contrib.auth import get_user_model
+
+# A write from a card on another origin: the header the browser sends after a
+# CORS preflight, and the origin it comes from.
+EMBED = {"HTTP_X_EMBED": "1", "HTTP_ORIGIN": "https://cards.example"}
 
 
 @pytest.fixture

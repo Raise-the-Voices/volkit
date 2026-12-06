@@ -11,6 +11,7 @@ from .net import app_origin
 def volkit(request):
     """The app's own facts."""
     return {
+        "site_name": settings.SITE_NAME,
         "app_origin": app_origin(request),
         "volkit_cases_url": settings.VOLKIT_CASES_URL,
     }

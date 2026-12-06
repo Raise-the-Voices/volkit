@@ -1,5 +1,6 @@
 from unittest import mock
 
+import pytest
 from django.test import override_settings
 
 from dashboard.session import EMAIL_VERIFIED
@@ -36,6 +37,26 @@ def test_ghost_down_hides_the_card(client, person):
     with mock.patch("ghost.client._get", side_effect=OSError):
         client.force_login(person)
         assert client.get("/api/articles/team/").status_code == 404
+
+
+@override_settings(**GHOST)
+def test_an_answer_we_cannot_read_hides_the_card(client, person):
+    from django.core.cache import cache
+    cache.clear()
+    with mock.patch("ghost.client._get", side_effect=ValueError):
+        client.force_login(person)
+        assert client.get("/api/articles/team/").status_code == 404
+
+
+@override_settings(**GHOST)
+def test_a_mistake_in_our_own_code_is_not_hidden_as_a_missing_card(client, person):
+    """Only Ghost being down hides the card. Our own mistake is not a 404."""
+    from django.core.cache import cache
+    cache.clear()
+    with mock.patch("ghost.client._get", side_effect=TypeError):
+        client.force_login(person)
+        with pytest.raises(TypeError):
+            client.get("/api/articles/team/")
 
 
 @override_settings(VOLKIT_GHOST_URL="https://ghost.example", VOLKIT_GHOST_ADMIN_KEY="abc:" + "00" * 32)

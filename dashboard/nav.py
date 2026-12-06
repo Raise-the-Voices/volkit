@@ -6,7 +6,7 @@ only for someone signed in."""
 from django.conf import settings
 from django.contrib.auth import logout
 from django.urls import path
-from rest_framework.permissions import AllowAny
+from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
@@ -32,6 +32,8 @@ class NavView(APIView):
 
 class LogoutView(APIView):
     """Sign out of this dashboard app, from <site-nav> on any page, with X-Embed."""
+
+    permission_classes = [IsAuthenticated]
 
     def post(self, request):
         logout(request)

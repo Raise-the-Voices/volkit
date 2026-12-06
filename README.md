@@ -63,6 +63,7 @@ Endpoints, scopes and the flow: `trust_claim_backend/docs/sso-integration.md`.
 | `/api/me/onboarding/` | GET, POST the person's own onboarding: the list, their ticks, the certificate's state |
 | `/api/articles/team/`, `/api/articles/mine/` | The Ghost cards' data, for anyone signed in |
 | `/static/embed/volkit.js` | `<volkit-team-articles>`, `<volkit-my-articles>`, `<volkit-getting-started>` |
+| `/static/embed/volkit.css` | The styles of those cards; `volkit.js` brings them with it |
 
 ## Nav
 
@@ -80,7 +81,6 @@ file is the order a person reads them.
 {
   "title": "Home",
   "cards": [
-    {"id": "apps", "w": 12, "title": "Apps", "template": "dashboard/cards/apps.html"},
     {"id": "people", "w": 6, "title": "People", "app": "crm", "tag": "crm-people"},
     {"id": "mine", "w": 6, "title": "Mine", "tag": "volkit-mine", "script": "embed/volkit.js"},
     {"id": "cases", "w": 6, "title": "Cases", "template": "dashboard/cards/cases.html", "requires": "VOLKIT_CASES_URL"},
@@ -101,7 +101,8 @@ A card is one of:
 - `tag` + `script` as a full URL: a component from a library. Its origin must be an app's
   (add the library under Apps), because a script on the page runs as the viewer.
 
-`attrs` adds `data-*` attributes (see COMPONENTS.md). `requires`: shown only while that setting
+`attrs` adds `data-*` attributes to the element, on top of the `data-up` and `data-app` it
+gets from the card's kind. `requires`: shown only while that setting
 is set. `w`: width out of 12. `title_level`: `eyebrow` for a card whose title is the mock's
 small uppercase label instead of a heading. A card that cannot be shown is left out and the
 reason logged. Each person's arrangement is theirs.
@@ -112,5 +113,5 @@ backend decides what the viewer may see; this app holds no permissions.
 ## Links
 
 `/`, `/d/<dashboard>/`, `/api/articles/team/`, `/api/articles/mine/`,
-`/static/embed/volkit.js`, `/static/embed/grid.js`. Published link shapes never
-change (CONTRACT.md section 4).
+`/static/embed/volkit.js`, `/static/embed/volkit.css`, `/static/embed/grid.js`.
+Published link shapes never change (CONTRACT.md section 4).

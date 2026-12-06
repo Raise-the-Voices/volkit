@@ -10,6 +10,7 @@ import logging
 from pathlib import Path
 
 from django.urls import path
+from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
@@ -66,6 +67,8 @@ def onboarding(user):
 class OnboardingView(APIView):
     """The person's own onboarding: the list, what they have done of it, and the
     certificate's state. Only they change it."""
+
+    permission_classes = [IsAuthenticated]
 
     def get(self, request):
         return Response(onboarding(request.user))

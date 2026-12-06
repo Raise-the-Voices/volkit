@@ -5,6 +5,7 @@ The arrangement is theirs: nobody else writes it, and this app copies nothing fr
 import json
 
 from django.urls import path
+from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
@@ -13,6 +14,8 @@ from .models import DashLayout
 
 class LayoutView(APIView):
     """GET/PUT/DELETE the signed-in person's own arrangement of one dashboard."""
+
+    permission_classes = [IsAuthenticated]
 
     MAX_BYTES = 32_000
 
