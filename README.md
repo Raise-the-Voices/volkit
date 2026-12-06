@@ -8,7 +8,7 @@ The Raise the Voices volunteer dashboard: one page, what is next for me.
 | From the team: a little help? | newest 4 published posts, Ghost Content API | `VOLKIT_GHOST_URL` or `VOLKIT_GHOST_CONTENT_KEY` unset |
 | My articles | the person's own posts incl. drafts, Ghost Admin API, matched by email; only when the sign-in said the email is verified | `VOLKIT_GHOST_ADMIN_KEY` unset |
 | My cases | link to the cases app (its own sign-in for now) | `VOLKIT_CASES_URL` unset |
-| Posts you can share | this app's own posts: who they are from, the facts they hold, the link they point at | never (the card is empty when there is no post to share) |
+| Posts you can share | this app's own posts: who they are from, the facts they hold, where they point, and the page each one has of its own | never (the card is empty when there is no post to share) |
 
 Not built yet: Upcoming events (Mobilize and Google Calendar, push and pull), Learning,
 My impact (no source of record chosen).
@@ -54,6 +54,7 @@ Endpoints, scopes and the flow: `trust_claim_backend/docs/sso-integration.md`.
 |---|---|
 | `/` | Signed out: sign in. Signed in: the `home` dashboard |
 | `/d/<dashboard>/` | Another dashboard |
+| `/amplify/<id>/` | One post's own page: public, and the link a volunteer shares |
 | `/auth/login/?next=` | Sign in; `next` may be a path here or a URL on an origin in `EMBED_ORIGINS` |
 | `/static/embed/nav.js` | `<site-nav data-up="<this app>">`: the nav bar, for any other app to mount so everything looks like one place |
 | `/static/embed/theme.css` | The `--theme-*` variables |
@@ -68,6 +69,7 @@ Endpoints, scopes and the flow: `trust_claim_backend/docs/sso-integration.md`.
 | `/api/tasks/<id>/claim/` | POST that this person took the task on; DELETE that they let it go |
 | `/api/amplify/` | GET the posts to share; POST a new one (an editor only) |
 | `/api/amplify/<id>/` | GET, PUT, DELETE one post (an editor writes) |
+| `/api/amplify/<id>/share/` | POST that this person shared the post |
 | `/static/embed/volkit.js` | `<volkit-team-articles>`, `<volkit-my-articles>`, `<volkit-getting-started>` |
 | `/static/embed/volkit.css` | The styles of those cards; `volkit.js` brings them with it |
 
@@ -91,14 +93,23 @@ The help line at the bottom names who to ask and links the team chat:
 ## Amplify
 
 A card of the grid, below My cases: the posts a volunteer can share. It shows who a post is
-from, the facts it holds and the link it points at — and nothing else. The words are the
+from, the facts it holds and where it points — and nothing else. The words are the
 volunteer's: no post here is written for them to copy and paste. The footer says so:
 "You get the link and the facts. The words are yours — nothing here is written for you to
 post."
 
 Each post has the share buttons a person wants: Share… (the phone's own share sheet, and
-the clipboard where there is none), Bluesky, X, WhatsApp and Copy link. The buttons carry the
-link, not words.
+the clipboard where there is none), Bluesky, X, WhatsApp and Copy link. The buttons carry
+the post's own page — `/amplify/<id>/` — and not words. That page is public, and it is a
+real one: the facts, where the post points, and the Open Graph tags a link preview needs,
+so a post sent on WhatsApp or Bluesky arrives with a proper preview. The address is worked
+out from the request, so it is right on whatever host the app is answered on.
+
+Sharing is written down, one person at a time: a post this person has shared says "Shared"
+beside it. Nobody else sees that, and nobody else can take it away.
+
+Two posts are on show to begin with, so a long list does not stretch the page down.
+"Read more (N more)" opens the rest and "Show fewer" closes it again.
 
 The list is this app's own. An editor (the staff of this app) writes the posts, in the page
 itself or in the admin; a volunteer reads them. A post that is not offered is not on the
@@ -179,8 +190,8 @@ backend decides what the viewer may see; this app holds no permissions.
 
 ## Links
 
-`/`, `/d/<dashboard>/`, `/api/articles/team/`, `/api/articles/mine/`,
-`/api/amplify/`, `/api/amplify/<id>/`, `/static/embed/volkit.js`,
+`/`, `/d/<dashboard>/`, `/amplify/<id>/`, `/api/articles/team/`, `/api/articles/mine/`,
+`/api/amplify/`, `/api/amplify/<id>/`, `/api/amplify/<id>/share/`, `/static/embed/volkit.js`,
 `/static/embed/volkit.css`, `/static/embed/grid.js`, `/static/amplify.js`,
 `/static/amplify/schema.mjs`.
 Published link shapes never change (CONTRACT.md section 4).

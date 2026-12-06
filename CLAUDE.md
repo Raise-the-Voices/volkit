@@ -17,17 +17,17 @@ another system owns is shown there and linked to by URL.
 | Path | What |
 |---|---|
 | `config/settings.py`, `config/settings_test.py` | Every value from the environment (django-environ); `.env` is read at startup, except under tests, where the values are fixed: SQLite in memory, no Postgres |
-| `dashboard/models.py` | The only tables: `Identity`, `App`, `NavPlace`, `DashLayout`, `OnboardingState`, `Task`, `TaskClaim`, `ShareablePost` |
+| `dashboard/models.py` | The only tables: `Identity`, `App`, `NavPlace`, `DashLayout`, `OnboardingState`, `Task`, `TaskClaim`, `ShareablePost`, `PostShare` |
 | `dashboard/cards.py` | The rules for a card: what a dashboard file says, what shows, what is left out |
-| `dashboard/views.py`, `dashboard/templatetags/` | The pages: `/` and `/d/<dashboard>/`; `element_card` renders a custom element with its `data-*` attributes |
-| `dashboard/layouts.py`, `dashboard/nav.py`, `dashboard/onboarding.py`, `dashboard/tasks.py`, `dashboard/amplify.py` | The endpoints: `/api/me/layouts/<dashboard>/`, `/api/nav/`, `/api/logout/`, `/api/me/onboarding/`, `/api/tasks/`, `/api/tasks/<id>/`, `/api/tasks/<id>/claim/`, `/api/amplify/`, `/api/amplify/<id>/` |
+| `dashboard/views.py`, `dashboard/templatetags/` | The pages: `/`, `/d/<dashboard>/` and `/amplify/<id>/`; `element_card` renders a custom element with its `data-*` attributes |
+| `dashboard/layouts.py`, `dashboard/nav.py`, `dashboard/onboarding.py`, `dashboard/tasks.py`, `dashboard/amplify.py` | The endpoints: `/api/me/layouts/<dashboard>/`, `/api/nav/`, `/api/logout/`, `/api/me/onboarding/`, `/api/tasks/`, `/api/tasks/<id>/`, `/api/tasks/<id>/claim/`, `/api/amplify/`, `/api/amplify/<id>/`, `/api/amplify/<id>/share/` |
 | `dashboard/navtools.py` | The places in the nav bar: the tools, each from a setting or from the onboarding guide's own URL |
 | `dashboard/auth.py`, `dashboard/session.py`, `dashboard/security.py` | LinkedTrust sign-in, linking an account only by a verified, unique email; what the sign-in leaves in the session; `EmbedSessionAuthentication` (X-Embed, Origin), `ScriptPolicyMiddleware` (CSP) |
 | `dashboard/context.py`, `dashboard/net.py` | The page's own facts (its name, its own origin, the cases URL); the origins, written once |
 | `dashboard/static/embed/` | `kit.js` (the shared kit), `nav.js` (`<site-nav>`), `grid.js` (the `<dashboard-grid>` door), `volkit.js` and `volkit.css` (the cards, and their own styles), `theme.css` (`--theme-*`); `grid/` (the grid's parts, ES modules, and `grid.css` beside them, see The grid); `vendor/` (GridStack, third party. Do not edit) |
 | `dashboard/static/next.js`, `dashboard/static/next/schema.mjs` | The "Do this next" element, and the rules of its form (Zod); `dashboard/static/vendor/zod.mjs` (third party. Do not edit) |
-| `dashboard/static/amplify.js`, `dashboard/static/amplify/schema.mjs` | The Amplify element, and the rules of its form (Zod) |
-| `dashboard/templates/dashboard/` | `base.html`, `landing.html`, `login.html`, `dashboard.html`, `next.html`, `amplify.html`, `cards/` |
+| `dashboard/static/amplify.js`, `dashboard/static/amplify/schema.mjs` | The Amplify element (`<volkit-amplify>`, `<volkit-share>`), and the rules of its form (Zod) |
+| `dashboard/templates/dashboard/` | `base.html`, `landing.html`, `login.html`, `dashboard.html`, `next.html`, `amplify.html`, `amplify_post.html`, `cards/` |
 | `dashboards/home.json` | The cards of the home dashboard, in default order |
 | `ghost/` | Ghost Content API (team posts) and Admin API (the person's own drafts); `/api/articles/team/`, `/api/articles/mine/` |
 | `deploy/` | The ansible deploy, run on the server itself (`example-vars.yml` is the template for `vars.yml`, never committed); `seed.json` holds the apps and nav places a fresh deploy gets. Rows that exist are never changed |
@@ -148,16 +148,23 @@ and the server checks it again.
 
 A card of the grid, below My cases: the posts a volunteer can share. It brings its own
 section (`"section"` in the dashboard file), so it has a heading of its own and the
-editor's button in the same row. A post says who it is from, the facts it holds and the
-link it points at. It holds the link and the facts, never words to post: the words are the
-volunteer's, and nothing here is written for them to copy and paste. The share buttons
-(Share…, Bluesky, X, WhatsApp, Copy link) carry the link and nothing else. The list is this
+editor's button in the same row. A post says who it is from, the facts it holds and where
+it points. It holds the link and the facts, never words to post: the words are the
+volunteer's, and nothing here is written for them to copy and paste. The list is this
 app's own; an editor (the staff of this app, `is_staff`) writes it in the page or in the
 admin, a volunteer reads it. A post that is not offered is not on the board. With no post
 to share, the section is not there for a volunteer; an editor still sees it, to add one.
-`dashboard/static/amplify/schema.mjs` holds the rules of the form and exports `LIMITS`,
-which a test holds to the model's own limits; the vendored Zod checks the form before it is
-sent, and the server checks it again.
+Two posts are on show to begin with; "Read more (N more)" opens the rest, as in "Do this
+next". `dashboard/static/amplify/schema.mjs` holds the rules of the form and exports
+`LIMITS`, which a test holds to the model's own limits; the vendored Zod checks the form
+before it is sent, and the server checks it again.
+
+Every post has a page of its own, `/amplify/<id>/`, and that is the link the share buttons
+(Share…, Bluesky, X, WhatsApp, Copy link) carry: a real page, with the facts on it and
+where the post points, and the Open Graph tags a link preview needs. The page is public,
+because a post is made to be shared; the address is built from the request, so it is right
+on whatever host this app is answered on. A share is written down per person (`PostShare`),
+and the card says "Shared" beside a post this person has shared; nobody else sees it.
 
 ## The nav bar
 
