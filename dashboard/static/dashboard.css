@@ -220,3 +220,48 @@ volkit-share { display: contents; }
 .amp-source-label { margin-right: var(--theme-space-8); font: var(--theme-weight-medium) var(--theme-size-label)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); text-transform: uppercase; letter-spacing: var(--theme-track-eyebrow); }
 .amp-source-link { color: var(--theme-accent-deep); }
 .amp-shared-note { margin: 0; font: var(--theme-weight-medium) var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ok); }
+/* The "Cases that need a voice" card: the cases that are waiting for a report,
+   and what a volunteer can do about each one. It is a card of the grid, in the
+   middle column, under "Do this next". The mock's shape
+   (demos.linkedtrust.us/i/rtv-volunteer-dash/). Colours and the type come from
+   embed/theme.css. */
+.cases-section { display: grid; gap: var(--theme-space-12); }
+/* The card's own rhythm of margins is replaced by the section's gap. */
+.card.cases-section > * + * { margin-top: 0; }
+/* The heading row: the section's name, and the line under it. */
+.cases-head { display: flex; align-items: baseline; gap: var(--theme-space-10); flex-wrap: wrap; }
+.cases-head-text { display: flex; align-items: baseline; gap: var(--theme-space-10); flex-wrap: wrap; }
+.cases-heading { margin: 0; font: var(--theme-weight-bold) var(--theme-size-section)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-tight); }
+.cases-sub { font: var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
+/* The list, under the heading row. */
+volkit-cases { display: grid; gap: var(--theme-space-8); }
+.cases-list { display: grid; margin: 0; padding: 0; list-style: none; }
+/* One case, on one line: the name, the status and where it is, and how long
+   ago it was last reported on. The actions a volunteer has sit on the line
+   below, so the row is never crowded. */
+.cases-row { display: flex; align-items: baseline; gap: var(--theme-space-10); flex-wrap: wrap; padding: var(--theme-space-10) 0; border-top: var(--theme-hairline) solid var(--theme-border); }
+.cases-row:first-child { padding-top: 0; border-top: 0; }
+.cases-name { font: var(--theme-weight-bold) var(--theme-size-row)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink); text-decoration: none; white-space: nowrap; }
+.cases-name:hover { color: var(--theme-accent-deep); text-decoration: underline; }
+.cases-name:focus-visible { outline: var(--theme-focus-ring) solid var(--theme-accent); outline-offset: var(--theme-space-2); }
+.cases-why { flex: 1; font: var(--theme-size-nav)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink-2); }
+/* How long ago the case was last reported on, in the colour that says how much
+   it needs attention. */
+.cases-stale { font: var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.cases-stale::before { content: "\23F1\00a0"; }
+.cases-stale-warn { color: var(--theme-warn); }
+.cases-stale-urgent { color: var(--theme-bad); }
+.cases-stale-none { color: var(--theme-muted); }
+/* The three things a volunteer can do with a case: they are on a line of their
+   own, under the case. */
+.cases-actions { display: flex; align-items: baseline; gap: var(--theme-space-16); flex-wrap: wrap; flex: 1 0 100%; }
+.cases-act { font: var(--theme-weight-bold) var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-accent-deep); text-decoration: none; white-space: nowrap; }
+.cases-act:hover { text-decoration: underline; }
+.cases-act:focus-visible { outline: var(--theme-focus-ring) solid var(--theme-accent); outline-offset: var(--theme-space-2); }
+/* The button that opens the rest of the list, and closes it again: the same
+   quiet look as the other text buttons, on a line of its own under the list. */
+.cases-more { display: block; width: fit-content; margin-top: var(--theme-space-8); font: var(--theme-weight-bold) var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-accent-deep); background: transparent; border: var(--theme-hairline) solid var(--theme-border-strong); border-radius: var(--theme-radius); padding: var(--theme-space-8) var(--theme-space-16); cursor: pointer; }
+.cases-more:hover { background: var(--theme-neutral-soft); border-color: var(--theme-accent); }
+.cases-more:focus-visible { outline: var(--theme-focus-ring) solid var(--theme-accent); outline-offset: var(--theme-focus-ring); }
+/* The note under the list: what the cases are for, and where they go next. */
+.cases-note { margin: 0; font: var(--theme-size-label)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
