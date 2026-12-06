@@ -372,6 +372,21 @@ def test_a_share_is_written_down():
     assert "kit.changed('shared', postId)" in js
 
 
+def test_two_posts_are_on_show_to_begin_with():
+    """A long list does not stretch the page down: the rest is one click away."""
+    js = (STATIC / "amplify.js").read_text()
+    assert "var VISIBLE = 2;" in js
+    assert "this.posts.slice(0, VISIBLE)" in js
+
+
+def test_the_rest_of_the_posts_is_behind_a_button():
+    js = (STATIC / "amplify.js").read_text()
+    assert "'Read more (' + hidden + ' more)'" in js
+    assert "'Show fewer'" in js
+    assert "aria-expanded" in js
+    assert "aria-controls" in js
+
+
 def test_the_card_is_wired_once():
     """The grid moves a card when it arranges the page, and a card that moves is
     connected again. The work is done once, so one click is one request."""
@@ -388,7 +403,7 @@ def test_the_classes_the_script_uses_are_styled():
                  "amp-name", "amp-handle", "amp-spacer", "amp-when", "amp-post-text",
                  "amp-facts", "amp-fact", "amp-share", "amp-share-btn", "amp-copied",
                  "amp-post-edit", "amp-alt", "amp-remove", "amp-status",
-                 "amp-status-error", "amp-empty", "amp-shared",
+                 "amp-status-error", "amp-empty", "amp-shared", "amp-more",
                  "amp-share-note"):
         assert name in js, "%s is not used by the script" % name
         assert re.search(r"\.%s\b" % re.escape(name), css), "%s has no rule" % name

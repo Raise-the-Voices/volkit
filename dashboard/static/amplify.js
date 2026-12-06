@@ -20,6 +20,8 @@
   var KIT = new URL('embed/kit.js', HERE).href;
   var SCHEMA = new URL('amplify/schema.mjs', HERE).href;
   var SLUG = 'volkit-amplify';
+  var VISIBLE = 2;  // the posts on show to begin with
+  var COUNT = 0;    // the lists on the page, each with a name of its own
 
   function loadKit() {
     return new Promise(function (resolve, reject) {
@@ -253,6 +255,8 @@
       this.canEdit = false;
       this.editing = null;
       this.fresh = null;
+      this.expanded = false;
+      this.listId = 'volkit-amplify-list-' + (++COUNT);
       this.schemaPromise = null;
       this.status = document.createElement('p');
       this.status.className = 'amp-status';
@@ -292,7 +296,9 @@
     }
 
     // The posts there are to share. Each one says who it is from, what it holds
-    // and where it points, and what a person can do with it.
+    // and where it points, and what a person can do with it. The first few are
+    // on show to begin with, and the rest is one click away: a long list does
+    // not stretch the page down.
     paint() {
       var host = this;
       if (!this.posts.length) {
@@ -305,12 +311,41 @@
         this.count(0);
         return;
       }
+      var shown = this.expanded ? this.posts : this.posts.slice(0, VISIBLE);
+      // The post that was just saved is on top of the list. If it is not among
+      // the ones on show, the list opens: it is there to be read.
+      if (this.fresh && !shown.some(function (post) { return post.id === host.fresh; })) {
+        this.expanded = true;
+        shown = this.posts;
+      }
       var list = document.createElement('ul');
       list.className = 'amp-list';
-      this.posts.forEach(function (post) { list.appendChild(host.item(post)); });
-      this.replaceChildren(list, this.status);
+      list.id = this.listId;
+      shown.forEach(function (post) { list.appendChild(host.item(post)); });
+      var parts = [list];
+      if (this.posts.length > VISIBLE) parts.push(this.moreButton());
+      parts.push(this.status);
+      this.replaceChildren.apply(this, parts);
       this.count(this.posts.length);
       this.fresh = null;
+    }
+
+    // The button that opens the rest of the list, and closes it again. It says
+    // how many posts are waiting.
+    moreButton() {
+      var host = this;
+      var button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'amp-alt amp-more';
+      button.setAttribute('aria-expanded', this.expanded ? 'true' : 'false');
+      button.setAttribute('aria-controls', this.listId);
+      var hidden = this.posts.length - VISIBLE;
+      button.textContent = this.expanded ? 'Show fewer' : 'Read more (' + hidden + ' more)';
+      button.addEventListener('click', function () {
+        host.expanded = !host.expanded;
+        host.paint();
+      });
+      return button;
     }
 
     // That this person shared the post: the card says so, beside the time.

@@ -175,6 +175,8 @@ volkit-do-this-next { display: grid; gap: var(--theme-space-8); }
 volkit-share { display: contents; }
 /* A post this person has shared: it says so, beside the time. */
 .amp-shared { font: var(--theme-weight-bold) var(--theme-size-badge)/var(--theme-leading-tight) var(--theme-font-body); color: var(--theme-ok); background: var(--theme-neutral-soft); border-radius: var(--theme-radius-pill); padding: var(--theme-space-4) var(--theme-space-10); white-space: nowrap; }
+/* The button that opens the rest of the posts, and closes them again. */
+.amp-more { display: block; width: fit-content; margin-top: var(--theme-space-8); }
 /* What the share row says, where there is no card under it to say it in. */
 .amp-share-note { font: var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
 /* The post's own page: the one a volunteer shares. One column to read in. */
