@@ -295,7 +295,9 @@ def test_a_hidden_row_of_the_form_stays_hidden():
     """The form's rows are laid out as flex rows, and `hidden` loses to a
     display rule: the stylesheet puts `hidden` back."""
     css = (STATIC / "dashboard.css").read_text()
-    assert re.search(r"\.next-dialog\s+\[hidden\]\s*\{[^}]*display:\s*none", css, re.S)
+    for dialog in (".next-dialog", ".amplify-dialog"):
+        assert re.search(r"%s[^{]*\[hidden\][^{]*\{[^}]*display:\s*none" % re.escape(dialog),
+                         css, re.S), dialog
 
 
 def test_the_add_button_can_be_read_when_it_is_hovered():
