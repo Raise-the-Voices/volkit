@@ -1,11 +1,24 @@
 """The pages: the landing page, the dashboards, and the cards on them."""
 
 import json
+import re
+from pathlib import Path
 
 from dashboard import cards
 from dashboard.models import App
 
 LIB = "https://demos.linkedtrust.us/baobab/components/"
+STATIC = Path(__file__).resolve().parents[1] / "dashboard" / "static"
+
+
+def _rules(css):
+    """The rules of a stylesheet: (selector, declarations), the first of each."""
+    css = re.sub(r"/\*.*?\*/", "", css, flags=re.S)
+    found = {}
+    for selector, body in re.findall(r"([^{}]+)\{([^{}]*)\}", css):
+        for name in selector.split(","):
+            found.setdefault(name.strip(), dict(re.findall(r"([-\w]+)\s*:\s*([^;]+);", body)))
+    return found
 
 
 def test_signed_out_lands_on_the_sign_in_page(client, db):
@@ -111,3 +124,68 @@ def test_a_card_whose_setting_is_unset_is_off_and_says_nothing(client, person, t
     client.force_login(person)
     assert 'data-card="cases"' not in client.get("/").content.decode()
     assert "VOLKIT_CASES_URL" not in caplog.text
+
+
+# --- The page's columns: the sidebar, and the grid beside it. ---
+
+def test_the_sidebar_stays_in_view_while_the_page_scrolls():
+    """The sidebar is the page's own column beside the grid, and it sticks to
+    the top of it: Getting started is in view wherever the page is scrolled to."""
+    rules = _rules((STATIC / "dashboard.css").read_text())
+    side = rules.get(".dash-side", {})
+    assert side.get("position") == "sticky", "the sidebar does not stick"
+    assert side.get("top"), "the sidebar has no top to stick to"
+    cols = rules.get(".dash-cols", {})
+    assert cols.get("align-items") == "start", "the sidebar is stretched, so it cannot travel"
+
+
+def test_nothing_between_the_sidebar_and_the_page_clips_it():
+    """A sticky column travels only while nothing above it clips it."""
+    rules = _rules((STATIC / "dashboard.css").read_text())
+    for selector in ("body", ".page", ".dash-cols", ".dash-side"):
+        overflow = rules.get(selector, {}).get("overflow")
+        assert not overflow, f"{selector} clips the sidebar: overflow {overflow}"
+
+
+def test_a_sidebar_card_with_nothing_to_show_hides():
+    """There is no grid in the sidebar to take an empty card off, so the card
+    hides itself."""
+    css = (STATIC / "dashboard.css").read_text()
+    assert ":has(" in css, "an empty card in the sidebar would still show"
+    rule = [line for line in css.splitlines() if ".dash-side .card" in line and ":has(" in line]
+    assert rule, "the sidebar has no rule for a card with nothing to show"
+
+
+def test_the_sidebar_card_is_not_a_card_of_the_grid(client, person):
+    """It is the page's own column: the person cannot drag it about, and it
+    stays in view while the page scrolls."""
+    client.force_login(person)
+    page = client.get("/").content.decode()
+    grid = page.index("<dashboard-grid")
+    end = page.index("</dashboard-grid>")
+    tag = re.search(r'<section class="card"[^>]*data-card="getting-started"[^>]*>', page)
+    assert tag, "Getting started is not a card"
+    assert not grid < page.index(tag.group(0)) < end, "Getting started is a card of the grid"
+    assert "data-w=" not in tag.group(0), "the sidebar card has a width of its own"
+
+
+def test_a_cards_place_reaches_the_grid(client, person):
+    """The column and the row the file gives a card reach the grid, so the grid
+    can put it there."""
+    client.force_login(person)
+    page = client.get("/").content.decode()
+    assert 'data-card="my-articles" data-w="4" data-x="8" data-y="0"' in page
+
+
+def test_the_name_and_the_controls_share_a_row(client, person):
+    """The page's name on the left, the grid's controls on the right. On a
+    narrow screen the controls wrap to a row of their own, still at the right."""
+    rules = _rules((STATIC / "dashboard.css").read_text())
+    head = rules.get(".dash-head", {})
+    assert head.get("display") == "flex"
+    assert head.get("justify-content") == "space-between"
+    assert head.get("flex-wrap") == "wrap", "the row does not wrap on a narrow screen"
+    client.force_login(person)
+    page = client.get("/").content.decode()
+    assert '<div class="dash-head">' in page
+    assert "data-grid-tools" in page, "the page gives the controls no place of their own"

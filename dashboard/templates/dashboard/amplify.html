@@ -1,0 +1,107 @@
+{% comment %}
+The Amplify section: the posts a volunteer can share — who they are from, what
+they hold, and the link they point at. The words are the volunteer's: nothing
+here is written for them to post. The editor's form is in here too, and the
+button that opens it sits in the section's heading row.
+{% endcomment %}
+{% if post_count or can_edit_posts %}
+<section class="card amplify-section" data-card="{{ card.id }}" data-w="{{ card.w }}"{% if "x" in card %} data-x="{{ card.x }}" data-y="{{ card.y }}"{% endif %} aria-labelledby="amplify-heading">
+  <div class="amplify-head">
+    <div class="amplify-head-text">
+      <h2 class="amplify-heading" id="amplify-heading">Amplify</h2>
+      <span class="amplify-sub">the link and the facts — you write your own words</span>
+    </div>
+    {% if can_edit_posts %}
+    <button type="button" class="btn amplify-add" data-amplify-add>+ Add a post</button>
+    {% endif %}
+  </div>
+
+  <div class="amplify-inner">
+    <h3 class="amplify-card-title">Posts you can share{% if post_count %} <span class="amplify-count" data-amplify-count>{{ post_count }} waiting</span>{% endif %}</h3>
+    <volkit-amplify data-up="{{ app_origin }}"></volkit-amplify>
+    <p class="amplify-note">You get the link and the facts. The words are yours — nothing here is written for you to post.</p>
+  </div>
+
+  {% if can_edit_posts %}
+  <dialog class="amplify-dialog" id="amplify-dialog" aria-labelledby="amplify-dialog-title">
+    <form class="amplify-form" id="amplify-form" novalidate>
+      <div class="amplify-dialog-head">
+        <div class="amplify-dialog-heading">
+          <h2 class="amplify-dialog-title" id="amplify-dialog-title">Add a post</h2>
+          <p class="amplify-dialog-sub" data-amplify-sub>The link and the facts. The words are the volunteer's.</p>
+        </div>
+        <button type="button" class="amplify-close" data-amplify-close aria-label="Close">&times;</button>
+      </div>
+
+      <div class="amplify-fields">
+      <div class="field">
+        <label class="field-label" for="amplify-field-author">Who it is from</label>
+        <input class="field-input" id="amplify-field-author" name="author" type="text"
+               maxlength="80" autocomplete="off" required aria-label="Who it is from"
+               aria-describedby="amplify-error-author" placeholder="Raise the Voices">
+        <p class="field-error" id="amplify-error-author" data-error="author" role="alert" hidden></p>
+      </div>
+
+      <div class="field-row">
+        <div class="field">
+          <label class="field-label" for="amplify-field-initials">Badge letters</label>
+          <input class="field-input" id="amplify-field-initials" name="initials" type="text"
+                 maxlength="4" autocomplete="off" aria-label="Badge letters"
+                 aria-describedby="amplify-hint-initials amplify-error-initials" placeholder="RTV">
+          <p class="field-hint" id="amplify-hint-initials">Left empty, they are worked out from the name.</p>
+          <p class="field-error" id="amplify-error-initials" data-error="initials" role="alert" hidden></p>
+        </div>
+        <div class="field">
+          <label class="field-label" for="amplify-field-handle">Handle</label>
+          <input class="field-input" id="amplify-field-handle" name="handle" type="text"
+                 maxlength="60" autocomplete="off" aria-label="Handle"
+                 aria-describedby="amplify-error-handle" placeholder="@raisethevoices">
+          <p class="field-error" id="amplify-error-handle" data-error="handle" role="alert" hidden></p>
+        </div>
+      </div>
+
+      <div class="field">
+        <label class="field-label" for="amplify-field-summary">The post</label>
+        <textarea class="field-input field-text" id="amplify-field-summary" name="summary"
+                  rows="3" maxlength="300" required aria-label="The post"
+                  aria-describedby="amplify-hint-summary amplify-error-summary"
+                  placeholder="What the post is about: the facts, not words to post"></textarea>
+        <p class="field-hint" id="amplify-hint-summary">Facts, not words to post: the volunteer writes their own.</p>
+        <p class="field-error" id="amplify-error-summary" data-error="summary" role="alert" hidden></p>
+      </div>
+
+      <div class="field">
+        <label class="field-label" for="amplify-field-facts">Facts</label>
+        <input class="field-input" id="amplify-field-facts" name="facts" type="text"
+               maxlength="200" autocomplete="off" aria-label="Facts"
+               aria-describedby="amplify-hint-facts amplify-error-facts" placeholder="Leyla A., Khartoum, 41 days">
+        <p class="field-hint" id="amplify-hint-facts">A few short labels, separated by commas.</p>
+        <p class="field-error" id="amplify-error-facts" data-error="facts" role="alert" hidden></p>
+      </div>
+
+      <div class="field">
+        <label class="field-label" for="amplify-field-source-url">Link</label>
+        <input class="field-input" id="amplify-field-source-url" name="source_url" type="url"
+               maxlength="200" autocomplete="off" aria-label="Link"
+               aria-describedby="amplify-hint-source-url amplify-error-source-url" placeholder="https://">
+        <p class="field-hint" id="amplify-hint-source-url">Where the post points: the case or the source. It is optional.</p>
+        <p class="field-error" id="amplify-error-source-url" data-error="source_url" role="alert" hidden></p>
+      </div>
+      </div>
+
+      <div class="amplify-dialog-actions">
+        <button type="submit" class="btn amplify-save" data-amplify-save>Save the post</button>
+        <button type="button" class="btn amplify-quiet" data-amplify-cancel>Cancel</button>
+        <button type="button" class="btn amplify-danger" data-amplify-delete hidden>Delete</button>
+      </div>
+
+      <div class="amplify-confirm" data-amplify-confirm hidden>
+        <p class="amplify-confirm-text">Delete this post? It cannot be undone.</p>
+        <button type="button" class="btn amplify-danger" data-amplify-delete-yes>Delete it</button>
+        <button type="button" class="btn amplify-quiet" data-amplify-delete-no>Keep it</button>
+      </div>
+    </form>
+  </dialog>
+  {% endif %}
+</section>
+{% endif %}

@@ -8,6 +8,7 @@ The Raise the Voices volunteer dashboard: one page, what is next for me.
 | From the team: a little help? | newest 4 published posts, Ghost Content API | `VOLKIT_GHOST_URL` or `VOLKIT_GHOST_CONTENT_KEY` unset |
 | My articles | the person's own posts incl. drafts, Ghost Admin API, matched by email; only when the sign-in said the email is verified | `VOLKIT_GHOST_ADMIN_KEY` unset |
 | My cases | link to the cases app (its own sign-in for now) | `VOLKIT_CASES_URL` unset |
+| Posts you can share | this app's own posts: who they are from, the facts they hold, where they point, and the page each one has of its own | never (the card is empty when there is no post to share) |
 
 Not built yet: Upcoming events (Mobilize and Google Calendar, push and pull), Learning,
 My impact (no source of record chosen).
@@ -53,6 +54,7 @@ Endpoints, scopes and the flow: `trust_claim_backend/docs/sso-integration.md`.
 |---|---|
 | `/` | Signed out: sign in. Signed in: the `home` dashboard |
 | `/d/<dashboard>/` | Another dashboard |
+| `/amplify/<id>/` | One post's own page: public, and the link a volunteer shares |
 | `/auth/login/?next=` | Sign in; `next` may be a path here or a URL on an origin in `EMBED_ORIGINS` |
 | `/static/embed/nav.js` | `<site-nav data-up="<this app>">`: the nav bar, for any other app to mount so everything looks like one place |
 | `/static/embed/theme.css` | The `--theme-*` variables |
@@ -65,6 +67,9 @@ Endpoints, scopes and the flow: `trust_claim_backend/docs/sso-integration.md`.
 | `/api/tasks/` | GET the tasks on offer; POST a new one (an editor only) |
 | `/api/tasks/<id>/` | GET, PUT, DELETE one task (an editor writes) |
 | `/api/tasks/<id>/claim/` | POST that this person took the task on; DELETE that they let it go |
+| `/api/amplify/` | GET the posts to share; POST a new one (an editor only) |
+| `/api/amplify/<id>/` | GET, PUT, DELETE one post (an editor writes) |
+| `/api/amplify/<id>/share/` | POST that this person shared the post |
 | `/static/embed/volkit.js` | `<volkit-team-articles>`, `<volkit-my-articles>`, `<volkit-getting-started>` |
 | `/static/embed/volkit.css` | The styles of those cards; `volkit.js` brings them with it |
 
@@ -85,11 +90,43 @@ so it can have a heading of its own and the editor's button in the same row.
 The help line at the bottom names who to ask and links the team chat:
 `VOLKIT_HELP_NAME` and `VOLKIT_TEAM_CHAT_URL`. Unset: no help line.
 
+## Amplify
+
+A card of the grid, below My cases: the posts a volunteer can share. It shows who a post is
+from, the facts it holds and where it points — and nothing else. The words are the
+volunteer's: no post here is written for them to copy and paste. The footer says so:
+"You get the link and the facts. The words are yours — nothing here is written for you to
+post."
+
+Each post has the share buttons a person wants: Share… (the phone's own share sheet, and
+the clipboard where there is none), Bluesky, X, WhatsApp and Copy link. The buttons carry
+the post's own page — `/amplify/<id>/` — and not words. That page is public, and it is a
+real one: the facts, where the post points, and the Open Graph tags a link preview needs,
+so a post sent on WhatsApp or Bluesky arrives with a proper preview. The address is worked
+out from the request, so it is right on whatever host the app is answered on.
+
+Sharing is written down, one person at a time: a post this person has shared says "Shared"
+beside it. Nobody else sees that, and nobody else can take it away.
+
+Two posts are on show to begin with, so a long list does not stretch the page down.
+"Read more (N more)" opens the rest and "Show fewer" closes it again.
+
+The list is this app's own. An editor (the staff of this app) writes the posts, in the page
+itself or in the admin; a volunteer reads them. A post that is not offered is not on the
+board. The newest post is first. The count beside the card's title says how many are
+waiting.
+
+The card brings its own section (`"section": "dashboard/amplify.html"` in the dashboard
+file), so it has a heading of its own and the editor's button in the same row.
+
 ## Nav
 
 The bar is one row: the site's name on the left, the places a volunteer goes to in the
 middle, and the person who is signed in on the right. The name of the person opens a menu
 with what is known of them and Sign out.
+
+On a narrow screen the places would not fit in that row with the name and the account, so
+they go behind a "Menu" button and open under the bar. The bar stays one row.
 
 Places are rows under Nav places in the admin: a label and a URL, which may be this app,
 another app, or an existing system (Taiga, the CRM).
@@ -123,10 +160,12 @@ file is the order a person reads them.
 {
   "title": "Home",
   "cards": [
-    {"id": "people", "w": 6, "title": "People", "app": "crm", "tag": "crm-people"},
-    {"id": "mine", "w": 6, "title": "Mine", "tag": "volkit-mine", "script": "embed/volkit.js"},
-    {"id": "cases", "w": 6, "title": "Cases", "template": "dashboard/cards/cases.html", "requires": "VOLKIT_CASES_URL"},
-    {"id": "claims", "w": 6, "title": "Claims", "tag": "lt-claims",
+    {"id": "index", "sidebar": true, "title_level": "eyebrow", "title": "Getting started",
+     "tag": "volkit-getting-started", "script": "embed/volkit.js"},
+    {"id": "people", "w": 8, "x": 0, "y": 0, "title": "People", "app": "crm", "tag": "crm-people"},
+    {"id": "mine", "w": 4, "x": 8, "y": 0, "title": "Mine", "tag": "volkit-mine", "script": "embed/volkit.js"},
+    {"id": "cases", "w": 8, "x": 0, "y": 1, "title": "Cases", "template": "dashboard/cards/cases.html", "requires": "VOLKIT_CASES_URL"},
+    {"id": "claims", "w": 4, "x": 8, "y": 1, "title": "Claims", "tag": "lt-claims",
      "script": "https://demos.linkedtrust.us/baobab/components/lt-claims.js",
      "attrs": {"data-up": "https://live.linkedtrust.us", "data-query": "our-group"}}
   ]
@@ -146,16 +185,36 @@ A card is one of:
   (add the library under Apps), because a script on the page runs as the viewer.
 
 `attrs` adds `data-*` attributes to the element, on top of the `data-up` and `data-app` it
-gets from the card's kind. `requires`: shown only while that setting
-is set. `w`: width out of 12. `title_level`: `eyebrow` for a card whose title is the mock's
-small uppercase label instead of a heading. A card that cannot be shown is left out and the
-reason logged. Each person's arrangement is theirs.
+gets from the card's kind. `requires`: shown only while that setting is set. `w`: width out
+of 12. `x` and `y`: the column and the row the card sits on; the two go together. `sidebar`:
+the card goes in the page's own column beside the grid, where it stays in view while the
+page scrolls. `title_level`: `eyebrow` for a card whose title is the mock's small uppercase
+label instead of a heading. A card that cannot be shown is left out and the reason logged.
+Each person's arrangement is theirs.
+
+The page has three areas: the sidebar on the left, the grid in the middle, and the narrow
+column on the right. The sidebar is the page's own column, not the grid's: a card there is
+not arranged, and it does not move. On a narrow screen the grid is one column, and the
+cards come in the order of the columns: the middle column from the top, then the narrow
+column beside it.
+
+Above them the page's name and the grid's own controls (All cards, One at a time, Reset)
+share one row: the name on the left, the controls on the right. On a narrow screen the
+controls wrap to a row of their own, still at the right. The page marks the place for
+them with `data-grid-tools`, and the grid puts its row of controls there.
+
+Getting started folds away on a narrow screen. There the card stands above everything
+else, and an open list pushes the rest of the page down, so the card's heading carries a
+"Show" button that opens it. On a wide screen the list is beside the other cards, stays
+open, and the button is not there.
 
 An app (its URL, API and web components file) is a row under Apps in the admin. Each app's
 backend decides what the viewer may see; this app holds no permissions.
 
 ## Links
 
-`/`, `/d/<dashboard>/`, `/api/articles/team/`, `/api/articles/mine/`,
-`/static/embed/volkit.js`, `/static/embed/volkit.css`, `/static/embed/grid.js`.
+`/`, `/d/<dashboard>/`, `/amplify/<id>/`, `/api/articles/team/`, `/api/articles/mine/`,
+`/api/amplify/`, `/api/amplify/<id>/`, `/api/amplify/<id>/share/`, `/static/embed/volkit.js`,
+`/static/embed/volkit.css`, `/static/embed/grid.js`, `/static/amplify.js`,
+`/static/amplify/schema.mjs`.
 Published link shapes never change (CONTRACT.md section 4).

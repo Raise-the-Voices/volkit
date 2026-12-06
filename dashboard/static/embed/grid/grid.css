@@ -3,17 +3,19 @@
    of the layout rules inline, for a page that loads only the script. */
 
 dashboard-grid { display: block; }
-dashboard-grid .bg-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px 14px; font-size: var(--theme-size-control, 12.5px); padding: 0 8px 12px; min-height: 22px; }
-dashboard-grid .bg-tools button { font: inherit; color: var(--theme-muted, #6b7372); background: none; border: 0; padding: 2px 0; cursor: pointer; }
-dashboard-grid .bg-tools button:hover { color: var(--theme-ink, #161a1a); text-decoration: underline; }
-dashboard-grid .bg-tools button[aria-pressed="true"] { color: var(--theme-ink, #161a1a); font-weight: var(--theme-weight-medium, 600); }
-dashboard-grid .bg-tools .bg-note { color: var(--theme-muted, #6b7372); }
-dashboard-grid .bg-tools a { color: var(--theme-muted, #6b7372); }
-dashboard-grid .bg-tools a:hover { color: var(--theme-ink, #161a1a); }
-dashboard-grid .bg-add { position: relative; }
-dashboard-grid .bg-add ul { position: absolute; right: 0; top: 100%; z-index: 20; list-style: none; margin: 4px 0 0; padding: 4px 0; min-width: 12rem; background: var(--theme-surface, #ffffff); border: 1px solid var(--theme-border, rgba(22,26,26,0.10)); border-radius: var(--theme-radius, 7px); box-shadow: var(--theme-shadow-menu, 0 6px 20px rgba(0,0,0,0.08)); }
-dashboard-grid .bg-add ul[hidden] { display: none; }
-dashboard-grid .bg-add li button { display: block; width: 100%; text-align: left; padding: 6px 12px; color: var(--theme-ink, #161a1a); }
+/* The row of controls. It is not inside the grid: the page may put it in a row
+   of its own, beside its heading, and it looks the same either way. */
+.bg-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px 14px; font-size: var(--theme-size-control, 12.5px); padding: 0 8px 12px; min-height: 22px; }
+.bg-tools button { font: inherit; color: var(--theme-muted, #6b7372); background: none; border: 0; padding: 2px 0; cursor: pointer; }
+.bg-tools button:hover { color: var(--theme-ink, #161a1a); text-decoration: underline; }
+.bg-tools button[aria-pressed="true"] { color: var(--theme-ink, #161a1a); font-weight: var(--theme-weight-medium, 600); }
+.bg-tools .bg-note { color: var(--theme-muted, #6b7372); }
+.bg-tools a { color: var(--theme-muted, #6b7372); }
+.bg-tools a:hover { color: var(--theme-ink, #161a1a); }
+.bg-add { position: relative; }
+.bg-add ul { position: absolute; right: 0; top: 100%; z-index: 20; list-style: none; margin: 4px 0 0; padding: 4px 0; min-width: 12rem; background: var(--theme-surface, #ffffff); border: 1px solid var(--theme-border, rgba(22,26,26,0.10)); border-radius: var(--theme-radius, 7px); box-shadow: var(--theme-shadow-menu, 0 6px 20px rgba(0,0,0,0.08)); }
+.bg-add ul[hidden] { display: none; }
+.bg-add li button { display: block; width: 100%; text-align: left; padding: 6px 12px; color: var(--theme-ink, #161a1a); }
 dashboard-grid .bg-tabs { display: flex; flex-wrap: wrap; gap: 4px; padding: 0 8px 10px; }
 dashboard-grid .bg-tabs[hidden] { display: none; }
 dashboard-grid .bg-tabs button { font: inherit; font-size: var(--theme-size-nav, 13px); color: var(--theme-ink-2, #4c5453); background: none; border: 1px solid var(--theme-border, rgba(22,26,26,0.10)); border-radius: var(--theme-radius-pill, 999px); padding: 4px 12px; cursor: pointer; }

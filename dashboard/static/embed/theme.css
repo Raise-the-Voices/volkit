@@ -60,11 +60,14 @@
   --theme-space-48: 48px;
   /* The widths of the things the page holds. */
   --theme-width-page: 1400px;     /* the page itself */
+  --theme-width-side: 250px;      /* the sidebar's column, the mock's width */
   --theme-width-dialog: 520px;    /* the editor's form */
+  --theme-width-post: 640px;      /* the post's own page: a column to read in */
   --theme-width-field: 130px;     /* the short field beside a long one */
   --theme-height-bar: 48px;       /* the nav bar's height */
   --theme-control-box: 28px;      /* a square control, like the form's close */
   --theme-control-check: 16px;    /* a checkbox in the form */
+  --theme-control-avatar: 26px;   /* the badge on a post: an author's initials */
   --theme-hairline: 1px;          /* a border between things */
   --theme-hairline-strong: 1.5px; /* an emphasised border, on the section's card */
   --theme-focus-ring: 2px;        /* the ring around the thing being used */

@@ -94,3 +94,13 @@ def test_the_places_are_links_and_not_badges():
     js = (STATIC / "embed" / "nav.js").read_text()
     assert "'bn-tool'" in js
     assert "bn-ic" not in js
+
+
+def test_the_places_go_behind_a_button_on_a_narrow_screen():
+    """The bar is one row on every screen. On a narrow one the places would not
+    fit in it, so a button opens them under the bar."""
+    js = (STATIC / "embed" / "nav.js").read_text()
+    assert "'bn-burger'" in js
+    assert "aria-controls" in js, "the button does not say which places it opens"
+    assert "bn-open" in js, "the places do not open"
+    assert "max-width: 900px" in js, "the places do not go behind the button until they have to"

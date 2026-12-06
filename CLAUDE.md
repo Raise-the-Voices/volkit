@@ -17,16 +17,17 @@ another system owns is shown there and linked to by URL.
 | Path | What |
 |---|---|
 | `config/settings.py`, `config/settings_test.py` | Every value from the environment (django-environ); `.env` is read at startup, except under tests, where the values are fixed: SQLite in memory, no Postgres |
-| `dashboard/models.py` | The only tables: `Identity`, `App`, `NavPlace`, `DashLayout`, `OnboardingState`, `Task`, `TaskClaim` |
+| `dashboard/models.py` | The only tables: `Identity`, `App`, `NavPlace`, `DashLayout`, `OnboardingState`, `Task`, `TaskClaim`, `ShareablePost`, `PostShare` |
 | `dashboard/cards.py` | The rules for a card: what a dashboard file says, what shows, what is left out |
-| `dashboard/views.py`, `dashboard/templatetags/` | The pages: `/` and `/d/<dashboard>/`; `element_card` renders a custom element with its `data-*` attributes |
-| `dashboard/layouts.py`, `dashboard/nav.py`, `dashboard/onboarding.py`, `dashboard/tasks.py` | The endpoints: `/api/me/layouts/<dashboard>/`, `/api/nav/`, `/api/logout/`, `/api/me/onboarding/`, `/api/tasks/`, `/api/tasks/<id>/`, `/api/tasks/<id>/claim/` |
+| `dashboard/views.py`, `dashboard/templatetags/` | The pages: `/`, `/d/<dashboard>/` and `/amplify/<id>/`; `element_card` renders a custom element with its `data-*` attributes |
+| `dashboard/layouts.py`, `dashboard/nav.py`, `dashboard/onboarding.py`, `dashboard/tasks.py`, `dashboard/amplify.py` | The endpoints: `/api/me/layouts/<dashboard>/`, `/api/nav/`, `/api/logout/`, `/api/me/onboarding/`, `/api/tasks/`, `/api/tasks/<id>/`, `/api/tasks/<id>/claim/`, `/api/amplify/`, `/api/amplify/<id>/`, `/api/amplify/<id>/share/` |
 | `dashboard/navtools.py` | The places in the nav bar: the tools, each from a setting or from the onboarding guide's own URL |
 | `dashboard/auth.py`, `dashboard/session.py`, `dashboard/security.py` | LinkedTrust sign-in, linking an account only by a verified, unique email; what the sign-in leaves in the session; `EmbedSessionAuthentication` (X-Embed, Origin), `ScriptPolicyMiddleware` (CSP) |
 | `dashboard/context.py`, `dashboard/net.py` | The page's own facts (its name, its own origin, the cases URL); the origins, written once |
 | `dashboard/static/embed/` | `kit.js` (the shared kit), `nav.js` (`<site-nav>`), `grid.js` (the `<dashboard-grid>` door), `volkit.js` and `volkit.css` (the cards, and their own styles), `theme.css` (`--theme-*`); `grid/` (the grid's parts, ES modules, and `grid.css` beside them, see The grid); `vendor/` (GridStack, third party. Do not edit) |
 | `dashboard/static/next.js`, `dashboard/static/next/schema.mjs` | The "Do this next" element, and the rules of its form (Zod); `dashboard/static/vendor/zod.mjs` (third party. Do not edit) |
-| `dashboard/templates/dashboard/` | `base.html`, `landing.html`, `login.html`, `dashboard.html`, `next.html`, `cards/` |
+| `dashboard/static/amplify.js`, `dashboard/static/amplify/schema.mjs` | The Amplify element (`<volkit-amplify>`, `<volkit-share>`), and the rules of its form (Zod) |
+| `dashboard/templates/dashboard/` | `base.html`, `landing.html`, `login.html`, `dashboard.html`, `next.html`, `amplify.html`, `amplify_post.html`, `cards/` |
 | `dashboards/home.json` | The cards of the home dashboard, in default order |
 | `ghost/` | Ghost Content API (team posts) and Admin API (the person's own drafts); `/api/articles/team/`, `/api/articles/mine/` |
 | `deploy/` | The ansible deploy, run on the server itself (`example-vars.yml` is the template for `vars.yml`, never committed); `seed.json` holds the apps and nav places a fresh deploy gets. Rows that exist are never changed |
@@ -121,8 +122,10 @@ Ghost holds the articles; VolKit reads them and copies nothing.
   page that loads no `theme.css`, and a test holds those fallbacks to it.
 - `dashboards/home.json` is the card list: `template`, `section`, or `tag` with `app` or
   `script`. A `section` is a card that brings its own heading and body. `w` is
-  the width out of 12. `requires` names a setting; the card shows only while it is set.
-  `title_level` is the level of the card's title: a heading, or `eyebrow`.
+  the width out of 12. `x` and `y` are the column and the row the card sits on, and they
+  go together. `sidebar` puts the card in the page's own column beside the grid, where it
+  stays in view while the page scrolls. `requires` names a setting; the card shows only
+  while it is set. `title_level` is the level of the card's title: a heading, or `eyebrow`.
 - One slot per topic, one implementation per slot: a link now, an app's component later. The
   change is that card's `template` becoming `app` and `tag`. Slots sit in the order a person
   reads them, and that order is a coordinator's call.
@@ -143,12 +146,36 @@ one person's: nobody else sees it, and nobody else can take it away.
 test holds to the model's own limits; the vendored Zod checks the form before it is sent,
 and the server checks it again.
 
+## The Amplify section
+
+A card of the grid, below My cases: the posts a volunteer can share. It brings its own
+section (`"section"` in the dashboard file), so it has a heading of its own and the
+editor's button in the same row. A post says who it is from, the facts it holds and where
+it points. It holds the link and the facts, never words to post: the words are the
+volunteer's, and nothing here is written for them to copy and paste. The list is this
+app's own; an editor (the staff of this app, `is_staff`) writes it in the page or in the
+admin, a volunteer reads it. A post that is not offered is not on the board. With no post
+to share, the section is not there for a volunteer; an editor still sees it, to add one.
+Two posts are on show to begin with; "Read more (N more)" opens the rest, as in "Do this
+next". `dashboard/static/amplify/schema.mjs` holds the rules of the form and exports
+`LIMITS`, which a test holds to the model's own limits; the vendored Zod checks the form
+before it is sent, and the server checks it again.
+
+Every post has a page of its own, `/amplify/<id>/`, and that is the link the share buttons
+(Share…, Bluesky, X, WhatsApp, Copy link) carry: a real page, with the facts on it and
+where the post points, and the Open Graph tags a link preview needs. The page is public,
+because a post is made to be shared; the address is built from the request, so it is right
+on whatever host this app is answered on. A share is written down per person (`PostShare`),
+and the card says "Shared" beside a post this person has shared; nobody else sees it.
+
 ## The nav bar
 
 `dashboard/static/embed/nav.js` is `<site-nav>`, mounted on this app's pages and on any
 other app that loads the file, so every place looks like one. The bar is one row: the
 site's name on the left, the places a volunteer goes to in the middle, and the person who
 is signed in on the right. The name opens a menu with what is known of them and Sign out.
+Below 900px the places would not fit in that row, so they go behind a "Menu" button and
+open under the bar; the row stays one row.
 Its facts come from `GET /api/nav/`: `site`, `places`, `me`, `login_url`, `tools`.
 `dashboard/nav.py` holds who is signed in; `dashboard/navtools.py` holds the places,
 each one from a setting or from the onboarding guide's own URL. A tool with no URL is left
@@ -169,6 +196,31 @@ A part that does two jobs is two parts. The door's comment lists them and is kep
 `grid/grid.css` sits beside the parts; the page links it. `styles.js` keeps a copy of the
 layout rules for a page that loads only the script; a test holds the copy to the stylesheet.
 The grid reads a person's arrangement and saves what the person did. It never rewrites it.
+
+## The page's columns
+
+The dashboard page has three areas: the sidebar on the left, the grid in the middle, and
+the narrow column on the right. The sidebar is the page's own column (`dashboard.css`:
+`.dash-cols` and `.dash-side`), not the grid's: a card the dashboard file marks `sidebar`
+goes there, it sticks to the top of the column and stays in view while the page scrolls,
+and it is not a card of the grid — the person cannot drag it about, and a card with nothing
+to show hides itself. Below the width where the grid needs the whole page to hold its
+twelve columns, the sidebar sits above the grid. The other two areas are the grid's own
+columns: a card's `x` and `y` say where it sits by default, and a person's saved
+arrangement overrides them. On a narrow screen the grid is one column, and the cards come
+in the order of the columns: the middle column from the top, then the narrow column
+beside it.
+
+Above the three areas is the page's heading row (`dashboard.css`: `.dash-head`): the
+dashboard's name on the left and the grid's own controls on the right, in one row, and on
+a narrow screen the controls wrap to a row of their own, still at the right. The page
+marks the place for them with `data-grid-tools`, and the grid puts its row of controls
+there when it finds one; without a place they stay at the top of the grid.
+
+Getting started folds away on a narrow screen (`volkit.js` and `volkit.css`: the
+`gs-toggle` button and `gs-open`): there the card stands above everything else, and an
+open list pushes the rest of the page down. On a wide screen the list stays open and the
+button is not there.
 
 ## Security and data safety
 
@@ -217,9 +269,10 @@ branch's commits stay readable: `git merge --no-ff <branch>` on `main`.
 Before a task or a PR is called done:
 
 1. `.venv/bin/pytest` — the whole suite, passing (`pytest.ini` names the settings).
-2. `node --check dashboard/static/embed/*.js` and `node --check dashboard/static/next.js` —
-   the components parse; the grid's parts and `next/schema.mjs` are ES modules:
-   `node --check --input-type=module < dashboard/static/embed/grid/<part>.js`.
+2. `node --check dashboard/static/embed/*.js`, `node --check dashboard/static/next.js` and
+   `node --check dashboard/static/amplify.js` —
+   the components parse; the grid's parts, `next/schema.mjs` and `amplify/schema.mjs` are ES
+   modules: `node --check --input-type=module < dashboard/static/embed/grid/<part>.js`.
 3. `git status` — clean: no stray files, no half-done edits. If `.github/workflows/` holds a
    workflow, it passes on the branch.
 

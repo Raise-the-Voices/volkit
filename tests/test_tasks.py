@@ -295,7 +295,9 @@ def test_a_hidden_row_of_the_form_stays_hidden():
     """The form's rows are laid out as flex rows, and `hidden` loses to a
     display rule: the stylesheet puts `hidden` back."""
     css = (STATIC / "dashboard.css").read_text()
-    assert re.search(r"\.next-dialog\s+\[hidden\]\s*\{[^}]*display:\s*none", css, re.S)
+    for dialog in (".next-dialog", ".amplify-dialog"):
+        assert re.search(r"%s[^{]*\[hidden\][^{]*\{[^}]*display:\s*none" % re.escape(dialog),
+                         css, re.S), dialog
 
 
 def test_the_add_button_can_be_read_when_it_is_hovered():
@@ -331,15 +333,14 @@ def test_nothing_in_the_list_touches():
                 "%s has no room between its parts: %r" % (selector, gap)
 
 
-def test_the_section_is_the_second_card_of_the_dashboard():
-    """Getting started is on the left, Do this next beside it: the middle of
-    the top row, not a band of its own above the columns."""
+def test_the_section_is_in_the_middle_column():
+    """Getting started is in the sidebar on the left; Do this next is in the
+    grid, in the middle column: not a band of its own above the columns."""
     cards = json.loads(HOME.read_text())["cards"]
-    order = [c["id"] for c in cards]
-    assert order.index("getting-started") < order.index("do-this-next")
-    widths = {c["id"]: c["w"] for c in cards}
-    assert widths["getting-started"] == 3
-    assert widths["do-this-next"] == 6
+    by_id = {c["id"]: c for c in cards}
+    assert by_id["getting-started"].get("sidebar"), "Getting started is not in the sidebar"
+    assert by_id["do-this-next"]["x"] == 0, "Do this next is not at the left of the grid"
+    assert by_id["do-this-next"]["w"] == 8, "Do this next is not the middle column"
 
 
 def test_the_section_is_inside_the_grid(client, person):
@@ -350,7 +351,18 @@ def test_the_section_is_inside_the_grid(client, person):
     end = page.index("</dashboard-grid>")
     card = page.index('data-card="do-this-next"')
     assert grid < card < end, "the section is not a card of the grid"
-    assert page.index('data-card="getting-started"') < card
+
+
+def test_the_getting_started_card_is_in_the_sidebar(client, person):
+    """It is the page's own column, beside the grid: it stays in view while the
+    page scrolls, and the person cannot drag it about."""
+    client.force_login(person)
+    page = client.get("/").content.decode()
+    side = page.index('<aside class="dash-side">')
+    end = page.index("</aside>")
+    card = page.index('data-card="getting-started"')
+    assert side < card < end, "Getting started is not in the sidebar"
+    assert page.index("<dashboard-grid") > end, "the sidebar is not beside the grid"
 
 
 def test_the_section_is_a_card_of_its_own(client, person):
@@ -359,7 +371,8 @@ def test_the_section_is_a_card_of_its_own(client, person):
     page = client.get("/").content.decode()
     tag = re.search(r'<section class="[^"]*next-section[^"]*"[^>]*data-card="do-this-next"[^>]*>', page)
     assert tag, "the section is not a card of the grid"
-    assert 'data-w="6"' in tag.group(0)
+    assert 'data-w="8"' in tag.group(0)
+    assert 'data-x="0"' in tag.group(0) and 'data-y="0"' in tag.group(0)
 
 
 def test_every_task_is_in_the_list(client, person):

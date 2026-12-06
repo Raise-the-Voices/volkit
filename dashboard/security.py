@@ -5,9 +5,23 @@ import logging
 from django.conf import settings
 from rest_framework.authentication import SessionAuthentication
 from rest_framework.exceptions import PermissionDenied
+from rest_framework.permissions import BasePermission
 
 from .models import App
 from .net import app_origin, url_origin
+
+
+class IsEditor(BasePermission):
+    """The people who may write this app's own lists: the staff of this app.
+
+    A volunteer reads; an editor adds, changes and takes away. The check is on
+    this host's own account, never on a mapping of accounts between systems."""
+
+    message = "Only an editor may change this."
+
+    def has_permission(self, request, view):
+        user = request.user
+        return bool(user and user.is_authenticated and user.is_staff)
 
 
 class EmbedSessionAuthentication(SessionAuthentication):
