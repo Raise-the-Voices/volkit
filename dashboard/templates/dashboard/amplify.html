@@ -80,11 +80,12 @@ button that opens it sits in the section's heading row.
       </div>
 
       <div class="field">
-        <label class="field-label" for="amplify-field-url">Link</label>
-        <input class="field-input" id="amplify-field-url" name="url" type="url"
-               maxlength="200" autocomplete="off" required aria-label="Link"
-               aria-describedby="amplify-error-url" placeholder="https://">
-        <p class="field-error" id="amplify-error-url" data-error="url" role="alert" hidden></p>
+        <label class="field-label" for="amplify-field-source-url">Link</label>
+        <input class="field-input" id="amplify-field-source-url" name="source_url" type="url"
+               maxlength="200" autocomplete="off" aria-label="Link"
+               aria-describedby="amplify-hint-source-url amplify-error-source-url" placeholder="https://">
+        <p class="field-hint" id="amplify-hint-source-url">Where the post points: the case or the source. It is optional.</p>
+        <p class="field-error" id="amplify-error-source-url" data-error="source_url" role="alert" hidden></p>
       </div>
       </div>
 

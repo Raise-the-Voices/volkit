@@ -1,5 +1,6 @@
-"""The posts a volunteer can share: the list, the editor's changes, and the card
-they sit in. An editor is the staff of this app; a volunteer reads."""
+"""The posts a volunteer can share: the list, the editor's changes, the post's
+own page, and the card they sit in. An editor is the staff of this app; a
+volunteer reads."""
 
 import json
 import re
@@ -12,9 +13,11 @@ from django.core.exceptions import ValidationError
 
 from conftest import EMBED
 from dashboard.models import (AUTHOR_MAX, FACT_MAX, FACTS_MAX, HANDLE_MAX,
-                              INITIALS_MAX, SUMMARY_MAX, ShareablePost)
+                              INITIALS_MAX, SUMMARY_MAX, URL_MAX, PostShare,
+                              ShareablePost)
 
 LIST = "/api/amplify/"
+PAGE = "/amplify/"
 ROOT = Path(__file__).resolve().parents[1]
 STATIC = ROOT / "dashboard" / "static"
 HOME = ROOT / "dashboards" / "home.json"
@@ -28,28 +31,39 @@ def editor(db):
         username="e@example.com", email="e@example.com", is_staff=True)
 
 
+@pytest.fixture
+def post(db):
+    """A post there is to share."""
+    return ShareablePost.objects.create(
+        author="Raise the Voices", initials="RTV", handle="@raisethevoices",
+        summary="Leyla A. disappeared in Khartoum. 41 days since the last report.",
+        facts=["Leyla A.", "disappeared, Khartoum", "41 days since last report"],
+        source_url="https://raisethevoices.org/leyla")
+
+
 def body(**over):
     """A post as the form sends it."""
-    post = {
+    one = {
         "author": "Raise the Voices",
         "initials": "RTV",
         "handle": "@raisethevoices",
         "summary": "Leyla A. disappeared in Khartoum. 41 days since the last report.",
         "facts": ["Leyla A.", "disappeared, Khartoum", "41 days since last report"],
-        "url": "https://raisethevoices.org/leyla",
+        "source_url": "https://raisethevoices.org/leyla",
     }
-    post.update(over)
-    return post
+    one.update(over)
+    return one
 
 
 def test_signed_out_is_told_to_sign_in(client, db):
     assert client.get(LIST).status_code == 401
     assert client.post(LIST, body(), content_type="application/json", **EMBED).status_code == 401
+    assert client.post(LIST + "1/share/", {}, content_type="application/json", **EMBED).status_code == 401
 
 
 def test_a_volunteer_reads_the_list(client, person):
     ShareablePost.objects.create(author="Raise the Voices", summary="Leyla A.",
-                                 url="https://raisethevoices.org/leyla")
+                                 source_url="https://raisethevoices.org/leyla")
     client.force_login(person)
     got = client.get(LIST).json()
     assert [p["author"] for p in got["posts"]] == ["Raise the Voices"]
@@ -58,14 +72,14 @@ def test_a_volunteer_reads_the_list(client, person):
 
 def test_a_post_that_is_not_offered_is_not_in_the_list(client, person):
     ShareablePost.objects.create(author="Raise the Voices", summary="Leyla A.",
-                                 url="https://raisethevoices.org/leyla", active=False)
+                                 source_url="https://raisethevoices.org/leyla", active=False)
     client.force_login(person)
     assert client.get(LIST).json()["posts"] == []
 
 
 def test_a_volunteer_cannot_write_the_posts(client, person):
     ShareablePost.objects.create(author="Raise the Voices", summary="Leyla A.",
-                                 url="https://raisethevoices.org/leyla")
+                                 source_url="https://raisethevoices.org/leyla")
     client.force_login(person)
     assert client.post(LIST, body(), content_type="application/json", **EMBED).status_code == 403
     assert client.put(LIST + "1/", body(), content_type="application/json", **EMBED).status_code == 403
@@ -84,7 +98,7 @@ def test_an_editor_adds_a_post(client, editor):
 
 def test_an_editor_changes_a_post(client, editor):
     post = ShareablePost.objects.create(author="Raise the Voices", summary="Leyla A.",
-                                        url="https://raisethevoices.org/leyla")
+                                        source_url="https://raisethevoices.org/leyla")
     client.force_login(editor)
     assert client.put(LIST + f"{post.id}/", body(summary="Leyla A., again"),
                        content_type="application/json", **EMBED).status_code == 200
@@ -94,7 +108,7 @@ def test_an_editor_changes_a_post(client, editor):
 
 def test_an_editor_deletes_a_post(client, editor):
     post = ShareablePost.objects.create(author="Raise the Voices", summary="Leyla A.",
-                                        url="https://raisethevoices.org/leyla")
+                                        source_url="https://raisethevoices.org/leyla")
     client.force_login(editor)
     assert client.delete(LIST + f"{post.id}/", **EMBED).status_code == 204
     assert not ShareablePost.objects.exists()
@@ -109,10 +123,17 @@ def test_a_post_that_is_wrong_is_refused_with_the_field(client, editor):
 
 def test_a_link_to_share_has_to_be_https(client, editor):
     client.force_login(editor)
-    assert client.post(LIST, body(url="http://raisethevoices.org/leyla"),
+    assert client.post(LIST, body(source_url="http://raisethevoices.org/leyla"),
                        content_type="application/json", **EMBED).status_code == 400
-    assert client.post(LIST, body(url="javascript:alert(1)"),
+    assert client.post(LIST, body(source_url="javascript:alert(1)"),
                        content_type="application/json", **EMBED).status_code == 400
+
+
+def test_a_post_may_have_no_link_of_its_own(client, editor):
+    """The post's own page is what a volunteer shares; a source is a bonus."""
+    client.force_login(editor)
+    assert client.post(LIST, body(source_url=""), content_type="application/json", **EMBED).status_code == 201
+    assert ShareablePost.objects.get().source_url == ""
 
 
 def test_the_facts_are_held_to_the_limits(client, editor):
@@ -126,42 +147,139 @@ def test_the_facts_are_held_to_the_limits(client, editor):
 
 
 def test_the_model_holds_the_facts_to_the_limit():
-    post = ShareablePost(author="Raise the Voices", summary="Leyla A.",
-                         url="https://raisethevoices.org/leyla", facts=["one"] * 6)
+    one = ShareablePost(author="Raise the Voices", summary="Leyla A.",
+                        source_url="https://raisethevoices.org/leyla", facts=["one"] * 6)
     with pytest.raises(ValidationError):
-        post.full_clean()
+        one.full_clean()
 
 
 def test_the_model_will_not_take_a_link_that_is_not_https():
-    post = ShareablePost(author="Raise the Voices", summary="Leyla A.",
-                         url="http://raisethevoices.org/leyla")
+    one = ShareablePost(author="Raise the Voices", summary="Leyla A.",
+                        source_url="http://raisethevoices.org/leyla")
     with pytest.raises(ValidationError):
-        post.full_clean()
+        one.full_clean()
 
 
 def test_the_badge_is_worked_out_from_the_author():
     """Left empty, the letters on the badge are the author's own."""
-    post = ShareablePost(author="Raise the Voices", summary="Leyla A.",
-                         url="https://raisethevoices.org/leyla")
-    assert post.badge == "RTV"
+    one = ShareablePost(author="Raise the Voices", summary="Leyla A.",
+                        source_url="https://raisethevoices.org/leyla")
+    assert one.badge == "RTV"
     assert ShareablePost(author="Samir B.", summary="Yousif T.",
-                         url="https://raisethevoices.org/yousif").badge == "SB"
+                         source_url="https://raisethevoices.org/yousif").badge == "SB"
 
 
 def test_the_badge_can_be_written_down():
-    post = ShareablePost(author="Raise the Voices", initials="rtv", summary="Leyla A.",
-                         url="https://raisethevoices.org/leyla")
-    assert post.badge == "rtv"
+    one = ShareablePost(author="Raise the Voices", initials="rtv", summary="Leyla A.",
+                        source_url="https://raisethevoices.org/leyla")
+    assert one.badge == "rtv"
 
 
 def test_the_newest_post_comes_first(client, person):
     ShareablePost.objects.create(author="Raise the Voices", summary="The older one",
-                                 url="https://raisethevoices.org/one")
+                                 source_url="https://raisethevoices.org/one")
     ShareablePost.objects.create(author="Raise the Voices", summary="The newer one",
-                                 url="https://raisethevoices.org/two")
+                                 source_url="https://raisethevoices.org/two")
     client.force_login(person)
     got = client.get(LIST).json()
     assert [p["summary"] for p in got["posts"]] == ["The newer one", "The older one"]
+
+
+# --- The link a volunteer shares: the post's own page. ---
+
+def test_the_link_to_share_is_the_post_s_own_page(client, person, post):
+    """The link the buttons carry is a page of this app, not the post's source."""
+    client.force_login(person)
+    one = client.get(LIST).json()["posts"][0]
+    assert one["share_url"] == f"http://testserver{PAGE}{post.id}/"
+    assert one["source_url"] == "https://raisethevoices.org/leyla"
+
+
+def test_the_link_to_share_follows_the_host_the_app_is_answered_on(client, person, post):
+    client.force_login(person)
+    got = client.get(LIST, HTTP_HOST="dashboard.example").json()
+    assert got["posts"][0]["share_url"] == f"http://dashboard.example{PAGE}{post.id}/"
+
+
+# --- The share: that this person shared the post. ---
+
+def test_a_volunteer_shares_a_post(client, person, post):
+    client.force_login(person)
+    assert client.post(LIST + f"{post.id}/share/", {}, content_type="application/json",
+                       **EMBED).status_code == 200
+    assert client.get(LIST).json()["posts"][0]["shared"] is True
+    assert PostShare.objects.filter(user=person, post=post).count() == 1
+
+
+def test_a_share_is_one_person_s(client, person, editor, post):
+    """Nobody else sees that a person shared a post."""
+    client.force_login(person)
+    client.post(LIST + f"{post.id}/share/", {}, content_type="application/json", **EMBED)
+    client.force_login(editor)
+    assert client.get(LIST).json()["posts"][0]["shared"] is False
+
+
+def test_sharing_twice_is_one_share(client, person, post):
+    client.force_login(person)
+    client.post(LIST + f"{post.id}/share/", {}, content_type="application/json", **EMBED)
+    client.post(LIST + f"{post.id}/share/", {}, content_type="application/json", **EMBED)
+    assert PostShare.objects.filter(user=person, post=post).count() == 1
+
+
+def test_a_post_that_is_not_offered_cannot_be_shared(client, person):
+    one = ShareablePost.objects.create(author="Raise the Voices", summary="Leyla A.",
+                                      source_url="https://raisethevoices.org/leyla", active=False)
+    client.force_login(person)
+    assert client.post(LIST + f"{one.id}/share/", {}, content_type="application/json",
+                       **EMBED).status_code == 404
+
+
+# --- The post's own page: the one a volunteer shares. ---
+
+def test_the_post_s_own_page_is_public(client, post):
+    """A post is made to be shared: the link has to work for whoever it is sent
+    to, signed in or not."""
+    page = client.get(PAGE + f"{post.id}/")
+    assert page.status_code == 200
+    content = page.content.decode()
+    assert "Leyla A. disappeared in Khartoum." in content
+    assert "disappeared, Khartoum" in content
+
+
+def test_the_page_says_what_the_post_is(client, post):
+    """What a link looks like where it is sent: the title, the description and
+    the address of the page."""
+    content = client.get(PAGE + f"{post.id}/").content.decode()
+    assert '<meta property="og:title" content="Leyla A. disappeared in Khartoum.' in content
+    assert '<meta property="og:description" content="Leyla A. · disappeared, Khartoum · ' in content
+    assert f'<meta property="og:url" content="http://testserver{PAGE}{post.id}/">' in content
+
+
+def test_the_page_carries_the_buttons_that_share_it(client, post):
+    """The row of buttons on the page shares the page itself."""
+    content = client.get(PAGE + f"{post.id}/").content.decode()
+    assert "<volkit-share" in content
+    assert f'data-url="http://testserver{PAGE}{post.id}/"' in content
+
+
+def test_the_page_points_at_the_source(client, post):
+    content = client.get(PAGE + f"{post.id}/").content.decode()
+    assert 'href="https://raisethevoices.org/leyla"' in content
+    assert "raisethevoices.org" in content
+
+
+def test_a_post_that_is_not_offered_has_no_page(client, post):
+    post.active = False
+    post.save()
+    assert client.get(PAGE + f"{post.id}/").status_code == 404
+
+
+def test_the_page_says_that_this_person_shared_it(client, person, post):
+    client.force_login(person)
+    client.post(LIST + f"{post.id}/share/", {}, content_type="application/json", **EMBED)
+    assert "You shared this." in client.get(PAGE + f"{post.id}/").content.decode()
+    client.logout()
+    assert "You shared this." not in client.get(PAGE + f"{post.id}/").content.decode()
 
 
 # --- The card: what a person reads, and where it sits. ---
@@ -174,7 +292,7 @@ def test_the_section_is_not_there_when_there_is_no_post(client, person):
 
 def test_the_section_is_there_when_there_is_a_post(client, person):
     ShareablePost.objects.create(author="Raise the Voices", summary="Leyla A.",
-                                 url="https://raisethevoices.org/leyla")
+                                 source_url="https://raisethevoices.org/leyla")
     client.force_login(person)
     page = client.get("/").content.decode()
     assert "<volkit-amplify" in page
@@ -184,7 +302,7 @@ def test_the_section_is_there_when_there_is_a_post(client, person):
 
 def test_the_add_button_is_for_the_editor_only(client, person, editor):
     ShareablePost.objects.create(author="Raise the Voices", summary="Leyla A.",
-                                 url="https://raisethevoices.org/leyla")
+                                 source_url="https://raisethevoices.org/leyla")
     client.force_login(person)
     assert "data-amplify-add" not in client.get("/").content.decode()
     client.force_login(editor)
@@ -234,10 +352,24 @@ def test_the_share_actions_are_wired():
     assert "Copied" in js, "the copy says nothing"
 
 
-def test_only_a_link_to_share_is_shared():
-    """A link that is not https is not put in a share button."""
+def test_only_a_web_link_is_shared():
+    """The link the buttons carry is an address; anything else is not shared."""
     js = (STATIC / "amplify.js").read_text()
-    assert "/^https:\\/\\/" in js and ".test(url)" in js
+    assert "/^https?:" in js and ".test(url)" in js
+
+
+def test_the_buttons_carry_the_post_s_own_page():
+    """The link the buttons carry is the one the server gave: the post's page."""
+    js = (STATIC / "amplify.js").read_text()
+    assert "share.dataset.url = post.share_url" in js
+    assert "post.url" not in js, "the source link is shared instead of the page"
+
+
+def test_a_share_is_written_down():
+    """The buttons say that this person shared the post."""
+    js = (STATIC / "amplify.js").read_text()
+    assert "'/api/amplify/' + postId + '/share/'" in js
+    assert "kit.changed('shared', postId)" in js
 
 
 def test_the_card_is_wired_once():
@@ -256,7 +388,8 @@ def test_the_classes_the_script_uses_are_styled():
                  "amp-name", "amp-handle", "amp-spacer", "amp-when", "amp-post-text",
                  "amp-facts", "amp-fact", "amp-share", "amp-share-btn", "amp-copied",
                  "amp-post-edit", "amp-alt", "amp-remove", "amp-status",
-                 "amp-status-error", "amp-empty"):
+                 "amp-status-error", "amp-empty", "amp-shared",
+                 "amp-share-note"):
         assert name in js, "%s is not used by the script" % name
         assert re.search(r"\.%s\b" % re.escape(name), css), "%s has no rule" % name
 
@@ -272,7 +405,7 @@ const good = {
   handle: '@raisethevoices',
   summary: 'Leyla A. disappeared in Khartoum.',
   facts: ['Leyla A.', 'disappeared, Khartoum'],
-  url: 'https://raisethevoices.org/leyla',
+  source_url: 'https://raisethevoices.org/leyla',
 };
 
 const cases = {
@@ -286,9 +419,10 @@ const cases = {
   badFact: { ...good, facts: ['<script>'] },
   longFact: { ...good, facts: ['x'.repeat(61)] },
   manyFacts: { ...good, facts: ['a', 'b', 'c', 'd', 'e', 'f'] },
-  plainLink: { ...good, url: 'http://raisethevoices.org/leyla' },
-  scriptLink: { ...good, url: 'javascript:alert(1)' },
-  noLink: { ...good, url: '' },
+  plainLink: { ...good, source_url: 'http://raisethevoices.org/leyla' },
+  scriptLink: { ...good, source_url: 'javascript:alert(1)' },
+  noLink: { ...good, source_url: '' },
+  longLink: { ...good, source_url: 'https://' + 'x'.repeat(200) },
 };
 
 const out = {};
@@ -330,6 +464,7 @@ def test_the_limits_are_the_models():
         "summaryMax": SUMMARY_MAX,
         "factMax": FACT_MAX,
         "factsMax": FACTS_MAX,
+        "urlMax": URL_MAX,
     }
 
 
@@ -381,10 +516,20 @@ def test_the_facts_are_a_few_short_labels():
 def test_a_link_has_to_be_https():
     got = results()
     assert got["plainLink"]["ok"] is False
-    assert got["plainLink"]["field"] == "url"
+    assert got["plainLink"]["field"] == "source_url"
     assert got["scriptLink"]["ok"] is False
     assert got["scriptLink"]["message"] == "Use a link that starts with https://."
 
 
-def test_a_post_without_a_link_is_refused():
-    assert results()["noLink"]["ok"] is False
+def test_a_post_without_a_link_is_allowed():
+    """The source is optional: the post's own page is what is shared."""
+    got = results()["noLink"]
+    assert got["ok"] is True
+    assert got["value"]["source_url"] == ""
+
+
+def test_a_link_is_held_to_its_limit():
+    got = results()
+    assert got["longLink"]["ok"] is False
+    assert got["longLink"]["field"] == "source_url"
+    assert got["longLink"]["message"] == f"At most {URL_MAX} characters."

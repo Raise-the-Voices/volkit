@@ -1,9 +1,13 @@
 // The Amplify section: the posts a volunteer can share — who they are from, the
-// facts they hold, and the link they point at. It is this app's own list, and it
+// facts they hold, and where they point. It is this app's own list, and it
 // talks to this app's own backend, given as data-up.
 //
 // A post holds the link and the facts. The words are the volunteer's: the share
-// buttons hand the place the link is one link, and no words of ours.
+// buttons hand over the post's own page and no words of ours.
+//
+// Every post has a page of its own here, /amplify/<id>/, and that is the link
+// the buttons carry: a real page, with the facts on it. It is worked out by the
+// server from the request, so it is right on whatever host this app answers on.
 //
 // The list of posts and the editor's form are here. The rules of the form live
 // in amplify/schema.mjs; this file shows what the server says, and keeps out of
@@ -49,9 +53,10 @@
     return new Date(then).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
   }
 
-  // A link a volunteer shares: https, nothing else.
-  function isLink(url) {
-    return typeof url === 'string' && /^https:\/\/\S+$/i.test(url);
+  // The post's own page, which the server built from the request: an address,
+  // http or https, and nothing else.
+  function isWebLink(url) {
+    return typeof url === 'string' && /^https?:\/\/\S+$/i.test(url);
   }
 
   // The places a post can be shared. These are links a person follows, not a
@@ -102,9 +107,139 @@
       handle: text('handle'),
       summary: text('summary'),
       facts: facts,
-      url: text('url'),
+      source_url: text('source_url'),
     };
   }
+
+  // The row of what a person can do with a post: share it, or take the link.
+  // It is one element, so the post's own page and the card of the dashboard
+  // have the same buttons.
+  customElements.define('volkit-share', class extends HTMLElement {
+    connectedCallback() {
+      if (this.started) return;
+      this.started = true;
+      var host = this;
+      var link = isWebLink(this.dataset.url) ? this.dataset.url : '';
+      var title = this.dataset.title || '';
+      if (!link) return;
+
+      var share = document.createElement('button');
+      share.type = 'button';
+      share.className = 'btn amp-share-btn';
+      share.textContent = 'Share…';
+      share.addEventListener('click', function () { host.share(title, link); });
+      this.appendChild(share);
+
+      destinations(link).forEach(function (target) {
+        var go = document.createElement('a');
+        go.className = 'amp-share-btn';
+        go.href = target.href;
+        go.target = '_blank';
+        go.rel = 'noopener noreferrer';
+        go.textContent = target.name;
+        // The person has the link and is on their way with it: it is written
+        // down that they shared the post.
+        go.addEventListener('click', function () { host.record(); });
+        host.appendChild(go);
+      });
+
+      var copy = document.createElement('button');
+      copy.type = 'button';
+      copy.className = 'amp-share-btn amp-copy';
+      copy.textContent = 'Copy link';
+      copy.addEventListener('click', function () { host.copy(copy, link); });
+      this.appendChild(copy);
+    }
+
+    // The share button: the phone's own share sheet where there is one, and
+    // the link on the clipboard where there is not.
+    share(title, link) {
+      var host = this;
+      if (!navigator.share) {
+        this.copyLink(link);
+        return;
+      }
+      navigator.share({ title: title, url: link }).then(function () {
+        host.record();
+      }).catch(function (error) {
+        // The person closed the sheet: nothing went wrong, so nothing is said.
+        if (error && error.name === 'AbortError') return;
+        host.copyLink(link);
+      });
+    }
+
+    // The copy button: the link, and a word that says it worked.
+    copy(button, link) {
+      var host = this;
+      writeClipboard(link).then(function () {
+        var note = document.createElement('span');
+        note.className = 'amp-copied';
+        note.textContent = 'Copied ✓';
+        button.after(note);
+        setTimeout(function () { note.remove(); }, 1600);
+        host.record();
+      }).catch(function () {
+        host.say('The link could not be copied.', true);
+      });
+    }
+
+    // No share sheet: the link goes on the clipboard instead.
+    copyLink(link) {
+      var host = this;
+      writeClipboard(link).then(function () {
+        host.say('The link is on the clipboard.');
+        host.record();
+      }).catch(function () {
+        host.say('The link could not be copied.', true);
+      });
+    }
+
+    // That this person shared the post. It is one person's: nobody else sees
+    // it, and nobody else can take it away.
+    record() {
+      var host = this;
+      var postId = this.dataset.postId;
+      if (!postId) return;
+      loadKit().then(function (kit) {
+        return kit.request(host, 'POST', '/api/amplify/' + postId + '/share/', {})
+          .then(function () {
+            kit.changed('shared', postId);
+            // On the post's own page there is no card to say it: the page says
+            // it here.
+            if (!host.closest('volkit-amplify')) host.markShared();
+          });
+      }).catch(function () {
+        // The person has the link and is sharing it. A share that could not be
+        // written down is not worth a word on the page.
+      });
+    }
+
+    // That the post has been shared, said where there is no card to say it in.
+    markShared() {
+      var note = document.createElement('span');
+      note.className = 'amp-shared-note';
+      note.setAttribute('role', 'status');
+      note.textContent = 'Shared ✓';
+      this.appendChild(note);
+      setTimeout(function () { note.remove(); }, 1600);
+    }
+
+    // What it says, where a person reads it: under the list on the card, and
+    // beside the buttons on the post's own page.
+    say(text, isError) {
+      var card = this.closest('volkit-amplify');
+      if (card && card.say) {
+        card.say(text, isError);
+        return;
+      }
+      var note = document.createElement('span');
+      note.className = 'amp-share-note' + (isError ? ' amp-status-error' : '');
+      note.setAttribute('role', 'status');
+      note.textContent = text;
+      this.appendChild(note);
+      setTimeout(function () { note.remove(); }, 1600);
+    }
+  });
 
   customElements.define('volkit-amplify', class extends HTMLElement {
     connectedCallback() {
@@ -127,6 +262,15 @@
       this.form = this.dialog ? this.dialog.querySelector('#amplify-form') : null;
       this.confirm = this.form ? this.form.querySelector('[data-amplify-confirm]') : null;
       this.wire();
+      // A post that has been shared says so, on the card.
+      document.addEventListener(SLUG + ':changed', function (event) {
+        var detail = event.detail || {};
+        if (detail.type !== 'shared') return;
+        var post = host.posts.find(function (one) { return String(one.id) === String(detail.id); });
+        if (!post) return;
+        post.shared = true;
+        host.markShared(post.id);
+      });
       loadKit().then(function (kit) {
         host.kit = kit;
         return kit.getJSON(host, '/api/amplify/');
@@ -167,6 +311,18 @@
       this.replaceChildren(list, this.status);
       this.count(this.posts.length);
       this.fresh = null;
+    }
+
+    // That this person shared the post: the card says so, beside the time.
+    markShared(id) {
+      var li = this.querySelector('[data-post="' + id + '"]');
+      if (!li) return;
+      var head = li.querySelector('.amp-post-head');
+      if (!head || head.querySelector('.amp-shared')) return;
+      var shared = document.createElement('span');
+      shared.className = 'amp-shared';
+      shared.textContent = 'Shared';
+      head.appendChild(shared);
     }
 
     // The count of posts waiting, beside the card's title. With no posts there
@@ -229,6 +385,14 @@
         time.textContent = text;
         head.appendChild(time);
       }
+
+      // A post this person has shared says so.
+      if (post.shared) {
+        var shared = document.createElement('span');
+        shared.className = 'amp-shared';
+        shared.textContent = 'Shared';
+        head.appendChild(shared);
+      }
       li.appendChild(head);
 
       var summary = document.createElement('p');
@@ -247,38 +411,19 @@
       return li;
     }
 
-    // The row of what a person can do with a post: share it, or take the link.
+    // The row of what a person can do with a post: the ways to share it, and
+    // the editor's own controls at the other end of it.
     actions(post) {
       var host = this;
       var row = document.createElement('div');
       row.className = 'amp-share';
-      var link = isLink(post.url) ? post.url : '';
 
-      var share = document.createElement('button');
-      share.type = 'button';
-      share.className = 'btn amp-share-btn';
-      share.textContent = 'Share…';
-      share.addEventListener('click', function () { host.share(post); });
+      var share = document.createElement('volkit-share');
+      share.dataset.up = this.dataset.up || '';
+      share.dataset.url = post.share_url || '';
+      share.dataset.title = post.summary || '';
+      share.dataset.postId = post.id;
       row.appendChild(share);
-
-      if (link) {
-        destinations(link).forEach(function (target) {
-          var go = document.createElement('a');
-          go.className = 'amp-share-btn';
-          go.href = target.href;
-          go.target = '_blank';
-          go.rel = 'noopener noreferrer';
-          go.textContent = target.name;
-          row.appendChild(go);
-        });
-
-        var copy = document.createElement('button');
-        copy.type = 'button';
-        copy.className = 'amp-share-btn amp-copy';
-        copy.textContent = 'Copy link';
-        copy.addEventListener('click', function () { host.copy(copy, link); });
-        row.appendChild(copy);
-      }
 
       // The editor's own controls, away from the volunteer's.
       if (this.canEdit) {
@@ -305,52 +450,6 @@
       button.textContent = text;
       button.addEventListener('click', onClick);
       return button;
-    }
-
-    // The share button: the phone's own share sheet where there is one, and
-    // the link on the clipboard where there is not.
-    share(post) {
-      var host = this;
-      var link = isLink(post.url) ? post.url : '';
-      if (!link) {
-        this.say('This post has no link to share.', true);
-        return;
-      }
-      if (!navigator.share) {
-        this.copyLink(link);
-        return;
-      }
-      navigator.share({ title: post.summary, url: link }).then(function () {
-        host.say('Shared.');
-      }).catch(function (error) {
-        // The person closed the sheet: nothing went wrong, so nothing is said.
-        if (error && error.name === 'AbortError') return;
-        host.copyLink(link);
-      });
-    }
-
-    // The copy button: the link, and a word that says it worked.
-    copy(button, link) {
-      var host = this;
-      writeClipboard(link).then(function () {
-        var note = document.createElement('span');
-        note.className = 'amp-copied';
-        note.textContent = 'Copied ✓';
-        button.after(note);
-        setTimeout(function () { note.remove(); }, 1600);
-      }).catch(function () {
-        host.say('The link could not be copied.', true);
-      });
-    }
-
-    // No share sheet: the link goes on the clipboard instead.
-    copyLink(link) {
-      var host = this;
-      writeClipboard(link).then(function () {
-        host.say('The link is on the clipboard.');
-      }).catch(function () {
-        host.say('The link could not be copied.', true);
-      });
     }
 
     // The editor's form: add a post, change one, or delete one.
@@ -416,7 +515,7 @@
       set('handle', post ? post.handle : '');
       set('summary', post ? post.summary : '');
       set('facts', post ? (post.facts || []).join(', ') : '');
-      set('url', post ? post.url : '');
+      set('source_url', post ? (post.source_url || '') : '');
       this.dialog.showModal();
       var first = form.querySelector('[name="author"]');
       if (first) first.focus();

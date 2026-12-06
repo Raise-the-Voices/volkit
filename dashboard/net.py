@@ -14,3 +14,9 @@ def url_origin(url):
     """The origin of a URL: its scheme and host, without a path."""
     scheme, _, rest = url.partition("://")
     return f"{scheme}://{rest.split('/', 1)[0]}"
+
+
+def url_host(url):
+    """The host of a URL: what a person reads in a link."""
+    _, _, rest = url.partition("://")
+    return rest.split("/", 1)[0]

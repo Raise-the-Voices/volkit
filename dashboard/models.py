@@ -28,6 +28,7 @@ HANDLE_MAX = 60
 SUMMARY_MAX = 300
 FACT_MAX = 60
 FACTS_MAX = 5
+URL_MAX = 200
 
 
 def https_only(value):
@@ -166,11 +167,12 @@ class TaskClaim(models.Model):
 
 class ShareablePost(models.Model):
     """A post a volunteer can share: who it is from, what it is about, the facts
-    it holds, and the link it points at.
+    it holds, and where it points.
 
-    This app's own list of what there is to amplify. A post carries the link and
-    the facts; the words are the volunteer's, and nothing here is written for
-    them to post."""
+    This app's own list of what there is to amplify. A post carries the facts and
+    the words are the volunteer's; nothing here is written for them to post. The
+    link a volunteer shares is this app's own page for the post: the post has one,
+    and it is public, because a post is made to be shared."""
 
     author = models.CharField(max_length=AUTHOR_MAX, help_text="Who the post is from.")
     initials = models.CharField(max_length=INITIALS_MAX, blank=True,
@@ -181,7 +183,8 @@ class ShareablePost(models.Model):
                                help_text="What the post is about: the facts, not words to post.")
     facts = models.JSONField(default=list, validators=[facts_are_small],
                              help_text="The facts it holds: short labels.")
-    url = models.URLField(validators=[https_only], help_text="The link a volunteer shares.")
+    source_url = models.URLField(max_length=URL_MAX, blank=True, validators=[https_only],
+                                  help_text="Where the post points: the case or the source. Optional.")
     active = models.BooleanField(default=True, help_text="Whether it is offered at all.")
     created_at = models.DateTimeField(auto_now_add=True)
 
@@ -199,3 +202,21 @@ class ShareablePost(models.Model):
         if self.initials.strip():
             return self.initials.strip()
         return "".join(word[0] for word in self.author.split()[:3] if word).upper()
+
+
+class PostShare(models.Model):
+    """That one person shared a post. It is nobody else's business.
+
+    A share is one person's: nobody else sees it, and nobody else can take it
+    away. It is kept so the card can say the post has been shared."""
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="post_shares")
+    post = models.ForeignKey(ShareablePost, on_delete=models.CASCADE, related_name="shares")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["user", "post"], name="uniq_post_share")]
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"{self.user} shared {self.post}"

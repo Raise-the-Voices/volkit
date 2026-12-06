@@ -14,6 +14,7 @@ export const LIMITS = {
   summaryMax: 300,
   factMax: 60,
   factsMax: 5,
+  urlMax: 200,
 };
 
 // A fact: letters, numbers, spaces and the punctuation a fact carries
@@ -23,7 +24,8 @@ const FACT = /^[\p{L}\p{N}][\p{L}\p{N} .,':()\-\/&]*$/u;
 // The letters on the badge: the author's own initials.
 const INITIALS = /^[A-Za-z]*$/;
 
-// A link a volunteer shares: https, and something after it.
+// Where a post points: https, and something after it. It is optional: a post
+// may have no source of its own.
 const LINK = /^https:\/\/\S+$/i;
 
 export const postSchema = z.object({
@@ -49,10 +51,11 @@ export const postSchema = z.object({
       .max(LIMITS.factMax, `A fact is at most ${LIMITS.factMax} characters.`)
       .regex(FACT, 'A fact is words, numbers and the punctuation between them.')
   ).max(LIMITS.factsMax, `At most ${LIMITS.factsMax} facts.`),
-  url: z.string({ required_error: 'Give the link to share.' })
+  source_url: z.string()
     .trim()
-    .min(1, 'Give the link to share.')
-    .refine((value) => LINK.test(value), 'Use a link that starts with https://.'),
+    .max(LIMITS.urlMax, `At most ${LIMITS.urlMax} characters.`)
+    .refine((value) => value === '' || LINK.test(value), 'Use a link that starts with https://.')
+    .optional(),
 });
 
 // The messages for the fields that are wrong, one per field: the first problem

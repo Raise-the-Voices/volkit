@@ -1,7 +1,7 @@
 from django.contrib import admin
 
 from .models import (App, DashLayout, Identity, NavPlace, OnboardingState,
-                     ShareablePost, Task, TaskClaim)
+                     PostShare, ShareablePost, Task, TaskClaim)
 
 
 @admin.register(App)
@@ -41,3 +41,8 @@ class ShareablePostAdmin(admin.ModelAdmin):
     list_display = ("author", "summary", "active", "created_at")
     list_editable = ("active",)
     search_fields = ("author", "handle", "summary")
+
+
+@admin.register(PostShare)
+class PostShareAdmin(admin.ModelAdmin):
+    list_display = ("user", "post", "created_at")

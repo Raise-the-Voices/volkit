@@ -19,4 +19,5 @@ urlpatterns = [
     path("api/", include(ghost_views.urls)),
     path("", views.home, name="home"),
     path("d/<slug:dashboard>/", views.dashboard, name="dashboard"),
+    path("amplify/<int:pk>/", views.amplify_post, name="amplify-post"),
 ]

@@ -61,6 +61,7 @@
   /* The widths of the things the page holds. */
   --theme-width-page: 1400px;     /* the page itself */
   --theme-width-dialog: 520px;    /* the editor's form */
+  --theme-width-post: 640px;      /* the post's own page: a column to read in */
   --theme-width-field: 130px;     /* the short field beside a long one */
   --theme-height-bar: 48px;       /* the nav bar's height */
   --theme-control-box: 28px;      /* a square control, like the form's close */

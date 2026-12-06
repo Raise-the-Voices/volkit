@@ -170,3 +170,18 @@ volkit-do-this-next { display: grid; gap: var(--theme-space-8); }
 .amp-status { min-height: 1em; margin: 0; font: var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
 .amp-status-error { color: var(--theme-bad); }
 .amp-empty { margin: 0; color: var(--theme-muted); }
+/* The share row's element: it holds the buttons and takes no room of its own,
+   so the row lays them out as it would any other button. */
+volkit-share { display: contents; }
+/* A post this person has shared: it says so, beside the time. */
+.amp-shared { font: var(--theme-weight-bold) var(--theme-size-badge)/var(--theme-leading-tight) var(--theme-font-body); color: var(--theme-ok); background: var(--theme-neutral-soft); border-radius: var(--theme-radius-pill); padding: var(--theme-space-4) var(--theme-space-10); white-space: nowrap; }
+/* What the share row says, where there is no card under it to say it in. */
+.amp-share-note { font: var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
+/* The post's own page: the one a volunteer shares. One column to read in. */
+.card.amp-page { display: grid; gap: var(--theme-space-16); max-width: var(--theme-width-post); margin: var(--theme-space-24) auto 0; }
+.card.amp-page > * + * { margin-top: 0; }
+.amp-page-title { margin: 0; font: var(--theme-weight-bold) var(--theme-size-section)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-tight); }
+.amp-source { margin: 0; font: var(--theme-size-row)/var(--theme-leading) var(--theme-font-body); }
+.amp-source-label { margin-right: var(--theme-space-8); font: var(--theme-weight-medium) var(--theme-size-label)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); text-transform: uppercase; letter-spacing: var(--theme-track-eyebrow); }
+.amp-source-link { color: var(--theme-accent-deep); }
+.amp-shared-note { margin: 0; font: var(--theme-weight-medium) var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ok); }
