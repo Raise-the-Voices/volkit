@@ -1,0 +1,391 @@
+"""The "Your team" section: the card on the page, the read behind it, and the
+component that fills it.
+
+The component is JavaScript, so its own rules are checked by a Node test that
+runs the real file on a small DOM: tests/team_component.test.mjs. The test
+below runs it, so one command checks the whole thing.
+"""
+
+import json
+import re
+import subprocess
+from pathlib import Path
+from unittest import mock
+
+import pytest
+from django.test import override_settings
+
+from dashboard import team
+from dashboard.session import EMAIL_VERIFIED
+
+ROOT = Path(__file__).resolve().parents[1]
+STATIC = ROOT / "dashboard" / "static"
+HOME = ROOT / "dashboards" / "home.json"
+TEAM_JS = STATIC / "team.js"
+TEAM_TEMPLATE = ROOT / "dashboard" / "templates" / "dashboard" / "team.html"
+
+
+def verified(client):
+    """The sign-in said the person's email is verified."""
+    session = client.session
+    session[EMAIL_VERIFIED] = True
+    session.save()
+
+
+@pytest.fixture(scope="module")
+def component_tests():
+    """The Node test of the component, run once."""
+    result = subprocess.run(
+        ["node", "--test", "tests/team_component.test.mjs"],
+        cwd=ROOT, capture_output=True, text=True,
+    )
+    if result.returncode != 0:
+        pytest.fail("the component's own tests failed:\n" + result.stdout + result.stderr)
+
+
+# --- the read ---------------------------------------------------------------
+
+A_TEAM = {
+    "team": {
+        "name": "Sudan",
+        "slug": "sudan",
+        "members": [
+            {"name": "Golda", "role_name": "Product Owner", "initials": "G",
+             "is_owner": True, "is_you": True},
+            {"name": "Muthoni", "role_name": "UX", "initials": "M",
+             "is_owner": False, "is_you": False},
+        ],
+    },
+}
+
+
+def answer(data):
+    """The task board's answer, as the read gets it."""
+    return mock.patch.object(team, "_fetch", return_value=data)
+
+
+@override_settings(VOLKIT_TASK_BOARD_URL="https://tasks.example")
+def test_the_team_is_the_project_the_person_is_in():
+    with answer(A_TEAM):
+        rows = team.team_for("golda@example.com")
+    assert rows["name"] == "Sudan"
+    assert rows["slug"] == "sudan"
+    assert len(rows["members"]) == 2
+
+
+@override_settings(VOLKIT_TASK_BOARD_URL="https://tasks.example")
+def test_the_members_keep_their_names_and_their_roles():
+    with answer(A_TEAM):
+        rows = team.team_for("golda@example.com")
+    people = {one["name"]: one for one in rows["members"]}
+    assert people["Golda"]["role_name"] == "Product Owner"
+    assert people["Muthoni"]["role_name"] == "UX"
+    assert people["Golda"]["initials"] == "G"
+
+
+@override_settings(VOLKIT_TASK_BOARD_URL="https://tasks.example")
+def test_the_person_reading_the_card_is_marked():
+    with answer(A_TEAM):
+        rows = team.team_for("golda@example.com")
+    people = {one["name"]: one for one in rows["members"]}
+    assert people["Golda"]["is_you"] is True
+    assert people["Muthoni"]["is_you"] is False
+
+
+@override_settings(VOLKIT_TASK_BOARD_URL="https://tasks.example")
+def test_only_the_safe_fields_of_a_member_are_kept():
+    """A field the task board sends that was not expected is dropped, not
+    passed on."""
+    sent = {
+        "team": {
+            "name": "Sudan",
+            "slug": "sudan",
+            "members": [{"name": "Golda", "role_name": "UX", "initials": "G",
+                         "is_owner": False, "is_you": False,
+                         "email": "golda@example.com", "user": 7,
+                         "color": "#ff0000"}],
+        },
+    }
+    with answer(sent):
+        rows = team.team_for("golda@example.com")
+    member = rows["members"][0]
+    assert set(member) == {"name", "role_name", "initials", "is_owner", "is_you"}
+    assert "email" not in member
+    assert "color" not in member
+
+
+@override_settings(VOLKIT_TASK_BOARD_URL="https://tasks.example")
+def test_a_person_with_no_team_has_no_card():
+    """A person in no project: the card is not on the page for them."""
+    with answer({"team": None}):
+        assert team.team_for("nobody@example.com") is None
+
+
+def test_the_read_does_not_happen_when_the_task_board_is_not_set(settings):
+    """An unset setting means the card is off, not an error."""
+    settings.VOLKIT_TASK_BOARD_URL = ""
+    with mock.patch.object(team, "_fetch") as fetch:
+        assert team.team_for("golda@example.com") is None
+    fetch.assert_not_called()
+
+
+@override_settings(VOLKIT_TASK_BOARD_URL="https://tasks.example")
+def test_a_task_board_that_is_down_gives_no_card():
+    """Every failure is the same to a volunteer: the card is not there."""
+    with mock.patch.object(team, "_fetch", side_effect=OSError("down")):
+        assert team.team_for("golda@example.com") is None
+
+
+@override_settings(VOLKIT_TASK_BOARD_URL="https://tasks.example")
+def test_an_answer_that_cannot_be_read_gives_no_card():
+    with answer("not an object"):
+        assert team.team_for("golda@example.com") is None
+
+
+@override_settings(VOLKIT_TASK_BOARD_URL="https://tasks.example")
+def test_an_answer_of_the_wrong_shape_gives_no_card():
+    with answer({"team": {"name": "Sudan"}}):
+        assert team.team_for("golda@example.com") is None
+
+
+@override_settings(VOLKIT_TASK_BOARD_URL="https://tasks.example")
+def test_a_team_with_nobody_in_it_gives_no_card():
+    with answer({"team": {"name": "Sudan", "slug": "sudan", "members": []}}):
+        assert team.team_for("golda@example.com") is None
+
+
+@override_settings(VOLKIT_TASK_BOARD_URL="https://tasks.example")
+def test_a_membership_with_nobody_behind_it_is_left_out():
+    """An invitation that was never accepted has no name to show."""
+    sent = {
+        "team": {
+            "name": "Sudan",
+            "slug": "sudan",
+            "members": [{"name": "", "role_name": "UX", "initials": "",
+                         "is_owner": False, "is_you": False},
+                        {"name": "Golda", "role_name": "UX", "initials": "G",
+                         "is_owner": False, "is_you": False}],
+        },
+    }
+    with answer(sent):
+        rows = team.team_for("golda@example.com")
+    assert [one["name"] for one in rows["members"]] == ["Golda"]
+
+
+@override_settings(VOLKIT_TASK_BOARD_URL="https://tasks.example")
+def test_the_answer_is_cached_per_person(settings):
+    """Two people are on two teams: the answer for one is not the answer for
+    the other."""
+    settings.VOLKIT_TASK_BOARD_URL = "https://tasks.example"
+    settings.CACHES = {
+        "default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"},
+    }
+    from django.core.cache import cache
+    cache.clear()
+    with answer(A_TEAM):
+        first = team.team_for("golda@example.com")
+    with answer({"team": {"name": "Gaza", "slug": "gaza",
+                          "members": [{"name": "Nadia", "role_name": "UX",
+                                       "initials": "N", "is_owner": False,
+                                       "is_you": False}]}}):
+        second = team.team_for("nadia@example.com")
+    assert first["name"] == "Sudan"
+    assert second["name"] == "Gaza"
+
+
+@override_settings(VOLKIT_TASK_BOARD_URL="https://tasks.example")
+def test_the_view_answers_the_signed_in_person_s_own_team(client, person):
+    """The view answers for the person who is signed in, and nobody else."""
+    client.force_login(person)
+    verified(client)
+    with mock.patch.object(team, "_fetch", return_value=A_TEAM) as fetch:
+        response = client.get("/api/team/")
+    assert response.status_code == 200
+    assert response.json()["team"]["name"] == "Sudan"
+    assert fetch.called
+
+
+@override_settings(VOLKIT_TASK_BOARD_URL="https://tasks.example")
+def test_the_view_answers_nothing_when_the_email_is_not_verified(client, person):
+    """An unverified address may belong to somebody else, and the team would
+    then be the wrong one."""
+    client.force_login(person)
+    with mock.patch.object(team, "_fetch") as fetch:
+        response = client.get("/api/team/")
+    assert response.status_code == 200
+    assert response.json()["team"] is None
+    fetch.assert_not_called()
+
+
+def test_the_view_is_for_signed_in_people_only(client):
+    """Nobody else may ask: a team roster is not for the public."""
+    assert client.get("/api/team/").status_code in (401, 403)
+
+
+# --- the section is on the page --------------------------------------------
+
+@override_settings(VOLKIT_TASK_BOARD_URL="https://tasks.example")
+def test_the_section_is_a_card_of_the_grid(client, person):
+    """It brings its own heading and body, so it is a card of its own."""
+    client.force_login(person)
+    body = client.get("/").content.decode()
+    assert '<section class="card team-section" data-card="team"' in body
+    assert '<h2 class="team-heading" id="team-heading">Your team</h2>' in body
+
+
+@override_settings(VOLKIT_TASK_BOARD_URL="https://tasks.example")
+def test_the_section_is_hidden_until_there_is_something_to_show(client, person):
+    """A card with nothing to show is not on the page. The element says so when
+    it has nothing, so the card starts hidden."""
+    client.force_login(person)
+    body = client.get("/").content.decode()
+    tag = re.search(r'<section class="card team-section"[^>]*>', body).group(0)
+    assert "hidden" in tag
+
+
+@override_settings(VOLKIT_TASK_BOARD_URL="https://tasks.example")
+def test_the_element_asks_this_app_for_the_team(client, person):
+    client.force_login(person)
+    body = client.get("/").content.decode()
+    assert '<volkit-team data-up="http://testserver"></volkit-team>' in body
+
+
+def test_the_page_brings_the_component(client, person):
+    client.force_login(person)
+    body = client.get("/").content.decode()
+    assert '<script src="/static/team.js" defer></script>' in body
+
+
+def test_the_section_is_off_when_the_task_board_is_not_set(client, person, settings):
+    """An unset setting means the card is off, not an error."""
+    settings.VOLKIT_TASK_BOARD_URL = ""
+    client.force_login(person)
+    assert 'data-card="team"' not in client.get("/").content.decode()
+
+
+@override_settings(VOLKIT_TASK_BOARD_URL="https://tasks.example")
+def test_the_section_is_on_when_the_task_board_is_set(client, person):
+    client.force_login(person)
+    assert 'data-card="team"' in client.get("/").content.decode()
+
+
+# --- where the section sits ------------------------------------------------
+
+def cards():
+    """The home dashboard's cards."""
+    return json.loads(HOME.read_text())["cards"]
+
+
+def test_the_section_is_beside_the_cases():
+    """The top row of the grid: the tasks, the cases, and the team."""
+    card = next(c for c in cards() if c["id"] == "team")
+    assert card["w"] == 3
+
+
+def test_the_section_sits_beside_the_cases():
+    """A person reads the dashboard's top row from the left."""
+    order = [c["id"] for c in cards()]
+    assert order.index("cases") < order.index("team")
+
+
+def test_the_top_row_of_the_dashboard_is_still_full():
+    """A row that ends early leaves a hole, and a hole looks like something
+    that went wrong."""
+    row, x = [], 0
+    for c in cards():
+        if c.get("sidebar"):
+            continue
+        w = int(c.get("w", 4))
+        if x + w > 12:
+            break
+        row.append(c["id"])
+        x += w
+    assert x == 12, f"the top row is not full: {row}"
+
+
+# --- the styles ------------------------------------------------------------
+
+def rules(css):
+    """The rules of a stylesheet, as (selector, declarations)."""
+    css = re.sub(r"/\*.*?\*/", "", css, flags=re.S)
+    return [(" ".join(selector.split()), " ".join(declarations.split()))
+            for selector, declarations in re.findall(r"([^{}]+)\{([^{}]*)\}", css)]
+
+
+def test_the_classes_the_component_uses_are_styled():
+    """A class the script puts on the page has a rule in the stylesheet."""
+    js = TEAM_JS.read_text()
+    css = (STATIC / "dashboard.css").read_text()
+    for name in ("team-list", "team-row", "team-badge", "team-name",
+                 "team-you", "team-role", "team-more"):
+        assert name in js, "%s is not used by the script" % name
+        assert re.search(r"\.%s\b" % re.escape(name), css), "%s has no rule" % name
+
+
+def test_the_classes_the_section_s_own_file_uses_are_styled():
+    """The heading and the line under it: the section's own file puts them
+    there."""
+    template = TEAM_TEMPLATE.read_text()
+    css = (STATIC / "dashboard.css").read_text()
+    for name in ("team-section", "team-head", "team-heading", "team-sub"):
+        assert name in template, "%s is not used by the section" % name
+        assert re.search(r"\.%s\b" % re.escape(name), css), "%s has no rule" % name
+
+
+def test_the_badge_on_a_person_is_a_circle():
+    """The letters on a badge sit in a round shape."""
+    css = (STATIC / "dashboard.css").read_text()
+    decls = [d for s, d in rules(css) if s == ".team-badge"]
+    assert decls
+    declarations = decls[0].replace(" ", "")
+    assert "border-radius:50%" in declarations
+    assert "width:var(--theme-control-avatar)" in declarations
+    assert "height:var(--theme-control-avatar)" in declarations
+
+
+def test_the_name_is_on_the_left_and_the_role_on_the_right():
+    """The name takes the room, and the role sits at the other end."""
+    css = (STATIC / "dashboard.css").read_text()
+    name = [d for s, d in rules(css) if s == ".team-name"][0]
+    role = [d for s, d in rules(css) if s == ".team-role"][0]
+    assert "flex:1" in name.replace(" ", "")
+    assert "text-align:right" in role.replace(" ", "")
+
+
+def test_no_size_or_colour_of_the_section_is_written_outside_the_theme():
+    """The section's rules name the theme's values, and write none of their own."""
+    css = (STATIC / "dashboard.css").read_text()
+    for selector, declarations in rules(css):
+        if "team" not in selector:
+            continue
+        written = re.sub(r"var\([^)]*\)", "", declarations)
+        assert not re.findall(r"#[0-9a-fA-F]{3,8}\b", written), \
+            "%s writes a colour" % selector
+        assert not re.findall(r"\brgba?\(", written), \
+            "%s writes an rgb colour" % selector
+        assert not re.findall(r"\d*\.?\d+px", written), \
+            "%s writes a size" % selector
+
+
+def test_the_component_names_no_host_of_its_own():
+    """The component talks to the backend it is given, in data-up. No hostname
+    in the file: the same file works on every host."""
+    text = re.sub(r"/\*.*?\*/", "", TEAM_JS.read_text(), flags=re.S)
+    text = re.sub(r"//[^\n]*", "", text)
+    assert "http://" not in text and "https://" not in text
+
+
+def test_the_component_writes_no_markup():
+    """Dynamic data reaches the page as text, never as markup."""
+    js = TEAM_JS.read_text()
+    assert "innerHTML" not in js
+    assert "insertAdjacentHTML" not in js
+
+
+# --- the component's own tests ---------------------------------------------
+
+def test_the_component_does_what_a_person_needs(component_tests):
+    """The component's own rules are checked by the Node test: the rows it
+    shows, the "You" beside the reader, the button that opens the rest of the
+    list, and the card hiding when there is nothing to show."""
+    assert component_tests is None

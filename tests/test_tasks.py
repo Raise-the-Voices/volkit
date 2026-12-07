@@ -341,7 +341,7 @@ def test_the_section_is_the_second_card_of_the_dashboard():
     assert order.index("getting-started") < order.index("do-this-next")
     widths = {c["id"]: c.get("w") for c in cards}
     assert widths["getting-started"] is None, "the sidebar's width is the page's"
-    assert widths["do-this-next"] == 7
+    assert widths["do-this-next"] == 5
 
 
 def test_the_section_is_inside_the_grid(client, person):
@@ -372,7 +372,7 @@ def test_the_section_is_a_card_of_its_own(client, person):
     page = client.get("/").content.decode()
     tag = re.search(r'<section class="[^"]*next-section[^"]*"[^>]*data-card="do-this-next"[^>]*>', page)
     assert tag, "the section is not a card of the grid"
-    assert 'data-w="7"' in tag.group(0)
+    assert 'data-w="5"' in tag.group(0)
 
 
 def test_every_task_is_in_the_list(client, person):

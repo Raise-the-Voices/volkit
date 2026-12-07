@@ -1,0 +1,293 @@
+// The "Your team" component, exercised as a person would use it.
+//
+// The component is a custom element that builds its own DOM, so the tests drive
+// the real file: a small DOM stands in for the browser, the component is put on
+// the page, and what it puts there is read back.
+//
+// Run it with: node --test tests/team_component.test.mjs
+
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
+import vm from 'node:vm';
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
+const SOURCE = readFileSync(join(ROOT, 'dashboard/static/team.js'), 'utf8');
+
+// --- a small DOM ----------------------------------------------------------
+//
+// What the component uses: an element that holds children, a class list, a
+// dataset, attributes, and a way to make an element of a tag name.
+
+class Node {
+  constructor(tag) {
+    this.tagName = tag.toUpperCase();
+    this.children = [];
+    this.parentNode = null;
+    this.attributes = {};
+    this.dataset = {};
+    this.classList = new ClassList(this);
+    this.hidden = false;
+    this.textContent = '';
+    this.href = '';
+    this.type = '';
+    this.listeners = {};
+  }
+
+  get className() { return this.attributes.class || ''; }
+  set className(value) {
+    this.attributes.class = value;
+    this.classList.names = new Set(String(value).split(/\s+/).filter(Boolean));
+  }
+
+  setAttribute(name, value) { this.attributes[name] = String(value); }
+  getAttribute(name) { return this.attributes[name] === undefined ? null : this.attributes[name]; }
+  hasAttribute(name) { return name in this.attributes; }
+  removeAttribute(name) { delete this.attributes[name]; }
+
+  appendChild(child) {
+    child.parentNode = this;
+    this.children.push(child);
+    return child;
+  }
+
+  replaceChildren(...nodes) {
+    this.children = [];
+    for (const node of nodes) this.appendChild(node);
+  }
+
+  addEventListener(name, fn) { (this.listeners[name] = this.listeners[name] || []).push(fn); }
+  click() { for (const fn of this.listeners.click || []) fn({}); }
+
+  // The nearest element up the tree that carries the class.
+  closest(selector) {
+    const match = /^\.([\w-]+)$/.exec(selector);
+    if (!match) throw new Error('the shim knows only class selectors: ' + selector);
+    let node = this;
+    while (node) {
+      if (node.classList.contains(match[1])) return node;
+      node = node.parentNode;
+    }
+    return null;
+  }
+
+  get text() {
+    if (this.children.length) return this.children.map((c) => c.text).join('');
+    return this.textContent;
+  }
+
+  // Every element under this one, in the order they are on the page.
+  all() {
+    return this.children.flatMap((c) => [c, ...c.all()]);
+  }
+
+  query(selector) {
+    const match = /^\.([\w-]+)$/.exec(selector);
+    if (!match) throw new Error('the shim knows only class selectors: ' + selector);
+    return this.all().find((n) => n.classList.contains(match[1])) || null;
+  }
+
+  queryAll(selector) {
+    const match = /^\.([\w-]+)$/.exec(selector);
+    if (!match) throw new Error('the shim knows only class selectors: ' + selector);
+    return this.all().filter((n) => n.classList.contains(match[1]));
+  }
+}
+
+class ClassList {
+  constructor(node) { this.node = node; this.names = new Set(); }
+  add(...names) { names.forEach((n) => this.names.add(n)); this.sync(); }
+  remove(...names) { names.forEach((n) => this.names.delete(n)); this.sync(); }
+  contains(name) { return this.names.has(name); }
+  sync() { this.node.attributes.class = [...this.names].join(' '); }
+}
+
+// --- the page the component runs on ---------------------------------------
+
+function makePage({ team }) {
+  const document = {
+    currentScript: { src: 'http://testserver/static/team.js' },
+    head: { appendChild() {} },
+    createElement: (tag) => new Node(tag),
+  };
+  const window = {
+    embedKits: {
+      'http://testserver/static/embed/kit.js': () => ({
+        getJSON(host, path) {
+          if (path === '/api/team/') {
+            if (team instanceof Error) return Promise.reject(team);
+            return Promise.resolve(team);
+          }
+          throw new Error('the component asked for something else: ' + path);
+        },
+        hide(host) { host.replaceChildren(); host.hidden = true; },
+      }),
+    },
+  };
+  // The element the component defines: it extends HTMLElement, and the page
+  // keeps it so a test can put it on the page.
+  class HTMLElement extends Node {
+    constructor() { super('div'); this.listeners = {}; }
+  }
+  const defined = {};
+  const customElements = {
+    define(name, klass) { defined[name] = klass; },
+    get(name) { return defined[name]; },
+  };
+  const context = vm.createContext({
+    document, window, console, customElements, HTMLElement,
+    URL, Promise, Error, Array, Object, Math, isFinite, String, Number, JSON,
+    setTimeout, clearTimeout,
+  });
+  context.globalThis = context;
+  vm.runInContext(SOURCE, context, { filename: 'team.js' });
+  return { context, document, window, defined };
+}
+
+// Mount the element and let it finish its work.
+async function mount({ team }) {
+  const page = makePage({ team });
+  const Element = page.defined['volkit-team'];
+  const host = new Element();
+  host.dataset.up = 'http://testserver';
+  // The card the element sits in: the section hides with it. It holds the
+  // heading, which names the team.
+  const card = new Node('section');
+  card.classList.add('card');
+  card.classList.add('team-section');
+  const slot = new Node('span');
+  slot.classList.add('team-sub');
+  card.appendChild(slot);
+  card.appendChild(host);
+  host.connectedCallback();
+  // Let the promises settle.
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  return { host, card, slot };
+}
+
+function aMember(over) {
+  return Object.assign({
+    name: 'Golda',
+    role_name: 'Product Owner',
+    initials: 'G',
+    is_owner: false,
+    is_you: false,
+  }, over);
+}
+
+function aTeam(members) {
+  return {
+    team: {
+      name: 'Sudan',
+      slug: 'sudan',
+      members: members || [aMember()],
+    },
+  };
+}
+
+// --- the tests ------------------------------------------------------------
+
+test('the section shows the team it is given', async () => {
+  const { host } = await mount({ team: aTeam() });
+  const rows = host.queryAll('.team-row');
+  assert.equal(rows.length, 1);
+  assert.equal(host.query('.team-name').textContent, 'Golda');
+  assert.equal(host.query('.team-role').textContent, 'Product Owner');
+  assert.equal(host.query('.team-badge').textContent, 'G');
+});
+
+test('the heading names the team', async () => {
+  const { slot } = await mount({ team: aTeam() });
+  assert.equal(slot.textContent, 'Sudan');
+});
+
+test('the card hides when there is no team', async () => {
+  const { host, card } = await mount({ team: { team: null } });
+  assert.equal(card.hidden, true);
+  assert.equal(host.hidden, true);
+  assert.equal(host.queryAll('.team-row').length, 0);
+});
+
+test('the card hides when the task board cannot be read', async () => {
+  const { host, card } = await mount({ team: new Error('down') });
+  assert.equal(card.hidden, true);
+  assert.equal(host.queryAll('.team-row').length, 0);
+});
+
+test('the person reading the card is marked "You"', async () => {
+  const { host } = await mount({
+    team: aTeam([aMember({ name: 'Golda', is_you: true })]),
+  });
+  assert.equal(host.query('.team-you').textContent, 'You');
+});
+
+test('nobody else is marked "You"', async () => {
+  const { host } = await mount({
+    team: aTeam([aMember({ name: 'Golda' }), aMember({ name: 'Muthoni' })]),
+  });
+  assert.equal(host.query('.team-you'), null);
+});
+
+test('the list shows four to begin with, and the rest behind a button', async () => {
+  const many = aTeam([1, 2, 3, 4, 5].map((n) => aMember({ name: 'Person ' + n })));
+  const { host } = await mount({ team: many });
+  assert.equal(host.queryAll('.team-row').length, 4);
+  const button = host.query('.team-more');
+  assert.ok(button, 'there is no button to open the list');
+  assert.equal(button.textContent, 'See the rest of the people (1 more)');
+  assert.equal(button.getAttribute('aria-expanded'), 'false');
+  assert.equal(button.type, 'button');
+});
+
+test('with four or fewer there is no button to open the list', async () => {
+  const { host } = await mount({
+    team: aTeam([1, 2, 3, 4].map((n) => aMember({ name: 'Person ' + n }))),
+  });
+  assert.equal(host.queryAll('.team-row').length, 4);
+  assert.equal(host.query('.team-more'), null);
+});
+
+test('the button opens the list and closes it again', async () => {
+  const many = aTeam([1, 2, 3, 4, 5].map((n) => aMember({ name: 'Person ' + n })));
+  const { host } = await mount({ team: many });
+  host.query('.team-more').click();
+  assert.equal(host.queryAll('.team-row').length, 5);
+  assert.equal(host.query('.team-more').textContent, 'Show fewer');
+  assert.equal(host.query('.team-more').getAttribute('aria-expanded'), 'true');
+  host.query('.team-more').click();
+  assert.equal(host.queryAll('.team-row').length, 4);
+  assert.equal(host.query('.team-more').textContent, 'See the rest of the people (1 more)');
+  assert.equal(host.query('.team-more').getAttribute('aria-expanded'), 'false');
+});
+
+test('the button points at the list it opens', async () => {
+  const many = aTeam([1, 2, 3, 4, 5].map((n) => aMember({ name: 'Person ' + n })));
+  const { host } = await mount({ team: many });
+  const button = host.query('.team-more');
+  const list = host.query('.team-list');
+  assert.ok(list.id, 'the list has no id to point at');
+  assert.equal(button.getAttribute('aria-controls'), list.id);
+});
+
+test('a member with no role shows no role', async () => {
+  const { host } = await mount({ team: aTeam([aMember({ role_name: '' })]) });
+  assert.equal(host.query('.team-role').textContent, '');
+});
+
+test('the text of a member is written as text, never as markup', async () => {
+  const { host } = await mount({
+    team: aTeam([aMember({ name: '<img src=x onerror=alert(1)>' })]),
+  });
+  const name = host.query('.team-name');
+  assert.equal(name.textContent, '<img src=x onerror=alert(1)>');
+  assert.equal(name.children.length, 0, 'the name was built as markup');
+});
+
+test('the card shows no call time, because there is none to show', async () => {
+  const { host } = await mount({ team: aTeam() });
+  assert.equal(host.query('.team-call'), null);
+});

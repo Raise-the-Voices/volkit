@@ -1,0 +1,18 @@
+{% comment %}
+The "Your team" section: the team the signed-in person is in, the people on it,
+and the role each one has. It is a card of the grid, in the narrow column
+beside "Cases that need a voice". The rows come from this app's own backend,
+given as data-up; the task board keeps the members and says who they are.
+
+The card is hidden until the team is there: a card with nothing to show is not
+on the page. The element says so when it has nothing.
+{% endcomment %}
+<section class="card team-section" data-card="{{ card.id }}" data-w="{{ card.w }}" aria-labelledby="team-heading" hidden>
+  <div class="team-head">
+    <div class="team-head-text">
+      <h2 class="team-heading" id="team-heading">Your team</h2>
+      <span class="team-sub"></span>
+    </div>
+  </div>
+  <volkit-team data-up="{{ app_origin }}"></volkit-team>
+</section>
