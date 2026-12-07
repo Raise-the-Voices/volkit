@@ -76,7 +76,11 @@ def build_card(c, apps, allowed):
     card = {"id": c.get("id"), "title": c.get("title", "")}
     if not card["id"]:
         return None, "no id"
-    if c.get("sidebar"):
+    if c.get("in_section"):
+        # A card that sits inside a section: it is not a card of the grid, so
+        # it has no place on it. The section renders it.
+        card["in_section"] = True
+    elif c.get("sidebar"):
         # A card in the sidebar: the page's own column, beside the grid. Its
         # width is the page's, so it has no width out of twelve.
         card["sidebar"] = True
@@ -135,9 +139,22 @@ def setting_is_on(card, dashboard):
 
 
 def cards_for(spec, dashboard, apps, allowed):
-    """The cards the page shows: the ones in the sidebar, the ones the grid holds,
-    and the scripts they need, in the file's order."""
-    cards, scripts = [], []
+    """The cards the page shows, and the scripts they need.
+
+    Three places a card can sit:
+
+      side  the page's own column, beside the grid
+      grid  the grid, where the person arranges it
+      in    inside a section, where the section's own heading is
+
+    A card that sits in a section is not a card of the grid: it has no place
+    on it, and the person cannot drag it about. It is still built the same
+    way — the app's own backend and page go on the element, and the app's
+    component file is loaded — but the section renders it.
+
+    Returns the sidebar cards, the grid cards, the in-section cards by their
+    id, and the scripts, in the file's order."""
+    side, grid, inside, scripts = [], [], {}, []
     for c in spec.get("cards", []):
         if not setting_is_on(c, dashboard):
             continue
@@ -147,7 +164,10 @@ def cards_for(spec, dashboard, apps, allowed):
             continue
         if card.get("script") and card["script"] not in scripts:
             scripts.append(card["script"])
-        cards.append(card)
-    side = [c for c in cards if c.get("sidebar")]
-    grid = [c for c in cards if not c.get("sidebar")]
-    return side, grid, scripts
+        if card.get("in_section"):
+            inside[card["id"]] = card
+        elif card.get("sidebar"):
+            side.append(card)
+        else:
+            grid.append(card)
+    return side, grid, inside, scripts

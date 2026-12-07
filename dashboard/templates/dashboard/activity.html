@@ -1,0 +1,38 @@
+{% load dashboard_tags %}
+{% comment %}
+The "What happened" section: what is new, and what the signed-in person has done.
+
+Two cards, one section: the news — this app's own site posts and the other
+apps' own components — and the person's own activity. Each card hides itself
+when it has nothing to show, and the section is not there at all when there is
+nothing new and nothing done.
+
+An app's own component is mounted here with the app's own backend and page on
+it, so it reads its own data: no app's backend calls another's.
+{% endcomment %}
+{% if has_news or has_activity %}
+<section class="card activity-section" data-card="{{ card.id }}" data-w="{{ card.w }}"{% if "x" in card %} data-x="{{ card.x }}" data-y="{{ card.y }}"{% endif %} aria-labelledby="activity-heading">
+  <div class="activity-head">
+    <div class="activity-head-text">
+      <h2 class="activity-heading" id="activity-heading">What happened</h2>
+      <span class="activity-sub">Raise the Voices, your team, and you</span>
+    </div>
+  </div>
+  <div class="activity-inner">
+    {% if has_news %}
+    <div class="activity-card">
+      <h3 class="activity-card-title">News</h3>
+      <volkit-news data-up="{{ app_origin }}"></volkit-news>
+      {% element_card app_cards.cases_activity %}
+      <a class="activity-see-all" href="{{ app_origin }}/d/activity/">See everything →</a>
+    </div>
+    {% endif %}
+    {% if has_activity %}
+    <div class="activity-card">
+      <h3 class="activity-card-title">Your activity</h3>
+      <volkit-my-activity data-up="{{ app_origin }}"></volkit-my-activity>
+    </div>
+    {% endif %}
+  </div>
+</section>
+{% endif %}

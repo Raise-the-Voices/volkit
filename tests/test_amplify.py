@@ -337,7 +337,7 @@ def test_the_amplify_section_starts_a_row_of_its_own():
     by_id = {c["id"]: c for c in cards}
     rows = {}
     for c in cards:
-        if c.get("sidebar"):
+        if c.get("sidebar") or c.get("in_section"):
             continue
         rows.setdefault(int(c["y"]), []).append(c)
     for y, row in rows.items():

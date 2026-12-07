@@ -220,3 +220,50 @@ volkit-share { display: contents; }
 .amp-source-label { margin-right: var(--theme-space-8); font: var(--theme-weight-medium) var(--theme-size-label)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); text-transform: uppercase; letter-spacing: var(--theme-track-eyebrow); }
 .amp-source-link { color: var(--theme-accent-deep); }
 .amp-shared-note { margin: 0; font: var(--theme-weight-medium) var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ok); }
+
+/* The "What happened" section: what is new, and what the signed-in person has
+   done. Two cards side by side under one heading.
+   Colours and the type come from embed/theme.css. */
+.card.activity-section { display: grid; gap: var(--theme-space-12); }
+.card.activity-section > * + * { margin-top: 0; }
+.activity-head { display: flex; align-items: center; justify-content: space-between; gap: var(--theme-space-16); flex-wrap: wrap; }
+.activity-head-text { display: flex; align-items: baseline; gap: var(--theme-space-10); flex-wrap: wrap; }
+.activity-heading { margin: 0; font: var(--theme-weight-bold) var(--theme-size-section)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-tight); }
+.activity-sub { font: var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
+/* The two cards: the news, and the person's own activity. */
+.activity-inner { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--theme-space-24); }
+/* One card on its own takes the whole row: half a row of one column reads as
+   something missing. */
+.activity-inner:has(> .activity-card:only-child) { grid-template-columns: minmax(0, 1fr); }
+.activity-card { display: grid; gap: var(--theme-space-12); align-content: start; min-width: 0; }
+/* A column with nothing to show goes away: the heading, the list and the link
+   under it. `display: grid` would lose to `hidden` on its own. */
+.activity-card[hidden] { display: none; }
+.activity-card-title { margin: 0; font: var(--theme-weight-bold) var(--theme-size-card-title)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-tight); }
+/* A group of entries: today's, this week's, earlier. */
+.act-group { display: grid; gap: var(--theme-space-8); }
+.act-group + .act-group { margin-top: var(--theme-space-16); }
+.act-group-heading { margin: 0; font: var(--theme-weight-bold) var(--theme-size-label)/var(--theme-leading-tight) var(--theme-font-body); color: var(--theme-muted); text-transform: uppercase; letter-spacing: var(--theme-track-eyebrow); }
+.act-list { display: grid; margin: 0; padding: 0; list-style: none; gap: var(--theme-space-8); }
+/* One entry: the dot that says what it is, what it says, and when it was. */
+.act-row { display: flex; align-items: baseline; gap: var(--theme-space-10); }
+.act-row > * { min-width: 0; }
+.act-dot { flex: none; width: var(--theme-size-dot); height: var(--theme-size-dot); border-radius: 50%; background: var(--theme-muted); }
+.act-dot-post { background: var(--theme-accent); }
+.act-dot-case_opened { background: var(--theme-cat-2); }
+.act-dot-report_added { background: var(--theme-cat-0); }
+.act-dot-case_updated { background: var(--theme-cat-1); }
+.act-dot-testimonial_published { background: var(--theme-cat-5); }
+.act-dot-claimed { background: var(--theme-cat-3); }
+.act-dot-shared { background: var(--theme-cat-4); }
+.act-dot-onboarding { background: var(--theme-ok); }
+.act-text { display: flex; align-items: baseline; gap: var(--theme-space-8); flex-wrap: wrap; }
+.act-title { font: var(--theme-size-row)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink); text-decoration: none; }
+a.act-title:hover { text-decoration: underline; }
+.act-detail { font: var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
+.act-when { margin-left: auto; flex: none; font: var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* The link to the whole feed, under the news. */
+.activity-see-all { font: var(--theme-size-nav)/var(--theme-leading) var(--theme-font-body); color: var(--theme-accent-deep); text-decoration: none; }
+.activity-see-all:hover { text-decoration: underline; }
+.activity-see-all:focus-visible { outline: var(--theme-focus-ring) solid var(--theme-accent); outline-offset: var(--theme-space-2); }
+@media (max-width: 900px) { .activity-inner { grid-template-columns: minmax(0, 1fr); } }

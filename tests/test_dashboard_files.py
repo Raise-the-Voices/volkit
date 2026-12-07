@@ -35,9 +35,10 @@ def test_every_card_is_shaped_like_a_card(cards):
     for c in cards:
         kinds = [k for k in ("template", "section", "app", "script") if k in c]
         assert len(kinds) == 1, f"{c['id']}: needs exactly one of template, section, app, script"
-        if c.get("sidebar"):
+        if c.get("sidebar") or c.get("in_section"):
             # A card in the sidebar: the page's own column gives it its width.
-            assert "w" not in c, f"{c['id']}: a card in the sidebar has no width of its own"
+            # A card inside a section: the section gives it its place.
+            assert "w" not in c, f"{c['id']}: a card off the grid has no width of its own"
         else:
             assert 1 <= int(c.get("w", 4)) <= 12, f"{c['id']}: w is out of 12"
 
@@ -48,6 +49,10 @@ def test_a_card_says_where_it_sits(cards):
     for c in cards:
         if c.get("sidebar"):
             assert "x" not in c and "y" not in c, f"{c['id']}: a card in the sidebar is not on the grid"
+            continue
+        if c.get("in_section"):
+            # A card inside a section: the section's own place is its place.
+            assert "x" not in c and "y" not in c, f"{c['id']}: a card in a section is not on the grid"
             continue
         assert "x" in c and "y" in c, f"{c['id']}: a card on the grid says where it sits"
         assert 0 <= int(c["x"]) < 12, f"{c['id']}: x is out of 12"
@@ -102,7 +107,7 @@ def test_the_rows_of_the_dashboard_are_full(cards):
     the last column."""
     placed = []
     for c in cards:
-        if c.get("sidebar"):
+        if c.get("sidebar") or c.get("in_section"):
             continue
         x, w, y = int(c["x"]), int(c["w"]), int(c["y"])
         assert x + w <= 12, f"{c['id']}: the card reaches past the last column"
@@ -115,7 +120,13 @@ def test_the_rows_of_the_dashboard_are_full(cards):
 
 def test_the_file_s_order_is_the_reading_order(cards):
     """The file is the order a person reads the cards in: the middle column
-    from the top, then the narrow column beside it."""
-    grid = [c for c in cards if not c.get("sidebar")]
-    reading = sorted(grid, key=lambda c: (int(c["x"]), int(c["y"])))
+    from the top, then the narrow column beside it. A card that spans the whole
+    width is a band under the columns, so it reads after them."""
+    grid = [c for c in cards if not c.get("sidebar") and not c.get("in_section")]
+
+    def reading_order(c):
+        band = int(c["w"]) >= 12
+        return (band, int(c["x"]), int(c["y"]))
+
+    reading = sorted(grid, key=reading_order)
     assert [c["id"] for c in reading] == [c["id"] for c in grid]
