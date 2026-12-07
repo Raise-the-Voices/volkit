@@ -23,6 +23,7 @@ another system owns is shown there and linked to by URL.
 | `dashboard/layouts.py`, `dashboard/nav.py`, `dashboard/onboarding.py`, `dashboard/tasks.py`, `dashboard/amplify.py` | The endpoints: `/api/me/layouts/<dashboard>/`, `/api/nav/`, `/api/logout/`, `/api/me/onboarding/`, `/api/tasks/`, `/api/tasks/<id>/`, `/api/tasks/<id>/claim/`, `/api/amplify/`, `/api/amplify/<id>/`, `/api/amplify/<id>/share/` |
 | `dashboard/activity.py`, `dashboard/news.py` | The "What happened" endpoints: `/api/activity/mine/` (this app's own record of the person's doings) and `/api/news/` (this app's own site posts, from Ghost) |
 | `dashboard/navtools.py` | The places in the nav bar: the tools, each from a setting or from the onboarding guide's own URL |
+| `dashboard/footer.py` | The places in the page's footer: the nav places, each with an address a browser follows |
 | `dashboard/auth.py`, `dashboard/session.py`, `dashboard/security.py` | LinkedTrust sign-in, linking an account only by a verified, unique email; what the sign-in leaves in the session; `EmbedSessionAuthentication` (X-Embed, Origin), `ScriptPolicyMiddleware` (CSP) |
 | `dashboard/context.py`, `dashboard/net.py` | The page's own facts (its name, its own origin, the cases URL); the origins, written once |
 | `dashboard/static/embed/` | `kit.js` (the shared kit), `nav.js` (`<site-nav>`), `grid.js` (the `<dashboard-grid>` door), `volkit.js` and `volkit.css` (the cards, and their own styles), `theme.css` (`--theme-*`); `grid/` (the grid's parts, ES modules, and `grid.css` beside them, see The grid); `vendor/` (GridStack, third party. Do not edit) |
@@ -30,6 +31,7 @@ another system owns is shown there and linked to by URL.
 | `dashboard/static/amplify.js`, `dashboard/static/amplify/schema.mjs` | The Amplify element (`<volkit-amplify>`, `<volkit-share>`), and the rules of its form (Zod) |
 | `dashboard/static/activity.js` | The "What happened" elements (`<volkit-news>`, `<volkit-my-activity>`): the groups, the times, and the merge with the other apps' components |
 | `dashboard/templates/dashboard/` | `base.html`, `landing.html`, `login.html`, `dashboard.html`, `next.html`, `amplify.html`, `amplify_post.html`, `activity.html`, `activity_all.html`, `cards/` |
+| `dashboard/templates/dashboard/_footer.html` | The page's footer: what the page is, and the places it goes to |
 | `dashboards/home.json` | The cards of the home dashboard, in default order |
 | `dashboards/activity.json` | The cards of the "What happened" page (`/d/activity/`) |
 | `ghost/` | Ghost Content API (team posts) and Admin API (the person's own drafts); `/api/articles/team/`, `/api/articles/mine/` |
@@ -219,6 +221,18 @@ out, and a place whose URL the bar already shows is left out of it, so one URL i
 The menu names only what is really known: the month the person joined. A team is not there:
 no team is known yet, and a badge that named one would be made up. Counts are not there
 either: the apps that hold them are not read by this app.
+
+## The page's footer
+
+`dashboard/templates/dashboard/_footer.html` is under every page, in `base.html`, so the
+footer is the app's own chrome: what the page is, and the places it goes to. It says what
+the workspace is composed from — published cases, tasks and updates — and that private case
+details are never shown there.
+
+Its links are the nav places, the rows the nav bar shows: `dashboard/footer.py` reads them
+and gives each an address a browser follows, so a path on this app becomes an address on
+this app's own host. The shared post's page is read from other hosts, so the links there
+are absolute. A place with no address is left out: an unset place means off, never an error.
 
 ## The grid
 
