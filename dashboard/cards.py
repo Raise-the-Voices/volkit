@@ -5,9 +5,8 @@ template in this dashboard app, or a custom element: this dashboard app's own, a
 or one from a library on an app's origin. A card may also bring its own section: the
 heading and the body it needs, when the card's shape is not the usual one. A card with
 "requires" shows only while that setting is set. A card marked "sidebar" sits in the
-page's own column, beside the grid, and stays in view while the page scrolls. A card may
-say where it sits on the grid: the column and the row. A card that cannot be shown is
-left out and logged. How each person arranges it is theirs."""
+page's own column, beside the grid, and stays in view while the page scrolls. A card
+that cannot be shown is left out and logged. How each person arranges it is theirs."""
 
 import json
 import logging
@@ -86,12 +85,6 @@ def build_card(c, apps, allowed):
         card["sidebar"] = True
     else:
         card["w"] = int(c.get("w", 4))
-        place = position(c, card["id"])
-        if place and place["x"] + card["w"] > COLS:
-            log.warning("card %r: x %d and w %d do not fit in %d columns",
-                        card["id"], place["x"], card["w"], COLS)
-        else:
-            card.update(place)
     card["title_level"] = title_level(c.get("title_level", ""), card["id"])
     if "section" in c:
         # The card brings its own section: its own heading, its own body.
