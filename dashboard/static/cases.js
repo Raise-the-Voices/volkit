@@ -41,8 +41,8 @@
 
   // A case that has not been reported on for this long is stale, and one that
   // has not been reported on for longer than this is urgent. These are the
-  // cases app's own steps, from its watchdog page, so the card and the app
-  // that holds the case say the same thing about it.
+  // cases app's own steps, from its attention endpoint, so the card and the
+  // app that holds the case say the same thing about it.
   var STALE_DAYS = 30;
   var URGENT_DAYS = 90;
 
