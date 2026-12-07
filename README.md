@@ -75,8 +75,8 @@ Endpoints, scopes and the flow: `trust_claim_backend/docs/sso-integration.md`.
 
 ## Do this next
 
-A card of the grid, in the middle of the top row beside Getting started, says what a
-volunteer can do next: every task, what it takes, and what it earns. The list is VolKit's
+A card of the grid, at the left of the top row beside the sidebar with Getting started,
+says what a volunteer can do next: every task, what it takes, and what it earns. The list is VolKit's
 own — Taiga's tasks stay in Taiga. An editor (the staff of this app) writes it in the page
 itself; a volunteer reads it, claims a task and lets it go. A claim is one person's:
 nobody else sees it. The newest task is first, unless the editor has given an order.
@@ -92,7 +92,7 @@ The help line at the bottom names who to ask and links the team chat:
 
 ## Amplify
 
-A card of the grid, below My cases: the posts a volunteer can share. It shows who a post is
+A card of the grid, on a row of its own: the posts a volunteer can share. It shows who a post is
 from, the facts it holds and where it points — and nothing else. The words are the
 volunteer's: no post here is written for them to copy and paste. The footer says so:
 "You get the link and the facts. The words are yours — nothing here is written for you to
@@ -118,6 +118,32 @@ waiting.
 
 The card brings its own section (`"section": "dashboard/amplify.html"` in the dashboard
 file), so it has a heading of its own and the editor's button in the same row.
+
+## Cases that need a voice
+
+A card of the grid, in the top row beside "Do this next": the cases that are waiting for
+a report, and what a volunteer can do about each one. It shows the name, the status and
+where the case is, how long ago it was last reported on, and three things a volunteer can
+do: "Search for news", "Share case" and "Draft a question". The name and "Share case" go
+to the case's own page in the cases app; the other two go to the volunteer guide, whose
+address this app's own backend holds.
+
+The rows come from the cases app, which keeps the records and decides what may be shown:
+a partial name, a disclosed location, no location where the case withholds one. VolKit
+copies nothing and masks nothing twice — the row is built key by key, so a field the cases
+app sends that is not one of the seven is dropped. The read is `GET /api/persons/attention/`
+on the cases app, named by `VOLKIT_CASES_URL`; unset, unreachable, slow or answering
+something unreadable, the list is empty and the card hides. A card with nothing to show is
+not on the page.
+
+The list shows three to begin with, so a long list does not stretch the page down.
+"Read more (N more)" opens the rest and "Show fewer" closes it again.
+
+The staleness steps — 30 days without a report is stale, 90 is urgent — are the cases
+app's own, so the card and the app that holds the case say the same thing about it.
+
+The card brings its own section (`"section": "dashboard/cases.html"` in the dashboard
+file), so it has a heading of its own, a line under it and a note under the list.
 
 ## Nav
 
@@ -162,10 +188,10 @@ file is the order a person reads them.
   "cards": [
     {"id": "index", "sidebar": true, "title_level": "eyebrow", "title": "Getting started",
      "tag": "volkit-getting-started", "script": "embed/volkit.js"},
-    {"id": "people", "w": 8, "x": 0, "y": 0, "title": "People", "app": "crm", "tag": "crm-people"},
-    {"id": "mine", "w": 4, "x": 8, "y": 0, "title": "Mine", "tag": "volkit-mine", "script": "embed/volkit.js"},
-    {"id": "cases", "w": 8, "x": 0, "y": 1, "title": "Cases that need a voice", "section": "dashboard/cases.html", "requires": "VOLKIT_CASES_URL"},
-    {"id": "claims", "w": 4, "x": 8, "y": 1, "title": "Claims", "tag": "lt-claims",
+    {"id": "people", "w": 8, "title": "People", "app": "crm", "tag": "crm-people"},
+    {"id": "mine", "w": 4, "title": "Mine", "tag": "volkit-mine", "script": "embed/volkit.js"},
+    {"id": "cases", "w": 8, "title": "Cases that need a voice", "section": "dashboard/cases.html", "requires": "VOLKIT_CASES_URL"},
+    {"id": "claims", "w": 4, "title": "Claims", "tag": "lt-claims",
      "script": "https://demos.linkedtrust.us/baobab/components/lt-claims.js",
      "attrs": {"data-up": "https://live.linkedtrust.us", "data-query": "our-group"}}
   ]
@@ -207,6 +233,10 @@ Getting started folds away on a narrow screen. There the card stands above every
 else, and an open list pushes the rest of the page down, so the card's heading carries a
 "Show" button that opens it. On a wide screen the list is beside the other cards, stays
 open, and the button is not there.
+
+`sidebar`: the card sits in the page's own column, beside the grid, and stays in view while
+the page scrolls. It has no `w`: the page gives it its width. A card of the grid cannot do
+this: the grid holds a card in a cell, and a card cannot travel out of its cell.
 
 An app (its URL, API and web components file) is a row under Apps in the admin. Each app's
 backend decides what the viewer may see; this app holds no permissions.

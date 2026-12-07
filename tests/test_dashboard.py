@@ -170,11 +170,11 @@ def test_the_sidebar_card_is_not_a_card_of_the_grid(client, person):
 
 
 def test_a_cards_place_reaches_the_grid(client, person):
-    """The column and the row the file gives a card reach the grid, so the grid
-    can put it there."""
+    """The width the file gives a card reaches the grid, so the grid can put
+    it there."""
     client.force_login(person)
     page = client.get("/").content.decode()
-    assert 'data-card="my-articles" data-w="4" data-x="8" data-y="0"' in page
+    assert 'data-card="my-articles" data-w="6"' in page
 
 
 def test_the_name_and_the_controls_share_a_row(client, person):

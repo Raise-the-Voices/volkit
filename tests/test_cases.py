@@ -101,26 +101,27 @@ def cards():
     return json.loads(HOME.read_text())["cards"]
 
 
-def test_the_section_is_in_the_middle_column(client, person):
-    """The middle column: the column the tasks are in, eight of the twelve."""
+def test_the_section_is_beside_the_tasks(client, person):
+    """The top row of the grid: the tasks on the left, the cases beside them."""
     card = next(c for c in cards() if c["id"] == "cases")
-    assert card["w"] == 8
-    assert card["x"] == 0
+    assert card["w"] == 5
 
 
-def test_the_section_sits_under_the_tasks():
-    """The tasks are first, the cases under them, and the posts after that.
-    A person reads the dashboard down the middle column."""
+def test_the_section_sits_beside_the_tasks():
+    """The tasks come first, the cases after them: a person reads the
+    dashboard's top row from the left."""
     order = [c["id"] for c in cards()]
     assert order.index("do-this-next") < order.index("cases")
-    assert cards()[order.index("cases")]["y"] == 1
 
 
 def test_the_top_row_of_the_dashboard_is_still_full():
     """A row that ends early leaves a hole, and a hole looks like something
-    that went wrong."""
+    that went wrong. The sidebar is not a card of the grid: it has the
+    page's own column, beside the grid."""
     row, x = [], 0
     for c in cards():
+        if c.get("sidebar"):
+            continue
         w = int(c.get("w", 4))
         if x + w > 12:
             break

@@ -331,40 +331,49 @@ def test_the_section_sits_below_the_cases_slot():
     assert order.index("cases") < order.index("amplify")
 
 
-def test_the_amplify_section_starts_a_row_of_its_own():
-    """Every row above it is full, so the section is read on a row of its own."""
-    cards = json.loads(HOME.read_text())["cards"]
-    by_id = {c["id"]: c for c in cards}
-    rows = {}
-    for c in cards:
+def rows_of_the_grid():
+    """The grid's rows, as the grid packs them: left to right in page order,
+    twelve columns a row. The sidebar is not a card of the grid."""
+    rows, row, x = [], [], 0
+    for c in json.loads(HOME.read_text())["cards"]:
         if c.get("sidebar"):
             continue
-        rows.setdefault(int(c["y"]), []).append(c)
-    for y, row in rows.items():
-        if y >= int(by_id["amplify"]["y"]):
-            continue
-        assert sum(int(c["w"]) for c in row) == 12, f"row {y} is not full"
+        w = int(c.get("w", 4))
+        if x + w > 12:
+            rows.append(row)
+            row, x = [], 0
+        row.append(c)
+        x += w
+    if row:
+        rows.append(row)
+    return rows
 
 
-def test_the_section_is_in_the_middle_column():
-    """The section is in the middle column, under the tasks and the cases: not
-    on the left, and not in the narrow column on the right."""
-    cards = json.loads(HOME.read_text())["cards"]
-    by_id = {c["id"]: c for c in cards}
-    assert by_id["amplify"]["x"] == 0, "the section is not at the left of the grid"
-    assert by_id["amplify"]["w"] == 8, "the section is not the middle column"
-    assert by_id["amplify"]["y"] > by_id["do-this-next"]["y"], "the section is not under the tasks"
-    assert by_id["amplify"]["y"] > by_id["cases"]["y"], "the section is not under the cases"
+def test_the_amplify_section_starts_a_row_of_its_own():
+    """Every row above it is full, so the section is read on a row of its own."""
+    rows = rows_of_the_grid()
+    ids = [[c["id"] for c in row] for row in rows]
+    amplify_row = next(i for i, row in enumerate(ids) if "amplify" in row)
+    assert amplify_row > 0, "the section is in the first row"
+    for row in rows[:amplify_row]:
+        assert sum(int(c["w"]) for c in row) == 12, f"row {row} is not full"
 
 
-def test_the_cases_card_is_in_the_middle_column():
-    """The cases card is in the middle column too, between the tasks and the
-    posts a volunteer can share."""
-    cards = json.loads(HOME.read_text())["cards"]
-    by_id = {c["id"]: c for c in cards}
-    assert by_id["cases"]["x"] == 0, "the cases card is not at the left of the grid"
-    assert by_id["cases"]["w"] == 8, "the cases card is not the middle column"
-    assert by_id["cases"]["y"] > by_id["do-this-next"]["y"], "the cases card is not under the tasks"
+def test_the_section_is_a_row_of_the_grid():
+    """The section is on a row of its own, and it fills the row: a row that
+    ends early leaves a hole."""
+    rows = rows_of_the_grid()
+    row = next(r for r in rows if any(c["id"] == "amplify" for c in r))
+    assert sum(int(c["w"]) for c in row) == 12, "the row of the section is not full"
+
+
+def test_the_cases_card_is_beside_the_tasks():
+    """The cases card is in the top row, beside the tasks: the row reads from
+    the left, the tasks first."""
+    rows = rows_of_the_grid()
+    row = next(r for r in rows if any(c["id"] == "cases" for c in r))
+    ids = [c["id"] for c in row]
+    assert ids.index("do-this-next") < ids.index("cases")
 
 
 # --- The share actions: what a person can do with a post. ---

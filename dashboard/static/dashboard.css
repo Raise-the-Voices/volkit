@@ -20,23 +20,19 @@ h1 { font: var(--theme-weight-bold) var(--theme-size-page)/var(--theme-leading-t
    says which of its titles is one. */
 .eyebrow { font: var(--theme-weight-bold) var(--theme-size-label)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-eyebrow); text-transform: uppercase; color: var(--theme-muted); }
 .card-app { margin-left: auto; font-size: var(--theme-size-meta); color: var(--theme-muted); text-decoration: none; }
-@media (max-width: 760px) { .page { padding: 0 var(--theme-space-12) var(--theme-space-32); } .card { padding: var(--theme-space-16); } .field-row { grid-template-columns: 1fr; } .next-actions { gap: var(--theme-space-12); } .next-item-edit { gap: var(--theme-space-12); } }
-/* The page's heading row: the dashboard's name on the left, the grid's own
-   controls on the right. One line while there is room for the two of them, and
-   the controls on a line of their own, still at the right, when there is not. */
-.dash-head { grid-column: 1 / -1; display: flex; align-items: baseline; justify-content: space-between; gap: var(--theme-space-16); flex-wrap: wrap; margin: var(--theme-space-16) 0 0; }
-.dash-title { margin: 0; font: var(--theme-weight-bold) var(--theme-size-section)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-tight); }
-/* The place the grid puts its row of controls: in the page's heading row. */
-.dash-tools { display: flex; align-items: baseline; gap: var(--theme-space-16); flex-wrap: wrap; margin-left: auto; min-width: 0; }
-/* The row of controls takes the room the page gives it, and no room of its own. */
-.dash-tools .bg-tools { padding: 0; }
+@media (max-width: 760px) { .page { padding: 0 var(--theme-space-12) var(--theme-space-32); } .next-section { padding: var(--theme-space-16); } .field-row { grid-template-columns: 1fr; } .next-actions { gap: var(--theme-space-12); } .next-item-edit { gap: var(--theme-space-12); } }
+.dash-title { margin: var(--theme-space-16) 0 var(--theme-space-10); font: var(--theme-weight-bold) var(--theme-size-section)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-tight); }
 /* The page's two columns: the sidebar with Getting started, and the grid of
    cards. The sidebar stays in view while the page scrolls: the mock's rule
    (demos.linkedtrust.us/i/rtv-volunteer-dash/). Below the width where the grid
    needs the whole page to hold its twelve columns, the sidebar sits above it. */
 .dash-cols { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--theme-space-24); align-items: start; }
-/* The sidebar: it sticks to the top of the page and travels down the column
-   it is in, so Getting started is in view wherever the page is scrolled to. */
+/* The heading row: the page's name on the left, the grid's own controls on the
+   right, above both columns. On a narrow screen the controls wrap to a row of
+   their own, still at the right. */
+.dash-head { grid-column: 1 / -1; display: flex; align-items: baseline; justify-content: space-between; gap: var(--theme-space-16); flex-wrap: wrap; margin: var(--theme-space-16) 0 0; }
+.dash-tools { display: flex; align-items: baseline; gap: var(--theme-space-16); flex-wrap: wrap; margin-left: auto; min-width: 0; }
+.dash-tools .bg-tools { padding: 0; }
 .dash-side { position: sticky; top: var(--theme-space-16); }
 .dash-side .card { width: var(--theme-width-side); }
 /* A card with nothing to show hides. The grid takes such a card off the grid;
@@ -51,9 +47,7 @@ h1 { font: var(--theme-weight-bold) var(--theme-size-page)/var(--theme-leading-t
    and what it earns. It is a card of the grid, at the left of the main column,
    beside the sidebar with Getting started. The mock's shape
    (demos.linkedtrust.us/i/rtv-volunteer-dash/).
-   Colours and the type come from embed/theme.css.
-   The Amplify section has the same heading row and the same editor's form, so
-   those rules are written once for both. */
+   Colours and the type come from embed/theme.css. */
 .card.next-section { border: var(--theme-hairline-strong) solid var(--theme-accent); }
 .next-section { display: grid; gap: var(--theme-space-12); }
 /* The card's own rhythm of margins is replaced by the section's gap. */
