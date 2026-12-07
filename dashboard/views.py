@@ -9,8 +9,8 @@ from django.urls import reverse
 from ghost import client as ghost_client
 
 from .cards import cards_for, load_dashboard
-from .models import (App, OnboardingState, PostShare, ShareablePost, Task,
-                     TaskClaim)
+from .models import (App, CompanyAsk, OnboardingState, PostShare, ShareablePost,
+                     Task, TaskClaim)
 from .net import url_host, url_origin
 
 
@@ -68,6 +68,9 @@ def dashboard(request, dashboard="home"):
         # The Amplify section: the same shape, with the posts there are to share.
         "can_edit_posts": request.user.is_staff,
         "post_count": ShareablePost.objects.filter(active=True).count(),
+        # The "Ask a company to help" card inside the Amplify section: it is
+        # there only when there is an ask to put to a company.
+        "ask_count": CompanyAsk.objects.filter(active=True).count(),
         # The "What happened" section: it is there when there is something to
         # read — the site's own posts, the other apps' own components, or
         # something this person has done.

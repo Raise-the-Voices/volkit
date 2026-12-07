@@ -214,6 +214,52 @@ volkit-share { display: contents; }
 .amp-source-label { margin-right: var(--theme-space-8); font: var(--theme-weight-medium) var(--theme-size-label)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); text-transform: uppercase; letter-spacing: var(--theme-track-eyebrow); }
 .amp-source-link { color: var(--theme-accent-deep); }
 .amp-shared-note { margin: 0; font: var(--theme-weight-medium) var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ok); }
+
+/* The "Ask a company to help" card: it sits inside the Amplify section, under
+   the posts. It holds the asks a volunteer can put to a company, the quote to
+   start from, and the three things they can do with one.
+   Colours and the type come from embed/theme.css. */
+.ask-inner { display: grid; gap: var(--theme-space-12); padding-top: var(--theme-space-16); border-top: var(--theme-hairline) solid var(--theme-border); }
+.ask-card-title { margin: 0; font: var(--theme-weight-bold) var(--theme-size-card-title)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-tight); }
+.ask-intro { margin: 0; font: var(--theme-size-row)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink-2); }
+volkit-company-ask { display: grid; gap: var(--theme-space-12); }
+.ask-list { display: grid; margin: 0; padding: 0; list-style: none; gap: var(--theme-space-12); }
+/* One ask, in its own box: the company, the facts, the quote, the buttons. */
+.ask-item { display: grid; gap: var(--theme-space-10); padding: var(--theme-space-12) var(--theme-space-16); border: var(--theme-hairline) solid var(--theme-border-strong); border-radius: var(--theme-radius); }
+.ask-item > * { min-width: 0; }
+.ask-company { margin: 0; font: var(--theme-weight-bold) var(--theme-size-row)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-tight); }
+/* The facts: short labels, what the ask holds. */
+.ask-facts { display: flex; gap: var(--theme-space-8); flex-wrap: wrap; }
+.ask-fact { font: var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink-2); background: var(--theme-neutral-soft); border-radius: var(--theme-radius-pill); padding: var(--theme-space-4) var(--theme-space-12); max-width: 100%; overflow-wrap: break-word; }
+/* The quote: the words that go out. It is a quote, so it is set off from the
+   card's own text. */
+.ask-quote { margin: 0; padding: var(--theme-space-12) var(--theme-space-16); border-left: var(--theme-hairline-strong) solid var(--theme-accent); background: var(--theme-neutral-soft); border-radius: var(--theme-radius); font: var(--theme-size-row)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink-2); }
+/* What the quote is: the editor's to start from, or the person's own. */
+.ask-note { margin: 0; font: var(--theme-size-label)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
+/* The row of what a person can do with an ask. */
+.ask-actions { display: flex; align-items: center; gap: var(--theme-space-8); flex-wrap: wrap; }
+.ask-btn { font: var(--theme-weight-bold) var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink); background: var(--theme-surface); border: var(--theme-hairline) solid var(--theme-border); border-radius: var(--theme-radius-pill); padding: var(--theme-space-4) var(--theme-space-12); cursor: pointer; text-decoration: none; white-space: nowrap; }
+.ask-btn:hover { border-color: var(--theme-accent); }
+.ask-btn:focus-visible { outline: var(--theme-focus-ring) solid var(--theme-accent); outline-offset: var(--theme-space-2); }
+/* "Edit the draft": the quiet one at the end of the row. It changes the words,
+   it does not send them, so it does not look like the two that do. */
+.ask-edit { color: var(--theme-accent-deep); background: transparent; border-color: var(--theme-border-strong); }
+.ask-edit:hover { color: var(--theme-accent-deep); background: var(--theme-neutral-soft); border-color: var(--theme-accent); }
+/* The editor, in the quote's place: the person writes their own words there. */
+.ask-editor { display: grid; gap: var(--theme-space-8); padding: var(--theme-space-12) var(--theme-space-16); border: var(--theme-hairline) solid var(--theme-accent); border-radius: var(--theme-radius); background: var(--theme-surface); }
+.ask-editor-label { font: var(--theme-weight-bold) var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink-2); }
+.ask-editor-field { font: var(--theme-size-row)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink); background: var(--theme-surface); border: var(--theme-hairline) solid var(--theme-border-strong); border-radius: var(--theme-radius); padding: var(--theme-space-8) var(--theme-space-10); resize: vertical; }
+.ask-editor-field:focus { outline: var(--theme-focus-ring) solid var(--theme-accent); outline-offset: var(--theme-hairline); }
+.ask-editor-hint { margin: 0; font: var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
+.ask-editor-error { margin: 0; font: var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-bad); }
+.ask-editor-actions { display: flex; align-items: center; gap: var(--theme-space-10); }
+/* The save: the one filled button in the editor, like the page's own. */
+.ask-save { color: var(--theme-on-accent); background: var(--theme-accent); border-color: var(--theme-accent); }
+.ask-save:hover { background: var(--theme-accent-deep); border-color: var(--theme-accent-deep); }
+.ask-quiet { color: var(--theme-ink); background: transparent; border-color: var(--theme-border-strong); }
+.ask-quiet:hover { background: var(--theme-neutral-soft); border-color: var(--theme-neutral-soft); }
+.ask-status { min-height: 1em; margin: 0; font: var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
+.ask-status-error { color: var(--theme-bad); }
 /* The "Cases that need a voice" card: the cases that are waiting for a report,
    and what a volunteer can do about each one. It is a card of the grid, in the
    middle column, under "Do this next". The mock's shape

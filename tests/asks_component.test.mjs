@@ -1,0 +1,406 @@
+// The "Ask a company to help" component, exercised as a person would use it.
+//
+// The component is a custom element that builds its own DOM, so the tests drive
+// the real file: a small DOM stands in for the browser, the component is put on
+// the page, and what it puts there is read back.
+//
+// Run it with: node --test tests/asks_component.test.mjs
+
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
+import vm from 'node:vm';
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
+const SOURCE = readFileSync(join(ROOT, 'dashboard/static/asks.js'), 'utf8');
+
+// --- a small DOM ----------------------------------------------------------
+//
+// What the component uses: an element that holds children, a class list, a
+// dataset, attributes, and a way to make an element of a tag name.
+//
+// The element answers the DOM's names and refuses the rest, so a component
+// that calls a method the browser does not have fails here as well.
+
+const DOM_METHODS = new Set([
+  'setAttribute', 'getAttribute', 'hasAttribute', 'removeAttribute',
+  'appendChild', 'replaceChildren', 'addEventListener', 'removeEventListener',
+  'click', 'closest', 'querySelector', 'querySelectorAll',
+  'contains', 'remove', 'replaceWith', 'focus', 'insertBefore', 'setProperty',
+]);
+
+class Node {
+  constructor(tag) {
+    this.tagName = tag.toUpperCase();
+    this.children = [];
+    this.parentNode = null;
+    this.attributes = {};
+    this.dataset = {};
+    this.classList = new ClassList(this);
+    this.hidden = false;
+    this.textContent = '';
+    this.value = '';
+    this.href = '';
+    this.type = '';
+    this.listeners = {};
+  }
+
+  get className() { return this.attributes.class || ''; }
+  set className(value) {
+    this.attributes.class = value;
+    this.classList.names = new Set(String(value).split(/\s+/).filter(Boolean));
+  }
+
+  setAttribute(name, value) { this.attributes[name] = String(value); }
+  getAttribute(name) { return this.attributes[name] === undefined ? null : this.attributes[name]; }
+  hasAttribute(name) { return name in this.attributes; }
+  removeAttribute(name) { delete this.attributes[name]; }
+
+  appendChild(child) {
+    child.parentNode = this;
+    this.children.push(child);
+    return child;
+  }
+
+  replaceChildren(...nodes) {
+    this.children = [];
+    for (const node of nodes) this.appendChild(node);
+  }
+
+  remove() {
+    if (!this.parentNode) return;
+    const mine = raw(this);
+    this.parentNode.children = this.parentNode.children.filter((c) => c !== mine && raw(c) !== mine);
+    this.parentNode = null;
+  }
+
+  replaceWith(node) {
+    if (!this.parentNode) return;
+    const at = this.parentNode.children.indexOf(raw(this));
+    node.parentNode = this.parentNode;
+    this.parentNode.children[at] = node;
+    this.parentNode = null;
+  }
+
+  focus() { this.focused = true; }
+
+  addEventListener(name, fn) { (this.listeners[name] = this.listeners[name] || []).push(fn); }
+  click() { for (const fn of this.listeners.click || []) fn({}); }
+
+  // The nearest element up the tree that carries the class.
+  closest(selector) {
+    const match = /^\.([\w-]+)$/.exec(selector);
+    if (!match) throw new Error('the shim knows only class selectors: ' + selector);
+    let node = this;
+    while (node) {
+      if (node.classList.contains(match[1])) return node;
+      node = node.parentNode;
+    }
+    return null;
+  }
+
+  get text() {
+    if (this.children.length) return this.children.map((c) => c.text).join('');
+    return this.textContent;
+  }
+
+  // Every element under this one, in the order they are on the page.
+  all() {
+    return this.children.flatMap((c) => [c, ...c.all()]);
+  }
+
+  // The names the browser has, which the component uses. The browser has no
+  // `query`: a component that calls one is broken in the page, so the shim
+  // does not answer to it either.
+  querySelector(selector) {
+    const found = this.all().find((n) => matches(n, selector));
+    return found ? guard(found) : null;
+  }
+
+  querySelectorAll(selector) {
+    return this.all().filter((n) => matches(n, selector)).map(guard);
+  }
+}
+
+// Does an element answer to the selector? The shim knows the two kinds the
+// component uses: a class, and an attribute with a value.
+function matches(node, selector) {
+  let match = /^\.([\w-]+)$/.exec(selector);
+  if (match) return node.classList.contains(match[1]);
+  match = /^\[([\w-]+)="([^"]*)"\]$/.exec(selector);
+  if (match) return node.getAttribute(match[1]) === match[2];
+  throw new Error('the shim knows only class and attribute selectors: ' + selector);
+}
+
+// The element answers the DOM's names and refuses the rest, so a component
+// that calls a method the browser does not have fails here as well.
+const RAW = Symbol('raw');
+const guard = (node) => new Proxy(node, {
+  get(target, prop, receiver) {
+    if (prop === RAW) return target;
+    if (prop in target) return Reflect.get(target, prop, receiver);
+    if (typeof prop === 'string' && DOM_METHODS.has(prop)) {
+      throw new Error('the page has no method "' + prop + '"');
+    }
+    return undefined;
+  },
+});
+
+// The node itself, without the guard: the tree holds these.
+const raw = (node) => (node && node[RAW]) || node;
+
+class ClassList {
+  constructor(node) { this.node = node; this.names = new Set(); }
+  add(...names) { names.forEach((n) => this.names.add(n)); this.sync(); }
+  remove(...names) { names.forEach((n) => this.names.delete(n)); this.sync(); }
+  contains(name) { return this.names.has(name); }
+  toggle(name, on) {
+    const has = this.names.has(name);
+    const keep = on === undefined ? !has : !!on;
+    if (keep) this.names.add(name);
+    else this.names.delete(name);
+    this.sync();
+    return keep;
+  }
+  sync() { this.node.attributes.class = [...this.names].join(' '); }
+}
+
+// --- the page the component runs on ---------------------------------------
+
+function makePage({ asks, kit }) {
+  const document = {
+    currentScript: { src: 'http://testserver/static/asks.js' },
+    head: { appendChild() {} },
+    createElement: (tag) => guard(new Node(tag)),
+  };
+  const window = {
+    embedKits: {
+      'http://testserver/static/embed/kit.js': () => kit,
+    },
+  };
+  // The element the component defines: it extends HTMLElement, and the page
+  // keeps it so a test can put it on the page.
+  class HTMLElement extends Node {
+    constructor() { super('div'); this.listeners = {}; }
+  }
+  const defined = {};
+  const customElements = {
+    define(name, klass) { defined[name] = klass; },
+    get(name) { return defined[name]; },
+  };
+  const context = vm.createContext({
+    document, window, console, customElements, HTMLElement,
+    URL, Promise, Error, Array, Object, Math, isFinite, String, Number, JSON,
+    setTimeout, clearTimeout,
+  });
+  context.globalThis = context;
+  vm.runInContext(SOURCE, context, { filename: 'asks.js' });
+  return { context, document, window, defined };
+}
+
+// The rules of the form, as the browser would fetch them. The component keeps
+// them in one place, so the shim puts them there: the file itself is checked
+// against the model in tests/test_ask.py.
+const SCHEMA = {
+  LIMITS: { draftMax: 1200 },
+  draftSchema: {
+    safeParse(values) {
+      const text = String(values.text || '').trim();
+      if (!text) {
+        return { success: false, error: { issues: [{ path: ['text'], message: 'Write your own words.' }] } };
+      }
+      if (text.length > 1200) {
+        return { success: false, error: { issues: [{ path: ['text'], message: 'At most 1200 characters.' }] } };
+      }
+      return { success: true, data: { text } };
+    },
+  },
+  fieldErrors(error) {
+    const messages = {};
+    (error.issues || []).forEach((issue) => {
+      const field = issue.path.length ? String(issue.path[0]) : '';
+      if (field && !(field in messages)) messages[field] = issue.message;
+    });
+    return messages;
+  },
+};
+
+// The kit the component calls: it answers the list, and writes down the draft.
+function makeKit(asks) {
+  const written = [];
+  return {
+    written,
+    getJSON(host, path) {
+      if (path === '/api/asks/') {
+        if (asks instanceof Error) return Promise.reject(asks);
+        return Promise.resolve(asks);
+      }
+      throw new Error('the component asked for something else: ' + path);
+    },
+    request(host, method, path, body) {
+      written.push({ method, path, body });
+      return Promise.resolve({ status: 200, data: body });
+    },
+    hide(host) { host.replaceChildren(); host.hidden = true; },
+  };
+}
+
+// Mount the element and let it finish its work.
+async function mount({ asks }) {
+  const kit = makeKit(asks);
+  const page = makePage({ asks, kit });
+  const Element = page.defined['volkit-company-ask'];
+  const host = new Element();
+  host.dataset.up = 'http://testserver';
+  // The card the element sits in: the section hides with it.
+  const card = new Node('section');
+  card.classList.add('card');
+  card.classList.add('amplify-section');
+  card.appendChild(host);
+  host.connectedCallback();
+  // The rules of the form, put where the component keeps them: it fetches
+  // them the first time it needs them, and keeps them for after.
+  host.schemaPromise = Promise.resolve(SCHEMA);
+  // Let the promises settle.
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  return { host, card, kit };
+}
+
+function anAsk(over) {
+  return Object.assign({
+    id: 1,
+    company: 'A company with business in the region',
+    facts: ['Regional operations'],
+    quote: 'We are asking, politely and publicly, for your help.',
+    link: 'https://example.org/where',
+    draft: '',
+  }, over);
+}
+
+// The links on the card, in the order they are on the page.
+function links(host) {
+  return host.querySelectorAll('.ask-btn').filter((n) => n.href);
+}
+
+// --- the tests ------------------------------------------------------------
+
+test('the card shows the ask it is given', async () => {
+  const { host } = await mount({ asks: { asks: [anAsk()] } });
+  assert.equal(host.querySelector('.ask-company').textContent, 'A company with business in the region');
+  assert.equal(host.querySelector('.ask-fact').textContent, 'Regional operations');
+  assert.equal(host.querySelector('.ask-quote').textContent,
+    'We are asking, politely and publicly, for your help.');
+});
+
+test('the card hides when there is no ask', async () => {
+  const { host, card } = await mount({ asks: { asks: [] } });
+  assert.equal(card.hidden, true);
+  assert.equal(host.hidden, true);
+  assert.equal(host.querySelectorAll('.ask-item').length, 0);
+});
+
+test('the card hides when the asks cannot be read', async () => {
+  const { host, card } = await mount({ asks: new Error('down') });
+  assert.equal(card.hidden, true);
+  assert.equal(host.querySelectorAll('.ask-item').length, 0);
+});
+
+test('the three buttons are there', async () => {
+  const { host } = await mount({ asks: { asks: [anAsk()] } });
+  const names = host.querySelectorAll('.ask-btn').map((n) => n.textContent);
+  assert.deepEqual(names, ['Post to Bluesky', 'Post to X', 'Edit the draft']);
+});
+
+test('the bluesky link carries the quote', async () => {
+  const { host } = await mount({ asks: { asks: [anAsk()] } });
+  const [bluesky] = links(host);
+  assert.ok(bluesky.href.startsWith('https://bsky.app/intent/compose?text='));
+  assert.equal(decodeURIComponent(bluesky.href.split('?text=')[1]),
+    'We are asking, politely and publicly, for your help.');
+});
+
+test('the x link carries the quote', async () => {
+  const { host } = await mount({ asks: { asks: [anAsk()] } });
+  const x = links(host)[1];
+  assert.ok(x.href.startsWith('https://x.com/intent/post?text='));
+  assert.equal(decodeURIComponent(x.href.split('?text=')[1]),
+    'We are asking, politely and publicly, for your help.');
+});
+
+test('the links carry the volunteers own words when there are some', async () => {
+  const { host } = await mount({
+    asks: { asks: [anAsk({ draft: 'My own words about this.' })] },
+  });
+  for (const link of links(host)) {
+    assert.equal(decodeURIComponent(link.href.split('?text=')[1]),
+      'My own words about this.');
+  }
+});
+
+test('the link is escaped', async () => {
+  const { host } = await mount({
+    asks: { asks: [anAsk({ quote: 'A & B, #1 ask' })] },
+  });
+  const [bluesky] = links(host);
+  assert.ok(!bluesky.href.includes('#'), 'the # broke the link');
+  assert.equal(decodeURIComponent(bluesky.href.split('?text=')[1]), 'A & B, #1 ask');
+});
+
+test('the quote is marked as a starting point', async () => {
+  const { host } = await mount({ asks: { asks: [anAsk()] } });
+  assert.equal(host.querySelector('.ask-note').textContent,
+    'A starting point. Change it in your own words.');
+});
+
+test('a draft of their own says so', async () => {
+  const { host } = await mount({
+    asks: { asks: [anAsk({ draft: 'My own words about this.' })] },
+  });
+  assert.equal(host.querySelector('.ask-note').textContent,
+    'Your own words. Nobody else sees them.');
+});
+
+test('the editor opens in the place of the quote', async () => {
+  const { host } = await mount({ asks: { asks: [anAsk()] } });
+  host.querySelector('.ask-edit').click();
+  assert.equal(host.querySelector('.ask-quote'), null, 'the quote is still there');
+  const editor = host.querySelector('.ask-editor');
+  assert.ok(editor, 'there is no editor');
+  assert.equal(editor.querySelector('.ask-editor-field').value,
+    'We are asking, politely and publicly, for your help.');
+});
+
+test('the editor writes the words to the server', async () => {
+  const { host, kit } = await mount({ asks: { asks: [anAsk()] } });
+  host.querySelector('.ask-edit').click();
+  host.querySelector('.ask-editor-field').value = 'My own words about this.';
+  host.querySelector('.ask-save').click();
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.equal(kit.written.length, 1);
+  assert.equal(kit.written[0].method, 'POST');
+  assert.equal(kit.written[0].path, '/api/asks/1/draft/');
+  assert.equal(kit.written[0].body.text, 'My own words about this.');
+});
+
+test('cancel leaves the quote as it was', async () => {
+  const { host, kit } = await mount({ asks: { asks: [anAsk()] } });
+  host.querySelector('.ask-edit').click();
+  host.querySelector('.ask-editor-field').value = 'Something else.';
+  host.querySelector('.ask-quiet').click();
+  assert.equal(host.querySelector('.ask-editor'), null, 'the editor is still there');
+  assert.equal(kit.written.length, 0, 'something was written to the server');
+});
+
+test('the text of an ask is written as text, never as markup', async () => {
+  const { host } = await mount({
+    asks: { asks: [anAsk({ company: '<img src=x onerror=alert(1)>' })] },
+  });
+  const company = host.querySelector('.ask-company');
+  assert.equal(company.textContent, '<img src=x onerror=alert(1)>');
+  assert.equal(company.children.length, 0, 'the company was built as markup');
+});
