@@ -1,4 +1,4 @@
-"""The stale cases, as the dashboard may show them.
+"""The cases that need a voice, as the dashboard may show them.
 
 The cases app keeps the records; VolKit reads them and copies nothing. The
 privacy test is the important one: only the safe fields reach the dashboard.
@@ -25,30 +25,32 @@ def no_cache():
 
 
 def upstream(**over):
-    """A row as the cases app sends it, masked, with a location."""
-    case = {
+    """An entry as the cases app's attention endpoint sends it."""
+    entry = {
         "id": 12,
         "display_name": "Khalid M.",
         "status": "detained",
         "status_label": "Detained",
-        "location": {"country": "Sudan", "display": "Port Sudan"},
+        "location": {"country": "Sudan", "display": "Port Sudan", "precision": "city"},
         "days_since_last_report": 94,
+        "severity": "serious",
+        "withheld": [],
     }
-    case.update(over)
-    return case
+    entry.update(over)
+    return entry
 
 
-def read(client, person, rows):
-    """The endpoint's answer, with the cases app answering these rows."""
+def read(client, person, entries):
+    """The endpoint's answer, with the cases app answering these entries."""
     client.force_login(person)
-    with mock.patch("dashboard.cases._fetch", return_value=rows):
+    with mock.patch("dashboard.cases._fetch", return_value={"entries": entries}):
         return client.get(LIST)
 
 
 # --- the safe fields only -------------------------------------------------
 
 @override_settings(VOLKIT_CASES_URL=CASES)
-def test_a_volunteer_reads_the_stale_cases(client, person):
+def test_a_volunteer_reads_the_cases_that_need_a_voice(client, person):
     r = read(client, person, [upstream()])
     assert r.status_code == 200
     assert r.json() == {
@@ -74,6 +76,38 @@ def test_a_row_holds_the_safe_fields_and_nothing_else(client, person):
     assert set(row) == {"id", "display_name", "status", "status_label", "location",
                         "days_since_last_report", "href"}
     assert set(row["location"]) == {"country", "display"}
+
+
+@override_settings(VOLKIT_CASES_URL=CASES)
+def test_the_severity_the_cases_app_sends_does_not_reach_the_dashboard(client, person):
+    """The dashboard decides what is stale, from the days; the cases app's own
+    word for it is its business."""
+    r = read(client, person, [upstream(severity="serious")])
+    assert r.status_code == 200
+    row = r.json()["cases"][0]
+    assert "severity" not in row
+    assert "serious" not in r.content.decode()
+
+
+@override_settings(VOLKIT_CASES_URL=CASES)
+def test_the_withheld_list_does_not_reach_the_dashboard(client, person):
+    """What a case withholds stays in the cases app."""
+    r = read(client, person, [upstream(withheld=["identity", "location"])])
+    assert r.status_code == 200
+    row = r.json()["cases"][0]
+    assert "withheld" not in row
+    assert "withheld" not in r.content.decode()
+
+
+@override_settings(VOLKIT_CASES_URL=CASES)
+def test_the_precision_of_the_location_does_not_reach_the_dashboard(client, person):
+    """How precise the location is, is the cases app's business."""
+    r = read(client, person, [upstream(location={"country": "Sudan", "display": "Port Sudan",
+                                                  "precision": "city"})])
+    row = r.json()["cases"][0]
+    assert set(row["location"]) == {"country", "display"}
+    assert "precision" not in r.content.decode()
+    assert "city" not in r.content.decode()
 
 
 @override_settings(VOLKIT_CASES_URL=CASES)
@@ -104,13 +138,20 @@ def test_a_case_that_carries_more_than_it_should_leaks_nothing(client, person):
 
 @override_settings(VOLKIT_CASES_URL=CASES)
 def test_a_case_that_withholds_its_location_has_no_location(client, person):
-    case = upstream()
-    del case["location"]
-    r = read(client, person, [case])
+    """The cases app sends no location at all when the case withholds one."""
+    r = read(client, person, [upstream(location=None)])
     row = r.json()["cases"][0]
     assert "location" not in row
     assert set(row) == {"id", "display_name", "status", "status_label",
                         "days_since_last_report", "href"}
+
+
+@override_settings(VOLKIT_CASES_URL=CASES)
+def test_a_case_with_no_report_at_all_has_no_days(client, person):
+    """A case that has never been reported is the most stale, not the least."""
+    r = read(client, person, [upstream(days_since_last_report=None, severity="serious")])
+    row = r.json()["cases"][0]
+    assert row["days_since_last_report"] is None
 
 
 @override_settings(VOLKIT_CASES_URL=CASES)
@@ -126,41 +167,6 @@ def test_the_href_is_the_cases_own_page(client, person):
 def test_the_href_has_no_trailing_slash(client, person):
     """A trailing slash would send every case link through a redirect."""
     r = read(client, person, [upstream()])
-    assert r.json()["cases"][0]["href"] == "https://cases.example/persons/12"
-
-
-@override_settings(VOLKIT_CASES_URL=CASES)
-def test_the_url_the_cases_app_sends_is_the_href(client, person):
-    """The cases app knows where its pages live: its own url is used as it is."""
-    r = read(client, person, [upstream(url="https://cases.example/testimonies/persons/12")])
-    assert r.json()["cases"][0]["href"] == "https://cases.example/testimonies/persons/12"
-
-
-@override_settings(VOLKIT_CASES_URL=CASES)
-def test_the_url_the_cases_app_sends_is_not_built_over(client, person):
-    """Not built over: what it sends is what the volunteer gets, even when it
-    points somewhere we would not have guessed."""
-    r = read(client, person, [upstream(url="https://cases.example/testimonies/person/12")])
-    assert r.json()["cases"][0]["href"] == "https://cases.example/testimonies/person/12"
-
-
-@override_settings(VOLKIT_CASES_URL=CASES)
-def test_the_url_the_cases_app_sends_wins_over_the_one_we_build(client, person):
-    r = read(client, person, [upstream(id=7, url="https://cases.example/testimonies/persons/7")])
-    assert r.json()["cases"][0]["href"] == "https://cases.example/testimonies/persons/7"
-
-
-@override_settings(VOLKIT_CASES_URL=CASES)
-def test_an_empty_url_is_not_used(client, person):
-    r = read(client, person, [upstream(url="")])
-    assert r.json()["cases"][0]["href"] == "https://cases.example/persons/12"
-
-
-@override_settings(VOLKIT_CASES_URL=CASES)
-def test_a_url_that_is_not_a_link_is_not_used(client, person):
-    """A url that is not a link would put something odd in the volunteer's
-    hands; the one we build is a page."""
-    r = read(client, person, [upstream(url={"path": "/persons/12"})])
     assert r.json()["cases"][0]["href"] == "https://cases.example/persons/12"
 
 
@@ -217,7 +223,7 @@ def test_a_non_200_answers_an_empty_list(client, person):
     client.force_login(person)
     with mock.patch("urllib.request.urlopen") as open_url:
         open_url.side_effect = urllib.error.HTTPError(
-            "https://cases.example/api/persons/watchdog/card/",
+            "https://cases.example/api/persons/attention/",
             500, "Server Error", {}, None)
         r = client.get(LIST)
     assert r.status_code == 200
@@ -234,8 +240,17 @@ def test_bad_json_answers_an_empty_list(client, person):
 
 
 @override_settings(VOLKIT_CASES_URL=CASES)
-def test_an_unexpected_shape_answers_an_empty_list(client, person):
-    """A list that is not a list of cases is not read."""
+def test_a_bare_list_is_not_read(client, person):
+    """The attention endpoint answers with an object holding the entries."""
+    client.force_login(person)
+    with mock.patch("dashboard.cases._fetch", return_value=[upstream()]):
+        r = client.get(LIST)
+    assert r.status_code == 200
+    assert r.json() == {"cases": [], "total": 0}
+
+
+@override_settings(VOLKIT_CASES_URL=CASES)
+def test_an_answer_without_entries_is_not_read(client, person):
     client.force_login(person)
     with mock.patch("dashboard.cases._fetch", return_value={"cases": []}):
         r = client.get(LIST)
@@ -246,7 +261,7 @@ def test_an_unexpected_shape_answers_an_empty_list(client, person):
 @override_settings(VOLKIT_CASES_URL=CASES)
 def test_a_case_without_an_id_is_not_read(client, person):
     client.force_login(person)
-    with mock.patch("dashboard.cases._fetch", return_value=[upstream(id=None)]):
+    with mock.patch("dashboard.cases._fetch", return_value={"entries": [upstream(id=None)]}):
         r = client.get(LIST)
     assert r.status_code == 200
     assert r.json() == {"cases": [], "total": 0}
@@ -255,7 +270,8 @@ def test_a_case_without_an_id_is_not_read(client, person):
 @override_settings(VOLKIT_CASES_URL=CASES)
 def test_a_case_with_a_days_count_that_is_not_a_number_is_not_read(client, person):
     client.force_login(person)
-    with mock.patch("dashboard.cases._fetch", return_value=[upstream(days_since_last_report="many")]):
+    with mock.patch("dashboard.cases._fetch",
+                    return_value={"entries": [upstream(days_since_last_report="many")]}):
         r = client.get(LIST)
     assert r.status_code == 200
     assert r.json() == {"cases": [], "total": 0}
@@ -272,15 +288,15 @@ def test_the_cases_app_unset_answers_an_empty_list(client, person):
 
 
 def test_the_cases_app_is_not_asked_for_the_unmasked_list(client, person):
-    """Only the card endpoint is read."""
+    """Only the attention endpoint is read."""
     with override_settings(VOLKIT_CASES_URL=CASES):
         client.force_login(person)
         with mock.patch("urllib.request.urlopen") as open_url:
-            open_url.return_value.__enter__.return_value.read.return_value = b"[]"
+            open_url.return_value.__enter__.return_value.read.return_value = b"{}"
             r = client.get(LIST)
     assert open_url.call_count == 1
     asked = open_url.call_args[0][0].full_url
-    assert asked == "https://cases.example/api/persons/watchdog/card/"
+    assert asked == "https://cases.example/api/persons/attention/"
     assert r.status_code == 200
 
 
@@ -293,7 +309,7 @@ def test_signed_out_is_told_to_sign_in(client, db):
 @override_settings(VOLKIT_CASES_URL=CASES)
 def test_a_signed_in_person_reads_the_cases(client, person):
     client.force_login(person)
-    with mock.patch("dashboard.cases._fetch", return_value=[upstream()]):
+    with mock.patch("dashboard.cases._fetch", return_value={"entries": [upstream()]}):
         r = client.get(LIST)
     assert r.status_code == 200
     assert r.json()["total"] == 1
@@ -310,7 +326,8 @@ def test_the_read_times_out_after_five_seconds():
 @override_settings(VOLKIT_CASES_URL=CASES)
 def test_the_read_is_cached_for_a_short_while(client, person):
     client.force_login(person)
-    with mock.patch("dashboard.cases._fetch", return_value=[upstream()]) as fetch:
+    with mock.patch("dashboard.cases._fetch",
+                    return_value={"entries": [upstream()]}) as fetch:
         assert client.get(LIST).json()["total"] == 1
         assert client.get(LIST).json()["total"] == 1
     assert fetch.call_count == 1
