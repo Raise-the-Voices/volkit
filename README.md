@@ -185,10 +185,10 @@ file is the order a person reads them.
   "cards": [
     {"id": "index", "sidebar": true, "title_level": "eyebrow", "title": "Getting started",
      "tag": "volkit-getting-started", "script": "embed/volkit.js"},
-    {"id": "people", "w": 8, "x": 0, "y": 0, "title": "People", "app": "crm", "tag": "crm-people"},
-    {"id": "mine", "w": 4, "x": 8, "y": 0, "title": "Mine", "tag": "volkit-mine", "script": "embed/volkit.js"},
-    {"id": "cases", "w": 8, "x": 0, "y": 1, "title": "Cases", "template": "dashboard/cards/cases.html", "requires": "VOLKIT_CASES_URL"},
-    {"id": "claims", "w": 4, "x": 8, "y": 1, "title": "Claims", "tag": "lt-claims",
+    {"id": "people", "w": 7, "title": "People", "app": "crm", "tag": "crm-people"},
+    {"id": "mine", "w": 5, "title": "Mine", "tag": "volkit-mine", "script": "embed/volkit.js"},
+    {"id": "cases", "w": 12, "title": "Cases", "template": "dashboard/cards/cases.html", "requires": "VOLKIT_CASES_URL"},
+    {"id": "claims", "w": 12, "title": "Claims", "tag": "lt-claims",
      "script": "https://demos.linkedtrust.us/baobab/components/lt-claims.js",
      "attrs": {"data-up": "https://live.linkedtrust.us", "data-query": "our-group"}}
   ]
@@ -209,7 +209,8 @@ A card is one of:
 
 `attrs` adds `data-*` attributes to the element, on top of the `data-up` and `data-app` it
 gets from the card's kind. `requires`: shown only while that setting is set. `w`: width out
-of 12. `x` and `y`: the column and the row the card sits on; the two go together. `sidebar`:
+of 12. The grid packs the cards left to right in the file's order, twelve columns a row,
+so a card of width 12 is a band under the columns and reads after them. `sidebar`:
 the card goes in the page's own column beside the grid, where it stays in view while the
 page scrolls. `in_section`: the card sits inside a section, where the section's own heading
 is — it is not a card of the grid, it has no place on it, and the section renders it.

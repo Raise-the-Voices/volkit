@@ -334,37 +334,37 @@ def test_the_section_sits_below_the_cases_slot():
 def test_the_amplify_section_starts_a_row_of_its_own():
     """Every row above it is full, so the section is read on a row of its own."""
     cards = json.loads(HOME.read_text())["cards"]
-    by_id = {c["id"]: c for c in cards}
-    rows = {}
-    for c in cards:
-        if c.get("sidebar") or c.get("in_section"):
-            continue
-        rows.setdefault(int(c["y"]), []).append(c)
-    for y, row in rows.items():
-        if y >= int(by_id["amplify"]["y"]):
-            continue
-        assert sum(int(c["w"]) for c in row) == 12, f"row {y} is not full"
+    grid = [c for c in cards if not c.get("sidebar") and not c.get("in_section")]
+    above = grid[:grid.index(next(c for c in grid if c["id"] == "amplify"))]
+    row, x = [], 0
+    for c in above:
+        w = int(c["w"])
+        if x + w > 12:
+            assert x == 12, f"the row {row} ends early"
+            row, x = [], 0
+        row.append(c["id"])
+        x += w
+    assert x == 12, f"the last row {row} ends early"
 
 
-def test_the_section_is_in_the_middle_column():
-    """The section is in the middle column, under the tasks and the cases: not
-    on the left, and not in the narrow column on the right."""
+def test_the_section_spans_the_width():
+    """The section is a band under the columns, so it reads after them."""
     cards = json.loads(HOME.read_text())["cards"]
     by_id = {c["id"]: c for c in cards}
-    assert by_id["amplify"]["x"] == 0, "the section is not at the left of the grid"
-    assert by_id["amplify"]["w"] == 8, "the section is not the middle column"
-    assert by_id["amplify"]["y"] > by_id["do-this-next"]["y"], "the section is not under the tasks"
-    assert by_id["amplify"]["y"] > by_id["cases"]["y"], "the section is not under the cases"
+    assert int(by_id["amplify"]["w"]) == 12, "the section is not a band"
 
 
-def test_the_cases_card_is_in_the_middle_column():
-    """The cases card is in the middle column too, between the tasks and the
-    posts a volunteer can share."""
+def test_the_cases_card_is_beside_the_tasks():
+    """The cases card is in the top row, beside the tasks, and the section comes
+    after it."""
     cards = json.loads(HOME.read_text())["cards"]
     by_id = {c["id"]: c for c in cards}
-    assert by_id["cases"]["x"] == 0, "the cases card is not at the left of the grid"
-    assert by_id["cases"]["w"] == 8, "the cases card is not the middle column"
-    assert by_id["cases"]["y"] > by_id["do-this-next"]["y"], "the cases card is not under the tasks"
+    grid = [c for c in cards if not c.get("sidebar") and not c.get("in_section")]
+    top = grid[:2]
+    assert [c["id"] for c in top] == ["do-this-next", "cases"], "the top row is not the tasks and the cases"
+    assert sum(int(c["w"]) for c in top) == 12, "the top row is not full"
+    order = [c["id"] for c in grid]
+    assert order.index("cases") < order.index("amplify"), "the section is not after the cases"
 
 
 # --- The share actions: what a person can do with a post. ---

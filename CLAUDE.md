@@ -125,8 +125,9 @@ Ghost holds the articles; VolKit reads them and copies nothing.
   page that loads no `theme.css`, and a test holds those fallbacks to it.
 - `dashboards/home.json` is the card list: `template`, `section`, or `tag` with `app` or
   `script`. A `section` is a card that brings its own heading and body. `w` is
-  the width out of 12. `x` and `y` are the column and the row the card sits on, and they
-  go together. `sidebar` puts the card in the page's own column beside the grid, where it
+  the width out of 12. The grid packs the cards left to right in the file's order, twelve
+  columns a row, so a card of width 12 is a band under the columns and reads after them.
+  `sidebar` puts the card in the page's own column beside the grid, where it
   stays in view while the page scrolls. `in_section` puts the card inside a section, where
   the section's own heading is: it is not a card of the grid, it has no place on it, and
   the section renders it. `requires` names a setting; the card shows only
@@ -242,7 +243,7 @@ goes there, it sticks to the top of the column and stays in view while the page 
 and it is not a card of the grid — the person cannot drag it about, and a card with nothing
 to show hides itself. Below the width where the grid needs the whole page to hold its
 twelve columns, the sidebar sits above the grid. The other two areas are the grid's own
-columns: a card's `x` and `y` say where it sits by default, and a person's saved
+columns: the file's order says where each card sits by default, and a person's saved
 arrangement overrides them. On a narrow screen the grid is one column, and the cards come
 in the order of the columns: the middle column from the top, then the narrow column
 beside it.

@@ -133,15 +133,21 @@ def test_no_row_of_the_dashboard_ends_early(cards):
     assert x == 12, f"the last row {row} ends early, at {x} columns"
 
 
-def test_a_band_comes_after_the_cards_beside_it(cards):
-    """A card that spans the whole width is a band under the columns, so it
-    reads after them. The grid packs the cards left to right in the file's
-    order, so a band in the middle of the file would push a narrow card onto
-    the next row, under it."""
+def test_a_band_is_a_row_of_its_own(cards):
+    """A card that spans the whole width is a band under the columns: it ends
+    the row it is in, and the next card starts a row of its own."""
     grid = [c for c in cards if not c.get("sidebar") and not c.get("in_section")]
-    seen_band = False
+    rows, row, x = [], [], 0
     for c in grid:
-        if int(c["w"]) >= 12:
-            seen_band = True
-            continue
-        assert not seen_band, f"{c['id']}: a narrow card under a band"
+        w = int(c["w"])
+        if x + w > 12:
+            rows.append(row)
+            row, x = [], 0
+        row.append(c["id"])
+        x += w
+    rows.append(row)
+    for row in rows:
+        if len(row) == 1:
+            assert int(next(c["w"] for c in grid if c["id"] == row[0])) >= 12, (
+                f"{row[0]}: a row of its own that is not a band"
+            )

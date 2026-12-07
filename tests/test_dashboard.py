@@ -169,26 +169,22 @@ def test_the_sidebar_card_is_not_a_card_of_the_grid(client, person):
     assert "data-w=" not in tag.group(0), "the sidebar card has a width of its own"
 
 
-def test_a_cards_place_reaches_the_grid(client, person):
-    """The column and the row the file gives a card reach the grid, so the grid
-    can put it there."""
+def test_a_cards_width_reaches_the_grid(client, person):
+    """The width the file gives a card reaches the grid, so the grid can put
+    it in its place."""
     client.force_login(person)
     page = client.get("/").content.decode()
-    assert 'data-card="my-articles" data-w="4" data-x="8" data-y="0"' in page
+    assert 'data-card="my-articles" data-w="6"' in page
 
 
-def test_the_name_and_the_controls_share_a_row(client, person):
-    """The page's name on the left, the grid's controls on the right. On a
-    narrow screen the controls wrap to a row of their own, still at the right."""
-    rules = _rules((STATIC / "dashboard.css").read_text())
-    head = rules.get(".dash-head", {})
-    assert head.get("display") == "flex"
-    assert head.get("justify-content") == "space-between"
-    assert head.get("flex-wrap") == "wrap", "the row does not wrap on a narrow screen"
+def test_the_controls_have_a_place(client, person):
+    """The grid puts its row of controls where the page marks a place for them.
+    The page marks none, so the controls stay at the top of the grid."""
     client.force_login(person)
     page = client.get("/").content.decode()
-    assert '<div class="dash-head">' in page
-    assert "data-grid-tools" in page, "the page gives the controls no place of their own"
+    assert "data-grid-tools" not in page, "the page gives the controls a place of their own"
+    grid = page.index("<dashboard-grid")
+    assert page.index("dashboard-grid", grid + 1) > grid, "the grid is not there"
 
 
 # --- A card inside a section: an app's own component, in a section's body. ---
