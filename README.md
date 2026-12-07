@@ -200,6 +200,17 @@ Not in the bar yet, because nothing here holds them: the team a volunteer is on,
 counts (open tasks, cases needing attention). The apps that hold them are not read by this
 app.
 
+## Footer
+
+Under every page: what the workspace is, and the places it goes to. It says what the page
+is composed from — published cases, tasks and updates — and that private case details are
+never shown there.
+
+Its links are the nav places, the rows the nav bar shows, so the two name the same tools.
+`dashboard/footer.py` gives each one an address a browser follows: the shared post's page
+is read from other hosts, so a path on this app becomes an address on this app's own host.
+A place with no address is left out.
+
 ## Dashboards
 
 A dashboard is a file, `dashboards/<name>.json`, its cards in default order. The order in the

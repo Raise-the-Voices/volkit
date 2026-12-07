@@ -14,6 +14,7 @@
 <body>
 <site-nav data-up="{{ app_origin }}"></site-nav>
 <main class="page">{% block content %}{% endblock %}</main>
+{% include "dashboard/_footer.html" %}
 <script src="{% static 'embed/nav.js' %}" defer></script>
 {% block scripts %}{% endblock %}
 </body>
