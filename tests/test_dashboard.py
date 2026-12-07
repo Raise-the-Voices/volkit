@@ -46,7 +46,7 @@ def test_cards_from_apps_own_scripts_and_requires(client, person, settings, tmp_
     (tmp_path / "home.json").write_text(json.dumps({"title": "Volunteer Dashboard", "cards": [
         {"id": "people", "w": 6, "title": "People", "app": "crm", "tag": "crm-people"},
         {"id": "mine", "w": 6, "title": "Mine", "tag": "acme-mine", "script": "embed/acme.js"},
-        {"id": "cases", "w": 6, "title": "Cases", "template": "dashboard/cards/cases.html", "requires": "CASES_URL"},
+        {"id": "cases", "w": 6, "title": "Cases", "template": "dashboard/cards/plain.html", "requires": "CASES_URL"},
     ]}))
     monkeypatch.setattr(cards, "DASHBOARDS", tmp_path)
     client.force_login(person)
@@ -80,8 +80,8 @@ def test_a_cards_title_level_reaches_the_page(client, person, tmp_path, monkeypa
     """A card's own file says whether its title is a heading or an eyebrow."""
     (tmp_path / "home.json").write_text(json.dumps({"title": "Home", "cards": [
         {"id": "index", "w": 3, "title": "Getting started", "title_level": "eyebrow",
-         "template": "dashboard/cards/cases.html"},
-        {"id": "cases", "w": 6, "title": "Cases", "template": "dashboard/cards/cases.html"},
+         "template": "dashboard/cards/plain.html"},
+        {"id": "cases", "w": 6, "title": "Cases", "template": "dashboard/cards/plain.html"},
     ]}))
     monkeypatch.setattr(cards, "DASHBOARDS", tmp_path)
     client.force_login(person)
@@ -94,7 +94,7 @@ def test_a_title_level_we_do_not_know_is_logged(client, person, tmp_path, monkey
     """The card still shows; its title stays a heading."""
     (tmp_path / "home.json").write_text(json.dumps({"title": "Home", "cards": [
         {"id": "cases", "w": 6, "title": "Cases", "title_level": "shouty",
-         "template": "dashboard/cards/cases.html"},
+         "template": "dashboard/cards/plain.html"},
     ]}))
     monkeypatch.setattr(cards, "DASHBOARDS", tmp_path)
     client.force_login(person)
@@ -105,7 +105,7 @@ def test_a_title_level_we_do_not_know_is_logged(client, person, tmp_path, monkey
 def test_a_card_whose_setting_does_not_exist_is_logged(client, person, tmp_path, monkeypatch, caplog):
     """A name that is not a setting is a mistake, not a card that is off."""
     (tmp_path / "home.json").write_text(json.dumps({"title": "Home", "cards": [
-        {"id": "typo", "w": 6, "title": "Typo", "template": "dashboard/cards/cases.html",
+        {"id": "typo", "w": 6, "title": "Typo", "template": "dashboard/cards/plain.html",
          "requires": "CASES_URL"},
     ]}))
     monkeypatch.setattr(cards, "DASHBOARDS", tmp_path)
@@ -117,7 +117,7 @@ def test_a_card_whose_setting_does_not_exist_is_logged(client, person, tmp_path,
 def test_a_card_whose_setting_is_unset_is_off_and_says_nothing(client, person, tmp_path, monkeypatch, caplog):
     """A setting that is unset means the card is off. That is not worth a warning."""
     (tmp_path / "home.json").write_text(json.dumps({"title": "Home", "cards": [
-        {"id": "cases", "w": 6, "title": "Cases", "template": "dashboard/cards/cases.html",
+        {"id": "cases", "w": 6, "title": "Cases", "template": "dashboard/cards/plain.html",
          "requires": "VOLKIT_CASES_URL"},
     ]}))
     monkeypatch.setattr(cards, "DASHBOARDS", tmp_path)
@@ -170,11 +170,11 @@ def test_the_sidebar_card_is_not_a_card_of_the_grid(client, person):
 
 
 def test_a_cards_place_reaches_the_grid(client, person):
-    """The column and the row the file gives a card reach the grid, so the grid
-    can put it there."""
+    """The width the file gives a card reaches the grid, so the grid can put
+    it there."""
     client.force_login(person)
     page = client.get("/").content.decode()
-    assert 'data-card="my-articles" data-w="4" data-x="8" data-y="0"' in page
+    assert 'data-card="my-articles" data-w="6"' in page
 
 
 def test_the_name_and_the_controls_share_a_row(client, person):
@@ -189,3 +189,81 @@ def test_the_name_and_the_controls_share_a_row(client, person):
     page = client.get("/").content.decode()
     assert '<div class="dash-head">' in page
     assert "data-grid-tools" in page, "the page gives the controls no place of their own"
+
+
+# --- A card inside a section: an app's own component, in a section's body. ---
+
+def test_an_in_section_card_is_not_a_card_of_the_grid(client, person, tmp_path, monkeypatch):
+    """A card inside a section has no place on the grid: the person cannot drag
+    it about, and the section's own heading is above it."""
+    App.objects.create(slug="cases", name="Cases", app_url="https://cases.example/",
+                       api_url="https://cases.example", embed_url="https://cases.example/embed/activity.js")
+    (tmp_path / "home.json").write_text(json.dumps({"title": "Home", "cards": [
+        {"id": "feed", "w": 12, "x": 0, "y": 0, "section": "dashboard/activity_all.html"},
+        {"id": "cases_activity", "in_section": True, "tag": "rtv-activity", "app": "cases"},
+    ]}))
+    monkeypatch.setattr(cards, "DASHBOARDS", tmp_path)
+    client.force_login(person)
+    page = client.get("/").content.decode()
+    assert 'data-card="cases_activity"' not in page
+    # It is inside the section, which is the card of the grid.
+    section = page.index('data-card="feed"')
+    assert section < page.index("<rtv-activity")
+
+
+def test_an_in_section_card_carries_the_apps_own_backend_and_page(client, person, tmp_path, monkeypatch):
+    """The component reads its own backend, given as data-up: this app's
+    backend is not called by another app's backend."""
+    App.objects.create(slug="cases", name="Cases", app_url="https://cases.example/",
+                       api_url="https://cases.example", embed_url="https://cases.example/embed/activity.js")
+    (tmp_path / "home.json").write_text(json.dumps({"title": "Home", "cards": [
+        {"id": "feed", "w": 12, "x": 0, "y": 0, "section": "dashboard/activity_all.html"},
+        {"id": "cases_activity", "in_section": True, "tag": "rtv-activity", "app": "cases"},
+    ]}))
+    monkeypatch.setattr(cards, "DASHBOARDS", tmp_path)
+    client.force_login(person)
+    page = client.get("/").content.decode()
+    assert '<rtv-activity data-app="https://cases.example/" data-up="https://cases.example"></rtv-activity>' in page
+
+
+def test_the_apps_own_file_is_loaded_for_an_in_section_card(client, person, tmp_path, monkeypatch):
+    """The component's own file has to be on the page, or the element is empty."""
+    App.objects.create(slug="cases", name="Cases", app_url="https://cases.example/",
+                       api_url="https://cases.example", embed_url="https://cases.example/embed/activity.js")
+    (tmp_path / "home.json").write_text(json.dumps({"title": "Home", "cards": [
+        {"id": "feed", "w": 12, "x": 0, "y": 0, "section": "dashboard/activity_all.html"},
+        {"id": "cases_activity", "in_section": True, "tag": "rtv-activity", "app": "cases"},
+    ]}))
+    monkeypatch.setattr(cards, "DASHBOARDS", tmp_path)
+    client.force_login(person)
+    page = client.get("/").content.decode()
+    assert "https://cases.example/embed/activity.js" in page
+
+
+def test_an_in_section_card_whose_app_is_not_there_is_left_out(client, person, tmp_path, monkeypatch, caplog):
+    """The app was never added under Apps: the page is not broken by it, and
+    the reason is said."""
+    (tmp_path / "home.json").write_text(json.dumps({"title": "Home", "cards": [
+        {"id": "feed", "w": 12, "x": 0, "y": 0, "section": "dashboard/activity_all.html"},
+        {"id": "cases_activity", "in_section": True, "tag": "rtv-activity", "app": "cases"},
+    ]}))
+    monkeypatch.setattr(cards, "DASHBOARDS", tmp_path)
+    client.force_login(person)
+    page = client.get("/").content.decode()
+    assert "<rtv-activity" not in page
+    assert "no app 'cases'" in caplog.text
+
+
+def test_an_in_section_card_takes_its_own_attributes(client, person, tmp_path, monkeypatch):
+    """The file says what the element needs on it, over and above the app's own."""
+    App.objects.create(slug="cases", name="Cases", app_url="https://cases.example/",
+                       api_url="https://cases.example", embed_url="https://cases.example/embed/activity.js")
+    (tmp_path / "home.json").write_text(json.dumps({"title": "Home", "cards": [
+        {"id": "feed", "w": 12, "x": 0, "y": 0, "section": "dashboard/activity_all.html"},
+        {"id": "cases_activity", "in_section": True, "tag": "rtv-activity", "app": "cases",
+         "attrs": {"data-merge": "1"}},
+    ]}))
+    monkeypatch.setattr(cards, "DASHBOARDS", tmp_path)
+    client.force_login(person)
+    page = client.get("/").content.decode()
+    assert '<rtv-activity data-app="https://cases.example/" data-merge="1" data-up="https://cases.example"></rtv-activity>' in page

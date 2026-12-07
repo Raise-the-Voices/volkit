@@ -46,6 +46,9 @@
   --theme-track-eyebrow: 0.06em;
   --theme-leading: 1.45;
   --theme-leading-tight: 1.3;
+  /* The size of the things a row holds, where the text size is not enough:
+     the dot that marks an entry's kind. */
+  --theme-size-dot: 8px;
   /* The spacing scale: the room between things and inside them. The same step
      means the same room wherever it is used. */
   --theme-space-2: 2px;

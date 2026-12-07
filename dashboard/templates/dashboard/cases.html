@@ -1,0 +1,19 @@
+{% comment %}
+The "Cases that need a voice" section: the cases that are waiting for a report,
+and what a volunteer can do about each one. It is a card of the grid, in the top
+row beside "Do this next". The rows come from this app's own backend,
+given as data-up; the cases app keeps the records and decides what may be shown.
+
+The card is hidden until the list is there: a card with nothing to show is not
+on the page. The element says so when it has nothing.
+{% endcomment %}
+<section class="card cases-section" data-card="{{ card.id }}" data-w="{{ card.w }}" aria-labelledby="cases-heading" hidden>
+  <div class="cases-head">
+    <div class="cases-head-text">
+      <h2 class="cases-heading" id="cases-heading">Cases that need a voice</h2>
+      <span class="cases-sub">from the cases database, and who works them with you</span>
+    </div>
+  </div>
+  <volkit-cases data-up="{{ app_origin }}"></volkit-cases>
+  <p class="cases-note">Stale cases become volunteer tasks automatically. Every report keeps a case alive.</p>
+</section>

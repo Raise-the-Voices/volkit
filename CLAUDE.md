@@ -21,14 +21,18 @@ another system owns is shown there and linked to by URL.
 | `dashboard/cards.py` | The rules for a card: what a dashboard file says, what shows, what is left out |
 | `dashboard/views.py`, `dashboard/templatetags/` | The pages: `/`, `/d/<dashboard>/` and `/amplify/<id>/`; `element_card` renders a custom element with its `data-*` attributes |
 | `dashboard/layouts.py`, `dashboard/nav.py`, `dashboard/onboarding.py`, `dashboard/tasks.py`, `dashboard/amplify.py` | The endpoints: `/api/me/layouts/<dashboard>/`, `/api/nav/`, `/api/logout/`, `/api/me/onboarding/`, `/api/tasks/`, `/api/tasks/<id>/`, `/api/tasks/<id>/claim/`, `/api/amplify/`, `/api/amplify/<id>/`, `/api/amplify/<id>/share/` |
+| `dashboard/activity.py`, `dashboard/news.py` | The "What happened" endpoints: `/api/activity/mine/` (this app's own record of the person's doings) and `/api/news/` (this app's own site posts, from Ghost) |
 | `dashboard/navtools.py` | The places in the nav bar: the tools, each from a setting or from the onboarding guide's own URL |
 | `dashboard/auth.py`, `dashboard/session.py`, `dashboard/security.py` | LinkedTrust sign-in, linking an account only by a verified, unique email; what the sign-in leaves in the session; `EmbedSessionAuthentication` (X-Embed, Origin), `ScriptPolicyMiddleware` (CSP) |
 | `dashboard/context.py`, `dashboard/net.py` | The page's own facts (its name, its own origin, the cases URL); the origins, written once |
 | `dashboard/static/embed/` | `kit.js` (the shared kit), `nav.js` (`<site-nav>`), `grid.js` (the `<dashboard-grid>` door), `volkit.js` and `volkit.css` (the cards, and their own styles), `theme.css` (`--theme-*`); `grid/` (the grid's parts, ES modules, and `grid.css` beside them, see The grid); `vendor/` (GridStack, third party. Do not edit) |
 | `dashboard/static/next.js`, `dashboard/static/next/schema.mjs` | The "Do this next" element, and the rules of its form (Zod); `dashboard/static/vendor/zod.mjs` (third party. Do not edit) |
 | `dashboard/static/amplify.js`, `dashboard/static/amplify/schema.mjs` | The Amplify element (`<volkit-amplify>`, `<volkit-share>`), and the rules of its form (Zod) |
-| `dashboard/templates/dashboard/` | `base.html`, `landing.html`, `login.html`, `dashboard.html`, `next.html`, `amplify.html`, `amplify_post.html`, `cards/` |
+| `dashboard/static/cases.js` | The "Cases that need a voice" element (`<volkit-cases>`) |
+| `dashboard/static/activity.js` | The "What happened" elements (`<volkit-news>`, `<volkit-my-activity>`): the groups, the times, and the merge with the other apps' components |
+| `dashboard/templates/dashboard/` | `base.html`, `landing.html`, `login.html`, `dashboard.html`, `next.html`, `cases.html`, `amplify.html`, `amplify_post.html`, `activity.html`, `activity_all.html`, `cards/` |
 | `dashboards/home.json` | The cards of the home dashboard, in default order |
+| `dashboards/activity.json` | The cards of the "What happened" page (`/d/activity/`) |
 | `ghost/` | Ghost Content API (team posts) and Admin API (the person's own drafts); `/api/articles/team/`, `/api/articles/mine/` |
 | `deploy/` | The ansible deploy, run on the server itself (`example-vars.yml` is the template for `vars.yml`, never committed); `seed.json` holds the apps and nav places a fresh deploy gets. Rows that exist are never changed |
 
@@ -122,9 +126,12 @@ Ghost holds the articles; VolKit reads them and copies nothing.
   page that loads no `theme.css`, and a test holds those fallbacks to it.
 - `dashboards/home.json` is the card list: `template`, `section`, or `tag` with `app` or
   `script`. A `section` is a card that brings its own heading and body. `w` is
-  the width out of 12. `x` and `y` are the column and the row the card sits on, and they
-  go together. `sidebar` puts the card in the page's own column beside the grid, where it
-  stays in view while the page scrolls. `requires` names a setting; the card shows only
+  the width out of 12. The grid packs the cards left to right in the file's order, twelve
+  columns a row, so a card of width 12 is a band under the columns and reads after them.
+  `sidebar` puts the card in the page's own column beside the grid, where it
+  stays in view while the page scrolls. `in_section` puts the card inside a section, where
+  the section's own heading is: it is not a card of the grid, it has no place on it, and
+  the section renders it. `requires` names a setting; the card shows only
   while it is set. `title_level` is the level of the card's title: a heading, or `eyebrow`.
 - One slot per topic, one implementation per slot: a link now, an app's component later. The
   change is that card's `template` becoming `app` and `tag`. Slots sit in the order a person
@@ -148,7 +155,7 @@ and the server checks it again.
 
 ## The Amplify section
 
-A card of the grid, below My cases: the posts a volunteer can share. It brings its own
+A card of the grid, on a row of its own under the top row: the posts a volunteer can share. It brings its own
 section (`"section"` in the dashboard file), so it has a heading of its own and the
 editor's button in the same row. A post says who it is from, the facts it holds and where
 it points. It holds the link and the facts, never words to post: the words are the
@@ -167,6 +174,59 @@ where the post points, and the Open Graph tags a link preview needs. The page is
 because a post is made to be shared; the address is built from the request, so it is right
 on whatever host this app is answered on. A share is written down per person (`PostShare`),
 and the card says "Shared" beside a post this person has shared; nobody else sees it.
+
+## The "Cases that need a voice" section
+
+A card of the grid, in the top row beside "Do this next": the cases that are
+waiting for a report, and what a volunteer can do about each one. It brings its own
+section (`"section"` in the dashboard file), so it has a heading of its own, a short
+line under it, and a note under the list. The rows come from the cases app, which
+keeps the records and decides what may be shown: a partial name, a disclosed
+location, no location where the case withholds one. VolKit copies nothing and
+decides nothing about what may be seen.
+
+Each row says the name, the status and where the case is, how long ago it was last
+reported on, and three things a volunteer can do: "Search for news", "Share case"
+and "Draft a question". The name and "Share case" go to the case's own page in the
+cases app. The other two go to the volunteer guide, whose address this app's own
+backend holds. The list shows three to begin with, so a long list does not stretch
+the page, and "Read more (N more)" opens the rest. The card hides when there is
+nothing to show: a card with nothing to show is not on the page.
+
+The staleness steps (a case that has gone 30 days without a report is stale, 90 is
+urgent) are the cases app's own, so the card and the app that holds the case say
+the same thing about it.
+
+## The "What happened" section
+
+A card of the grid, under both columns: what is new, and what the signed-in person has
+done. It brings its own section (`"section"` in the dashboard file), so it has a heading of
+its own. Two columns in it: **News** and **Your activity**. Each hides itself when it has
+nothing to show — the heading, the list and the link under it go away with it. The whole
+section is gone when neither has anything.
+
+The two lists are kept apart on purpose:
+
+- `/api/activity/mine/` is this app's own record of the person's doings, read from this
+  app's tables only: the tasks they claimed, the posts they shared, the onboarding steps
+  they ticked. Their own, and nobody else's.
+- `/api/news/` is what is new: this app's own site posts, from Ghost.
+
+The other apps' own components are the third source. Each reads its own backend and says
+what it found on an event on the page (`rtv:activity`); the browser puts the lists
+together. No app's backend calls another's: VolKit never asks the cases app what it has,
+and the cases app never asks VolKit. An app's component is mounted inside a section by a
+card marked `"in_section": true` in the dashboard file — that card is not a card of the
+grid, it has no place on it, and the section renders it with the app's own backend and
+page on it (`data-up`, `data-app`). The card's id is its name in the section template, so
+it holds no dash: `app_cards.cases_activity`.
+
+An entry says what it is and when it was, and points at where it is. The times come from
+`created_at` and `published_at` — the datetime the row was written — so the feed reads
+"2h", "today". The cases card's staleness is a different thing and uses `Report.date_start`,
+a date, and reads "94 days".
+
+The whole feed has a page of its own, `/d/activity/`, and "See everything →" points at it.
 
 ## The nav bar
 
@@ -199,19 +259,19 @@ The grid reads a person's arrangement and saves what the person did. It never re
 
 ## The page's columns
 
-The dashboard page has three areas: the sidebar on the left, the grid in the middle, and
-the narrow column on the right. The sidebar is the page's own column (`dashboard.css`:
-`.dash-cols` and `.dash-side`), not the grid's: a card the dashboard file marks `sidebar`
-goes there, it sticks to the top of the column and stays in view while the page scrolls,
-and it is not a card of the grid — the person cannot drag it about, and a card with nothing
-to show hides itself. Below the width where the grid needs the whole page to hold its
-twelve columns, the sidebar sits above the grid. The other two areas are the grid's own
-columns: a card's `x` and `y` say where it sits by default, and a person's saved
-arrangement overrides them. On a narrow screen the grid is one column, and the cards come
-in the order of the columns: the middle column from the top, then the narrow column
-beside it.
+The dashboard page has two areas: the sidebar on the left, and the grid of cards beside
+it. The sidebar is the page's own column (`dashboard.css`: `.dash-cols` and `.dash-side`),
+not the grid's: a card the dashboard file marks `sidebar` goes there, it sticks to the top
+of the column and stays in view while the page scrolls, and it is not a card of the grid —
+the person cannot drag it about, and a card with nothing to show hides itself. Below the
+width where the grid needs the whole page to hold its twelve columns, the sidebar sits
+above the grid. The grid's own cards are placed by their width: the cards of the file are
+packed left to right in the order they are written, twelve columns a row, and a person's
+saved arrangement overrides that. A card may also say where it sits with `x` and `y`, and
+then that is where it goes. On a narrow screen the grid is one column, and the cards come
+in the order of the columns: the column on the left from the top, then the one beside it.
 
-Above the three areas is the page's heading row (`dashboard.css`: `.dash-head`): the
+Above the two areas is the page's heading row (`dashboard.css`: `.dash-head`): the
 dashboard's name on the left and the grid's own controls on the right, in one row, and on
 a narrow screen the controls wrap to a row of their own, still at the right. The page
 marks the place for them with `data-grid-tools`, and the grid puts its row of controls
@@ -269,11 +329,13 @@ branch's commits stay readable: `git merge --no-ff <branch>` on `main`.
 Before a task or a PR is called done:
 
 1. `.venv/bin/pytest` — the whole suite, passing (`pytest.ini` names the settings).
-2. `node --check dashboard/static/embed/*.js`, `node --check dashboard/static/next.js` and
-   `node --check dashboard/static/amplify.js` —
+2. `node --check dashboard/static/embed/*.js`, `node --check dashboard/static/next.js`,
+   `node --check dashboard/static/amplify.js`, `node --check dashboard/static/cases.js` and
+   `node --check dashboard/static/activity.js` —
    the components parse; the grid's parts, `next/schema.mjs` and `amplify/schema.mjs` are ES
    modules: `node --check --input-type=module < dashboard/static/embed/grid/<part>.js`.
-3. `git status` — clean: no stray files, no half-done edits. If `.github/workflows/` holds a
+3. `node --test tests/*.test.mjs` — the component tests pass.
+4. `git status` — clean: no stray files, no half-done edits. If `.github/workflows/` holds a
    workflow, it passes on the branch.
 
 Then look at it as a person would: open the page, click every card, check the phone width. A

@@ -7,7 +7,7 @@ The Raise the Voices volunteer dashboard: one page, what is next for me.
 | Getting started | the person's own onboarding list (`dashboard/onboarding.json`), their ticks, the certificate's state | never |
 | From the team: a little help? | newest 4 published posts, Ghost Content API | `VOLKIT_GHOST_URL` or `VOLKIT_GHOST_CONTENT_KEY` unset |
 | My articles | the person's own posts incl. drafts, Ghost Admin API, matched by email; only when the sign-in said the email is verified | `VOLKIT_GHOST_ADMIN_KEY` unset |
-| My cases | link to the cases app (its own sign-in for now) | `VOLKIT_CASES_URL` unset |
+| Cases that need a voice | the cases waiting for a report, from the cases app's masked attention endpoint; a partial name, a disclosed location, the case's own page | `VOLKIT_CASES_URL` unset |
 | Posts you can share | this app's own posts: who they are from, the facts they hold, where they point, and the page each one has of its own | never (the card is empty when there is no post to share) |
 
 Not built yet: Upcoming events (Mobilize and Google Calendar, push and pull), Learning,
@@ -75,8 +75,8 @@ Endpoints, scopes and the flow: `trust_claim_backend/docs/sso-integration.md`.
 
 ## Do this next
 
-A card of the grid, in the middle of the top row beside Getting started, says what a
-volunteer can do next: every task, what it takes, and what it earns. The list is VolKit's
+A card of the grid, at the left of the top row beside the sidebar with Getting started,
+says what a volunteer can do next: every task, what it takes, and what it earns. The list is VolKit's
 own — Taiga's tasks stay in Taiga. An editor (the staff of this app) writes it in the page
 itself; a volunteer reads it, claims a task and lets it go. A claim is one person's:
 nobody else sees it. The newest task is first, unless the editor has given an order.
@@ -92,7 +92,7 @@ The help line at the bottom names who to ask and links the team chat:
 
 ## Amplify
 
-A card of the grid, below My cases: the posts a volunteer can share. It shows who a post is
+A card of the grid, on a row of its own: the posts a volunteer can share. It shows who a post is
 from, the facts it holds and where it points — and nothing else. The words are the
 volunteer's: no post here is written for them to copy and paste. The footer says so:
 "You get the link and the facts. The words are yours — nothing here is written for you to
@@ -118,6 +118,55 @@ waiting.
 
 The card brings its own section (`"section": "dashboard/amplify.html"` in the dashboard
 file), so it has a heading of its own and the editor's button in the same row.
+
+## Cases that need a voice
+
+A card of the grid, in the top row beside "Do this next": the cases that are waiting for
+a report, and what a volunteer can do about each one. It shows the name, the status and
+where the case is, how long ago it was last reported on, and three things a volunteer can
+do: "Search for news", "Share case" and "Draft a question". The name and "Share case" go
+to the case's own page in the cases app; the other two go to the volunteer guide, whose
+address this app's own backend holds.
+
+The rows come from the cases app, which keeps the records and decides what may be shown:
+a partial name, a disclosed location, no location where the case withholds one. VolKit
+copies nothing and masks nothing twice — the row is built key by key, so a field the cases
+app sends that is not one of the seven is dropped. The read is `GET /api/persons/attention/`
+on the cases app, named by `VOLKIT_CASES_URL`; unset, unreachable, slow or answering
+something unreadable, the list is empty and the card hides. A card with nothing to show is
+not on the page.
+
+The list shows three to begin with, so a long list does not stretch the page down.
+"Read more (N more)" opens the rest and "Show fewer" closes it again.
+
+The staleness steps — 30 days without a report is stale, 90 is urgent — are the cases
+app's own, so the card and the app that holds the case say the same thing about it.
+
+The card brings its own section (`"section": "dashboard/cases.html"` in the dashboard
+file), so it has a heading of its own, a line under it and a note under the list.
+
+## What happened
+
+A card of the grid, under both columns: what is new, and what the signed-in person has
+done. Two columns in it — **News** and **Your activity** — and each hides itself when it
+has nothing to show, heading and all. The whole card is gone when neither has anything.
+
+The entries are grouped by when they happened: Today, Yesterday, This week, Earlier, with
+the time a person reads best ("2h", "5h", "Tue", "24 Jul"). The newest is first.
+
+"Your activity" is this app's own record of what this person has done: the tasks they
+claimed, the posts they shared, the onboarding steps they ticked. Their own, and nobody
+else's.
+
+"News" is what is new: this app's own site posts, from Ghost, and the other apps' own
+components. Each of those components reads its own backend and says what it found on an
+event on the page; the browser puts the lists together. No app's backend calls another's:
+VolKit never asks the cases app what it has, and the cases app never asks VolKit.
+
+Ghost unset or down means no news: the column goes away, and the card with it if there is
+nothing else to show.
+
+The whole feed has a page of its own, `/d/activity/`, and "See everything →" points at it.
 
 ## Nav
 
@@ -162,10 +211,10 @@ file is the order a person reads them.
   "cards": [
     {"id": "index", "sidebar": true, "title_level": "eyebrow", "title": "Getting started",
      "tag": "volkit-getting-started", "script": "embed/volkit.js"},
-    {"id": "people", "w": 8, "x": 0, "y": 0, "title": "People", "app": "crm", "tag": "crm-people"},
-    {"id": "mine", "w": 4, "x": 8, "y": 0, "title": "Mine", "tag": "volkit-mine", "script": "embed/volkit.js"},
-    {"id": "cases", "w": 8, "x": 0, "y": 1, "title": "Cases", "template": "dashboard/cards/cases.html", "requires": "VOLKIT_CASES_URL"},
-    {"id": "claims", "w": 4, "x": 8, "y": 1, "title": "Claims", "tag": "lt-claims",
+    {"id": "people", "w": 8, "title": "People", "app": "crm", "tag": "crm-people"},
+    {"id": "mine", "w": 4, "title": "Mine", "tag": "volkit-mine", "script": "embed/volkit.js"},
+    {"id": "cases", "w": 8, "title": "Cases that need a voice", "section": "dashboard/cases.html", "requires": "VOLKIT_CASES_URL"},
+    {"id": "claims", "w": 4, "title": "Claims", "tag": "lt-claims",
      "script": "https://demos.linkedtrust.us/baobab/components/lt-claims.js",
      "attrs": {"data-up": "https://live.linkedtrust.us", "data-query": "our-group"}}
   ]
@@ -186,9 +235,12 @@ A card is one of:
 
 `attrs` adds `data-*` attributes to the element, on top of the `data-up` and `data-app` it
 gets from the card's kind. `requires`: shown only while that setting is set. `w`: width out
-of 12. `x` and `y`: the column and the row the card sits on; the two go together. `sidebar`:
+of 12. The grid packs the cards left to right in the file's order, twelve columns a row,
+so a card of width 12 is a band under the columns and reads after them. `sidebar`:
 the card goes in the page's own column beside the grid, where it stays in view while the
-page scrolls. `title_level`: `eyebrow` for a card whose title is the mock's small uppercase
+page scrolls. `in_section`: the card sits inside a section, where the section's own heading
+is — it is not a card of the grid, it has no place on it, and the section renders it.
+`title_level`: `eyebrow` for a card whose title is the mock's small uppercase
 label instead of a heading. A card that cannot be shown is left out and the reason logged.
 Each person's arrangement is theirs.
 
@@ -218,7 +270,8 @@ backend decides what the viewer may see; this app holds no permissions.
 ## Links
 
 `/`, `/d/<dashboard>/`, `/amplify/<id>/`, `/api/articles/team/`, `/api/articles/mine/`,
-`/api/amplify/`, `/api/amplify/<id>/`, `/api/amplify/<id>/share/`, `/static/embed/volkit.js`,
+`/api/amplify/`, `/api/amplify/<id>/`, `/api/amplify/<id>/share/`, `/api/cases/`,
+`/api/activity/mine/`, `/api/news/`, `/static/embed/volkit.js`,
 `/static/embed/volkit.css`, `/static/embed/grid.js`, `/static/amplify.js`,
-`/static/amplify/schema.mjs`.
+`/static/amplify/schema.mjs`, `/static/cases.js`, `/static/activity.js`.
 Published link shapes never change (CONTRACT.md section 4).

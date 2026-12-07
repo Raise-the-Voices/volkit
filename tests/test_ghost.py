@@ -84,7 +84,7 @@ def test_my_articles_need_a_verified_email(client, person):
 def test_home_shows_volkit_cards_and_cases_only_when_set(client, person):
     client.force_login(person)
     page = client.get("/").content
-    assert b"Open the cases app" not in page
+    assert b"Cases that need a voice" not in page
     assert b"<volkit-team-articles" in page and b"embed/volkit" in page
     with override_settings(VOLKIT_CASES_URL="https://cases.example"):
-        assert b'href="https://cases.example/"' in client.get("/").content
+        assert b"Cases that need a voice" in client.get("/").content
