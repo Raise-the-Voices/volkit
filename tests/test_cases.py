@@ -1,0 +1,213 @@
+"""The "Cases that need a voice" section: the card on the page, and the
+component that fills it.
+
+The component is JavaScript, so its own rules are checked by a Node test that
+runs the real file on a small DOM: tests/cases_component.test.mjs. The test
+below runs it, so one command checks the whole thing.
+"""
+
+import json
+import re
+import subprocess
+from pathlib import Path
+
+import pytest
+from django.test import override_settings
+
+ROOT = Path(__file__).resolve().parents[1]
+STATIC = ROOT / "dashboard" / "static"
+HOME = ROOT / "dashboards" / "home.json"
+CASES_JS = STATIC / "cases.js"
+CASES_TEMPLATE = ROOT / "dashboard" / "templates" / "dashboard" / "cases.html"
+
+
+@pytest.fixture(scope="module")
+def component_tests():
+    """The Node test of the component, run once."""
+    result = subprocess.run(
+        ["node", "--test", "tests/cases_component.test.mjs"],
+        cwd=ROOT, capture_output=True, text=True,
+    )
+    if result.returncode != 0:
+        pytest.fail("the component's own tests failed:\n" + result.stdout + result.stderr)
+
+
+# --- the section is on the page --------------------------------------------
+
+@override_settings(VOLKIT_CASES_URL="https://cases.example")
+def test_the_section_is_a_card_of_the_grid(client, person):
+    """It brings its own heading and body, so it is a card of its own."""
+    client.force_login(person)
+    body = client.get("/").content.decode()
+    assert '<section class="card cases-section" data-card="cases"' in body
+    assert '<h2 class="cases-heading" id="cases-heading">Cases that need a voice</h2>' in body
+
+
+@override_settings(VOLKIT_CASES_URL="https://cases.example")
+def test_the_section_says_where_the_cases_come_from(client, person):
+    client.force_login(person)
+    body = client.get("/").content.decode()
+    assert "from the cases database, and who works them with you" in body
+
+
+@override_settings(VOLKIT_CASES_URL="https://cases.example")
+def test_the_section_says_what_a_report_does(client, person):
+    """The note under the list: what a report does for a case."""
+    client.force_login(person)
+    body = client.get("/").content.decode()
+    assert "Stale cases become volunteer tasks automatically. Every report keeps a case alive." in body
+
+
+@override_settings(VOLKIT_CASES_URL="https://cases.example")
+def test_the_section_is_hidden_until_there_is_something_to_show(client, person):
+    """A card with nothing to show is not on the page. The element says so when
+    it has nothing, so the card starts hidden."""
+    client.force_login(person)
+    body = client.get("/").content.decode()
+    tag = re.search(r'<section class="card cases-section"[^>]*>', body).group(0)
+    assert "hidden" in tag
+
+
+@override_settings(VOLKIT_CASES_URL="https://cases.example")
+def test_the_element_asks_this_app_for_the_cases(client, person):
+    client.force_login(person)
+    body = client.get("/").content.decode()
+    assert '<volkit-cases data-up="http://testserver"></volkit-cases>' in body
+
+
+def test_the_page_brings_the_component(client, person):
+    client.force_login(person)
+    body = client.get("/").content.decode()
+    assert '<script src="/static/cases.js" defer></script>' in body
+
+
+def test_the_section_is_off_when_the_cases_app_is_not_set(client, person, settings):
+    """An unset setting means the card is off, not an error."""
+    settings.VOLKIT_CASES_URL = ""
+    client.force_login(person)
+    assert 'data-card="cases"' not in client.get("/").content.decode()
+
+
+@override_settings(VOLKIT_CASES_URL="https://cases.example")
+def test_the_section_is_on_when_the_cases_app_is_set(client, person):
+    client.force_login(person)
+    assert 'data-card="cases"' in client.get("/").content.decode()
+
+
+# --- where the section sits ------------------------------------------------
+
+def cards():
+    """The home dashboard's cards."""
+    return json.loads(HOME.read_text())["cards"]
+
+
+def test_the_section_is_beside_the_tasks(client, person):
+    """The top row of the grid: the tasks on the left, the cases beside them."""
+    card = next(c for c in cards() if c["id"] == "cases")
+    assert card["w"] == 5
+
+
+def test_the_section_sits_beside_the_tasks():
+    """The tasks come first, the cases after them: a person reads the
+    dashboard's top row from the left."""
+    order = [c["id"] for c in cards()]
+    assert order.index("do-this-next") < order.index("cases")
+
+
+def test_the_top_row_of_the_dashboard_is_still_full():
+    """A row that ends early leaves a hole, and a hole looks like something
+    that went wrong. The sidebar is not a card of the grid: it has the
+    page's own column, beside the grid."""
+    row, x = [], 0
+    for c in cards():
+        if c.get("sidebar"):
+            continue
+        w = int(c.get("w", 4))
+        if x + w > 12:
+            break
+        row.append(c["id"])
+        x += w
+    assert x == 12, f"the top row is not full: {row}"
+
+
+# --- the styles ------------------------------------------------------------
+
+def rules(css):
+    """The rules of a stylesheet, as (selector, declarations)."""
+    css = re.sub(r"/\*.*?\*/", "", css, flags=re.S)
+    return [(" ".join(selector.split()), " ".join(declarations.split()))
+            for selector, declarations in re.findall(r"([^{}]+)\{([^{}]*)\}", css)]
+
+
+def test_the_classes_the_component_uses_are_styled():
+    """A class the script puts on the page has a rule in the stylesheet."""
+    js = CASES_JS.read_text()
+    css = (STATIC / "dashboard.css").read_text()
+    for name in ("cases-list", "cases-row", "cases-name", "cases-why",
+                 "cases-stale", "cases-actions", "cases-act", "cases-more"):
+        assert name in js, "%s is not used by the script" % name
+        assert re.search(r"\.%s\b" % re.escape(name), css), "%s has no rule" % name
+
+
+def test_the_classes_the_section_s_own_file_uses_are_styled():
+    """The heading, the line under it, and the note under the list: the section's
+    own file puts them there."""
+    template = CASES_TEMPLATE.read_text()
+    css = (STATIC / "dashboard.css").read_text()
+    for name in ("cases-section", "cases-head", "cases-heading", "cases-sub",
+                 "cases-note"):
+        assert name in template, "%s is not used by the section" % name
+        assert re.search(r"\.%s\b" % re.escape(name), css), "%s has no rule" % name
+
+
+def test_the_staleness_colours_come_from_the_theme():
+    """A case that needs attention says so in colour, and the colours are the
+    theme's."""
+    css = (STATIC / "dashboard.css").read_text()
+    for name, token in ((".cases-stale-warn", "--theme-warn"),
+                        (".cases-stale-urgent", "--theme-bad")):
+        decls = [d for s, d in rules(css) if s == name]
+        assert decls, "%s has no rule" % name
+        assert "var(%s)" % token in decls[0], "%s does not name %s" % (name, token)
+
+
+def test_the_row_of_a_case_has_room_between_its_parts():
+    """There is room between the name, the status and the days."""
+    css = (STATIC / "dashboard.css").read_text()
+    decls = [d for s, d in rules(css) if s == ".cases-row"]
+    assert decls
+    assert "gap:var(--theme-space-10)" in decls[0].replace(" ", "")
+
+
+def test_the_row_of_a_case_wraps_on_a_phone():
+    """On a narrow screen the row breaks where it must: the actions go on a
+    line of their own, and nothing runs off the side."""
+    css = (STATIC / "dashboard.css").read_text()
+    row = [d for s, d in rules(css) if s == ".cases-row"][0]
+    actions = [d for s, d in rules(css) if s == ".cases-actions"][0]
+    assert "flex-wrap:wrap" in row.replace(" ", "")
+    assert re.search(r"flex:\s*1 0 100%", actions), "the actions do not take a line of their own"
+
+
+def test_no_size_or_colour_of_the_section_is_written_outside_the_theme():
+    """The section's rules name the theme's values, and write none of their own."""
+    css = (STATIC / "dashboard.css").read_text()
+    for selector, declarations in rules(css):
+        if "cases" not in selector:
+            continue
+        written = re.sub(r"var\([^)]*\)", "", declarations)
+        assert not re.findall(r"#[0-9a-fA-F]{3,8}\b", written), \
+            "%s writes a colour" % selector
+        assert not re.findall(r"\brgba?\(", written), \
+            "%s writes an rgb colour" % selector
+        assert not re.findall(r"\d*\.?\d+px", written), \
+            "%s writes a size" % selector
+
+
+# --- the component's own tests ---------------------------------------------
+
+def test_the_component_does_what_a_person_needs(component_tests):
+    """The component's own rules are checked by the Node test: the rows it
+    shows, the button that opens the rest of the list, and the card hiding
+    when there is nothing to show."""
+    assert component_tests is None

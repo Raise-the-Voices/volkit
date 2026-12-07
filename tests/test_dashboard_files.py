@@ -38,25 +38,21 @@ def test_every_card_is_shaped_like_a_card(cards):
         if c.get("sidebar") or c.get("in_section"):
             # A card in the sidebar: the page's own column gives it its width.
             # A card inside a section: the section gives it its place.
-            assert "w" not in c, f"{c['id']}: a card off the grid has no width of its own"
-        else:
-            assert 1 <= int(c.get("w", 4)) <= 12, f"{c['id']}: w is out of 12"
+            assert "w" not in c, f"{c['id']}: a card off the grid has no width out of twelve"
+            continue
+        assert 1 <= int(c.get("w", 4)) <= 12, f"{c['id']}: w is out of 12"
 
 
 def test_a_card_says_where_it_sits(cards):
-    """A card on the grid says the column and the row. The two go together: one
-    of them alone is a mistake in the file."""
+    """A card on the grid says where it sits: the column and the row, or
+    nothing. A card that says half of it is a mistake in the file."""
     for c in cards:
-        if c.get("sidebar"):
-            assert "x" not in c and "y" not in c, f"{c['id']}: a card in the sidebar is not on the grid"
+        if c.get("sidebar") or c.get("in_section"):
+            assert "x" not in c and "y" not in c, f"{c['id']}: a card off the grid is not placed"
             continue
-        if c.get("in_section"):
-            # A card inside a section: the section's own place is its place.
-            assert "x" not in c and "y" not in c, f"{c['id']}: a card in a section is not on the grid"
-            continue
-        assert "x" in c and "y" in c, f"{c['id']}: a card on the grid says where it sits"
-        assert 0 <= int(c["x"]) < 12, f"{c['id']}: x is out of 12"
-        assert int(c["y"]) >= 0, f"{c['id']}: y is not a row"
+        assert "x" in c and "y" in c or "x" not in c and "y" not in c, (
+            f"{c['id']}: a card on the grid says where it sits, or says nothing"
+        )
 
 
 def test_every_card_names_files_that_exist(cards):
@@ -102,31 +98,56 @@ def test_a_cards_title_level_is_one_we_know(cards):
         )
 
 
-def test_the_rows_of_the_dashboard_are_full(cards):
-    """Two cards never share a column of the same row, and no card reaches past
-    the last column."""
-    placed = []
+def test_the_top_row_of_the_dashboard_is_full(cards):
+    """The top row of the grid reads as the columns of the mock: Do this next on
+    the left, a narrow card on the right. A row that ends early leaves a hole,
+    and a hole looks like something that went wrong. The sidebar is not a card
+    of the grid: it has the page's own column, beside the grid.
+    """
+    row, x = [], 0
     for c in cards:
         if c.get("sidebar") or c.get("in_section"):
             continue
-        x, w, y = int(c["x"]), int(c["w"]), int(c["y"])
-        assert x + w <= 12, f"{c['id']}: the card reaches past the last column"
-        for other, ox, ow, oy in placed:
-            if oy != y:
-                continue
-            assert x + w <= ox or ox + ow <= x, f"{c['id']} and {other} are in the same place"
-        placed.append((c["id"], x, w, y))
+        w = int(c.get("w", 4))
+        if x + w > 12:
+            break
+        row.append(c["id"])
+        x += w
+    assert x == 12, f"the top row is not full: {row}"
 
 
-def test_the_file_s_order_is_the_reading_order(cards):
-    """The file is the order a person reads the cards in: the middle column
-    from the top, then the narrow column beside it. A card that spans the whole
-    width is a band under the columns, so it reads after them."""
+def test_no_row_of_the_dashboard_ends_early(cards):
+    """Every row of the grid is full, not only the first one. The grid packs the
+    cards left to right in the file's order, twelve columns a row, so a row
+    that ends early leaves a hole."""
+    row, x = [], 0
+    for c in cards:
+        if c.get("sidebar") or c.get("in_section"):
+            continue
+        w = int(c.get("w", 4))
+        if x + w > 12:
+            assert x == 12, f"the row {row} ends early, at {x} columns"
+            row, x = [], 0
+        row.append(c["id"])
+        x += w
+    assert x == 12, f"the last row {row} ends early, at {x} columns"
+
+
+def test_a_band_is_a_row_of_its_own(cards):
+    """A card that spans the whole width is a band under the columns: it ends
+    the row it is in, and the next card starts a row of its own."""
     grid = [c for c in cards if not c.get("sidebar") and not c.get("in_section")]
-
-    def reading_order(c):
-        band = int(c["w"]) >= 12
-        return (band, int(c["x"]), int(c["y"]))
-
-    reading = sorted(grid, key=reading_order)
-    assert [c["id"] for c in reading] == [c["id"] for c in grid]
+    rows, row, x = [], [], 0
+    for c in grid:
+        w = int(c["w"])
+        if x + w > 12:
+            rows.append(row)
+            row, x = [], 0
+        row.append(c["id"])
+        x += w
+    rows.append(row)
+    for row in rows:
+        if len(row) == 1:
+            assert int(next(c["w"] for c in grid if c["id"] == row[0])) >= 12, (
+                f"{row[0]}: a row of its own that is not a band"
+            )

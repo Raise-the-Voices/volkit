@@ -20,23 +20,19 @@ h1 { font: var(--theme-weight-bold) var(--theme-size-page)/var(--theme-leading-t
    says which of its titles is one. */
 .eyebrow { font: var(--theme-weight-bold) var(--theme-size-label)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-eyebrow); text-transform: uppercase; color: var(--theme-muted); }
 .card-app { margin-left: auto; font-size: var(--theme-size-meta); color: var(--theme-muted); text-decoration: none; }
-@media (max-width: 760px) { .page { padding: 0 var(--theme-space-12) var(--theme-space-32); } .card { padding: var(--theme-space-16); } .field-row { grid-template-columns: 1fr; } .next-actions { gap: var(--theme-space-12); } .next-item-edit { gap: var(--theme-space-12); } }
-/* The page's heading row: the dashboard's name on the left, the grid's own
-   controls on the right. One line while there is room for the two of them, and
-   the controls on a line of their own, still at the right, when there is not. */
-.dash-head { grid-column: 1 / -1; display: flex; align-items: baseline; justify-content: space-between; gap: var(--theme-space-16); flex-wrap: wrap; margin: var(--theme-space-16) 0 0; }
-.dash-title { margin: 0; font: var(--theme-weight-bold) var(--theme-size-section)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-tight); }
-/* The place the grid puts its row of controls: in the page's heading row. */
-.dash-tools { display: flex; align-items: baseline; gap: var(--theme-space-16); flex-wrap: wrap; margin-left: auto; min-width: 0; }
-/* The row of controls takes the room the page gives it, and no room of its own. */
-.dash-tools .bg-tools { padding: 0; }
+@media (max-width: 760px) { .page { padding: 0 var(--theme-space-12) var(--theme-space-32); } .next-section { padding: var(--theme-space-16); } .field-row { grid-template-columns: 1fr; } .next-actions { gap: var(--theme-space-12); } .next-item-edit { gap: var(--theme-space-12); } }
+.dash-title { margin: var(--theme-space-16) 0 var(--theme-space-10); font: var(--theme-weight-bold) var(--theme-size-section)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-tight); }
 /* The page's two columns: the sidebar with Getting started, and the grid of
    cards. The sidebar stays in view while the page scrolls: the mock's rule
    (demos.linkedtrust.us/i/rtv-volunteer-dash/). Below the width where the grid
    needs the whole page to hold its twelve columns, the sidebar sits above it. */
 .dash-cols { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--theme-space-24); align-items: start; }
-/* The sidebar: it sticks to the top of the page and travels down the column
-   it is in, so Getting started is in view wherever the page is scrolled to. */
+/* The heading row: the page's name on the left, the grid's own controls on the
+   right, above both columns. On a narrow screen the controls wrap to a row of
+   their own, still at the right. */
+.dash-head { grid-column: 1 / -1; display: flex; align-items: baseline; justify-content: space-between; gap: var(--theme-space-16); flex-wrap: wrap; margin: var(--theme-space-16) 0 0; }
+.dash-tools { display: flex; align-items: baseline; gap: var(--theme-space-16); flex-wrap: wrap; margin-left: auto; min-width: 0; }
+.dash-tools .bg-tools { padding: 0; }
 .dash-side { position: sticky; top: var(--theme-space-16); }
 .dash-side .card { width: var(--theme-width-side); }
 /* A card with nothing to show hides. The grid takes such a card off the grid;
@@ -51,9 +47,7 @@ h1 { font: var(--theme-weight-bold) var(--theme-size-page)/var(--theme-leading-t
    and what it earns. It is a card of the grid, at the left of the main column,
    beside the sidebar with Getting started. The mock's shape
    (demos.linkedtrust.us/i/rtv-volunteer-dash/).
-   Colours and the type come from embed/theme.css.
-   The Amplify section has the same heading row and the same editor's form, so
-   those rules are written once for both. */
+   Colours and the type come from embed/theme.css. */
 .card.next-section { border: var(--theme-hairline-strong) solid var(--theme-accent); }
 .next-section { display: grid; gap: var(--theme-space-12); }
 /* The card's own rhythm of margins is replaced by the section's gap. */
@@ -220,6 +214,51 @@ volkit-share { display: contents; }
 .amp-source-label { margin-right: var(--theme-space-8); font: var(--theme-weight-medium) var(--theme-size-label)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); text-transform: uppercase; letter-spacing: var(--theme-track-eyebrow); }
 .amp-source-link { color: var(--theme-accent-deep); }
 .amp-shared-note { margin: 0; font: var(--theme-weight-medium) var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ok); }
+/* The "Cases that need a voice" card: the cases that are waiting for a report,
+   and what a volunteer can do about each one. It is a card of the grid, in the
+   middle column, under "Do this next". The mock's shape
+   (demos.linkedtrust.us/i/rtv-volunteer-dash/). Colours and the type come from
+   embed/theme.css. */
+.cases-section { display: grid; gap: var(--theme-space-12); }
+/* The card's own rhythm of margins is replaced by the section's gap. */
+.card.cases-section > * + * { margin-top: 0; }
+/* The heading row: the section's name, and the line under it. */
+.cases-head { display: flex; align-items: baseline; gap: var(--theme-space-10); flex-wrap: wrap; }
+.cases-head-text { display: flex; align-items: baseline; gap: var(--theme-space-10); flex-wrap: wrap; }
+.cases-heading { margin: 0; font: var(--theme-weight-bold) var(--theme-size-section)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-tight); }
+.cases-sub { font: var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
+/* The list, under the heading row. */
+volkit-cases { display: grid; gap: var(--theme-space-8); }
+.cases-list { display: grid; margin: 0; padding: 0; list-style: none; }
+/* One case, on one line: the name, the status and where it is, and how long
+   ago it was last reported on. The actions a volunteer has sit on the line
+   below, so the row is never crowded. */
+.cases-row { display: flex; align-items: baseline; gap: var(--theme-space-10); flex-wrap: wrap; padding: var(--theme-space-10) 0; border-top: var(--theme-hairline) solid var(--theme-border); }
+.cases-row:first-child { padding-top: 0; border-top: 0; }
+.cases-name { font: var(--theme-weight-bold) var(--theme-size-row)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink); text-decoration: none; white-space: nowrap; }
+.cases-name:hover { color: var(--theme-accent-deep); text-decoration: underline; }
+.cases-name:focus-visible { outline: var(--theme-focus-ring) solid var(--theme-accent); outline-offset: var(--theme-space-2); }
+.cases-why { flex: 1; font: var(--theme-size-nav)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink-2); }
+/* How long ago the case was last reported on, in the colour that says how much
+   it needs attention. */
+.cases-stale { font: var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.cases-stale::before { content: "\23F1\00a0"; }
+.cases-stale-warn { color: var(--theme-warn); }
+.cases-stale-urgent { color: var(--theme-bad); }
+.cases-stale-none { color: var(--theme-muted); }
+/* The three things a volunteer can do with a case: they are on a line of their
+   own, under the case. */
+.cases-actions { display: flex; align-items: baseline; gap: var(--theme-space-16); flex-wrap: wrap; flex: 1 0 100%; }
+.cases-act { font: var(--theme-weight-bold) var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-accent-deep); text-decoration: none; white-space: nowrap; }
+.cases-act:hover { text-decoration: underline; }
+.cases-act:focus-visible { outline: var(--theme-focus-ring) solid var(--theme-accent); outline-offset: var(--theme-space-2); }
+/* The button that opens the rest of the list, and closes it again: the same
+   quiet look as the other text buttons, on a line of its own under the list. */
+.cases-more { display: block; width: fit-content; margin-top: var(--theme-space-8); font: var(--theme-weight-bold) var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-accent-deep); background: transparent; border: var(--theme-hairline) solid var(--theme-border-strong); border-radius: var(--theme-radius); padding: var(--theme-space-8) var(--theme-space-16); cursor: pointer; }
+.cases-more:hover { background: var(--theme-neutral-soft); border-color: var(--theme-accent); }
+.cases-more:focus-visible { outline: var(--theme-focus-ring) solid var(--theme-accent); outline-offset: var(--theme-focus-ring); }
+/* The note under the list: what the cases are for, and where they go next. */
+.cases-note { margin: 0; font: var(--theme-size-label)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
 
 /* The "What happened" section: what is new, and what the signed-in person has
    done. Two cards side by side under one heading.
@@ -261,7 +300,10 @@ volkit-share { display: contents; }
 .act-title { font: var(--theme-size-row)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink); text-decoration: none; }
 a.act-title:hover { text-decoration: underline; }
 .act-detail { font: var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
-.act-when { margin-left: auto; flex: none; font: var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* The time sits beside its own line, the way the mock shows it: "2h", "5h",
+   "Tue". Pushed to the far end of the row it would float away from the words
+   it belongs to, and a wide card would leave it in the middle of nothing. */
+.act-when { flex: none; font: var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
 /* The link to the whole feed, under the news. */
 .activity-see-all { font: var(--theme-size-nav)/var(--theme-leading) var(--theme-font-body); color: var(--theme-accent-deep); text-decoration: none; }
 .activity-see-all:hover { text-decoration: underline; }
