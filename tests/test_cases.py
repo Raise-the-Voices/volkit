@@ -104,7 +104,7 @@ def cards():
 def test_the_section_is_beside_the_tasks(client, person):
     """The top row of the grid: the tasks on the left, the cases beside them."""
     card = next(c for c in cards() if c["id"] == "cases")
-    assert card["w"] == 5
+    assert card["w"] == 4
 
 
 def test_the_section_sits_beside_the_tasks():

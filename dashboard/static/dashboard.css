@@ -260,6 +260,37 @@ volkit-cases { display: grid; gap: var(--theme-space-8); }
 /* The note under the list: what the cases are for, and where they go next. */
 .cases-note { margin: 0; font: var(--theme-size-label)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
 
+/* The "Your team" card: the team the signed-in person is in, the people on it,
+   and the role each one has. It is a card of the grid, in the narrow column,
+   beside "Cases that need a voice". The mock's shape
+   (demos.linkedtrust.us/i/rtv-volunteer-dash/). Colours and the type come from
+   embed/theme.css. */
+.team-section { display: grid; gap: var(--theme-space-12); }
+/* The card's own rhythm of margins is replaced by the section's gap. */
+.card.team-section > * + * { margin-top: 0; }
+/* The heading row: the section's name, and the name of the team. */
+.team-head { display: flex; align-items: baseline; gap: var(--theme-space-10); flex-wrap: wrap; }
+.team-head-text { display: flex; align-items: baseline; gap: var(--theme-space-10); flex-wrap: wrap; }
+.team-heading { margin: 0; font: var(--theme-weight-bold) var(--theme-size-section)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-tight); }
+.team-sub { font: var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
+.team-list { display: grid; margin: 0; padding: 0; list-style: none; }
+/* One person on one line: the letters on a badge, the name, the role at the
+   other end, and "You" beside the person who is reading the card. */
+.team-row { display: flex; align-items: center; gap: var(--theme-space-10); flex-wrap: wrap; padding: var(--theme-space-10) 0; border-top: var(--theme-hairline) solid var(--theme-border); }
+.team-row:first-child { padding-top: 0; border-top: 0; }
+/* The letters on the badge: the shape the post's own badge has. */
+.team-badge { flex: none; display: grid; place-items: center; width: var(--theme-control-avatar); height: var(--theme-control-avatar); border-radius: 50%; font: var(--theme-weight-bold) var(--theme-size-badge)/var(--theme-leading-tight) var(--theme-font-body); color: var(--theme-on-accent); background: var(--theme-accent); }
+.team-name { flex: 1; font: var(--theme-weight-bold) var(--theme-size-row)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink); }
+/* "You", beside the person who is reading the card: the shape a shared post
+   already has. */
+.team-you { font: var(--theme-weight-bold) var(--theme-size-badge)/var(--theme-leading-tight) var(--theme-font-body); color: var(--theme-ok); background: var(--theme-neutral-soft); border-radius: var(--theme-radius-pill); padding: var(--theme-space-4) var(--theme-space-10); white-space: nowrap; }
+.team-role { font: var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); text-align: right; }
+/* The button that opens the rest of the list, and closes it again: the same
+   quiet look as the other text buttons, on a line of its own under the list. */
+.team-more { display: block; width: fit-content; margin-top: var(--theme-space-8); font: var(--theme-weight-bold) var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-accent-deep); background: transparent; border: var(--theme-hairline) solid var(--theme-border-strong); border-radius: var(--theme-radius); padding: var(--theme-space-8) var(--theme-space-16); cursor: pointer; }
+.team-more:hover { background: var(--theme-neutral-soft); border-color: var(--theme-accent); }
+.team-more:focus-visible { outline: var(--theme-focus-ring) solid var(--theme-accent); outline-offset: var(--theme-focus-ring); }
+
 /* The "What happened" section: what is new, and what the signed-in person has
    done. Two cards side by side under one heading.
    Colours and the type come from embed/theme.css. */

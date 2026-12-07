@@ -2,8 +2,9 @@
   "title": "Volunteer Dashboard",
   "cards": [
     {"id": "getting-started", "sidebar": true, "title_level": "eyebrow", "title": "Getting started", "tag": "volkit-getting-started", "script": "embed/volkit.js"},
-    {"id": "do-this-next", "w": 7, "title": "Do this next", "section": "dashboard/next.html"},
-    {"id": "cases", "w": 5, "title": "Cases that need a voice", "section": "dashboard/cases.html", "requires": "VOLKIT_CASES_URL"},
+    {"id": "do-this-next", "w": 5, "title": "Do this next", "section": "dashboard/next.html"},
+    {"id": "cases", "w": 4, "title": "Cases that need a voice", "section": "dashboard/cases.html", "requires": "VOLKIT_CASES_URL"},
+    {"id": "team", "w": 3, "title": "Your team", "section": "dashboard/team.html", "requires": "VOLKIT_TASK_BOARD_URL"},
     {"id": "amplify", "w": 12, "title": "Amplify", "section": "dashboard/amplify.html"},
     {"id": "my-articles", "w": 6, "title": "My articles", "tag": "volkit-my-articles", "script": "embed/volkit.js"},
     {"id": "team-articles", "w": 6, "title": "From the team: a little help?", "tag": "volkit-team-articles", "script": "embed/volkit.js"},

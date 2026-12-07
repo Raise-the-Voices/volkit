@@ -125,7 +125,9 @@ REST_FRAMEWORK = {
 VOLKIT_GHOST_URL = env("VOLKIT_GHOST_URL", default="").rstrip("/")
 VOLKIT_GHOST_CONTENT_KEY = env("VOLKIT_GHOST_CONTENT_KEY", default="")
 VOLKIT_GHOST_ADMIN_KEY = env("VOLKIT_GHOST_ADMIN_KEY", default="")
-# The task board: the app that holds the tasks a volunteer is given.
+# The task board: the app that holds the tasks a volunteer is given, and the
+# project they are a member of: it holds the team and their roles. Unset: the
+# "Your team" card is off, and the board is not in the nav.
 VOLKIT_TASK_BOARD_URL = env("VOLKIT_TASK_BOARD_URL", default="").strip()
 # The cases app. Its own sign-in; the card is a link until it signs in with LinkedTrust.
 VOLKIT_CASES_URL = env("VOLKIT_CASES_URL", default="").rstrip("/")

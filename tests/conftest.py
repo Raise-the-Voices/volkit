@@ -2,10 +2,22 @@
 
 import pytest
 from django.contrib.auth import get_user_model
+from django.core.cache import cache
 
 # A write from a card on another origin: the header the browser sends after a
 # CORS preflight, and the origin it comes from.
 EMBED = {"HTTP_X_EMBED": "1", "HTTP_ORIGIN": "https://cards.example"}
+
+
+@pytest.fixture(autouse=True)
+def empty_cache():
+    """The cache starts empty for every test.
+
+    A read that is cached answers the next test from the cache, and the test
+    that follows sees an answer nobody gave it."""
+    cache.clear()
+    yield
+    cache.clear()
 
 
 @pytest.fixture
