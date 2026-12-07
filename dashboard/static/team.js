@@ -79,7 +79,7 @@
     // The heading names the team the person is on.
     heading() {
       var card = this.closest('.team-section');
-      var slot = card ? card.query('.team-sub') : null;
+      var slot = card ? card.querySelector('.team-sub') : null;
       if (slot) slot.textContent = this.name || '';
     }
 

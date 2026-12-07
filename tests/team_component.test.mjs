@@ -20,6 +20,17 @@ const SOURCE = readFileSync(join(ROOT, 'dashboard/static/team.js'), 'utf8');
 //
 // What the component uses: an element that holds children, a class list, a
 // dataset, attributes, and a way to make an element of a tag name.
+//
+// The element answers only the names the DOM has. A method the browser does
+// not offer is not here either, so a component that calls one fails here as it
+// does in the browser — instead of passing here and failing there.
+
+const DOM_METHODS = new Set([
+  'setAttribute', 'getAttribute', 'hasAttribute', 'removeAttribute',
+  'appendChild', 'replaceChildren', 'addEventListener', 'removeEventListener',
+  'click', 'closest', 'querySelector', 'querySelectorAll',
+  'contains', 'remove', 'insertBefore', 'setProperty',
+]);
 
 class Node {
   constructor(tag) {
@@ -67,7 +78,7 @@ class Node {
     if (!match) throw new Error('the shim knows only class selectors: ' + selector);
     let node = this;
     while (node) {
-      if (node.classList.contains(match[1])) return node;
+      if (node.classList.contains(match[1])) return guard(node);
       node = node.parentNode;
     }
     return null;
@@ -83,18 +94,34 @@ class Node {
     return this.children.flatMap((c) => [c, ...c.all()]);
   }
 
-  query(selector) {
+  // The names are the DOM's own: a component that calls a method the browser
+  // does not have fails in the browser and not here, so the shim offers no
+  // method the page does not.
+  querySelector(selector) {
     const match = /^\.([\w-]+)$/.exec(selector);
     if (!match) throw new Error('the shim knows only class selectors: ' + selector);
-    return this.all().find((n) => n.classList.contains(match[1])) || null;
+    const found = this.all().find((n) => n.classList.contains(match[1]));
+    return found ? guard(found) : null;
   }
 
-  queryAll(selector) {
+  querySelectorAll(selector) {
     const match = /^\.([\w-]+)$/.exec(selector);
     if (!match) throw new Error('the shim knows only class selectors: ' + selector);
-    return this.all().filter((n) => n.classList.contains(match[1]));
+    return this.all().filter((n) => n.classList.contains(match[1])).map(guard);
   }
 }
+
+// The element answers the DOM's names and refuses the rest, so a component
+// that calls a method the browser does not have fails here as well.
+const guard = (node) => new Proxy(node, {
+  get(target, prop, receiver) {
+    if (prop in target) return Reflect.get(target, prop, receiver);
+    if (typeof prop === 'string' && DOM_METHODS.has(prop)) {
+      throw new Error('the page has no method "' + prop + '"');
+    }
+    return undefined;
+  },
+});
 
 class ClassList {
   constructor(node) { this.node = node; this.names = new Set(); }
@@ -110,7 +137,7 @@ function makePage({ team }) {
   const document = {
     currentScript: { src: 'http://testserver/static/team.js' },
     head: { appendChild() {} },
-    createElement: (tag) => new Node(tag),
+    createElement: (tag) => guard(new Node(tag)),
   };
   const window = {
     embedKits: {
@@ -193,11 +220,11 @@ function aTeam(members) {
 
 test('the section shows the team it is given', async () => {
   const { host } = await mount({ team: aTeam() });
-  const rows = host.queryAll('.team-row');
+  const rows = host.querySelectorAll('.team-row');
   assert.equal(rows.length, 1);
-  assert.equal(host.query('.team-name').textContent, 'Golda');
-  assert.equal(host.query('.team-role').textContent, 'Product Owner');
-  assert.equal(host.query('.team-badge').textContent, 'G');
+  assert.equal(host.querySelector('.team-name').textContent, 'Golda');
+  assert.equal(host.querySelector('.team-role').textContent, 'Product Owner');
+  assert.equal(host.querySelector('.team-badge').textContent, 'G');
 });
 
 test('the heading names the team', async () => {
@@ -205,38 +232,48 @@ test('the heading names the team', async () => {
   assert.equal(slot.textContent, 'Sudan');
 });
 
+test('the component calls only methods a browser has', async () => {
+  // The shim offers the DOM's own names and no others, so a component that
+  // calls a method the browser does not have fails here too, and not only in
+  // the browser. A missing method is a TypeError, and the component catches
+  // it and hides the card, which looks like there was nothing to show.
+  const { host } = await mount({ team: aTeam() });
+  assert.ok(host.querySelectorAll('.team-row').length > 0,
+    'the card stayed empty, so the component called something the page does not have');
+});
+
 test('the card hides when there is no team', async () => {
   const { host, card } = await mount({ team: { team: null } });
   assert.equal(card.hidden, true);
   assert.equal(host.hidden, true);
-  assert.equal(host.queryAll('.team-row').length, 0);
+  assert.equal(host.querySelectorAll('.team-row').length, 0);
 });
 
 test('the card hides when the task board cannot be read', async () => {
   const { host, card } = await mount({ team: new Error('down') });
   assert.equal(card.hidden, true);
-  assert.equal(host.queryAll('.team-row').length, 0);
+  assert.equal(host.querySelectorAll('.team-row').length, 0);
 });
 
 test('the person reading the card is marked "You"', async () => {
   const { host } = await mount({
     team: aTeam([aMember({ name: 'Golda', is_you: true })]),
   });
-  assert.equal(host.query('.team-you').textContent, 'You');
+  assert.equal(host.querySelector('.team-you').textContent, 'You');
 });
 
 test('nobody else is marked "You"', async () => {
   const { host } = await mount({
     team: aTeam([aMember({ name: 'Golda' }), aMember({ name: 'Muthoni' })]),
   });
-  assert.equal(host.query('.team-you'), null);
+  assert.equal(host.querySelector('.team-you'), null);
 });
 
 test('the list shows four to begin with, and the rest behind a button', async () => {
   const many = aTeam([1, 2, 3, 4, 5].map((n) => aMember({ name: 'Person ' + n })));
   const { host } = await mount({ team: many });
-  assert.equal(host.queryAll('.team-row').length, 4);
-  const button = host.query('.team-more');
+  assert.equal(host.querySelectorAll('.team-row').length, 4);
+  const button = host.querySelector('.team-more');
   assert.ok(button, 'there is no button to open the list');
   assert.equal(button.textContent, 'See the rest of the people (1 more)');
   assert.equal(button.getAttribute('aria-expanded'), 'false');
@@ -247,47 +284,47 @@ test('with four or fewer there is no button to open the list', async () => {
   const { host } = await mount({
     team: aTeam([1, 2, 3, 4].map((n) => aMember({ name: 'Person ' + n }))),
   });
-  assert.equal(host.queryAll('.team-row').length, 4);
-  assert.equal(host.query('.team-more'), null);
+  assert.equal(host.querySelectorAll('.team-row').length, 4);
+  assert.equal(host.querySelector('.team-more'), null);
 });
 
 test('the button opens the list and closes it again', async () => {
   const many = aTeam([1, 2, 3, 4, 5].map((n) => aMember({ name: 'Person ' + n })));
   const { host } = await mount({ team: many });
-  host.query('.team-more').click();
-  assert.equal(host.queryAll('.team-row').length, 5);
-  assert.equal(host.query('.team-more').textContent, 'Show fewer');
-  assert.equal(host.query('.team-more').getAttribute('aria-expanded'), 'true');
-  host.query('.team-more').click();
-  assert.equal(host.queryAll('.team-row').length, 4);
-  assert.equal(host.query('.team-more').textContent, 'See the rest of the people (1 more)');
-  assert.equal(host.query('.team-more').getAttribute('aria-expanded'), 'false');
+  host.querySelector('.team-more').click();
+  assert.equal(host.querySelectorAll('.team-row').length, 5);
+  assert.equal(host.querySelector('.team-more').textContent, 'Show fewer');
+  assert.equal(host.querySelector('.team-more').getAttribute('aria-expanded'), 'true');
+  host.querySelector('.team-more').click();
+  assert.equal(host.querySelectorAll('.team-row').length, 4);
+  assert.equal(host.querySelector('.team-more').textContent, 'See the rest of the people (1 more)');
+  assert.equal(host.querySelector('.team-more').getAttribute('aria-expanded'), 'false');
 });
 
 test('the button points at the list it opens', async () => {
   const many = aTeam([1, 2, 3, 4, 5].map((n) => aMember({ name: 'Person ' + n })));
   const { host } = await mount({ team: many });
-  const button = host.query('.team-more');
-  const list = host.query('.team-list');
+  const button = host.querySelector('.team-more');
+  const list = host.querySelector('.team-list');
   assert.ok(list.id, 'the list has no id to point at');
   assert.equal(button.getAttribute('aria-controls'), list.id);
 });
 
 test('a member with no role shows no role', async () => {
   const { host } = await mount({ team: aTeam([aMember({ role_name: '' })]) });
-  assert.equal(host.query('.team-role').textContent, '');
+  assert.equal(host.querySelector('.team-role').textContent, '');
 });
 
 test('the text of a member is written as text, never as markup', async () => {
   const { host } = await mount({
     team: aTeam([aMember({ name: '<img src=x onerror=alert(1)>' })]),
   });
-  const name = host.query('.team-name');
+  const name = host.querySelector('.team-name');
   assert.equal(name.textContent, '<img src=x onerror=alert(1)>');
   assert.equal(name.children.length, 0, 'the name was built as markup');
 });
 
 test('the card shows no call time, because there is none to show', async () => {
   const { host } = await mount({ team: aTeam() });
-  assert.equal(host.query('.team-call'), null);
+  assert.equal(host.querySelector('.team-call'), null);
 });
