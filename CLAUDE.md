@@ -228,6 +228,19 @@ An entry says what it is and when it was, and points at where it is. The times c
 "2h", "today". The cases card's staleness is a different thing and uses `Report.date_start`,
 a date, and reads "94 days".
 
+The two columns draw their rows differently, and each row builder is its own:
+
+- A news row is the dot that says what it is, what it says, and the time at the end.
+- A row of the person's own list is the date on the left, what they did in the middle, and
+  the kind of thing it was on the right. The dates line up down the column, so the row is a
+  grid with a fixed date column. There is no dot here: the badge says what kind of thing
+  it was, so the kind would be marked twice.
+
+The kind of thing is a fact about the kind, so the server sends it: every entry carries a
+`label` ("Claimed a task"), and the card shows it as quiet grey text. A kind with no label
+draws no badge and leaves no gap. Another app's entries bring their own labels, so the card
+holds no vocabulary of its own.
+
 The whole feed has a page of its own, `/d/activity/`, and "See everything →" points at it.
 
 ## The nav bar

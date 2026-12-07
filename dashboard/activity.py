@@ -20,6 +20,10 @@ real to show.
 Every entry is dated by when the row was written, so the feed reads "2h", "Tue",
 "24 Jul" — the time a thing happened to the dashboard, not the time it happened
 in the world.
+
+Every entry carries a label: the kind of thing it was, in words ("Claimed a
+task"). The card's badge shows that, so the card holds no words of its own, and
+another app's entries bring their own.
 """
 
 from django.urls import path
@@ -36,9 +40,33 @@ KIND_CLAIMED = "claimed"
 KIND_SHARED = "shared"
 KIND_ONBOARDING = "onboarding"
 
+# What each kind is, in words. The card's badge says this, so the card needs no
+# vocabulary of its own. Another app's entries bring their own words.
+KIND_LABELS = {
+    KIND_CLAIMED: "Claimed a task",
+    KIND_SHARED: "Shared a post",
+    KIND_ONBOARDING: "Completed a step",
+}
+
 # The most entries one list holds. A long list is not a page.
 DEFAULT_LIMIT = 20
 MAX_LIMIT = 100
+
+
+def entry(kind, entry_id, title, detail, url, occurred_at):
+    """One entry, in the shape the list is sent in.
+
+    The label is the kind of thing it was, in words: the card's badge shows it,
+    so the card holds no words of its own. A kind with no words has no badge."""
+    return {
+        "kind": kind,
+        "id": entry_id,
+        "title": title,
+        "detail": detail,
+        "url": url,
+        "occurred_at": occurred_at,
+        "label": KIND_LABELS.get(kind, ""),
+    }
 
 
 def limit_of(request, default=DEFAULT_LIMIT, most=MAX_LIMIT):
@@ -59,26 +87,26 @@ def entries_of(user, limit):
     for claim in (TaskClaim.objects.filter(user=user)
                   .select_related("task")
                   .order_by("-created_at")[:limit]):
-        entries.append({
-            "kind": KIND_CLAIMED,
-            "id": f"claim-{claim.id}",
-            "title": claim.task.title,
-            "detail": claim.task.team,
-            "url": claim.task.url,
-            "occurred_at": claim.created_at.isoformat(),
-        })
+        entries.append(entry(
+            KIND_CLAIMED,
+            f"claim-{claim.id}",
+            claim.task.title,
+            claim.task.team,
+            claim.task.url,
+            claim.created_at.isoformat(),
+        ))
 
     for share in (PostShare.objects.filter(user=user)
                   .select_related("post")
                   .order_by("-created_at")[:limit]):
-        entries.append({
-            "kind": KIND_SHARED,
-            "id": f"share-{share.id}",
-            "title": share.post.summary,
-            "detail": share.post.author,
-            "url": share.post.source_url,
-            "occurred_at": share.created_at.isoformat(),
-        })
+        entries.append(entry(
+            KIND_SHARED,
+            f"share-{share.id}",
+            share.post.summary,
+            share.post.author,
+            share.post.source_url,
+            share.created_at.isoformat(),
+        ))
 
     entries.extend(onboarding_entries(user, limit))
 
@@ -100,14 +128,14 @@ def onboarding_entries(user, limit):
     if not ticked:
         return []
     when = state.updated_at.isoformat()
-    return [{
-        "kind": KIND_ONBOARDING,
-        "id": f"onboarding-{step}",
-        "title": labels.get(step, step),
-        "detail": "",
-        "url": "",
-        "occurred_at": when,
-    } for step in ticked[:limit]]
+    return [entry(
+        KIND_ONBOARDING,
+        f"onboarding-{step}",
+        labels.get(step, step),
+        "",
+        "",
+        when,
+    ) for step in ticked[:limit]]
 
 
 class MyActivityView(APIView):

@@ -14,6 +14,11 @@
 // The entries are grouped by when they happened: today, this week, and earlier.
 // The group a thing falls in is worked out here, from the time the server sent.
 //
+// The two lists draw their rows differently, the way the mock draws them:
+//   the news        a dot for the kind, the words, and the time on the right
+//   the person's own the date on the left, the words, and the kind of thing it
+//                   was on the right, as a badge
+//
 // Every entry says what it is and when it was, and points at where it is. An
 // entry with no link, or a link that is not https, is left out: a card never
 // shows a broken row. With nothing to show, the column it is in hides itself
@@ -116,6 +121,9 @@
       detail: entry.detail && entry.actor_name ? '' : (entry.detail || ''),
       url: entry.url || '',
       occurred_at: entry.occurred_at,
+      // The words for the badge: the kind of thing it was. The server sends
+      // them for its own rows; another app sends its own.
+      label: entry.label || '',
     };
   }
 
@@ -129,16 +137,8 @@
     return buckets;
   }
 
-  // One entry: what it is, when it was, and where it points.
-  function row(entry) {
-    var li = document.createElement('li');
-    li.className = 'act-row';
-
-    var dot = document.createElement('span');
-    dot.className = 'act-dot act-dot-' + (entry.kind || 'post');
-    dot.setAttribute('aria-hidden', 'true');
-    li.appendChild(dot);
-
+  // The words of an entry: what it is, and the detail that goes with it.
+  function words(entry) {
     var text = document.createElement('span');
     text.className = 'act-text';
     if (safeUrl(entry.url)) {
@@ -156,22 +156,67 @@
     if (entry.detail) {
       var detail = document.createElement('span');
       detail.className = 'act-detail';
-      detail.textContent = entry.detail;
+      // The space between the words and the detail: they read as one run of
+      // text, so the detail follows the title on the same line.
+      detail.textContent = ' ' + entry.detail;
       text.appendChild(detail);
     }
-    li.appendChild(text);
+    return text;
+  }
 
-    var when = document.createElement('time');
-    when.className = 'act-when';
-    when.dateTime = entry.occurred_at;
-    when.textContent = ago(entry.occurred_at);
-    li.appendChild(when);
+  // When it was, in the words a person reads.
+  function when(entry) {
+    var time = document.createElement('time');
+    time.className = 'act-when';
+    time.dateTime = entry.occurred_at;
+    time.textContent = ago(entry.occurred_at);
+    return time;
+  }
+
+  // One entry of the person's own list: the date on the left, what they did in
+  // the middle, and the kind of thing it was on the right.
+  //
+  // There is no dot here: the badge says what kind of thing it was, so the
+  // kind would be said twice.
+  function row(entry) {
+    var li = document.createElement('li');
+    li.className = 'act-row';
+
+    li.appendChild(when(entry));
+    li.appendChild(words(entry));
+
+    if (entry.label) {
+      var badge = document.createElement('span');
+      badge.className = 'act-badge';
+      badge.textContent = entry.label;
+      li.appendChild(badge);
+    }
 
     return li;
   }
 
-  // The list of entries, in its groups.
-  function paint(host, entries) {
+  // One entry of the news list: the kind's dot, what it is, and when it was.
+  // The news has no badge: it is not the person's own doing, so there is no
+  // kind of thing to name.
+  function newsRow(entry) {
+    var li = document.createElement('li');
+    li.className = 'act-row-news';
+
+    var dot = document.createElement('span');
+    dot.className = 'act-dot act-dot-' + (entry.kind || 'post');
+    dot.setAttribute('aria-hidden', 'true');
+    li.appendChild(dot);
+
+    li.appendChild(words(entry));
+    li.appendChild(when(entry));
+
+    return li;
+  }
+
+  // The list of entries, in its groups. The two lists draw their rows
+  // differently: the news keeps the mock's dot and its time on the right, the
+  // person's own list puts the date on the left and the badge on the right.
+  function paint(host, entries, drawRow) {
     var buckets = group(entries);
     var parts = [];
     Object.keys(GROUP_LABELS).forEach(function (name) {
@@ -185,7 +230,7 @@
       block.appendChild(heading);
       var list = document.createElement('ul');
       list.className = 'act-list';
-      items.slice(0, VISIBLE).forEach(function (entry) { list.appendChild(row(entry)); });
+      items.slice(0, VISIBLE).forEach(function (entry) { list.appendChild(drawRow(entry)); });
       block.appendChild(list);
       parts.push(block);
     });
@@ -234,7 +279,7 @@
   // components read their own backends and say what they found, on an event
   // on the page. The browser puts the lists together — no app's backend calls
   // another's.
-  function defineFeed(tag, path, mergeFrom) {
+  function defineFeed(tag, path, mergeFrom, drawRow) {
     if (customElements.get(tag)) return;
     if (mergeFrom) mergedFrom(mergeFrom);
     customElements.define(tag, class extends HTMLElement {
@@ -266,12 +311,12 @@
           hideColumn(this);
           return;
         }
-        paint(this, entries);
+        paint(this, entries, drawRow);
         showColumn(this);
       }
     });
   }
 
-  defineFeed('volkit-news', '/api/news/', 'rtv:activity');
-  defineFeed('volkit-my-activity', '/api/activity/mine/', null);
+  defineFeed('volkit-news', '/api/news/', 'rtv:activity', newsRow);
+  defineFeed('volkit-my-activity', '/api/activity/mine/', null, row);
 })();

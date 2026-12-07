@@ -284,9 +284,15 @@ volkit-cases { display: grid; gap: var(--theme-space-8); }
 .act-group + .act-group { margin-top: var(--theme-space-16); }
 .act-group-heading { margin: 0; font: var(--theme-weight-bold) var(--theme-size-label)/var(--theme-leading-tight) var(--theme-font-body); color: var(--theme-muted); text-transform: uppercase; letter-spacing: var(--theme-track-eyebrow); }
 .act-list { display: grid; margin: 0; padding: 0; list-style: none; gap: var(--theme-space-8); }
-/* One entry: the dot that says what it is, what it says, and when it was. */
-.act-row { display: flex; align-items: baseline; gap: var(--theme-space-10); }
+/* One entry of the person's own list: the date on the left, what they did in
+   the middle, and the kind of thing it was on the right. A grid, so the dates
+   line up down the column instead of following the words beside them. */
+.act-row { display: grid; grid-template-columns: var(--theme-width-act-date) minmax(0, 1fr) auto; align-items: baseline; gap: var(--theme-space-10); }
 .act-row > * { min-width: 0; }
+/* One entry of the news: the dot that says what it is, what it says, and when
+   it was. The news is not the person's own doing, so there is no badge. */
+.act-row-news { display: flex; align-items: baseline; gap: var(--theme-space-10); }
+.act-row-news > * { min-width: 0; }
 .act-dot { flex: none; width: var(--theme-size-dot); height: var(--theme-size-dot); border-radius: 50%; background: var(--theme-muted); }
 .act-dot-post { background: var(--theme-accent); }
 .act-dot-case_opened { background: var(--theme-cat-2); }
@@ -296,14 +302,19 @@ volkit-cases { display: grid; gap: var(--theme-space-8); }
 .act-dot-claimed { background: var(--theme-cat-3); }
 .act-dot-shared { background: var(--theme-cat-4); }
 .act-dot-onboarding { background: var(--theme-ok); }
-.act-text { display: flex; align-items: baseline; gap: var(--theme-space-8); flex-wrap: wrap; }
+/* The words of an entry: what it was, and the detail that goes with it. One
+   run of text, so a long title wraps and the detail follows it on the same
+   line, the way the mock reads it. */
+.act-text { min-width: 0; }
 .act-title { font: var(--theme-size-row)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink); text-decoration: none; }
 a.act-title:hover { text-decoration: underline; }
 .act-detail { font: var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
-/* The time sits beside its own line, the way the mock shows it: "2h", "5h",
-   "Tue". Pushed to the far end of the row it would float away from the words
-   it belongs to, and a wide card would leave it in the middle of nothing. */
+/* The time, in the words a person reads: "2h", "5h", "Tue". In the person's own
+   list it stands on the left, in the news it sits beside its own line. */
 .act-when { flex: none; font: var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* The kind of thing it was, in words. The mock shows it as quiet grey text, so
+   it reads as a note on the row and not as a button. */
+.act-badge { font: var(--theme-size-badge)/var(--theme-leading-tight) var(--theme-font-body); color: var(--theme-muted); white-space: nowrap; }
 /* The link to the whole feed, under the news. */
 .activity-see-all { font: var(--theme-size-nav)/var(--theme-leading) var(--theme-font-body); color: var(--theme-accent-deep); text-decoration: none; }
 .activity-see-all:hover { text-decoration: underline; }

@@ -62,6 +62,31 @@ def test_an_onboarding_step_the_person_ticked_is_in_the_list(client, person):
     assert entries[0]["title"] == "Join the team chat"
 
 
+def test_an_entry_says_what_kind_of_thing_it_was(client, person):
+    """The card's badge shows this, so the card holds no words of its own."""
+    task = Task.objects.create(title="Write the report", description="It is short.")
+    TaskClaim.objects.create(user=person, task=task)
+    client.force_login(person)
+    entries = client.get(MINE).json()["entries"]
+    assert entries[0]["label"] == "Claimed a task"
+
+
+def test_every_kind_has_words(client, person):
+    """Each kind this app sends says what it was, in words."""
+    task = Task.objects.create(title="Write the report", description="It is short.")
+    TaskClaim.objects.create(user=person, task=task)
+    post = ShareablePost.objects.create(author="Nadia", summary="A case with no voice")
+    PostShare.objects.create(user=person, post=post)
+    OnboardingState.objects.create(user=person, done=["team-chat"])
+    client.force_login(person)
+    entries = client.get(MINE).json()["entries"]
+    assert {e["kind"]: e["label"] for e in entries} == {
+        "claimed": "Claimed a task",
+        "shared": "Shared a post",
+        "onboarding": "Completed a step",
+    }
+
+
 def test_one_persons_activity_is_not_anothers(client, person, other):
     task = Task.objects.create(title="Write the report", description="It is short.")
     TaskClaim.objects.create(user=other, task=task)
