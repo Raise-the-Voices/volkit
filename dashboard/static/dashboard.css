@@ -249,7 +249,10 @@ volkit-share { display: contents; }
 .act-title { font: var(--theme-size-row)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink); text-decoration: none; }
 a.act-title:hover { text-decoration: underline; }
 .act-detail { font: var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
-.act-when { margin-left: auto; flex: none; font: var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* The time sits beside its own line, the way the mock shows it: "2h", "5h",
+   "Tue". Pushed to the far end of the row it would float away from the words
+   it belongs to, and a wide card would leave it in the middle of nothing. */
+.act-when { flex: none; font: var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
 /* The link to the whole feed, under the news. */
 .activity-see-all { font: var(--theme-size-nav)/var(--theme-leading) var(--theme-font-body); color: var(--theme-accent-deep); text-decoration: none; }
 .activity-see-all:hover { text-decoration: underline; }
