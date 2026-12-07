@@ -292,11 +292,12 @@ branch's commits stay readable: `git merge --no-ff <branch>` on `main`.
 Before a task or a PR is called done:
 
 1. `.venv/bin/pytest` — the whole suite, passing (`pytest.ini` names the settings).
-2. `node --check dashboard/static/embed/*.js`, `node --check dashboard/static/next.js` and
-   `node --check dashboard/static/amplify.js` —
+2. `node --check dashboard/static/embed/*.js`, `node --check dashboard/static/next.js`,
+   `node --check dashboard/static/amplify.js` and `node --check dashboard/static/cases.js` —
    the components parse; the grid's parts, `next/schema.mjs` and `amplify/schema.mjs` are ES
    modules: `node --check --input-type=module < dashboard/static/embed/grid/<part>.js`.
-3. `git status` — clean: no stray files, no half-done edits. If `.github/workflows/` holds a
+3. `node --test tests/*.test.mjs` — the component tests pass.
+4. `git status` — clean: no stray files, no half-done edits. If `.github/workflows/` holds a
    workflow, it passes on the branch.
 
 Then look at it as a person would: open the page, click every card, check the phone width. A
