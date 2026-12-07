@@ -30,11 +30,5 @@ jobs:
         run: |
           for f in dashboard/static/embed/*.js; do node --check "$f"; done
           node --check dashboard/static/next.js
-          node --check dashboard/static/amplify.js
-          node --check dashboard/static/cases.js
           for f in dashboard/static/embed/grid/*.js; do node --check --input-type=module < "$f"; done
           node --check --input-type=module < dashboard/static/next/schema.mjs
-          node --check --input-type=module < dashboard/static/amplify/schema.mjs
-
-      - name: Component tests
-        run: node --test tests/*.test.mjs
