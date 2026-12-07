@@ -1,7 +1,8 @@
 from django.contrib import admin
 
-from .models import (App, DashLayout, Identity, NavPlace, OnboardingState,
-                     PostShare, ShareablePost, Task, TaskClaim)
+from .models import (App, CompanyAsk, CompanyAskDraft, DashLayout, Identity,
+                     NavPlace, OnboardingState, PostShare, ShareablePost, Task,
+                     TaskClaim)
 
 
 @admin.register(App)
@@ -46,3 +47,15 @@ class ShareablePostAdmin(admin.ModelAdmin):
 @admin.register(PostShare)
 class PostShareAdmin(admin.ModelAdmin):
     list_display = ("user", "post", "created_at")
+
+
+@admin.register(CompanyAsk)
+class CompanyAskAdmin(admin.ModelAdmin):
+    list_display = ("company", "active", "order", "updated_at")
+    list_editable = ("active", "order")
+    search_fields = ("company", "quote")
+
+
+@admin.register(CompanyAskDraft)
+class CompanyAskDraftAdmin(admin.ModelAdmin):
+    list_display = ("user", "ask", "updated_at")

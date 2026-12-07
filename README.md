@@ -70,6 +70,9 @@ Endpoints, scopes and the flow: `trust_claim_backend/docs/sso-integration.md`.
 | `/api/amplify/` | GET the posts to share; POST a new one (an editor only) |
 | `/api/amplify/<id>/` | GET, PUT, DELETE one post (an editor writes) |
 | `/api/amplify/<id>/share/` | POST that this person shared the post |
+| `/api/asks/` | GET the asks to put to a company; POST a new one (an editor only) |
+| `/api/asks/<id>/` | GET, PUT, DELETE one ask (an editor writes) |
+| `/api/asks/<id>/draft/` | GET, POST, DELETE this person's own words for the ask |
 | `/static/embed/volkit.js` | `<volkit-team-articles>`, `<volkit-my-articles>`, `<volkit-getting-started>` |
 | `/static/embed/volkit.css` | The styles of those cards; `volkit.js` brings them with it |
 
@@ -118,6 +121,24 @@ waiting.
 
 The card brings its own section (`"section": "dashboard/amplify.html"` in the dashboard
 file), so it has a heading of its own and the editor's button in the same row.
+
+## Ask a company to help
+
+A card inside the Amplify section, under the posts: the asks a volunteer can put to a
+company. An ask holds the company, the facts, and a quote that is a starting point.
+
+The quote is a starting point, not words to paste. The volunteer changes it in their own
+words, and the two buttons — "Post to Bluesky" and "Post to X" — carry what they wrote.
+Before they have written anything, they carry the editor's quote.
+
+"Edit the draft" opens the editor in the place of the quote, in the card: a box to write
+in, with Save and Cancel under it. What the volunteer writes is theirs alone: it is kept
+for them, nobody else sees it, and it never changes the ask other volunteers read. It
+survives a reload.
+
+The list is this app's own, and the editor (the staff of this app) writes the asks in the
+admin. A volunteer reads them. There is no button to add an ask on the page. An ask that
+is not offered is not on the board, and with no ask at all the card is not on the page.
 
 ## Cases that need a voice
 
@@ -291,7 +312,9 @@ backend decides what the viewer may see; this app holds no permissions.
 
 `/`, `/d/<dashboard>/`, `/amplify/<id>/`, `/api/articles/team/`, `/api/articles/mine/`,
 `/api/amplify/`, `/api/amplify/<id>/`, `/api/amplify/<id>/share/`, `/api/cases/`,
+`/api/asks/`, `/api/asks/<id>/`, `/api/asks/<id>/draft/`,
 `/api/activity/mine/`, `/api/news/`, `/static/embed/volkit.js`,
 `/static/embed/volkit.css`, `/static/embed/grid.js`, `/static/amplify.js`,
-`/static/amplify/schema.mjs`, `/static/cases.js`, `/static/activity.js`.
+`/static/amplify/schema.mjs`, `/static/cases.js`, `/static/activity.js`,
+`/static/asks.js`, `/static/ask/schema.mjs`.
 Published link shapes never change (CONTRACT.md section 4).

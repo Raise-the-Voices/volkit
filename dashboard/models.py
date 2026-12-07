@@ -30,6 +30,16 @@ FACT_MAX = 60
 FACTS_MAX = 5
 URL_MAX = 200
 
+# The limits an ask has. They are written down once here, and the browser's form
+# holds to the same numbers (dashboard/static/ask/schema.mjs): a test holds the
+# two together.
+COMPANY_MAX = 120
+ASK_FACT_MAX = 60
+ASK_FACTS_MAX = 6
+QUOTE_MAX = 1200
+ASK_URL_MAX = 200
+DRAFT_MAX = 1200
+
 
 def https_only(value):
     """A link a volunteer follows: https, nothing else."""
@@ -53,6 +63,15 @@ def facts_are_small(value):
     for fact in value:
         if not isinstance(fact, str) or not fact.strip() or len(fact) > FACT_MAX:
             raise ValidationError(f"A fact is one to {FACT_MAX} characters.")
+
+
+def ask_facts_are_small(value):
+    """The facts of an ask: a few short labels."""
+    if not isinstance(value, list) or len(value) > ASK_FACTS_MAX:
+        raise ValidationError(f"{ASK_FACTS_MAX} facts at most.")
+    for fact in value:
+        if not isinstance(fact, str) or not fact.strip() or len(fact) > ASK_FACT_MAX:
+            raise ValidationError(f"A fact is one to {ASK_FACT_MAX} characters.")
 
 
 class Identity(models.Model):
@@ -220,3 +239,57 @@ class PostShare(models.Model):
 
     def __str__(self):
         return f"{self.user} shared {self.post}"
+
+
+class CompanyAsk(models.Model):
+    """An ask a volunteer can put to a company: who the company is, the facts,
+    and the quote that is a starting point for their own words.
+
+    This app's own list of what there is to ask for. The editor — the staff of
+    this app — writes it; a volunteer reads it, puts it in their own words and
+    asks. The quote here is a starting point, never words to paste."""
+
+    company = models.CharField(max_length=COMPANY_MAX,
+                               help_text="The company the ask is put to.")
+    facts = models.JSONField(default=list, validators=[ask_facts_are_small],
+                             help_text="The facts it holds: short labels.")
+    quote = models.TextField(max_length=QUOTE_MAX,
+                             help_text="The starting point for the volunteer's own words.")
+    link = models.URLField(max_length=ASK_URL_MAX, blank=True, validators=[https_only],
+                           help_text="Where the facts came from. Optional.")
+    active = models.BooleanField(default=True, help_text="Whether it is offered at all.")
+    order = models.PositiveSmallIntegerField(default=0,
+                                             help_text="The order the asks are offered in.")
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        # The order the editor gives an ask comes first; the newest of the rest
+        # comes next, so an ask that was just written is the one on offer.
+        ordering = ["order", "-id"]
+
+    def __str__(self):
+        return self.company
+
+
+class CompanyAskDraft(models.Model):
+    """That one person wrote the ask in their own words. It is nobody else's
+    business.
+
+    A draft is one person's: nobody else sees it, and nobody else can take it
+    away. It never changes the shared ask."""
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
+                             related_name="company_ask_drafts")
+    ask = models.ForeignKey(CompanyAsk, on_delete=models.CASCADE, related_name="drafts")
+    text = models.TextField(max_length=DRAFT_MAX,
+                            help_text="The volunteer's own words for this ask.")
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["user", "ask"],
+                                                name="uniq_company_ask_draft")]
+        ordering = ["-updated_at"]
+
+    def __str__(self):
+        return f"{self.user} drafted {self.ask}"

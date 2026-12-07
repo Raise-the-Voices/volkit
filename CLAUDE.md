@@ -17,10 +17,11 @@ another system owns is shown there and linked to by URL.
 | Path | What |
 |---|---|
 | `config/settings.py`, `config/settings_test.py` | Every value from the environment (django-environ); `.env` is read at startup, except under tests, where the values are fixed: SQLite in memory, no Postgres |
-| `dashboard/models.py` | The only tables: `Identity`, `App`, `NavPlace`, `DashLayout`, `OnboardingState`, `Task`, `TaskClaim`, `ShareablePost`, `PostShare` |
+| `dashboard/models.py` | The only tables: `Identity`, `App`, `NavPlace`, `DashLayout`, `OnboardingState`, `Task`, `TaskClaim`, `ShareablePost`, `PostShare`, `CompanyAsk`, `CompanyAskDraft` |
 | `dashboard/cards.py` | The rules for a card: what a dashboard file says, what shows, what is left out |
 | `dashboard/views.py`, `dashboard/templatetags/` | The pages: `/`, `/d/<dashboard>/` and `/amplify/<id>/`; `element_card` renders a custom element with its `data-*` attributes |
 | `dashboard/layouts.py`, `dashboard/nav.py`, `dashboard/onboarding.py`, `dashboard/tasks.py`, `dashboard/amplify.py` | The endpoints: `/api/me/layouts/<dashboard>/`, `/api/nav/`, `/api/logout/`, `/api/me/onboarding/`, `/api/tasks/`, `/api/tasks/<id>/`, `/api/tasks/<id>/claim/`, `/api/amplify/`, `/api/amplify/<id>/`, `/api/amplify/<id>/share/` |
+| `dashboard/asks.py` | The "Ask a company to help" endpoints: `/api/asks/`, `/api/asks/<id>/`, `/api/asks/<id>/draft/` |
 | `dashboard/activity.py`, `dashboard/news.py` | The "What happened" endpoints: `/api/activity/mine/` (this app's own record of the person's doings) and `/api/news/` (this app's own site posts, from Ghost) |
 | `dashboard/navtools.py` | The places in the nav bar: the tools, each from a setting or from the onboarding guide's own URL |
 | `dashboard/footer.py` | The places in the page's footer: the nav places, each with an address a browser follows |
@@ -30,6 +31,7 @@ another system owns is shown there and linked to by URL.
 | `dashboard/static/next.js`, `dashboard/static/next/schema.mjs` | The "Do this next" element, and the rules of its form (Zod); `dashboard/static/vendor/zod.mjs` (third party. Do not edit) |
 | `dashboard/static/amplify.js`, `dashboard/static/amplify/schema.mjs` | The Amplify element (`<volkit-amplify>`, `<volkit-share>`), and the rules of its form (Zod) |
 | `dashboard/static/cases.js` | The "Cases that need a voice" element (`<volkit-cases>`) |
+| `dashboard/static/asks.js`, `dashboard/static/ask/schema.mjs` | The "Ask a company to help" element (`<volkit-company-ask>`), and the rules of its form (Zod) |
 | `dashboard/static/activity.js` | The "What happened" elements (`<volkit-news>`, `<volkit-my-activity>`): the groups, the times, and the merge with the other apps' components |
 | `dashboard/templates/dashboard/` | `base.html`, `landing.html`, `login.html`, `dashboard.html`, `next.html`, `cases.html`, `amplify.html`, `amplify_post.html`, `activity.html`, `activity_all.html`, `cards/` |
 | `dashboard/templates/dashboard/_footer.html` | The page's footer: what the page is, and the places it goes to |
@@ -176,6 +178,32 @@ where the post points, and the Open Graph tags a link preview needs. The page is
 because a post is made to be shared; the address is built from the request, so it is right
 on whatever host this app is answered on. A share is written down per person (`PostShare`),
 and the card says "Shared" beside a post this person has shared; nobody else sees it.
+
+## The "Ask a company to help" card
+
+A card inside the Amplify section, under the posts: the asks a volunteer can put to a
+company. It is not a card of the grid and not a row in the dashboard file — it is a block of
+markup in `dashboard/templates/dashboard/amplify.html`, because every row of the dashboard
+file has to fill twelve columns.
+
+An ask holds the company, the facts and a quote that is a **starting point**. This is the
+one place in this app where the editor writes words for the volunteer: the volunteer is
+meant to change them. The quote says so on the page, and the note under it says whether it
+is the editor's starting point or the volunteer's own words.
+
+The volunteer's words are theirs alone: `CompanyAskDraft` holds a copy of the text, unique
+on (user, ask), the same shape as `TaskClaim` and `PostShare`. Nobody else sees them, and
+nothing the volunteer writes ever changes the shared ask. The two share buttons carry the
+volunteer's own words once they have written some, and the editor's quote otherwise.
+
+"Edit the draft" opens the editor in the place of the quote, in the card: a box to write
+in, with Save and Cancel under it. No modal, no jump. `dashboard/static/ask/schema.mjs`
+holds the rules of the form and exports `LIMITS`, which a test holds to the model's own
+limits.
+
+The list is this app's own, and an editor (the staff of this app, `is_staff`) writes the
+asks in the admin — there is no button to add one on the page. An ask that is not offered
+is not on the board, and with no ask at all the card is not on the page.
 
 ## The "Cases that need a voice" section
 
@@ -357,9 +385,10 @@ Before a task or a PR is called done:
 
 1. `.venv/bin/pytest` — the whole suite, passing (`pytest.ini` names the settings).
 2. `node --check dashboard/static/embed/*.js`, `node --check dashboard/static/next.js`,
-   `node --check dashboard/static/amplify.js`, `node --check dashboard/static/cases.js` and
-   `node --check dashboard/static/activity.js` —
-   the components parse; the grid's parts, `next/schema.mjs` and `amplify/schema.mjs` are ES
+   `node --check dashboard/static/amplify.js`, `node --check dashboard/static/cases.js`,
+   `node --check dashboard/static/activity.js` and `node --check dashboard/static/asks.js` —
+   the components parse; the grid's parts, `next/schema.mjs`, `amplify/schema.mjs` and
+   `ask/schema.mjs` are ES
    modules: `node --check --input-type=module < dashboard/static/embed/grid/<part>.js`.
 3. `node --test tests/*.test.mjs` — the component tests pass.
 4. `git status` — clean: no stray files, no half-done edits. If `.github/workflows/` holds a
