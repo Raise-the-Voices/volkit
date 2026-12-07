@@ -6,6 +6,8 @@
     {"id": "cases", "w": 5, "title": "Cases that need a voice", "section": "dashboard/cases.html", "requires": "VOLKIT_CASES_URL"},
     {"id": "amplify", "w": 12, "title": "Amplify", "section": "dashboard/amplify.html"},
     {"id": "my-articles", "w": 6, "title": "My articles", "tag": "volkit-my-articles", "script": "embed/volkit.js"},
-    {"id": "team-articles", "w": 6, "title": "From the team: a little help?", "tag": "volkit-team-articles", "script": "embed/volkit.js"}
+    {"id": "team-articles", "w": 6, "title": "From the team: a little help?", "tag": "volkit-team-articles", "script": "embed/volkit.js"},
+    {"id": "activity", "w": 12, "title": "What happened", "section": "dashboard/activity.html"},
+    {"id": "cases_activity", "in_section": true, "tag": "rtv-activity", "app": "cases", "attrs": {"data-merge": "1"}}
   ]
 }

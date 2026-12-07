@@ -333,10 +333,11 @@ def test_the_section_sits_below_the_cases_slot():
 
 def rows_of_the_grid():
     """The grid's rows, as the grid packs them: left to right in page order,
-    twelve columns a row. The sidebar is not a card of the grid."""
+    twelve columns a row. The sidebar is not a card of the grid, and a card
+    inside a section has no place on it either."""
     rows, row, x = [], [], 0
     for c in json.loads(HOME.read_text())["cards"]:
-        if c.get("sidebar"):
+        if c.get("sidebar") or c.get("in_section"):
             continue
         w = int(c.get("w", 4))
         if x + w > 12:
@@ -367,6 +368,13 @@ def test_the_section_is_a_row_of_the_grid():
     assert sum(int(c["w"]) for c in row) == 12, "the row of the section is not full"
 
 
+def test_the_section_spans_the_width():
+    """The section is a band under the columns, so it reads after them."""
+    cards = json.loads(HOME.read_text())["cards"]
+    by_id = {c["id"]: c for c in cards}
+    assert int(by_id["amplify"]["w"]) == 12, "the section is not a band"
+
+
 def test_the_cases_card_is_beside_the_tasks():
     """The cases card is in the top row, beside the tasks: the row reads from
     the left, the tasks first."""
@@ -374,6 +382,8 @@ def test_the_cases_card_is_beside_the_tasks():
     row = next(r for r in rows if any(c["id"] == "cases" for c in r))
     ids = [c["id"] for c in row]
     assert ids.index("do-this-next") < ids.index("cases")
+    order = [c["id"] for c in rows for c in c]
+    assert order.index("cases") < order.index("amplify"), "the section is not after the cases"
 
 
 # --- The share actions: what a person can do with a post. ---

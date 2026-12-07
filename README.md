@@ -145,6 +145,29 @@ app's own, so the card and the app that holds the case say the same thing about 
 The card brings its own section (`"section": "dashboard/cases.html"` in the dashboard
 file), so it has a heading of its own, a line under it and a note under the list.
 
+## What happened
+
+A card of the grid, under both columns: what is new, and what the signed-in person has
+done. Two columns in it — **News** and **Your activity** — and each hides itself when it
+has nothing to show, heading and all. The whole card is gone when neither has anything.
+
+The entries are grouped by when they happened: Today, Yesterday, This week, Earlier, with
+the time a person reads best ("2h", "5h", "Tue", "24 Jul"). The newest is first.
+
+"Your activity" is this app's own record of what this person has done: the tasks they
+claimed, the posts they shared, the onboarding steps they ticked. Their own, and nobody
+else's.
+
+"News" is what is new: this app's own site posts, from Ghost, and the other apps' own
+components. Each of those components reads its own backend and says what it found on an
+event on the page; the browser puts the lists together. No app's backend calls another's:
+VolKit never asks the cases app what it has, and the cases app never asks VolKit.
+
+Ghost unset or down means no news: the column goes away, and the card with it if there is
+nothing else to show.
+
+The whole feed has a page of its own, `/d/activity/`, and "See everything →" points at it.
+
 ## Nav
 
 The bar is one row: the site's name on the left, the places a volunteer goes to in the
@@ -212,9 +235,12 @@ A card is one of:
 
 `attrs` adds `data-*` attributes to the element, on top of the `data-up` and `data-app` it
 gets from the card's kind. `requires`: shown only while that setting is set. `w`: width out
-of 12. `x` and `y`: the column and the row the card sits on; the two go together. `sidebar`:
+of 12. The grid packs the cards left to right in the file's order, twelve columns a row,
+so a card of width 12 is a band under the columns and reads after them. `sidebar`:
 the card goes in the page's own column beside the grid, where it stays in view while the
-page scrolls. `title_level`: `eyebrow` for a card whose title is the mock's small uppercase
+page scrolls. `in_section`: the card sits inside a section, where the section's own heading
+is — it is not a card of the grid, it has no place on it, and the section renders it.
+`title_level`: `eyebrow` for a card whose title is the mock's small uppercase
 label instead of a heading. A card that cannot be shown is left out and the reason logged.
 Each person's arrangement is theirs.
 
@@ -245,6 +271,7 @@ backend decides what the viewer may see; this app holds no permissions.
 
 `/`, `/d/<dashboard>/`, `/amplify/<id>/`, `/api/articles/team/`, `/api/articles/mine/`,
 `/api/amplify/`, `/api/amplify/<id>/`, `/api/amplify/<id>/share/`, `/api/cases/`,
-`/static/embed/volkit.js`, `/static/embed/volkit.css`, `/static/embed/grid.js`,
-`/static/amplify.js`, `/static/amplify/schema.mjs`, `/static/cases.js`.
+`/api/activity/mine/`, `/api/news/`, `/static/embed/volkit.js`,
+`/static/embed/volkit.css`, `/static/embed/grid.js`, `/static/amplify.js`,
+`/static/amplify/schema.mjs`, `/static/cases.js`, `/static/activity.js`.
 Published link shapes never change (CONTRACT.md section 4).

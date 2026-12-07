@@ -189,3 +189,81 @@ def test_the_name_and_the_controls_share_a_row(client, person):
     page = client.get("/").content.decode()
     assert '<div class="dash-head">' in page
     assert "data-grid-tools" in page, "the page gives the controls no place of their own"
+
+
+# --- A card inside a section: an app's own component, in a section's body. ---
+
+def test_an_in_section_card_is_not_a_card_of_the_grid(client, person, tmp_path, monkeypatch):
+    """A card inside a section has no place on the grid: the person cannot drag
+    it about, and the section's own heading is above it."""
+    App.objects.create(slug="cases", name="Cases", app_url="https://cases.example/",
+                       api_url="https://cases.example", embed_url="https://cases.example/embed/activity.js")
+    (tmp_path / "home.json").write_text(json.dumps({"title": "Home", "cards": [
+        {"id": "feed", "w": 12, "x": 0, "y": 0, "section": "dashboard/activity_all.html"},
+        {"id": "cases_activity", "in_section": True, "tag": "rtv-activity", "app": "cases"},
+    ]}))
+    monkeypatch.setattr(cards, "DASHBOARDS", tmp_path)
+    client.force_login(person)
+    page = client.get("/").content.decode()
+    assert 'data-card="cases_activity"' not in page
+    # It is inside the section, which is the card of the grid.
+    section = page.index('data-card="feed"')
+    assert section < page.index("<rtv-activity")
+
+
+def test_an_in_section_card_carries_the_apps_own_backend_and_page(client, person, tmp_path, monkeypatch):
+    """The component reads its own backend, given as data-up: this app's
+    backend is not called by another app's backend."""
+    App.objects.create(slug="cases", name="Cases", app_url="https://cases.example/",
+                       api_url="https://cases.example", embed_url="https://cases.example/embed/activity.js")
+    (tmp_path / "home.json").write_text(json.dumps({"title": "Home", "cards": [
+        {"id": "feed", "w": 12, "x": 0, "y": 0, "section": "dashboard/activity_all.html"},
+        {"id": "cases_activity", "in_section": True, "tag": "rtv-activity", "app": "cases"},
+    ]}))
+    monkeypatch.setattr(cards, "DASHBOARDS", tmp_path)
+    client.force_login(person)
+    page = client.get("/").content.decode()
+    assert '<rtv-activity data-app="https://cases.example/" data-up="https://cases.example"></rtv-activity>' in page
+
+
+def test_the_apps_own_file_is_loaded_for_an_in_section_card(client, person, tmp_path, monkeypatch):
+    """The component's own file has to be on the page, or the element is empty."""
+    App.objects.create(slug="cases", name="Cases", app_url="https://cases.example/",
+                       api_url="https://cases.example", embed_url="https://cases.example/embed/activity.js")
+    (tmp_path / "home.json").write_text(json.dumps({"title": "Home", "cards": [
+        {"id": "feed", "w": 12, "x": 0, "y": 0, "section": "dashboard/activity_all.html"},
+        {"id": "cases_activity", "in_section": True, "tag": "rtv-activity", "app": "cases"},
+    ]}))
+    monkeypatch.setattr(cards, "DASHBOARDS", tmp_path)
+    client.force_login(person)
+    page = client.get("/").content.decode()
+    assert "https://cases.example/embed/activity.js" in page
+
+
+def test_an_in_section_card_whose_app_is_not_there_is_left_out(client, person, tmp_path, monkeypatch, caplog):
+    """The app was never added under Apps: the page is not broken by it, and
+    the reason is said."""
+    (tmp_path / "home.json").write_text(json.dumps({"title": "Home", "cards": [
+        {"id": "feed", "w": 12, "x": 0, "y": 0, "section": "dashboard/activity_all.html"},
+        {"id": "cases_activity", "in_section": True, "tag": "rtv-activity", "app": "cases"},
+    ]}))
+    monkeypatch.setattr(cards, "DASHBOARDS", tmp_path)
+    client.force_login(person)
+    page = client.get("/").content.decode()
+    assert "<rtv-activity" not in page
+    assert "no app 'cases'" in caplog.text
+
+
+def test_an_in_section_card_takes_its_own_attributes(client, person, tmp_path, monkeypatch):
+    """The file says what the element needs on it, over and above the app's own."""
+    App.objects.create(slug="cases", name="Cases", app_url="https://cases.example/",
+                       api_url="https://cases.example", embed_url="https://cases.example/embed/activity.js")
+    (tmp_path / "home.json").write_text(json.dumps({"title": "Home", "cards": [
+        {"id": "feed", "w": 12, "x": 0, "y": 0, "section": "dashboard/activity_all.html"},
+        {"id": "cases_activity", "in_section": True, "tag": "rtv-activity", "app": "cases",
+         "attrs": {"data-merge": "1"}},
+    ]}))
+    monkeypatch.setattr(cards, "DASHBOARDS", tmp_path)
+    client.force_login(person)
+    page = client.get("/").content.decode()
+    assert '<rtv-activity data-app="https://cases.example/" data-merge="1" data-up="https://cases.example"></rtv-activity>' in page
