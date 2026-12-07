@@ -158,6 +158,15 @@ the time a person reads best ("2h", "5h", "Tue", "24 Jul"). The newest is first.
 claimed, the posts they shared, the onboarding steps they ticked. Their own, and nobody
 else's.
 
+The two columns draw their rows differently. A news row is the dot that says what it is,
+what it says, and the time at the end. A row of the person's own list is the date on the
+left, what they did in the middle, and the kind of thing it was on the right ("Claimed a
+task", "Shared a post"). The dates line up down the column.
+
+The kind of thing is a fact about the kind, so the server sends it: every entry carries a
+`label`, and the row shows it as quiet grey text. A kind with no label draws no badge and
+leaves no gap. Another app's entries bring their own labels.
+
 "News" is what is new: this app's own site posts, from Ghost, and the other apps' own
 components. Each of those components reads its own backend and says what it found on an
 event on the page; the browser puts the lists together. No app's backend calls another's:

@@ -66,6 +66,11 @@ class Element extends Node {
     super(tag);
     this.dataset = {};
   }
+  // A browser reflects `datetime` on a <time> as its `dateTime` property, and
+  // the other way about. The component sets the property; a person reading the
+  // page, and a screen reader, get the attribute.
+  set dateTime(value) { this.setAttribute('datetime', value); }
+  get dateTime() { return this.getAttribute('datetime'); }
 }
 
 // The page's events: a component says what it found, and another one listens.
@@ -206,6 +211,21 @@ function now(offsetHours) {
   return new Date(Date.now() - offsetHours * 3600000).toISOString();
 }
 
+// The part of a row with a given class: the row's children, read by name
+// rather than by position, so a row that grows a part does not break the check.
+function part(row, cls) {
+  return row.children.find((c) => (c.className || '').split(/\s+/).includes(cls)) || null;
+}
+
+// The rows of a column, in the order they are drawn.
+function rowsOf(element) {
+  const rows = [];
+  element.children.forEach((group) => {
+    group.children[1].children.forEach((r) => rows.push(r));
+  });
+  return rows;
+}
+
 async function run() {
   console.log('the news column');
   {
@@ -223,13 +243,19 @@ async function run() {
       && text.includes('This week') && text.includes('Earlier'), text);
     check('the times are shown', /\d+h|\d+d|Tue|Mon/.test(text), text);
     check('the column stays', card.hidden !== true);
+    // The news keeps the mock's row: the dot, the words, and the time at the end.
+    const newsRow = rowsOf(element)[0];
+    check('the news row keeps its dot', part(newsRow, 'act-dot') !== null);
+    check('the news row keeps the time at the end',
+      newsRow.children[newsRow.children.length - 1].className.indexOf('act-when') !== -1);
+    check('the news row has no badge', part(newsRow, 'act-badge') === null);
     console.log('');
     console.log('  what a person reads:');
     console.log('');
     element.children.forEach((group) => {
       console.log('    ' + group.children[0].textContent);
       group.children[1].children.forEach((r) => {
-        console.log('      • ' + r.children[1].read() + '   ' + r.children[2].textContent);
+        console.log('      • ' + part(r, 'act-text').read() + '   ' + part(r, 'act-when').textContent);
       });
     });
     console.log('');
@@ -246,13 +272,44 @@ async function run() {
   console.log('the activity column');
   {
     const { card, element } = mount('volkit-my-activity', '/api/activity/mine/', [
-      { kind: 'claimed', id: 'c1', title: 'Write the report', detail: 'Sudan team', url: 'https://cases.example/k', occurred_at: now(1) },
+      { kind: 'claimed', id: 'c1', title: 'Write the report', detail: 'Sudan team', url: 'https://cases.example/k', label: 'Claimed a task', occurred_at: now(1) },
     ]);
     await new Promise((r) => setTimeout(r, 30));
     const text = element.read();
     check('the entry is shown', text.includes('Write the report'), text);
     check('the team is shown', text.includes('Sudan team'), text);
     check('the column stays', card.hidden !== true);
+    // The row the mock draws: the date on the left, the words in the middle,
+    // and the kind of thing it was on the right.
+    const row = rowsOf(element)[0];
+    check('the date is on the left', row.children[0].className.indexOf('act-when') !== -1);
+    check('the words are in the middle', row.children[1].className.indexOf('act-text') !== -1);
+    check('the badge is on the right', part(row, 'act-badge') !== null);
+    check('the badge says the kind of thing it was',
+      part(row, 'act-badge').textContent === 'Claimed a task',
+      part(row, 'act-badge').textContent);
+    check('there is no dot: the badge says the kind', part(row, 'act-dot') === null);
+    check('the date is the exact time', row.children[0].getAttribute('datetime') !== null);
+  }
+
+  console.log('the activity column with nothing');
+  {
+    const { card, element } = mount('volkit-my-activity', '/api/activity/mine/', []);
+    await new Promise((r) => setTimeout(r, 30));
+    check('the column is hidden', card.hidden === true);
+    check('nothing is left on the page', element.read().trim() === '');
+  }
+
+  console.log('an entry with nothing to badge');
+  {
+    const { element } = mount('volkit-my-activity', '/api/activity/mine/', [
+      { kind: 'something_else', id: 'x1', title: 'Something another app did', detail: '', url: '', occurred_at: now(1) },
+    ]);
+    await new Promise((r) => setTimeout(r, 30));
+    const row = rowsOf(element)[0];
+    check('the entry is still shown', element.read().includes('Something another app did'));
+    check('there is no badge', part(row, 'act-badge') === null);
+    check('the row is still the date and the words', row.children.length === 2);
   }
 
   console.log('an entry with no link');
