@@ -267,3 +267,23 @@ a.act-title:hover { text-decoration: underline; }
 .activity-see-all:hover { text-decoration: underline; }
 .activity-see-all:focus-visible { outline: var(--theme-focus-ring) solid var(--theme-accent); outline-offset: var(--theme-space-2); }
 @media (max-width: 900px) { .activity-inner { grid-template-columns: minmax(0, 1fr); } }
+
+/* The page's footer: what the page is, and the places it goes to. The width and
+   the room are the page's own (.page); the colours and the type come from
+   embed/theme.css. */
+.site-footer { padding-top: var(--theme-space-24); border-top: var(--theme-hairline) solid var(--theme-border); }
+.footer-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: var(--theme-space-16) var(--theme-space-32); }
+.footer-about { display: grid; gap: var(--theme-space-4); min-width: 0; }
+.footer-name { margin: 0; font: var(--theme-weight-bold) var(--theme-size-nav)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-tight); color: var(--theme-ink); }
+.footer-note { margin: 0; font: var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
+.footer-places { display: flex; align-items: center; gap: var(--theme-space-16); flex-wrap: wrap; }
+.footer-place { font: var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-accent-deep); text-decoration: none; }
+.footer-place:hover { text-decoration: underline; }
+.footer-place:focus-visible { outline: var(--theme-focus-ring) solid var(--theme-accent); outline-offset: var(--theme-space-2); }
+/* On a narrow screen the links do not fit beside the note: they go under it.
+   The footer's own padding is stated here, because .page's narrow rule uses
+   the padding shorthand and would take the room above the hairline away. */
+@media (max-width: 760px) {
+  .site-footer { padding-top: var(--theme-space-16); }
+  .footer-row { grid-template-columns: minmax(0, 1fr); }
+}
