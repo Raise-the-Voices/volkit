@@ -126,6 +126,12 @@ h1 { font: var(--theme-weight-bold) var(--theme-size-page)/var(--theme-leading-t
 .next-add:focus-visible, .amplify-add:focus-visible { outline: var(--theme-focus-ring) solid var(--theme-accent); outline-offset: var(--theme-focus-ring); }
 /* The list, under the heading row. */
 volkit-do-this-next { display: grid; gap: var(--theme-space-8); }
+/* The two lists of tasks, each under a heading of its own. The board's tasks
+   come first: they are the tasks a volunteer is given. This app's own list
+   comes after, so a task added here is never mistaken for one of the board's. */
+.next-group { display: grid; gap: var(--theme-space-8); }
+.next-group + .next-group { margin-top: var(--theme-space-8); }
+.next-group-label { margin: 0; font: var(--theme-weight-bold) var(--theme-size-label)/var(--theme-leading-tight) var(--theme-font-body); color: var(--theme-muted); text-transform: uppercase; letter-spacing: var(--theme-track-eyebrow); }
 /* The tasks, one under the other. Every task is here: nothing is behind a
    button. */
 .next-list { display: grid; margin: 0; padding: 0; list-style: none; }
@@ -168,6 +174,11 @@ volkit-do-this-next { display: grid; gap: var(--theme-space-8); }
 /* A task somebody else has taken on: it is a fact, not an action, so it is
    quiet grey text where the Claim button was. */
 .next-taken { font: var(--theme-size-nav)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
+/* A task from the board: it is read here and acted on there, so the row says
+   what the board says and offers nothing to press. */
+.next-item-board .next-task-title { font-weight: var(--theme-weight-medium); }
+.next-board-facts { color: var(--theme-muted); }
+.next-board-link { flex: 1 0 100%; margin-top: var(--theme-space-8); }
 /* "Mark as done": quiet, like the card's other buttons, so it does not
    compete with the claim the volunteer came here for. */
 .next-done { color: var(--theme-accent-deep); background: transparent; border-color: var(--theme-border-strong); }

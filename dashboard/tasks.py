@@ -1,7 +1,14 @@
 """The tasks a volunteer can pick up: the list, one task, and a person's claim.
 
-The tasks are this app's own list of what a volunteer can do next, not another
-system's tasks. An editor — the staff of this app — writes them; a volunteer
+The list has two sources, and they are kept apart.
+
+The task board holds the tasks a volunteer is given. This app reads them and
+shows what they say; it never writes to the board, and it keeps no copy of
+its own. A task from the board is read-only here: it has no claim, no
+completion and no page of this app's, because those belong to the board.
+
+This app's own list is for the rest: the extra, urgent task that the board
+does not carry. An editor — the staff of this app — writes them; a volunteer
 reads the list, claims one, and lets it go.
 
 A task is held by one volunteer at a time, so two people do not work on the same
@@ -21,10 +28,14 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from .board import board_tasks
 from .models import (MINUTES_MAX, MINUTES_MIN, TAG_MAX, TAGS_MAX, Task,
                      TaskClaim)
 from .security import IsEditor
 from .session import name_of
+
+LOCAL = "local"
+BOARD = "board"
 
 
 class Conflict(APIException):
@@ -58,14 +69,18 @@ def holder_of(claim, viewer):
 
 
 class TaskSerializer(serializers.ModelSerializer):
-    """A task, as it goes over the wire. The limits are the model's."""
+    """A task of this app's own, as it goes over the wire. The limits are the
+    model's."""
 
     tags = serializers.ListField(
         child=serializers.CharField(max_length=TAG_MAX),
         max_length=TAGS_MAX,
         required=False,
     )
-    minutes = serializers.IntegerField(min_value=MINUTES_MIN, max_value=MINUTES_MAX)
+    minutes = serializers.IntegerField(min_value=MINUTES_MIN, max_value=MINUTES_MAX,
+                                       required=False, allow_null=True)
+    id = serializers.SerializerMethodField()
+    source = serializers.SerializerMethodField()
     claimed = serializers.SerializerMethodField()
     claimed_by = serializers.SerializerMethodField()
     completed = serializers.SerializerMethodField()
@@ -74,11 +89,22 @@ class TaskSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Task
-        fields = ["id", "title", "description", "team", "tags", "minutes",
+        fields = ["id", "source", "title", "description", "team", "tags", "minutes",
                   "counts_toward_certificate", "url", "order", "active", "claimed",
                   "claimed_by", "completed", "completed_by", "page_url"]
-        read_only_fields = ["id", "order", "active", "claimed", "claimed_by",
+        read_only_fields = ["id", "source", "order", "active", "claimed", "claimed_by",
                             "completed", "completed_by", "page_url"]
+
+    def get_id(self, task):
+        """The id of the row, named for where it came from.
+
+        The two sources are apart in their ids as well as in their rows, so a
+        reader can never take one for the other."""
+        return f"{LOCAL}:{task.id}"
+
+    def get_source(self, task):
+        """Where the task came from: this app's own list."""
+        return LOCAL
 
     def get_claimed(self, task):
         """Whether this person has taken this task on."""
@@ -110,6 +136,36 @@ class TaskSerializer(serializers.ModelSerializer):
         """The person reading. A task's holder is named beside them."""
         request = self.context.get("request")
         return request.user if request else None
+
+
+class BoardTaskSerializer(serializers.Serializer):
+    """A task from the board, as it goes over the wire.
+
+    The board holds it, and this app only shows it: there is no page here, no
+    claim and no completion. The row says which board it came from and which
+    project it is on, and it carries the board's own address, so the work is
+    done where the task lives."""
+
+    id = serializers.SerializerMethodField()
+    source = serializers.SerializerMethodField()
+    title = serializers.CharField()
+    status = serializers.CharField()
+    is_closed = serializers.BooleanField()
+    finished_date = serializers.CharField()
+    assignee = serializers.DictField()
+    tags = serializers.ListField(child=serializers.CharField())
+    story_ref = serializers.IntegerField(allow_null=True)
+    story_subject = serializers.CharField()
+    project_slug = serializers.CharField()
+    modified_date = serializers.CharField()
+
+    def get_id(self, task):
+        """The id of the row, named for where it came from."""
+        return f"{BOARD}:{task.get('project_slug') or ''}:{task.get('ref')}"
+
+    def get_source(self, task):
+        """Where the task came from: the board."""
+        return BOARD
 
 
 def help_contact():
@@ -156,12 +212,17 @@ class TaskListView(APIView):
 
     def get(self, request):
         tasks = list(Task.objects.filter(active=True))
+        local = TaskSerializer(tasks, many=True, context={
+            "request": request,
+            "claimed": claimed_ids(request.user, tasks),
+            "holders": holders_of(tasks),
+        }).data
+        board = BoardTaskSerializer(board_tasks(), many=True).data
         return Response({
-            "tasks": TaskSerializer(tasks, many=True, context={
-                "request": request,
-                "claimed": claimed_ids(request.user, tasks),
-                "holders": holders_of(tasks),
-            }).data,
+            # The two sources are kept apart, so a reader is never shown one
+            # for the other: the board's tasks first, then this app's own.
+            "board_tasks": board,
+            "tasks": local,
             "can_edit": request.user.is_staff,
             "help": help_contact(),
             "board_url": board_url(),

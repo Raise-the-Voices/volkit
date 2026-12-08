@@ -16,6 +16,7 @@ from .models import (App, CompanyAsk, OnboardingState, PostShare, ShareablePost,
                      Task, TaskClaim)
 from .net import url_host, url_origin
 from .session import name_of
+from . import tasks as task_views
 from .tasks import board_url
 
 
@@ -68,8 +69,9 @@ def dashboard(request, dashboard="home"):
         "app_cards": app_cards,
         # The "Do this next" section: an editor sees it even with no tasks yet, so
         # they can add one; a volunteer sees it only when there is something to do.
+        # "Something to do" is either list: the board's tasks or this app's own.
         "can_edit_tasks": request.user.is_staff,
-        "has_tasks": Task.objects.filter(active=True).exists(),
+        "has_tasks": Task.objects.filter(active=True).exists() or bool(task_views.board_tasks()),
         # The Amplify section: the same shape, with the posts there are to share.
         "can_edit_posts": request.user.is_staff,
         "post_count": ShareablePost.objects.filter(active=True).count(),
