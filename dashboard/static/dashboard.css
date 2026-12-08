@@ -332,7 +332,10 @@ volkit-company-ask { display: grid; gap: var(--theme-space-12); }
 .ask-editor-field:focus { outline: var(--theme-focus-ring) solid var(--theme-accent); outline-offset: var(--theme-hairline); }
 .ask-editor-hint { margin: 0; font: var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
 .ask-editor-error { margin: 0; font: var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-bad); }
-.ask-editor-actions { display: flex; align-items: center; gap: var(--theme-space-10); }
+.ask-editor-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--theme-space-10); }
+/* The buttons keep their words on one line: the row wraps, the button does
+   not. */
+.ask-editor-actions > * { flex: none; }
 /* The save: the one filled button in the editor, like the page's own. */
 .ask-save { color: var(--theme-on-accent); background: var(--theme-accent); border-color: var(--theme-accent); }
 .ask-save:hover { background: var(--theme-accent-deep); border-color: var(--theme-accent-deep); }
@@ -340,6 +343,13 @@ volkit-company-ask { display: grid; gap: var(--theme-space-12); }
 .ask-quiet:hover { background: var(--theme-neutral-soft); border-color: var(--theme-neutral-soft); }
 .ask-status { min-height: 1em; margin: 0; font: var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
 .ask-status-error { color: var(--theme-bad); }
+/* The session has ended: the words are still in the box, and this says how to
+   save them. */
+.ask-session { margin: 0; font: var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-bad); }
+/* The way back in. Quieter than the save, and beside it. */
+.ask-signin { font: var(--theme-weight-bold) var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-accent); background: transparent; border: var(--theme-hairline) solid var(--theme-accent); border-radius: var(--theme-radius-pill); padding: var(--theme-space-4) var(--theme-space-12); cursor: pointer; text-decoration: none; white-space: nowrap; }
+.ask-signin:hover { background: var(--theme-accent-soft); }
+.ask-signin:focus-visible { outline: var(--theme-focus-ring) solid var(--theme-accent); outline-offset: var(--theme-space-2); }
 /* The "Your certificates" card: what the signed-in person has earned, and how
    far they are on the way to what is next. It is a card of the grid, in the top
    row beside "Do this next". The mock's shape
