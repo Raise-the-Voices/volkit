@@ -146,3 +146,28 @@ def test_the_volunteer_lets_the_words_go(client, editor, volunteer):
                          headers={"X-Embed": "1", "Origin": "http://testserver"}).status_code == 204
     assert client.get(LIST).json()["asks"][0]["draft"] == ""
     assert not CompanyAskDraft.objects.exists()
+
+
+def test_the_session_ends_and_the_card_says_where_to_sign_in(client, editor, volunteer):
+    """The volunteer's session ends while they are writing.
+
+    The card answers 401: it must say the session has ended, and it must say
+    where to sign in, so the person can save the words they wrote."""
+    one = write_an_ask_in_the_admin(client, editor, "A company", "A quote.")
+    client.force_login(volunteer)
+
+    # The card reads while the session is good: this is what the person sees.
+    got = client.get(LIST).json()
+    assert got["login_url"] == "http://testserver/auth/login/"
+
+    # The session ends.
+    client.logout()
+
+    # The save is refused, and the card is told so.
+    refused = client.post(LIST + f"{one.id}/draft/", {"text": "My own words."},
+                          content_type="application/json",
+                          headers={"X-Embed": "1", "Origin": "http://testserver"})
+    assert refused.status_code == 401
+
+    # Nothing was written, so the person's words are still only theirs.
+    assert not CompanyAskDraft.objects.exists()

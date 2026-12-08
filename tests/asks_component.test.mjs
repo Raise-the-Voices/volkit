@@ -187,6 +187,8 @@ function makePage({ asks, kit }) {
     embedKits: {
       'http://testserver/static/embed/kit.js': () => kit,
     },
+    // Where the page is: a link back to this page carries it.
+    location: { href: 'http://testserver/d/home/' },
   };
   // The element the component defines: it extends HTMLElement, and the page
   // keeps it so a test can put it on the page.
@@ -202,6 +204,8 @@ function makePage({ asks, kit }) {
     document, window, console, customElements, HTMLElement,
     URL, Promise, Error, Array, Object, Math, isFinite, String, Number, JSON,
     setTimeout, clearTimeout,
+    // In the browser `location` is a global of its own.
+    location: window.location,
   });
   context.globalThis = context;
   // The real kit, for the placeholder the component shows while it waits. The
@@ -244,7 +248,10 @@ const SCHEMA = {
 // The kit the component calls: it answers the list, and writes down the draft.
 // It is the real kit, so the placeholder the component shows while it waits is
 // the real one; only the answers and the writes are the test's own.
-function makeKit(asks) {
+//
+// `refuse` is what the server says to a write: an error with the status on it,
+// the way the real kit refuses.
+function makeKit(asks, { refuse } = {}) {
   const written = [];
   const kit = {
     written,
@@ -257,6 +264,12 @@ function makeKit(asks) {
     },
     request(host, method, path, body) {
       written.push({ method, path, body });
+      if (refuse) {
+        const error = new Error('refused');
+        error.status = refuse;
+        error.data = {};
+        return Promise.reject(error);
+      }
       return Promise.resolve({ status: 200, data: body });
     },
     hide(host) { host.replaceChildren(); host.hidden = true; },
@@ -265,8 +278,8 @@ function makeKit(asks) {
 }
 
 // Mount the element and let it finish its work.
-async function mount({ asks }) {
-  const kit = makeKit(asks);
+async function mount({ asks, refuse, delay }) {
+  const kit = makeKit(asks, { refuse });
   const page = makePage({ asks, kit });
   const Element = page.defined['volkit-company-ask'];
   const host = new Element();
@@ -280,6 +293,9 @@ async function mount({ asks }) {
   // The rules of the form, put where the component keeps them: it fetches
   // them the first time it needs them, and keeps them for after.
   host.schemaPromise = Promise.resolve(SCHEMA);
+  // How long the message stays on the page. The tests that wait for it to go
+  // ask for it to go at once.
+  if (delay !== undefined) host.statusDelay = delay;
   // Let the promises settle.
   await new Promise((resolve) => setTimeout(resolve, 0));
   await new Promise((resolve) => setTimeout(resolve, 0));
@@ -420,4 +436,126 @@ test('the text of an ask is written as text, never as markup', async () => {
   const company = host.querySelector('.ask-company');
   assert.equal(company.textContent, '<img src=x onerror=alert(1)>');
   assert.equal(company.children.length, 0, 'the company was built as markup');
+});
+
+// --- the session ends -------------------------------------------------------
+
+test('a session that has ended says so and keeps the words', async () => {
+  const { host } = await mount({
+    asks: { asks: [anAsk()] },
+    refuse: 401,
+  });
+  host.querySelector('.ask-edit').click();
+  host.querySelector('.ask-editor-field').value = 'My own words about this.';
+  host.querySelector('.ask-save').click();
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  await new Promise((resolve) => setTimeout(resolve, 0));
+
+  const editor = host.querySelector('.ask-editor');
+  assert.ok(editor, 'the editor went away');
+  assert.equal(host.querySelector('.ask-editor-field').value, 'My own words about this.',
+    'the words were lost');
+  const session = host.querySelector('.ask-session');
+  assert.equal(session.hidden, false, 'the session was not said');
+  assert.equal(session.textContent, 'Your session has ended. Sign in to save your words.');
+  assert.equal(host.querySelector('.ask-status').textContent, 'Your words were not saved.');
+});
+
+test('a session that has ended offers a way to sign in', async () => {
+  const { host } = await mount({
+    asks: { asks: [anAsk()], login_url: 'http://testserver/auth/login/' },
+    refuse: 401,
+  });
+  host.querySelector('.ask-edit').click();
+  host.querySelector('.ask-save').click();
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  await new Promise((resolve) => setTimeout(resolve, 0));
+
+  const signin = host.querySelector('.ask-signin');
+  assert.equal(signin.hidden, false, 'there is no way to sign in');
+  assert.equal(signin.href, 'http://testserver/auth/login/?next=' +
+    encodeURIComponent('http://testserver/d/home/'));
+});
+
+test('the way to sign in is out of the way until it is needed', async () => {
+  const { host } = await mount({ asks: { asks: [anAsk()] } });
+  host.querySelector('.ask-edit').click();
+  assert.equal(host.querySelector('.ask-signin').hidden, true, 'the sign in is showing');
+  assert.equal(host.querySelector('.ask-session').hidden, true, 'the session line is showing');
+});
+
+// --- the message does not stay ----------------------------------------------
+
+test('the message goes on its own', async () => {
+  const { host } = await mount({ asks: { asks: [anAsk()] }, refuse: 500, delay: 20 });
+  host.querySelector('.ask-edit').click();
+  host.querySelector('.ask-save').click();
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.notEqual(host.querySelector('.ask-status').textContent, '', 'there is no message');
+
+  await new Promise((resolve) => setTimeout(resolve, 40));
+  assert.equal(host.querySelector('.ask-status').textContent, '', 'the message stayed');
+});
+
+test('the message goes when the person writes again', async () => {
+  const { host } = await mount({ asks: { asks: [anAsk()] }, refuse: 500 });
+  host.querySelector('.ask-edit').click();
+  host.querySelector('.ask-save').click();
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.notEqual(host.querySelector('.ask-status').textContent, '', 'there is no message');
+
+  host.querySelector('.ask-editor-field').listeners.input[0]();
+  assert.equal(host.querySelector('.ask-status').textContent, '', 'the message stayed');
+});
+
+test('the message goes when the person cancels', async () => {
+  const { host } = await mount({ asks: { asks: [anAsk()] }, refuse: 500 });
+  host.querySelector('.ask-edit').click();
+  host.querySelector('.ask-save').click();
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.notEqual(host.querySelector('.ask-status').textContent, '', 'there is no message');
+
+  host.querySelector('.ask-quiet').click();
+  assert.equal(host.querySelector('.ask-status').textContent, '', 'the message stayed');
+});
+
+test('the message after a save is that the words are saved', async () => {
+  const { host } = await mount({ asks: { asks: [anAsk()] } });
+  host.querySelector('.ask-edit').click();
+  host.querySelector('.ask-editor-field').value = 'My own words about this.';
+  host.querySelector('.ask-save').click();
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.equal(host.querySelector('.ask-status').textContent, 'Your words are saved.');
+});
+
+test('the quote is back after a save', async () => {
+  const { host } = await mount({ asks: { asks: [anAsk()] } });
+  host.querySelector('.ask-edit').click();
+  host.querySelector('.ask-editor-field').value = 'My own words about this.';
+  host.querySelector('.ask-save').click();
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  await new Promise((resolve) => setTimeout(resolve, 0));
+
+  assert.equal(host.querySelector('.ask-editor'), null, 'the editor is still there');
+  assert.ok(host.querySelector('.ask-quote'), 'the quote did not come back');
+});
+
+test('letting go of an editor that is already gone does nothing', async () => {
+  // The card is read again after a save, which takes the editor out of the
+  // page. Letting go of it then must not reach for a node that is not there.
+  const { host } = await mount({ asks: { asks: [anAsk()] } });
+  host.querySelector('.ask-edit').click();
+  host.querySelector('.ask-editor-field').value = 'My own words about this.';
+  host.querySelector('.ask-save').click();
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  await new Promise((resolve) => setTimeout(resolve, 0));
+
+  assert.doesNotThrow(() => host.closeEditor(), 'the editor was reached for');
+  assert.ok(host.querySelector('.ask-quote'), 'the quote did not come back');
 });
