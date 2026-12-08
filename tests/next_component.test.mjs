@@ -265,6 +265,29 @@ test('the file writes no markup', () => {
   assert.ok(!SOURCE.includes('insertAdjacentHTML'), 'the file writes markup');
 });
 
+test('the help line names who to ask and links the chat', async () => {
+  const { host } = await mount({
+    answer: anAnswer([aTask()], {
+      help: { name: 'amebo', chat_url: 'https://help.example/chat' },
+    }),
+  });
+  const line = host.querySelector('.next-help');
+  assert.ok(line, 'there is no help line');
+  assert.ok(line.text.includes('@amebo'), 'the help line does not name who to ask');
+  const link = linkNamed(line, '@amebo');
+  assert.ok(link, 'the chat is not linked');
+  assert.equal(link.href, 'https://help.example/chat');
+});
+
+test('the help line is there with no chat to link', async () => {
+  const { host } = await mount({
+    answer: anAnswer([aTask()], { help: { name: 'amebo', chat_url: '' } }),
+  });
+  const line = host.querySelector('.next-help');
+  assert.ok(line, 'there is no help line');
+  assert.ok(line.text.includes('@amebo'), 'the help line does not name who to ask');
+});
+
 // --- the two lists ---------------------------------------------------------
 
 test('the two lists are under headings of their own', async () => {

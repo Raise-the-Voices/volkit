@@ -58,6 +58,8 @@ const raw = (node) => (node && node[RAW]) || node;
 // components use: a tag, a class, an id, and an attribute, with or without a
 // value.
 function matches(node, selector) {
+  // A text node is not an element: it matches nothing.
+  if (!node.tagName) return false;
   let match = /^([a-z][\w-]*)$/.exec(selector);
   if (match) return node.tagName === match[1].toUpperCase();
   match = /^\.([\w-]+)$/.exec(selector);
@@ -87,7 +89,6 @@ class Node {
     this.listeners = {};
     this.style = {};
   }
-
   get className() { return this.attributes.class || ''; }
   set className(value) {
     this.attributes.class = value;
@@ -167,6 +168,25 @@ class Node {
   }
 }
 
+// A text node: the words a component writes into an element. It is not an
+// element, so it matches no selector, and it holds no children.
+class TextNode {
+  constructor(text) {
+    this.tagName = '';
+    this.textContent = String(text);
+    this.children = [];
+    this.parentNode = null;
+  }
+
+  all() { return []; }
+  get text() { return this.textContent; }
+  appendChild(child) {
+    child.parentNode = this;
+    this.children.push(child);
+    return child;
+  }
+}
+
 class ClassList {
   constructor(node) { this.node = node; this.names = new Set(); }
   add(...names) { names.forEach((n) => this.names.add(n)); this.sync(); }
@@ -239,6 +259,9 @@ export function makePage({ source, name, answers = {}, kit = null }) {
     currentScript: { src: 'http://testserver/static/' + name + '.js' },
     head: { appendChild() {} },
     createElement: (tag) => guard(new Node(tag)),
+    // The words a component writes into an element: a text node, not an
+    // element.
+    createTextNode: (text) => guard(new TextNode(text)),
     // The page's own events: a component says what it found, another listens.
     addEventListener() {},
     dispatchEvent() { return true; },
