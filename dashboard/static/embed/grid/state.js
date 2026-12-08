@@ -25,6 +25,128 @@ export function defaults(cards) {
   return out;
 }
 
+// The cards of a row, by the row they are in. A row is what the page puts
+// together, and what the person saved: the cards that share a row are the ones
+// that are read across.
+//
+// The height of a row is the height of its tallest card, so the row has one
+// bottom and the row under it starts under that. The heights are the cards'
+// own, in the cells the grid counts in.
+//
+// The top of a row is where the row starts: the top of the card that is
+// highest, and every card of the row is put there. A card that is missing
+// from the row leaves a hole beside the ones that are there, and the grid
+// would otherwise let the card below the hole slide up into it. Putting the
+// row's cards at one top keeps the row a row, hole or no hole.
+export function rows(cards, heights) {
+  var groups = {};
+  cards.forEach(function (c) {
+    var row = c.row;
+    if (!groups[row]) groups[row] = { cards: [], height: 0, top: null };
+    groups[row].cards.push(c.id);
+    var h = heights[c.id] || 0;
+    if (h > groups[row].height) groups[row].height = h;
+    var y = c.y;
+    if (typeof y === 'number' && (groups[row].top === null || y < groups[row].top)) {
+      groups[row].top = y;
+    }
+  });
+  return groups;
+}
+
+// Where each row starts, from the top down.
+//
+// A row starts under the row above it: the row above has one bottom, and this
+// row begins there. A row with nothing above it starts at the top of the
+// grid. The heights are the rows' own, in the cells the grid counts in.
+export function rowTops(groups) {
+  var tops = {};
+  var keys = Object.keys(groups).map(Number).sort(function (a, b) { return a - b; });
+  var bottom = 0;
+  keys.forEach(function (key) {
+    var group = groups[key];
+    var top = group.top === null ? bottom : group.top;
+    // A row that starts above the row above it would overlap it: it starts
+    // under that row's bottom instead.
+    if (top < bottom) top = bottom;
+    tops[key] = top;
+    bottom = top + group.height;
+  });
+  return tops;
+}
+
+// The cards of a row that are not on the grid, and so leave a hole beside the
+// ones that are.
+//
+// The grid packs each column on its own: a card slides up until it meets the
+// card above it in its own column. A card that is missing leaves a hole, and
+// the card below the hole slides up into it: the row under that one is then
+// beside the wrong card. Holding the hole keeps the rows where the page put
+// them.
+//
+// The holes are named by the card they stand for, so a card that comes back
+// takes its own place again.
+export function holes(cards, present) {
+  var groups = {};
+  cards.forEach(function (c) {
+    var row = c.row;
+    if (!groups[row]) groups[row] = [];
+    groups[row].push(c);
+  });
+  var out = {};
+  Object.keys(groups).forEach(function (row) {
+    groups[row].forEach(function (c) {
+      if (present.indexOf(c.id) !== -1) return;
+      out[c.id] = { id: c.id, row: Number(row), x: c.x, w: c.w };
+    });
+  });
+  return out;
+}
+
+// Where a hole stands: under the rows above it that are in the same column.
+//
+// The rows of a column stand on one another, so a hole is where the row above
+// it ends. A row that has no card in the hole's column is passed over: the
+// hole stands on the last row above it that has one.
+//
+// The rows are counted in the cells the grid counts in, and each row is as
+// high as its tallest card.
+export function holeTops(holes, cards, heights) {
+  var rows = Object.keys(heights).map(Number).sort(function (a, b) { return a - b; });
+
+  // The cards of a row, and the column each of them takes.
+  function inColumn(row, x, w) {
+    return cards.some(function (c) {
+      return c.row === row && c.x < x + w && x < c.x + c.w;
+    });
+  }
+
+  // Where each row stands: on the rows above it that are in the same column.
+  var rowTops = {};
+  rows.forEach(function (row) {
+    var top = 0;
+    for (var i = 0; i < rows.length && rows[i] < row; i++) {
+      var above = rows[i];
+      if (!inColumn(above, 0, COLS)) continue;
+      top = rowTops[above] + (heights[above] || 0);
+    }
+    rowTops[row] = top;
+  });
+
+  Object.keys(holes).forEach(function (id) {
+    var hole = holes[id];
+    // The last row above the hole that has a card in the hole's column.
+    var top = 0;
+    for (var i = 0; i < rows.length && rows[i] < hole.row; i++) {
+      var row = rows[i];
+      if (!inColumn(row, hole.x, hole.w)) continue;
+      top = rowTops[row] + (heights[row] || 0);
+    }
+    hole.top = top;
+  });
+  return holes;
+}
+
 export class LayoutState {
   constructor(cards) {
     this.cards = cards;
