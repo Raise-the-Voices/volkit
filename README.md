@@ -310,11 +310,12 @@ backend decides what the viewer may see; this app holds no permissions.
 
 ## Links
 
-`/`, `/d/<dashboard>/`, `/amplify/<id>/`, `/api/articles/team/`, `/api/articles/mine/`,
-`/api/amplify/`, `/api/amplify/<id>/`, `/api/amplify/<id>/share/`, `/api/cases/`,
-`/api/asks/`, `/api/asks/<id>/`, `/api/asks/<id>/draft/`,
-`/api/activity/mine/`, `/api/news/`, `/static/embed/volkit.js`,
-`/static/embed/volkit.css`, `/static/embed/grid.js`, `/static/amplify.js`,
-`/static/amplify/schema.mjs`, `/static/cases.js`, `/static/activity.js`,
-`/static/asks.js`, `/static/ask/schema.mjs`.
+`/`, `/d/<dashboard>/`, `/amplify/<id>/`, `/tasks/<id>/`, `/api/articles/team/`,
+`/api/articles/mine/`, `/api/amplify/`, `/api/amplify/<id>/`,
+`/api/amplify/<id>/share/`, `/api/cases/`, `/api/asks/`, `/api/asks/<id>/`,
+`/api/asks/<id>/draft/`, `/api/activity/mine/`, `/api/news/`,
+`/static/embed/volkit.js`, `/static/embed/volkit.css`, `/static/embed/grid.js`,
+`/static/amplify.js`, `/static/amplify/schema.mjs`, `/static/cases.js`,
+`/static/activity.js`, `/static/asks.js`, `/static/ask/schema.mjs`,
+`/static/task.js`.
 Published link shapes never change (CONTRACT.md section 4).

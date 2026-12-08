@@ -54,14 +54,21 @@ const guard = (node) => new Proxy(node, {
 // The node itself, without the guard.
 const raw = (node) => (node && node[RAW]) || node;
 
-// Does an element answer to the selector? The shim knows the two kinds the
-// components use: a class, and an attribute with a value.
+// Does an element answer to the selector? The shim knows the kinds the
+// components use: a tag, a class, an id, and an attribute, with or without a
+// value.
 function matches(node, selector) {
-  let match = /^\.([\w-]+)$/.exec(selector);
+  let match = /^([a-z][\w-]*)$/.exec(selector);
+  if (match) return node.tagName === match[1].toUpperCase();
+  match = /^\.([\w-]+)$/.exec(selector);
   if (match) return node.classList.contains(match[1]);
+  match = /^#([\w-]+)$/.exec(selector);
+  if (match) return node.getAttribute('id') === match[1];
   match = /^\[([\w-]+)="([^"]*)"\]$/.exec(selector);
   if (match) return node.getAttribute(match[1]) === match[2];
-  throw new Error('the shim knows only class and attribute selectors: ' + selector);
+  match = /^\[([\w-]+)\]$/.exec(selector);
+  if (match) return node.hasAttribute(match[1]);
+  throw new Error('the shim knows only tag, class, id and attribute selectors: ' + selector);
 }
 
 class Node {
@@ -126,13 +133,15 @@ class Node {
   addEventListener(name, fn) { (this.listeners[name] = this.listeners[name] || []).push(fn); }
   click() { for (const fn of this.listeners.click || []) fn({}); }
 
-  // The nearest element up the tree that carries the class.
+  // The nearest element up the tree that carries the class or the id.
   closest(selector) {
-    const match = /^\.([\w-]+)$/.exec(selector);
-    if (!match) throw new Error('the shim knows only class selectors: ' + selector);
+    const cls = /^\.([\w-]+)$/.exec(selector);
+    const id = /^#([\w-]+)$/.exec(selector);
+    if (!cls && !id) throw new Error('the shim knows only class and id selectors: ' + selector);
     let node = this;
     while (node) {
-      if (node.classList.contains(match[1])) return guard(node);
+      const hit = cls ? node.classList.contains(cls[1]) : node.getAttribute('id') === id[1];
+      if (hit) return guard(node);
       node = node.parentNode;
     }
     return null;
@@ -220,7 +229,12 @@ export function realKit(context, answers = {}, { register = true } = {}) {
 //
 // `source` is the component's own file, read as text; `name` is the tag it
 // defines; `answers` is what the server says.
-export function makePage({ source, name, answers = {} }) {
+//
+// `kit` is for a test that needs to see what the component wrote: it is put on
+// the page instead of the real kit, and the test's own answers and writes stay
+// the test's own. The parts of the kit the component does not touch — the
+// placeholder, the busy mark — are the real ones.
+export function makePage({ source, name, answers = {}, kit = null }) {
   const document = {
     currentScript: { src: 'http://testserver/static/' + name + '.js' },
     head: { appendChild() {} },
@@ -252,7 +266,14 @@ export function makePage({ source, name, answers = {} }) {
   context.globalThis = context;
   // The real kit, with the answers the test gives. The placeholder the
   // component shows while it waits is the real one.
-  realKit(context, answers);
+  const real = realKit(context, answers, { register: !kit });
+  if (kit) {
+    // The test's own kit, with the real parts it did not write.
+    for (const name of ['skeleton', 'skeletonRow', 'bar', 'busy', 'hide', 'changed']) {
+      if (!(name in kit)) kit[name] = real[name];
+    }
+    window.embedKits[KIT_URL] = () => kit;
+  }
   vm.runInContext(source, context, { filename: name + '.js' });
   return { context, document, window, defined };
 }
