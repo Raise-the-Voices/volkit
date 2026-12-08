@@ -23,6 +23,15 @@
   var VISIBLE = 2;  // the posts on show to begin with
   var COUNT = 0;    // the lists on the page, each with a name of its own
 
+  // The placeholder for a post: a badge and a name, the text of the post, and
+  // the row of share buttons under it. The page holds its shape while the posts
+  // are coming.
+  var PLACEHOLDER = [
+    [{ bars: ['28%', '18%'] }],
+    [{ bars: ['78%'] }],
+    [{ bars: ['22%', '16%'] }],
+  ];
+
   function loadKit() {
     return new Promise(function (resolve, reject) {
       if (window.embedKits && window.embedKits[KIT]) return resolve(window.embedKits[KIT](SLUG));
@@ -277,6 +286,10 @@
       });
       loadKit().then(function (kit) {
         host.kit = kit;
+        // While the answer is on its way, the card holds the shape of the posts
+        // that are coming: the page does not jump when they arrive.
+        host.replaceChildren(kit.skeleton(host, PLACEHOLDER));
+        kit.busy(host, true);
         return kit.getJSON(host, '/api/amplify/');
       }).then(function (data) {
         host.take(data);
@@ -308,24 +321,40 @@
           ? 'There is no post yet. Add one.'
           : 'There is no post to share right now.';
         this.replaceChildren(empty, this.status);
+        if (this.kit) this.kit.busy(this, false);
         this.count(0);
         return;
       }
-      var shown = this.expanded ? this.posts : this.posts.slice(0, VISIBLE);
       // The post that was just saved is on top of the list. If it is not among
       // the ones on show, the list opens: it is there to be read.
-      if (this.fresh && !shown.some(function (post) { return post.id === host.fresh; })) {
+      if (this.fresh && !this.posts.slice(0, VISIBLE).some(function (post) { return post.id === host.fresh; })) {
         this.expanded = true;
-        shown = this.posts;
       }
       var list = document.createElement('ul');
       list.className = 'amp-list';
       list.id = this.listId;
-      shown.forEach(function (post) { list.appendChild(host.item(post)); });
+      // The posts that are on show are always there. The rest is a group of
+      // their own, and the group opens and closes: the list grows and shrinks
+      // smoothly rather than snapping between two sets of rows.
+      var shown = document.createElement('div');
+      shown.className = 'vk-list-rows';
+      this.posts.slice(0, VISIBLE).forEach(function (post) { shown.appendChild(host.item(post)); });
+      list.appendChild(shown);
+      if (this.posts.length > VISIBLE) {
+        var rest = document.createElement('div');
+        rest.className = 'vk-list-rest';
+        var restRows = document.createElement('div');
+        restRows.className = 'vk-list-rows';
+        this.posts.slice(VISIBLE).forEach(function (post) { restRows.appendChild(host.item(post)); });
+        rest.appendChild(restRows);
+        if (this.expanded) rest.classList.add('vk-list-open');
+        list.appendChild(rest);
+      }
       var parts = [list];
       if (this.posts.length > VISIBLE) parts.push(this.moreButton());
       parts.push(this.status);
       this.replaceChildren.apply(this, parts);
+      if (this.kit) this.kit.busy(this, false);
       this.count(this.posts.length);
       this.fresh = null;
     }
@@ -343,7 +372,13 @@
       button.textContent = this.expanded ? 'Show fewer' : 'Read more (' + hidden + ' more)';
       button.addEventListener('click', function () {
         host.expanded = !host.expanded;
-        host.paint();
+        // The group that holds the rest of the rows opens and closes where it
+        // stands: the rows are already on the page, so the list grows and
+        // shrinks rather than being built again.
+        var rest = host.querySelector('.vk-list-rest');
+        if (rest) rest.classList.toggle('vk-list-open', host.expanded);
+        button.setAttribute('aria-expanded', host.expanded ? 'true' : 'false');
+        button.textContent = host.expanded ? 'Show fewer' : 'Read more (' + hidden + ' more)';
       });
       return button;
     }

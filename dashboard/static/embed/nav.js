@@ -39,14 +39,14 @@
       'site-nav .bn-site:hover { color: var(--theme-accent-deep, #1d5257); background: none; }',
       // The places: even links in the middle, no boxes.
       'site-nav .bn-tools { display: flex; flex: 1; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--theme-space-4, 4px); }',
-      'site-nav .bn-tool { color: var(--theme-ink-2, #4c5453); text-decoration: none; font: var(--theme-weight-medium, 600) var(--theme-size-nav, 13px)/1 var(--theme-font-body, system-ui, sans-serif); padding: var(--theme-space-4, 4px) var(--theme-space-8, 8px); border-radius: var(--theme-radius-pill, 999px); white-space: nowrap; }',
+      'site-nav .bn-tool { color: var(--theme-ink-2, #4c5453); text-decoration: none; font: var(--theme-weight-medium, 600) var(--theme-size-nav, 13px)/1 var(--theme-font-body, system-ui, sans-serif); padding: var(--theme-space-4, 4px) var(--theme-space-8, 8px); border-radius: var(--theme-radius-pill, 999px); white-space: nowrap; transition: color var(--theme-duration-quick, 150ms) var(--theme-ease, cubic-bezier(0.2, 0, 0, 1)), background-color var(--theme-duration-quick, 150ms) var(--theme-ease, cubic-bezier(0.2, 0, 0, 1)); }',
       'site-nav .bn-tool:hover { color: var(--theme-ink, #161a1a); background: var(--theme-neutral-soft, #eef1f0); }',
       'site-nav .bn-tool[aria-current="page"] { color: var(--theme-accent-deep, #1d5257); font-weight: var(--theme-weight-bold, 700); }',
       'site-nav .bn-tool:focus-visible { outline: var(--theme-focus-ring, 2px) solid var(--theme-accent, #25646a); outline-offset: var(--theme-focus-ring, 2px); }',
       // The account: the person's name, and the menu under it. It sits at the
       // right because the places take the room between them.
       'site-nav .bn-account { position: relative; flex: none; width: max-content; }',
-      'site-nav .bn-me { font-family: var(--theme-font-body, system-ui, sans-serif); font-size: var(--theme-size-nav, 13px); font-weight: var(--theme-weight-medium, 600); color: var(--theme-ink-2, #4c5453); background: none; border: 0; padding: var(--theme-space-4, 4px) var(--theme-space-8, 8px); border-radius: var(--theme-radius-pill, 999px); cursor: pointer; white-space: nowrap; max-width: 16em; text-align: right; overflow: hidden; text-overflow: ellipsis; }',
+      'site-nav .bn-me { font-family: var(--theme-font-body, system-ui, sans-serif); font-size: var(--theme-size-nav, 13px); font-weight: var(--theme-weight-medium, 600); color: var(--theme-ink-2, #4c5453); background: none; border: 0; padding: var(--theme-space-4, 4px) var(--theme-space-8, 8px); border-radius: var(--theme-radius-pill, 999px); cursor: pointer; white-space: nowrap; max-width: 16em; text-align: right; overflow: hidden; text-overflow: ellipsis; transition: color var(--theme-duration-quick, 150ms) var(--theme-ease, cubic-bezier(0.2, 0, 0, 1)), background-color var(--theme-duration-quick, 150ms) var(--theme-ease, cubic-bezier(0.2, 0, 0, 1)); }',
       'site-nav .bn-me:hover { color: var(--theme-ink, #161a1a); background: var(--theme-neutral-soft, #eef1f0); }',
       'site-nav .bn-me:focus-visible { outline: var(--theme-focus-ring, 2px) solid var(--theme-accent, #25646a); outline-offset: var(--theme-focus-ring, 2px); }',
       'site-nav .bn-menu { position: absolute; right: 0; top: 100%; z-index: 50; min-width: 9rem; padding: var(--theme-space-4, 4px) 0; background: var(--theme-surface, #ffffff); border: var(--theme-hairline, 1px) solid var(--theme-border, rgba(22, 26, 26, 0.10)); border-radius: var(--theme-radius, 7px); box-shadow: var(--theme-shadow-menu, 0 6px 20px rgba(0, 0, 0, 0.08)); }',
@@ -54,7 +54,7 @@
       'site-nav .bn-menu-note { padding: var(--theme-space-8, 8px) var(--theme-space-12, 12px); font: var(--theme-size-meta, 12px)/1.4 var(--theme-font-body, system-ui, sans-serif); color: var(--theme-muted, #6b7372); border-bottom: var(--theme-hairline, 1px) solid var(--theme-border, rgba(22, 26, 26, 0.10)); }',
       'site-nav .bn-menu button { display: block; width: 100%; text-align: left; font-family: inherit; font-size: inherit; font-weight: inherit; color: var(--theme-ink, #161a1a); background: none; border: 0; padding: var(--theme-space-8, 8px) var(--theme-space-12, 12px); cursor: pointer; }',
       'site-nav .bn-menu button:hover { background: var(--theme-neutral-soft, #eef1f0); }',
-      'site-nav a { color: var(--theme-ink-2, #4c5453); text-decoration: none; }',
+      'site-nav a { color: var(--theme-ink-2, #4c5453); text-decoration: none; transition: color var(--theme-duration-quick, 150ms) var(--theme-ease, cubic-bezier(0.2, 0, 0, 1)); }',
       'site-nav a:hover { color: var(--theme-ink, #161a1a); }',
       'site-nav a[aria-current="page"] { color: var(--theme-accent-deep, #1d5257); font-weight: var(--theme-weight-bold, 700); }',
       'site-nav .bn-signin { margin-left: auto; }',
@@ -68,6 +68,8 @@
       // Below this width the places do not fit in one row with the name and the
       // account: they go behind a button, and open under the bar.
       '@media (max-width: 900px) { site-nav .bn-inner { padding: 0 var(--theme-space-12, 12px); } site-nav .bn-bar { position: relative; flex-wrap: nowrap; gap: var(--theme-space-10, 10px); } site-nav .bn-tools { display: none; position: absolute; top: 100%; left: 0; right: 0; z-index: 40; flex-direction: column; align-items: flex-start; gap: var(--theme-space-2, 2px); padding: var(--theme-space-8, 8px) 0; background: var(--theme-surface, #ffffff); border-bottom: var(--theme-hairline, 1px) solid var(--theme-border-strong, #e2e6e5); box-shadow: var(--theme-shadow-menu, 0 6px 20px rgba(0, 0, 0, 0.08)); } site-nav .bn-bar.bn-open .bn-tools { display: flex; } site-nav .bn-burger { display: inline-flex; } site-nav .bn-account { flex: 0 1 auto; width: auto; min-width: 0; margin-left: auto; } site-nav .bn-me { display: block; max-width: 12em; } site-nav .bn-tool { padding: var(--theme-space-8, 8px) var(--theme-space-12, 12px); } }',
+      // The motion off: the bar still does everything, it just does not move.
+      '@media (prefers-reduced-motion: reduce) { site-nav .bn-tool, site-nav .bn-me, site-nav a { transition: none; } }',
     ].join('\n');
     document.head.appendChild(s);
   }

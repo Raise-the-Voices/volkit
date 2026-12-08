@@ -380,7 +380,8 @@ def test_every_task_is_in_the_list(client, person):
     click away. Nothing is behind a picker."""
     js = (STATIC / "next.js").read_text()
     assert "this.tasks.slice(0, VISIBLE)" in js, "the list is not built from the tasks"
-    assert "this.expanded ? this.tasks" in js, "the list never opens"
+    assert "this.tasks.slice(VISIBLE)" in js, "the rest of the tasks are not in the list"
+    assert "this.expanded" in js, "the list never opens"
     assert "next-picker" not in js, "the tasks are behind a button again"
     assert "next-edit-row" not in js, "the tasks are in a row of their own again"
 
@@ -403,6 +404,15 @@ def test_the_button_that_opens_the_list_is_accessible():
     assert "aria-controls" in js, "the button does not point at the list"
     assert "list.id = this.listId" in js, "the list has no id to point at"
     assert "button.type = 'button'" in js, "the button submits something"
+
+
+def test_the_card_is_not_built_twice_when_the_grid_moves_it():
+    """The grid takes a card off the page and puts it back when it arranges the
+    page. A card that is connected again keeps what it had: a list the reader
+    opened stays open."""
+    js = (STATIC / "next.js").read_text()
+    assert "if (this.started) return;" in js, "the card is built again when it moves"
+    assert "this.started = true;" in js, "the card does not know it is built"
 
 
 def test_a_task_that_was_just_saved_is_on_show():

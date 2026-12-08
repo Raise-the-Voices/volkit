@@ -34,8 +34,10 @@ def test_every_class_the_component_uses_is_styled_in_its_own_stylesheet():
 
 def rule_selectors(css):
     """The stylesheet's rules, as their selector lists. A media query wraps
-    rules; it is not one of them."""
+    rules; it is not one of them. A keyframes block holds stops, not selectors,
+    so what is inside it is not a rule either."""
     css = re.sub(r"/\*.*?\*/", "", css, flags=re.S)
+    css = re.sub(r"@keyframes\s+[\w-]+\s*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}", "", css)
     return [" ".join(selector.split())
             for selector in re.findall(r"([^{}]*)\{", css)
             if selector.strip() and not selector.strip().startswith("@")]

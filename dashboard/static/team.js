@@ -25,6 +25,13 @@
   // The list's own id, so the button that opens it can point at it.
   var COUNT = 0;
 
+  // The placeholder for a person on the team: a badge, a name and a role.
+  var PLACEHOLDER = [
+    [{ bars: ['38%', '22%'] }],
+    [{ bars: ['58%'] }],
+    [{ bars: ['28%'] }],
+  ];
+
   function loadKit() {
     return new Promise(function (resolve, reject) {
       if (window.embedKits && window.embedKits[KIT]) return resolve(window.embedKits[KIT](SLUG));
@@ -49,6 +56,11 @@
       this.listId = 'volkit-team-list-' + (++COUNT);
       loadKit().then(function (kit) {
         host.kit = kit;
+        // While the answer is on its way, the card holds the shape of the people
+        // that are coming: the page does not jump when they arrive.
+        host.replaceChildren(kit.skeleton(host, PLACEHOLDER));
+        kit.busy(host, true);
+        host.show();
         return kit.getJSON(host, '/api/team/');
       }).then(function (data) {
         host.take(data);
@@ -88,14 +100,30 @@
     // down. With nobody to show, the card leaves the page.
     paint() {
       var host = this;
-      var shown = this.expanded ? this.members : this.members.slice(0, VISIBLE);
       var list = document.createElement('ul');
       list.className = 'team-list';
       list.id = this.listId;
-      shown.forEach(function (one) { list.appendChild(host.item(one)); });
+      // The people who are on show are always there. The rest is a group of
+      // their own, and the group opens and closes: the list grows and shrinks
+      // smoothly rather than snapping between two sets of rows.
+      var shown = document.createElement('div');
+      shown.className = 'vk-list-rows';
+      this.members.slice(0, VISIBLE).forEach(function (one) { shown.appendChild(host.item(one)); });
+      list.appendChild(shown);
+      if (this.members.length > VISIBLE) {
+        var rest = document.createElement('div');
+        rest.className = 'vk-list-rest';
+        var restRows = document.createElement('div');
+        restRows.className = 'vk-list-rows';
+        this.members.slice(VISIBLE).forEach(function (one) { restRows.appendChild(host.item(one)); });
+        rest.appendChild(restRows);
+        if (this.expanded) rest.classList.add('vk-list-open');
+        list.appendChild(rest);
+      }
       var parts = [list];
       if (this.members.length > VISIBLE) parts.push(this.moreButton());
       this.replaceChildren.apply(this, parts);
+      if (this.kit) this.kit.busy(this, false);
       this.heading();
       this.show();
     }
@@ -113,7 +141,14 @@
       button.textContent = this.expanded ? 'Show fewer' : 'See the rest of the people (' + hidden + ' more)';
       button.addEventListener('click', function () {
         host.expanded = !host.expanded;
-        host.paint();
+        // The group that holds the rest of the rows opens and closes where it
+        // stands: the rows are already on the page, so the list grows and
+        // shrinks rather than being built again.
+        var rest = host.querySelector('.vk-list-rest');
+        if (rest) rest.classList.toggle('vk-list-open', host.expanded);
+        button.setAttribute('aria-expanded', host.expanded ? 'true' : 'false');
+        button.textContent = host.expanded ? 'Show fewer'
+          : 'See the rest of the people (' + hidden + ' more)';
       });
       return button;
     }
@@ -152,8 +187,10 @@
 
     // Nothing to show: the element and the card it is in leave the page.
     hide() {
-      if (this.kit) this.kit.hide(this);
-      else {
+      if (this.kit) {
+        this.kit.busy(this, false);
+        this.kit.hide(this);
+      } else {
         this.replaceChildren();
         this.hidden = true;
       }

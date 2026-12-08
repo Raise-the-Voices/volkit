@@ -12,6 +12,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import vm from 'node:vm';
+import { realKit } from './kit_shim.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SOURCE = readFileSync(join(ROOT, 'dashboard/static/asks.js'), 'utf8');
@@ -45,6 +46,7 @@ class Node {
     this.href = '';
     this.type = '';
     this.listeners = {};
+    this.style = {};
   }
 
   get className() { return this.attributes.class || ''; }
@@ -78,7 +80,10 @@ class Node {
 
   replaceWith(node) {
     if (!this.parentNode) return;
-    const at = this.parentNode.children.indexOf(raw(this));
+    const mine = raw(this);
+    // The tree holds the element itself; the test may hold its guard.
+    const at = this.parentNode.children.findIndex((c) => c === mine || raw(c) === mine);
+    if (at === -1) return;
     node.parentNode = this.parentNode;
     this.parentNode.children[at] = node;
     this.parentNode = null;
@@ -175,6 +180,9 @@ function makePage({ asks, kit }) {
     head: { appendChild() {} },
     createElement: (tag) => guard(new Node(tag)),
   };
+  // The page the elements are on: a component builds its placeholder in the
+  // host's own document.
+  Node.prototype.ownerDocument = document;
   const window = {
     embedKits: {
       'http://testserver/static/embed/kit.js': () => kit,
@@ -196,6 +204,12 @@ function makePage({ asks, kit }) {
     setTimeout, clearTimeout,
   });
   context.globalThis = context;
+  // The real kit, for the placeholder the component shows while it waits. The
+  // page keeps the test's own kit, so the answers and the writes stay the
+  // test's own.
+  const real = realKit(context, { '/api/asks/': asks }, { register: false });
+  kit.skeleton = real.skeleton;
+  kit.busy = real.busy;
   vm.runInContext(SOURCE, context, { filename: 'asks.js' });
   return { context, document, window, defined };
 }
@@ -228,9 +242,11 @@ const SCHEMA = {
 };
 
 // The kit the component calls: it answers the list, and writes down the draft.
+// It is the real kit, so the placeholder the component shows while it waits is
+// the real one; only the answers and the writes are the test's own.
 function makeKit(asks) {
   const written = [];
-  return {
+  const kit = {
     written,
     getJSON(host, path) {
       if (path === '/api/asks/') {
@@ -245,6 +261,7 @@ function makeKit(asks) {
     },
     hide(host) { host.replaceChildren(); host.hidden = true; },
   };
+  return kit;
 }
 
 // Mount the element and let it finish its work.

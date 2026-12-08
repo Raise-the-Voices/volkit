@@ -225,3 +225,38 @@ def test_the_form_s_title_is_bigger_than_a_field_s_label():
         return float(tokens[name].replace("px", ""))
 
     assert size("--theme-size-dialog-title") > size("--theme-size-control")
+
+
+def test_the_motion_is_quick_and_calm():
+    """A change on the page should be felt, not waited for. The movements are
+    short, and the slowest of them is still under a quarter of a second."""
+    tokens = theme_tokens()
+
+    def millis(name):
+        return float(tokens[name].replace("ms", ""))
+
+    assert 100 <= millis("--theme-duration-quick") <= 250
+    assert 100 <= millis("--theme-duration") <= 250
+    assert millis("--theme-duration-quick") <= millis("--theme-duration")
+    assert "--theme-ease" in tokens
+    assert "--theme-skeleton-pulse" in tokens
+
+
+def test_no_duration_is_written_outside_the_theme():
+    """A time written in a stylesheet is a second place to change it. The theme
+    holds the motion; every rule names a step of it."""
+    for path in styled_files():
+        left = without_var_calls(path.read_text())
+        for decl in re.findall(r"(?:transition|animation)[^;}]*", left):
+            for time in re.findall(r"\d*\.?\d+m?s\b", decl):
+                assert time in ("0s", "0ms"), f"{path.name} writes a time: {time}"
+
+
+def test_the_placeholder_s_bars_are_widths_in_percent():
+    """A bar of grey stands in for a line of text, and its width is a share of
+    the line it stands in for. A width in pixels would be a size written out."""
+    for name in ("dashboard.css", "embed/volkit.css"):
+        css = (STATIC / name).read_text()
+        for decl in re.findall(r"\.vk?-?bar[^{}]*\{[^}]*width\s*:\s*([^;]+);", css):
+            assert "%" in decl or "var(" in decl, f"{name} writes a bar width: {decl!r}"
+

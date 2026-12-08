@@ -53,3 +53,41 @@ volkit-getting-started .gs-guide:hover { text-decoration: underline; }
   .gs-toggle { display: inline-block; }
   volkit-getting-started:not(.gs-open) > * { display: none; }
 }
+
+/* The placeholder for a list that is still coming: a bar of grey in the place
+   of a line of text, so the page holds its shape while the answer is on its
+   way. The bars carry no words of their own.
+   The width of a bar is a share of the row, not a size: a bar of unknown width
+   is not a shape, and the theme's scale is about sizes. */
+.gs-skeleton { display: grid; gap: var(--theme-space-8, 8px); }
+.gs-skeleton-row { display: grid; gap: var(--theme-space-8, 8px); align-content: start; padding: var(--theme-space-10, 10px) 0; border-top: var(--theme-hairline, 1px) solid var(--theme-border, rgba(22, 26, 26, 0.10)); }
+.gs-skeleton-row:first-child { padding-top: 0; border-top: 0; }
+.gs-bar { display: block; height: var(--theme-space-10, 10px); border-radius: var(--theme-radius, 7px); background: var(--theme-neutral-soft, #eef1f0); }
+.gs-bars { display: grid; gap: var(--theme-space-4, 4px); }
+.gs-bars .gs-bar:last-child { width: 60%; }
+/* The placeholder breathes, so a card that is waiting says so. */
+.gs-skeleton-row, .gs-bar { animation: gs-skeleton-pulse var(--theme-skeleton-pulse, 1.6s) ease-in-out infinite; }
+@keyframes gs-skeleton-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
+/* The motion off: the placeholder still holds its shape, it just does not move. */
+@media (prefers-reduced-motion: reduce) { .gs-skeleton-row, .gs-bar { animation: none; } }
+
+/* The motion: a change of state is a movement, not a jump. The same short
+   time for every control, so the card moves at one pace. */
+volkit-getting-started .gs-step,
+volkit-getting-started .gs-box,
+volkit-getting-started .gs-guide,
+.gs-toggle,
+volkit-team-articles li a,
+volkit-my-articles li a {
+  transition: background-color var(--theme-duration-quick, 150ms) var(--theme-ease, cubic-bezier(0.2, 0, 0, 1)),
+              border-color var(--theme-duration-quick, 150ms) var(--theme-ease, cubic-bezier(0.2, 0, 0, 1)),
+              color var(--theme-duration-quick, 150ms) var(--theme-ease, cubic-bezier(0.2, 0, 0, 1));
+}
+@media (prefers-reduced-motion: reduce) {
+  volkit-getting-started .gs-step,
+  volkit-getting-started .gs-box,
+  volkit-getting-started .gs-guide,
+  .gs-toggle,
+  volkit-team-articles li a,
+  volkit-my-articles li a { transition: none; }
+}

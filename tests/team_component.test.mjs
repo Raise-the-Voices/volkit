@@ -12,6 +12,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import vm from 'node:vm';
+import { realKit } from './kit_shim.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SOURCE = readFileSync(join(ROOT, 'dashboard/static/team.js'), 'utf8');
@@ -45,6 +46,9 @@ class Node {
     this.href = '';
     this.type = '';
     this.listeners = {};
+    // A style of its own: the page's own elements have one, and a component
+    // that sets a width needs it.
+    this.style = {};
   }
 
   get className() { return this.attributes.class || ''; }
@@ -128,6 +132,14 @@ class ClassList {
   add(...names) { names.forEach((n) => this.names.add(n)); this.sync(); }
   remove(...names) { names.forEach((n) => this.names.delete(n)); this.sync(); }
   contains(name) { return this.names.has(name); }
+  toggle(name, on) {
+    const has = this.names.has(name);
+    const keep = on === undefined ? !has : !!on;
+    if (keep) this.names.add(name);
+    else this.names.delete(name);
+    this.sync();
+    return keep;
+  }
   sync() { this.node.attributes.class = [...this.names].join(' '); }
 }
 
@@ -139,20 +151,7 @@ function makePage({ team }) {
     head: { appendChild() {} },
     createElement: (tag) => guard(new Node(tag)),
   };
-  const window = {
-    embedKits: {
-      'http://testserver/static/embed/kit.js': () => ({
-        getJSON(host, path) {
-          if (path === '/api/team/') {
-            if (team instanceof Error) return Promise.reject(team);
-            return Promise.resolve(team);
-          }
-          throw new Error('the component asked for something else: ' + path);
-        },
-        hide(host) { host.replaceChildren(); host.hidden = true; },
-      }),
-    },
-  };
+  const window = { embedKits: {} };
   // The element the component defines: it extends HTMLElement, and the page
   // keeps it so a test can put it on the page.
   class HTMLElement extends Node {
@@ -169,6 +168,9 @@ function makePage({ team }) {
     setTimeout, clearTimeout,
   });
   context.globalThis = context;
+  // The real kit, with the answer the test gives. The placeholder the
+  // component shows while it waits is the real one.
+  realKit(context, { '/api/team/': team });
   vm.runInContext(SOURCE, context, { filename: 'team.js' });
   return { context, document, window, defined };
 }
@@ -272,7 +274,9 @@ test('nobody else is marked "You"', async () => {
 test('the list shows four to begin with, and the rest behind a button', async () => {
   const many = aTeam([1, 2, 3, 4, 5].map((n) => aMember({ name: 'Person ' + n })));
   const { host } = await mount({ team: many });
-  assert.equal(host.querySelectorAll('.team-row').length, 4);
+  // The rows that are on show are in a group of their own; the rest are in a
+  // group that is closed until the button opens it.
+  assert.equal(host.querySelector('.vk-list-rows').children.length, 4);
   const button = host.querySelector('.team-more');
   assert.ok(button, 'there is no button to open the list');
   assert.equal(button.textContent, 'See the rest of the people (1 more)');
@@ -291,12 +295,14 @@ test('with four or fewer there is no button to open the list', async () => {
 test('the button opens the list and closes it again', async () => {
   const many = aTeam([1, 2, 3, 4, 5].map((n) => aMember({ name: 'Person ' + n })));
   const { host } = await mount({ team: many });
+  const group = host.querySelector('.vk-list-rest');
   host.querySelector('.team-more').click();
-  assert.equal(host.querySelectorAll('.team-row').length, 5);
+  assert.equal(group.querySelector('.vk-list-rows').children.length, 1);
+  assert.equal(group.classList.contains('vk-list-open'), true, 'the list did not open');
   assert.equal(host.querySelector('.team-more').textContent, 'Show fewer');
   assert.equal(host.querySelector('.team-more').getAttribute('aria-expanded'), 'true');
   host.querySelector('.team-more').click();
-  assert.equal(host.querySelectorAll('.team-row').length, 4);
+  assert.equal(group.classList.contains('vk-list-open'), false, 'the list did not close');
   assert.equal(host.querySelector('.team-more').textContent, 'See the rest of the people (1 more)');
   assert.equal(host.querySelector('.team-more').getAttribute('aria-expanded'), 'false');
 });

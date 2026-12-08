@@ -20,6 +20,64 @@ h1 { font: var(--theme-weight-bold) var(--theme-size-page)/var(--theme-leading-t
    says which of its titles is one. */
 .eyebrow { font: var(--theme-weight-bold) var(--theme-size-label)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-eyebrow); text-transform: uppercase; color: var(--theme-muted); }
 .card-app { margin-left: auto; font-size: var(--theme-size-meta); color: var(--theme-muted); text-decoration: none; }
+
+/* The placeholder for a thing that is still coming: a bar of grey in the
+   place of a line of text, so the page holds its shape while the answer is on
+   its way and nothing jumps when it lands. The bars carry no words, and the
+   host says it is busy while it waits.
+   The width of a bar is a share of the row, not a size: a bar of unknown width
+   is not a shape, and the theme's scale is about sizes. */
+.vk-skeleton { display: grid; gap: var(--theme-space-8); }
+.vk-skeleton-row { display: grid; gap: var(--theme-space-8); align-content: start; padding: var(--theme-space-10) 0; border-top: var(--theme-hairline) solid var(--theme-border); }
+.vk-skeleton-row:first-child { padding-top: 0; border-top: 0; }
+.vk-bar { display: block; height: var(--theme-space-10); border-radius: var(--theme-radius); background: var(--theme-neutral-soft); }
+.vk-bars { display: grid; gap: var(--theme-space-4); }
+.vk-bars .vk-bar:last-child { width: 60%; }
+/* The placeholder breathes, so a card that is waiting says so. */
+.vk-skeleton-row, .vk-bar { animation: vk-skeleton-pulse var(--theme-skeleton-pulse) ease-in-out infinite; }
+@keyframes vk-skeleton-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
+
+/* The motion: a change of state is a movement, not a jump. The same short
+   time for every control, so the page moves at one pace.
+   A press: the control settles a little, and comes back. The move is a
+   movement too, so it takes the same short time as the colours. */
+.btn, .next-add, .amplify-add, .cases-more, .team-more, .amp-share-btn, .ask-btn,
+.next-alt, .amp-alt, .cases-act, .cases-name, .activity-see-all, .footer-place, .card-app {
+  transition: background-color var(--theme-duration-quick) var(--theme-ease),
+              border-color var(--theme-duration-quick) var(--theme-ease),
+              color var(--theme-duration-quick) var(--theme-ease);
+}
+.btn, .cases-more, .team-more, .ask-btn {
+  transition: background-color var(--theme-duration-quick) var(--theme-ease),
+              border-color var(--theme-duration-quick) var(--theme-ease),
+              color var(--theme-duration-quick) var(--theme-ease),
+              transform var(--theme-duration-quick) var(--theme-ease);
+}
+.btn:active, .cases-more:active, .team-more:active, .ask-btn:active { transform: translateY(var(--theme-space-2)); }
+/* A list that opens and closes: the rows that are on show are always there, and
+   the rest is a group whose track grows from nothing to its height, so the rows
+   come and go smoothly. The group clips what does not fit, and the rows inside
+   it are hidden from sight and from a screen reader while it is closed.
+   The rows' own minimum height is taken away, or the group could not be
+   squashed to nothing. */
+.vk-list-rows { overflow: hidden; min-height: 0; }
+.vk-list-rest { display: grid; grid-template-rows: 0fr; transition: grid-template-rows var(--theme-duration) var(--theme-ease); }
+.vk-list-rest .vk-list-rows { visibility: hidden; }
+.vk-list-rest.vk-list-open { grid-template-rows: 1fr; }
+.vk-list-rest.vk-list-open .vk-list-rows { visibility: visible; }
+/* A thing that comes into place: the editor where the quote was, and the quote
+   where the editor was. */
+@keyframes vk-open { from { opacity: 0; transform: translateY(var(--theme-space-4)); } to { opacity: 1; transform: none; } }
+.ask-editor { animation: vk-open var(--theme-duration) var(--theme-ease); }
+.ask-quote-back { animation: vk-open var(--theme-duration) var(--theme-ease); }
+/* The motion off: the page still does everything, it just does not move. */
+@media (prefers-reduced-motion: reduce) {
+  .vk-skeleton-row, .vk-bar { animation: none; }
+  .vk-list-rest { transition: none; }
+  .ask-editor, .ask-quote-back { animation: none; }
+  .btn, .next-add, .amplify-add, .cases-more, .team-more, .amp-share-btn, .ask-btn,
+  .next-alt, .amp-alt, .cases-act, .cases-name, .activity-see-all, .footer-place, .card-app { transition: none; }
+}
 @media (max-width: 760px) { .page { padding: 0 var(--theme-space-12) var(--theme-space-32); } .next-section { padding: var(--theme-space-16); } .field-row { grid-template-columns: 1fr; } .next-actions { gap: var(--theme-space-12); } .next-item-edit { gap: var(--theme-space-12); } }
 .dash-title { margin: var(--theme-space-16) 0 var(--theme-space-10); font: var(--theme-weight-bold) var(--theme-size-section)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-tight); }
 /* The page's two columns: the sidebar with Getting started, and the grid of
@@ -154,7 +212,10 @@ volkit-do-this-next { display: grid; gap: var(--theme-space-8); }
 .amplify-card-title { margin: 0; font: var(--theme-weight-bold) var(--theme-size-card-title)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-tight); }
 .amplify-count { margin-left: var(--theme-space-8); font: var(--theme-weight-medium) var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); white-space: nowrap; }
 .amplify-note { margin: 0; font: var(--theme-size-label)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
-.amp-list { display: grid; margin: 0; padding: 0; list-style: none; gap: var(--theme-space-12); }
+.amp-list { display: grid; margin: 0; padding: 0; list-style: none; }
+/* The gap between the posts belongs between the rows, not between the two
+   groups: a gap that stayed behind when the list closed would be a jump. */
+.amp-list .vk-list-rows { display: grid; gap: var(--theme-space-12); }
 /* A post, in its own box: who it is from, what it holds, where it points. */
 .amp-post { display: grid; gap: var(--theme-space-10); padding: var(--theme-space-12) var(--theme-space-16); border: var(--theme-hairline) solid var(--theme-border-strong); border-radius: var(--theme-radius); }
 /* A row of a post takes the room the card has, not the room its longest word
