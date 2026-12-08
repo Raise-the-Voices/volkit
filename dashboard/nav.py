@@ -12,6 +12,7 @@ from rest_framework.views import APIView
 
 from .models import NavPlace
 from .navtools import row
+from .session import name_of
 
 
 def me_of(user):
@@ -20,8 +21,7 @@ def me_of(user):
     The join date is the day the account was made, which is the day they signed
     in for the first time. The staff of this app are not volunteers, so they
     are given no badge."""
-    name = user.get_full_name() or user.email or user.get_username()
-    me = {"name": name}
+    me = {"name": name_of(user)}
     if not (user.is_staff or user.is_superuser):
         me["since"] = user.date_joined.date().isoformat()
     return me
