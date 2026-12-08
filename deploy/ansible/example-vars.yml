@@ -11,6 +11,12 @@ volkit_ghost_content_key: ""
 volkit_ghost_admin_key: ""
 volkit_cases_url: https://cases.raisethevoices.org
 volkit_task_board_url: https://tasks.raisethevoices.org
+# The project on that board whose tasks are shown in "Do this next": its id or its slug.
+# Unset: the board's tasks are not read, and only this app's own list is shown.
+volkit_task_board_project: ""
+# The shared cache, e.g. redis://127.0.0.1:6379/1. Two workers share it, so the board
+# is read once and not once per worker. Unset: the cache is each worker's own memory.
+volkit_redis_url: ""
 # Who a volunteer asks for help with a task (e.g. amebo), and the team chat. Unset: no help line.
 volkit_help_name: ""
 volkit_team_chat_url: ""

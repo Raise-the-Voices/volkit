@@ -22,6 +22,8 @@
     volkit_ghost_admin_key: ""
     volkit_cases_url: ""
     volkit_task_board_url: ""
+    volkit_task_board_project: ""
+    volkit_redis_url: ""
     volkit_help_name: ""
     volkit_team_chat_url: ""
     volkit_embed_origins: ""
@@ -30,7 +32,7 @@
     volkit_seed: {}
   tasks:
     - name: Packages
-      apt: {name: [git, python3-venv, nginx], state: present}
+      apt: {name: [git, python3-venv, nginx, redis-server], state: present}
 
     - name: Service user
       user: {name: "{{ volkit_user }}", system: true, home: "{{ volkit_dir }}", shell: /usr/sbin/nologin}

@@ -86,6 +86,31 @@ STORAGES = {
 WHITENOISE_USE_FINDERS = DEBUG
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
+# --- The cache ---
+# The board is read over the network and its answer is kept for a minute, so
+# the cache is shared: gunicorn runs two workers, and a cache that lives in one
+# worker's memory leaves the other worker reading the board for itself. Redis
+# is that shared place.
+# Unset: the cache is this process's own memory. Fine for one process and for
+# the tests; two workers would each keep their own copy.
+VOLKIT_REDIS_URL = env("VOLKIT_REDIS_URL", default="").strip()
+if VOLKIT_REDIS_URL:
+    CACHES = {
+        "default": {
+            "BACKEND": "django_redis.cache.RedisCache",
+            "LOCATION": VOLKIT_REDIS_URL,
+            "OPTIONS": {"CLIENT_CLASS": "django_redis.client.DefaultClient"},
+            "KEY_PREFIX": "volkit",
+        }
+    }
+else:
+    CACHES = {
+        "default": {
+            "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
+            "LOCATION": "volkit",
+        }
+    }
+
 # Sessions: host-only, HttpOnly, Lax (CONTRACT.md section 5).
 SESSION_COOKIE_SECURE = not DEBUG
 CSRF_COOKIE_SECURE = not DEBUG
@@ -129,6 +154,11 @@ VOLKIT_GHOST_ADMIN_KEY = env("VOLKIT_GHOST_ADMIN_KEY", default="")
 # project they are a member of: it holds the team and their roles. Unset: the
 # "Your team" card is off, and the board is not in the nav.
 VOLKIT_TASK_BOARD_URL = env("VOLKIT_TASK_BOARD_URL", default="").strip()
+# The project on the task board whose tasks this app mirrors: its id, or its
+# slug. The board holds the tasks; this app reads them and shows what they say.
+# Unset: no board tasks are read, and the "Do this next" card shows only this
+# app's own list.
+VOLKIT_TASK_BOARD_PROJECT = env("VOLKIT_TASK_BOARD_PROJECT", default="").strip()
 # The cases app. Its own sign-in; the card is a link until it signs in with LinkedTrust.
 VOLKIT_CASES_URL = env("VOLKIT_CASES_URL", default="").rstrip("/")
 # Who a volunteer asks for help with a task, and the team chat where they can.
