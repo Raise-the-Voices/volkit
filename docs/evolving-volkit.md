@@ -19,7 +19,7 @@ numbers below are its sections.
 | Sensitive records (cases) | Never on a card. A card may show counts; the records stay on the cases app's own pages. | 2 |
 | Template updates | `copier update` from baobab | |
 | Goals, principles, patterns | HQ, a baobab backend: [HQ design](https://github.com/Whats-Cookin/projects/blob/main/Internal/11-25-2026-hq-design.md). Works without AI; anything AI proposes waits until a person accepts it. HQ is not built yet. | |
-| Tasks | RTV's Taiga, `tasks.raisethevoices.org`. A goal links to its story or epic. | 3, 12 |
+| Tasks | RTV's Taiga, `tasks.raisethevoices.org`. A goal links to its story or epic. The "Do this next" card reads Taiga's tasks and shows them, read-only. | 3, 12 |
 
 Not used: workers.vc, GovKit, proxies.
 
@@ -52,4 +52,4 @@ Not used: workers.vc, GovKit, proxies.
 | DNS record `vols.raisethevoices.org` | Missing (NXDOMAIN, 2026-11-29); the app answers on VM 513 |
 | VolKit's LinkedTrust OIDC client | Not registered |
 | HQ (`hq.js`: `<hq-statements>`, `<hq-goals>`, `<hq-principles>`) | Models written (Org, Statement, Principle, Goal, Measure, Reading, Link), not on GitHub; no API, components, database or service yet |
-| Tasks card from Taiga | Neither Taiga nor the Marten fork ships a component |
+| Tasks card from Taiga | Neither Taiga nor the Marten fork ships a component. What VolKit does have is a read of Taiga's own task API: the "Do this next" card shows the board's tasks under "From the task board", read-only, each row linking to the board. A Taiga-side component would replace the read. |

@@ -61,6 +61,16 @@
     return button;
   }
 
+  // The number a task of this app's own has, for the addresses that take one.
+  //
+  // A row's id names where it came from ("local:12"), and only the number
+  // after the colon addresses a task of this app's own.
+  function pkOf(task) {
+    var id = task && typeof task.id === 'string' ? task.id : '';
+    var parts = id.split(':');
+    return parts.length > 1 ? parts[parts.length - 1] : id;
+  }
+
   // What the form holds, in the shape the checker wants.
   function readForm(form) {
     var field = function (name) {
@@ -91,6 +101,7 @@
       if (this.started) return;
       this.started = true;
       this.tasks = [];
+      this.boardTasks = [];
       this.canEdit = false;
       this.help = null;
       this.editing = null;
@@ -121,13 +132,17 @@
       });
     }
 
-    // What the server said: the list, whether this person may change it, and who
-    // to ask for help. Every task is in the list, in the order the server gives
-    // them. A task that was just saved is the one the eye goes to.
+    // What the server said: the two lists, whether this person may change the
+    // local one, and who to ask for help.
+    //
+    // The board's tasks are read-only and are kept in their own list, so a
+    // reader is never shown one for the other. A task that was just saved is
+    // the one the eye goes to.
     take(data, focus) {
       this.canEdit = !!(data && data.can_edit);
       this.help = (data && data.help) || null;
       this.tasks = (data && Array.isArray(data.tasks)) ? data.tasks : [];
+      this.boardTasks = (data && Array.isArray(data.board_tasks)) ? data.board_tasks : [];
       // Where the board is: the address a volunteer picks another task from.
       // The board owns the tasks, so the link points there. No address, no link.
       this.board = (data && typeof data.board_url === 'string' && /^https:\/\//i.test(data.board_url))
@@ -135,12 +150,14 @@
       this.fresh = (focus && focus.id) ? focus.id : null;
     }
 
-    // The list of tasks. Every task a volunteer can do is here, with what it
-    // takes and what it earns. The first few are on show to begin with, and the
-    // rest is one click away: a long list does not stretch the page down.
+    // The two lists, each under its own heading.
+    //
+    // The board's tasks come first: they are the tasks a volunteer is given.
+    // This app's own list comes after, under a heading of its own, so an
+    // urgent task added here is never mistaken for one of the board's.
     paint() {
       var host = this;
-      if (!this.tasks.length) {
+      if (!this.boardTasks.length && !this.tasks.length) {
         var empty = document.createElement('p');
         empty.className = 'next-empty';
         empty.textContent = 'There is no task yet. Add one.';
@@ -153,33 +170,55 @@
       if (this.fresh && !this.tasks.slice(0, VISIBLE).some(function (task) { return task.id === host.fresh; })) {
         this.expanded = true;
       }
-      var list = document.createElement('ul');
-      list.className = 'next-list';
-      list.id = this.listId;
-      // The tasks that are on show are always there. The rest is a group of
-      // their own, and the group opens and closes: the list grows and shrinks
-      // smoothly rather than snapping between two sets of rows.
-      var shown = document.createElement('div');
-      shown.className = 'vk-list-rows';
-      this.tasks.slice(0, VISIBLE).forEach(function (task) { shown.appendChild(host.item(task)); });
-      list.appendChild(shown);
-      if (this.tasks.length > VISIBLE) {
-        var rest = document.createElement('div');
-        rest.className = 'vk-list-rest';
-        var restRows = document.createElement('div');
-        restRows.className = 'vk-list-rows';
-        this.tasks.slice(VISIBLE).forEach(function (task) { restRows.appendChild(host.item(task)); });
-        rest.appendChild(restRows);
-        if (this.expanded) rest.classList.add('vk-list-open');
-        list.appendChild(rest);
+      var parts = [];
+      if (this.boardTasks.length) {
+        parts.push(this.group('From the task board', this.boardTasks, true));
       }
-      var parts = [list];
+      if (this.tasks.length) {
+        parts.push(this.group('Added here', this.tasks, false));
+      }
       if (this.tasks.length > VISIBLE) parts.push(this.moreButton());
       if (this.help) parts.push(this.helpLine());
       parts.push(this.status);
       this.replaceChildren.apply(this, parts);
       if (this.kit) this.kit.busy(this, false);
       this.fresh = null;
+    }
+
+    // One group of tasks under a heading of its own.
+    //
+    // The board's tasks are all on show: they are what the volunteer is given,
+    // and a long list of them is the board's own business. This app's own
+    // tasks show a few to begin with, and the rest is one click away.
+    group(label, tasks, isBoard) {
+      var host = this;
+      var box = document.createElement('section');
+      box.className = 'next-group' + (isBoard ? ' next-group-board' : ' next-group-local');
+      var heading = document.createElement('h3');
+      heading.className = 'next-group-label';
+      heading.textContent = label;
+      box.appendChild(heading);
+      var list = document.createElement('ul');
+      list.className = 'next-list';
+      if (!isBoard) list.id = this.listId;
+      var shown = document.createElement('div');
+      shown.className = 'vk-list-rows';
+      tasks.slice(0, isBoard ? tasks.length : VISIBLE).forEach(function (task) {
+        shown.appendChild(host.item(task, isBoard));
+      });
+      list.appendChild(shown);
+      if (!isBoard && tasks.length > VISIBLE) {
+        var rest = document.createElement('div');
+        rest.className = 'vk-list-rest';
+        var restRows = document.createElement('div');
+        restRows.className = 'vk-list-rows';
+        tasks.slice(VISIBLE).forEach(function (task) { restRows.appendChild(host.item(task, isBoard)); });
+        rest.appendChild(restRows);
+        if (this.expanded) rest.classList.add('vk-list-open');
+        list.appendChild(rest);
+      }
+      box.appendChild(list);
+      return box;
     }
 
     // The button that opens the rest of the list, and closes it again. It says
@@ -207,9 +246,12 @@
 
     // One task: what it is, what it takes, what it earns, and what a person can
     // do with it.
-    item(task) {
+    //
+    // A task from the board is a fact, not a thing this app can act on: the
+    // board holds it, and it is read here and nowhere else.
+    item(task, isBoard) {
       var li = document.createElement('li');
-      li.className = 'next-item';
+      li.className = 'next-item' + (isBoard ? ' next-item-board' : '');
       li.setAttribute('data-task', task.id);
       if (this.fresh === task.id) li.classList.add('next-item-new');
 
@@ -217,6 +259,12 @@
       title.className = 'next-task-title';
       title.textContent = task.title;
       li.appendChild(title);
+
+      if (isBoard) {
+        li.appendChild(this.boardFacts(task));
+        li.appendChild(this.boardActions(task));
+        return li;
+      }
 
       var why = document.createElement('div');
       why.className = 'next-task-why';
@@ -233,6 +281,41 @@
 
       li.appendChild(this.actions(task));
       return li;
+    }
+
+    // What the board says about one of its tasks: where it is, who has it, and
+    // what it is part of. These are facts, so they are quiet grey text.
+    boardFacts(task) {
+      var facts = document.createElement('div');
+      facts.className = 'next-meta next-board-facts';
+      if (task.status) facts.appendChild(chip(task.status));
+      if (task.assignee && task.assignee.name) {
+        facts.appendChild(chip('With ' + task.assignee.name));
+      } else {
+        facts.appendChild(chip('Nobody yet'));
+      }
+      (task.tags || []).forEach(function (tag) { facts.appendChild(chip(tag)); });
+      if (task.story_subject) {
+        facts.appendChild(chip('Part of: ' + task.story_subject));
+      }
+      return facts;
+    }
+
+    // What a person can do with a task from the board: open it there. The
+    // board is where the task is claimed and finished, so this app does not
+    // offer those here.
+    boardActions(task) {
+      var row = document.createElement('div');
+      row.className = 'next-actions';
+      if (this.board) {
+        var open = document.createElement('a');
+        open.className = 'next-alt next-board-link';
+        open.href = this.board;
+        open.rel = 'noopener';
+        open.textContent = 'Open it on the task board';
+        row.appendChild(open);
+      }
+      return row;
     }
 
     actions(task) {
@@ -290,17 +373,6 @@
         row.appendChild(open);
       }
 
-      // The quiet way to the board: the system that owns the tasks, where the
-      // other ones are. It sits after the row's own buttons, on its own line.
-      if (this.board) {
-        var board = document.createElement('a');
-        board.className = 'next-alt next-board';
-        board.href = this.board;
-        board.rel = 'noopener';
-        board.textContent = 'or pick another from the board';
-        row.appendChild(board);
-      }
-
       // The editor's own controls, away from the volunteer's.
       if (this.canEdit) {
         var edit = document.createElement('span');
@@ -341,7 +413,7 @@
     claim(task) {
       var host = this;
       this.say('Claiming the task…');
-      this.kit.request(this, 'POST', '/api/tasks/' + task.id + '/claim/', {})
+      this.kit.request(this, 'POST', '/api/tasks/' + pkOf(task) + '/claim/', {})
         .then(function () {
           task.claimed = true;
           host.say('The task is yours.');
@@ -365,7 +437,7 @@
     complete(task) {
       var host = this;
       this.say('Marking the task as done…');
-      this.kit.request(this, 'POST', '/api/tasks/' + task.id + '/complete/', {})
+      this.kit.request(this, 'POST', '/api/tasks/' + pkOf(task) + '/complete/', {})
         .then(function () {
           task.completed = true;
           host.say('The task is done.');
@@ -378,7 +450,7 @@
 
     release(task) {
       var host = this;
-      this.kit.request(this, 'DELETE', '/api/tasks/' + task.id + '/claim/', {})
+      this.kit.request(this, 'DELETE', '/api/tasks/' + pkOf(task) + '/claim/', {})
         .then(function () {
           task.claimed = false;
           host.say('The task is free again.');
@@ -486,7 +558,7 @@
       var host = this;
       var task = this.editing;
       if (!task) return;
-      this.kit.request(this, 'DELETE', '/api/tasks/' + task.id + '/')
+      this.kit.request(this, 'DELETE', '/api/tasks/' + pkOf(task) + '/')
         .then(function () {
           host.closeForm();
           host.say('The task was deleted.');
@@ -508,7 +580,7 @@
         }
         host.clearErrors();
         var editing = host.editing;
-        var path = editing ? '/api/tasks/' + editing.id + '/' : '/api/tasks/';
+        var path = editing ? '/api/tasks/' + pkOf(editing) + '/' : '/api/tasks/';
         host.kit.request(host, editing ? 'PUT' : 'POST', path, parsed.data)
           .then(function (answer) {
             host.closeForm();

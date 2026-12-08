@@ -23,6 +23,7 @@ another system owns is shown there and linked to by URL.
 | `dashboard/layouts.py`, `dashboard/nav.py`, `dashboard/onboarding.py`, `dashboard/tasks.py`, `dashboard/amplify.py` | The endpoints: `/api/me/layouts/<dashboard>/`, `/api/nav/`, `/api/logout/`, `/api/me/onboarding/`, `/api/tasks/`, `/api/tasks/<id>/`, `/api/tasks/<id>/claim/`, `/api/amplify/`, `/api/amplify/<id>/`, `/api/amplify/<id>/share/` |
 | `dashboard/asks.py` | The "Ask a company to help" endpoints: `/api/asks/`, `/api/asks/<id>/`, `/api/asks/<id>/draft/` |
 | `dashboard/activity.py`, `dashboard/news.py` | The "What happened" endpoints: `/api/activity/mine/` (this app's own record of the person's doings) and `/api/news/` (this app's own site posts, from Ghost) |
+| `dashboard/board.py` | The task board's tasks, read from Taiga: the read, the strict projection, and the cache. No copy is kept here |
 | `dashboard/navtools.py` | The places in the nav bar: the tools, each from a setting or from the onboarding guide's own URL |
 | `dashboard/footer.py` | The places in the page's footer: the nav places, each with an address a browser follows |
 | `dashboard/auth.py`, `dashboard/session.py`, `dashboard/security.py` | LinkedTrust sign-in, linking an account only by a verified, unique email; what the sign-in leaves in the session; `EmbedSessionAuthentication` (X-Embed, Origin), `ScriptPolicyMiddleware` (CSP) |
@@ -60,9 +61,12 @@ and the cases URL are optional: unset means that card is off, not an error.
 From baobab, as checks on a diff:
 
 - **One home per fact.** Name the system that owns the fact (contacts: the CRM; tasks: Taiga).
-  If it is another system, link to it by URL; do not copy it here.
+  If it is another system, link to it by URL; do not copy it here. The task board's tasks are
+  read, never copied: the row says what the board says, and the board's own address is on
+  the row, so the work is done where the task lives.
 - **Backends do not call each other.** No client for another backend in a backend. VolKit reads
-  Ghost, outside the dashboard family, and copies nothing: a title, a link, a status.
+  Ghost and Taiga, both outside the dashboard family, and copies nothing: a title, a link, a
+  status.
 - **Access comes from the sign-in**, checked by this backend on its own data, every request.
   Never grant access from a mapping of accounts between systems. `data-*` attributes are
   never a permission.
@@ -147,13 +151,30 @@ Ghost holds the articles; VolKit reads them and copies nothing.
 
 A card of the grid, in the middle of the top row beside Getting started: it says what a
 volunteer can do next. It brings its own section (`"section"` in the dashboard file), so it
-has a heading of its own and the editor's button in the same row. Every task is in the
-list, newest first unless the editor has given an order. The list shows three to begin
-with, so a long list does not stretch the page, and "Read all (N)" opens the rest. The
-list is this app's own — Taiga's tasks stay in Taiga — and an editor (the staff of this
-app, `is_staff`) writes it; a volunteer reads it, claims a task, marks it done and lets it
-go. A task is held by one person at a time: the others see who holds it by name, so nobody
-works on the same task twice, and only the holder can let it go.
+has a heading of its own and the editor's button in the same row. The section holds two
+lists, and they are kept apart.
+
+**"From the task board"** holds the tasks a volunteer is given. The task board is Taiga:
+it holds the record, and this app reads it and shows what it says. It is a read and
+nothing else — this app never writes to the board, and keeps no copy of its own. A task
+from the board is read-only here: there is no claim, no completion and no page of this
+app's, because those belong to the board, and the row says where the work is done.
+`dashboard/board.py` is the read: `GET {VOLKIT_TASK_BOARD_URL}/api/v1/tasks?project=…`,
+following `X-Pagination-Next`, with a strict projection (a field that was not expected is
+dropped, not passed on), kept for a minute in the cache, and never raising: the board
+unset, down, slow or unreadable means no board tasks, not an error. Which project is read
+is `VOLKIT_TASK_BOARD_PROJECT`; unset, nothing is read. The board's tasks are all on show.
+
+**"Added here"** holds this app's own list: the extra, urgent task the board does not
+carry. An editor (the staff of this app, `is_staff`) writes it; a volunteer reads it,
+claims a task, marks it done and lets it go. A task is held by one person at a time: the
+others see who holds it by name, so nobody works on the same task twice, and only the
+holder can let it go. The list shows three to begin with, so a long list does not stretch
+the page, and "Read all (N)" opens the rest.
+
+A row's id says where it came from: `local:<n>` for this app's own, `board:<slug>:<ref>`
+for the board's. Only the number after the colon addresses a task of this app's own, so
+one can never be taken for the other.
 `dashboard/static/next/schema.mjs` holds the rules of the form and exports `LIMITS`, which a
 test holds to the model's own limits; the vendored Zod checks the form before it is sent,
 and the server checks it again.

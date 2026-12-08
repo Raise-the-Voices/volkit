@@ -5,6 +5,7 @@ The Raise the Voices volunteer dashboard: one page, what is next for me.
 | Card | Reads | Off when |
 |---|---|---|
 | Getting started | the person's own onboarding list (`dashboard/onboarding.json`), their ticks, the certificate's state | never |
+| Do this next | the task board's tasks, read from Taiga, and this app's own tasks; the two lists are kept apart | the board's list is empty when `VOLKIT_TASK_BOARD_PROJECT` is unset |
 | From the team: a little help? | newest 4 published posts, Ghost Content API | `VOLKIT_GHOST_URL` or `VOLKIT_GHOST_CONTENT_KEY` unset |
 | My articles | the person's own posts incl. drafts, Ghost Admin API, matched by email; only when the sign-in said the email is verified | `VOLKIT_GHOST_ADMIN_KEY` unset |
 | Cases that need a voice | the cases waiting for a report, from the cases app's masked attention endpoint; a partial name, a disclosed location, the case's own page | `VOLKIT_CASES_URL` unset |
@@ -34,6 +35,11 @@ cp .env.example .env          # then fill in DATABASE_URL and the OIDC client
 
 Production: `gunicorn config.wsgi:application`, after `manage.py collectstatic`.
 Locally without an OIDC client: sign in at `/admin/` as the superuser, then open `/`.
+
+The cache is the process's own memory by default, which is fine for one process and for
+the tests. `VOLKIT_REDIS_URL` points it at Redis instead: two workers then share one
+cache, so the task board is read once and not once per worker. Unset: each worker keeps
+its own.
 
 ## Sign-in (LinkedTrust)
 
@@ -79,10 +85,26 @@ Endpoints, scopes and the flow: `trust_claim_backend/docs/sso-integration.md`.
 ## Do this next
 
 A card of the grid, at the left of the top row beside the sidebar with Getting started,
-says what a volunteer can do next: every task, what it takes, and what it earns. The list is VolKit's
-own — Taiga's tasks stay in Taiga. An editor (the staff of this app) writes it in the page
-itself; a volunteer reads it, claims a task and lets it go. A claim is one person's:
-nobody else sees it. The newest task is first, unless the editor has given an order.
+says what a volunteer can do next. It holds two lists, and they are kept apart.
+
+**"From the task board"** is the tasks a volunteer is given. The task board is Taiga: it
+holds the record, and VolKit reads it and shows what it says. The read is a read and
+nothing else — VolKit never writes to the board and keeps no copy of its own. A task from
+the board is read-only here: there is no claim, no completion and no page of VolKit's,
+because those belong to the board, and each row links to the board where the work is done.
+The board's tasks are all on show.
+
+The read is `GET {VOLKIT_TASK_BOARD_URL}/api/v1/tasks?project=…` (Taiga's own endpoint,
+readable without a token for a public project), following `X-Pagination-Next`. Only the
+fields the card shows are kept, a field that was not expected is dropped, and the answer
+is cached for a minute. The board unset, down, slow or answering something unreadable
+means no board tasks — the card then shows only VolKit's own list. Which project is read
+is `VOLKIT_TASK_BOARD_PROJECT` (an id or a slug); unset, nothing is read.
+
+**"Added here"** is VolKit's own list: the extra, urgent task the board does not carry.
+An editor (the staff of this app) writes it in the page itself; a volunteer reads it,
+claims a task and lets it go. A claim is one person's: nobody else sees it. The newest task
+is first, unless the editor has given an order.
 
 The list shows three tasks to begin with, so a long list does not stretch the page down.
 "Read all (N)" opens the rest and "Show fewer" closes it again.

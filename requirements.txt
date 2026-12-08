@@ -2,6 +2,7 @@ Django>=5.2,<6.2
 djangorestframework>=3.16
 django-cors-headers>=4.6
 django-environ>=0.12
+django-redis>=5.4
 whitenoise>=6.8
 psycopg[binary]>=3.2
 gunicorn>=23

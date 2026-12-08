@@ -75,6 +75,96 @@ def test_no_board_means_no_board_link(client, person, settings):
     assert client.get(LIST).json()["board_url"] == ""
 
 
+def a_board_task(**over):
+    """A task, as the board answers with it."""
+    task = {
+        "ref": 4,
+        "title": "confirm with Jihad",
+        "status": "New",
+        "is_closed": False,
+        "finished_date": "",
+        "assignee": {"name": "", "initials": ""},
+        "tags": [],
+        "story_ref": 1,
+        "story_subject": "Create cal event",
+        "project_slug": "sudan",
+        "modified_date": "2026-05-17T20:50:08.929Z",
+    }
+    task.update(over)
+    return task
+
+
+def with_the_board(rows):
+    """The board's answer, without the network."""
+    from unittest import mock
+
+    from dashboard import tasks as tasks_module
+    return mock.patch.object(tasks_module, "board_tasks", return_value=rows)
+
+
+def test_the_two_sources_are_kept_apart(client, person):
+    """The board's tasks and this app's own are in two lists, so a reader is
+    never shown one for the other."""
+    Task.objects.create(title="Write the report", description="It is short.")
+    client.force_login(person)
+    with with_the_board([a_board_task()]):
+        got = client.get(LIST).json()
+    assert [t["title"] for t in got["board_tasks"]] == ["confirm with Jihad"]
+    assert [t["title"] for t in got["tasks"]] == ["Write the report"]
+
+
+def test_the_board_s_task_is_read_only_here(client, person):
+    """A task from the board is read here and acted on there: there is no
+    claim, no completion and no page of this app's own."""
+    client.force_login(person)
+    with with_the_board([a_board_task()]):
+        got = client.get(LIST).json()
+    row = got["board_tasks"][0]
+    assert row["source"] == "board"
+    assert "page_url" not in row
+    assert "claimed" not in row
+    assert "completed" not in row
+    assert "description" not in row
+
+
+def test_the_two_sources_have_ids_of_their_own(client, person):
+    """A row's id says where it came from, so one can never be taken for the
+    other."""
+    Task.objects.create(title="Write the report", description="It is short.")
+    client.force_login(person)
+    with with_the_board([a_board_task()]):
+        got = client.get(LIST).json()
+    assert got["board_tasks"][0]["id"] == "board:sudan:4"
+    assert got["tasks"][0]["id"].startswith("local:")
+
+
+def test_a_board_task_cannot_be_claimed(client, person):
+    """The claim takes a task of this app's own, by its number. A board task
+    has no number here, so it cannot be addressed."""
+    client.force_login(person)
+    with with_the_board([a_board_task()]):
+        assert client.post("/api/tasks/4/claim/", {}, content_type="application/json",
+                           **EMBED).status_code == 404
+
+
+def test_a_board_that_cannot_be_read_leaves_this_app_s_own_list_alone(client, person):
+    """The board down: this app's own list is still there."""
+    Task.objects.create(title="Write the report", description="It is short.")
+    client.force_login(person)
+    with with_the_board([]):
+        got = client.get(LIST).json()
+    assert got["board_tasks"] == []
+    assert [t["title"] for t in got["tasks"]] == ["Write the report"]
+
+
+def test_the_board_s_tasks_are_not_written_to(client, person):
+    """This app never writes to the board: there is no endpoint for it."""
+    client.force_login(person)
+    with with_the_board([a_board_task()]):
+        got = client.get(LIST).json()
+    assert "board" not in str(got["tasks"])
+
+
 def test_a_task_that_is_not_offered_is_not_in_the_list(client, person):
     Task.objects.create(title="Old one", description="It is done.", active=False)
     client.force_login(person)
@@ -347,6 +437,19 @@ def test_the_section_is_there_when_there_is_a_task(client, person):
     Task.objects.create(title="Write the report", description="It is short.")
     client.force_login(person)
     page = client.get("/").content.decode()
+    assert "<volkit-do-this-next" in page
+    assert "Do this next" in page
+
+
+def test_the_section_is_there_when_the_board_has_a_task(client, person):
+    """The board's tasks are something to do: the section is there for them
+    too, even when this app's own list is empty."""
+    client.force_login(person)
+    from unittest import mock
+
+    from dashboard import tasks as tasks_module
+    with mock.patch.object(tasks_module, "board_tasks", return_value=[a_board_task()]):
+        page = client.get("/").content.decode()
     assert "<volkit-do-this-next" in page
     assert "Do this next" in page
 
@@ -733,8 +836,9 @@ def test_every_task_is_in_the_list(client, person):
     """Every task is in the list: the first few to begin with, the rest one
     click away. Nothing is behind a picker."""
     js = (STATIC / "next.js").read_text()
-    assert "this.tasks.slice(0, VISIBLE)" in js, "the list is not built from the tasks"
-    assert "this.tasks.slice(VISIBLE)" in js, "the rest of the tasks are not in the list"
+    assert "tasks.slice(0, isBoard ? tasks.length : VISIBLE)" in js, \
+        "the list is not built from the tasks"
+    assert "tasks.slice(VISIBLE)" in js, "the rest of the tasks are not in the list"
     assert "this.expanded" in js, "the list never opens"
     assert "next-picker" not in js, "the tasks are behind a button again"
     assert "next-edit-row" not in js, "the tasks are in a row of their own again"
