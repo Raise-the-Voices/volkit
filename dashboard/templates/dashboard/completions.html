@@ -1,0 +1,34 @@
+{% extends "dashboard/base.html" %}
+{% comment %}
+What the staff can see: the tasks that have been done, and who did them.
+
+The staff of this app read this and act on it: a task that is done and no longer
+needed goes off the board, from here. The form is a plain post — the page needs
+no script, and the browser's own protection is on it.
+{% endcomment %}
+{% block title %}What has been done · {{ site_name }}{% endblock %}
+{% block content %}
+<section class="card dones-page">
+  <span class="eyebrow">Completed tasks</span>
+  <h1 class="dones-title">What has been done</h1>
+
+  {% if rows %}
+  <ul class="dones-list">
+    {% for row in rows %}
+    <li class="dones-row">
+      <span class="dones-who">{{ row.who }}</span>
+      <a class="dones-what" href="{% url 'task-page' pk=row.claim.task.id %}">{{ row.claim.task.title }}</a>
+      {% if row.claim.task.team %}<span class="dones-team">{{ row.claim.task.team }}</span>{% endif %}
+      <time class="dones-when" datetime="{{ row.claim.completed_at|date:'c' }}">{{ row.claim.completed_at|date:'j M Y' }}</time>
+      <form class="dones-delete" method="post" action="{% url 'task-completion-delete' pk=row.claim.id %}">
+        {% csrf_token %}
+        <button type="submit" class="dones-remove">Delete this task</button>
+      </form>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="dones-empty">No task has been marked as done yet.</p>
+  {% endif %}
+</section>
+{% endblock %}

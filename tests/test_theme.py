@@ -191,9 +191,10 @@ def test_the_page_s_stylesheet_names_every_size():
 
 def test_the_section_s_script_writes_no_size():
     """The same in the script: a size there is a size written out."""
-    js = (STATIC / "next.js").read_text()
-    sizes = re.findall(r"\d*\.?\d+(?:px|em|rem)\b", js)
-    assert not sizes, f"next.js writes a size: {sizes[0]}"
+    for name in ("next.js", "task.js"):
+        js = (STATIC / name).read_text()
+        sizes = re.findall(r"\d*\.?\d+(?:px|em|rem)\b", js)
+        assert not sizes, f"{name} writes a size: {sizes[0]}"
 
 
 def test_the_type_scale_is_a_ladder():
