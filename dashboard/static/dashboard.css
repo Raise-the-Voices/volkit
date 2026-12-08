@@ -191,7 +191,10 @@ volkit-do-this-next { display: grid; gap: var(--theme-space-8); }
 .field { display: grid; gap: var(--theme-space-4); }
 .field-row { display: grid; grid-template-columns: 1fr var(--theme-width-field); gap: var(--theme-space-12); }
 .field-label { font: var(--theme-weight-bold) var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink-2); }
-.field-input { font: var(--theme-size-row)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink); background: var(--theme-surface); border: var(--theme-hairline) solid var(--theme-border-strong); border-radius: var(--theme-radius); padding: var(--theme-space-8) var(--theme-space-10); }
+/* A field's input fits the field it is in. Without the width and the minimum
+   width it keeps its own, and a long value — a handle — pushes out of the
+   dialog and brings a scrollbar along. */
+.field-input { box-sizing: border-box; width: 100%; min-width: 0; font: var(--theme-size-row)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink); background: var(--theme-surface); border: var(--theme-hairline) solid var(--theme-border-strong); border-radius: var(--theme-radius); padding: var(--theme-space-8) var(--theme-space-10); }
 .field-input::placeholder { color: var(--theme-muted); }
 .field-input:focus { outline: var(--theme-focus-ring) solid var(--theme-accent); outline-offset: var(--theme-hairline); }
 .field-text { resize: vertical; }
