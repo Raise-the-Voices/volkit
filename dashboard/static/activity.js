@@ -34,6 +34,14 @@
   // The most entries one group holds. A long group stretches the page down.
   var VISIBLE = 6;
 
+  // The placeholder for an entry: the words of it, and the time on the right.
+  // The page holds its shape while the entries are coming.
+  var PLACEHOLDER = [
+    [{ bars: ['62%', '12%'] }],
+    [{ bars: ['54%', '12%'] }],
+    [{ bars: ['70%', '12%'] }],
+  ];
+
   // The groups, in the order a person reads them.
   var GROUP_TODAY = 'today';
   var GROUP_YESTERDAY = 'yesterday';
@@ -296,6 +304,12 @@
           });
         }
         loadKit().then(function (kit) {
+          host.kit = kit;
+          // While the answer is on its way, the column holds the shape of the
+          // entries that are coming: the page does not jump when they arrive.
+          host.replaceChildren(kit.skeleton(host, PLACEHOLDER));
+          kit.busy(host, true);
+          showColumn(host);
           return kit.getJSON(host, path).then(function (data) {
             host.own = clean(data && data.entries).map(toEntry).filter(Boolean);
             host.paint();
@@ -308,10 +322,12 @@
       paint() {
         var entries = clean(this.own.concat(this.others));
         if (!entries.length) {
+          if (this.kit) this.kit.busy(this, false);
           hideColumn(this);
           return;
         }
         paint(this, entries, drawRow);
+        if (this.kit) this.kit.busy(this, false);
         showColumn(this);
       }
     });

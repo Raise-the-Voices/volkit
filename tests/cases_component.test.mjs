@@ -12,6 +12,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import vm from 'node:vm';
+import { realKit } from './kit_shim.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SOURCE = readFileSync(join(ROOT, 'dashboard/static/cases.js'), 'utf8');
@@ -34,6 +35,9 @@ class Node {
     this.href = '';
     this.type = '';
     this.listeners = {};
+    // A style of its own: the page's own elements have one, and a component
+    // that sets a width needs it.
+    this.style = {};
   }
 
   get className() { return this.attributes.class || ''; }
@@ -94,6 +98,10 @@ class Node {
     if (!match) throw new Error('the shim knows only class selectors: ' + selector);
     return this.all().filter((n) => n.classList.contains(match[1]));
   }
+
+  // The name the browser gives it.
+  querySelector(selector) { return this.query(selector); }
+  querySelectorAll(selector) { return this.queryAll(selector); }
 }
 
 class ClassList {
@@ -101,6 +109,14 @@ class ClassList {
   add(...names) { names.forEach((n) => this.names.add(n)); this.sync(); }
   remove(...names) { names.forEach((n) => this.names.delete(n)); this.sync(); }
   contains(name) { return this.names.has(name); }
+  toggle(name, on) {
+    const has = this.names.has(name);
+    const keep = on === undefined ? !has : !!on;
+    if (keep) this.names.add(name);
+    else this.names.delete(name);
+    this.sync();
+    return keep;
+  }
   sync() { this.node.attributes.class = [...this.names].join(' '); }
 }
 
@@ -112,24 +128,7 @@ function makePage({ cases, guide }) {
     head: { appendChild() {} },
     createElement: (tag) => new Node(tag),
   };
-  const window = {
-    embedKits: {
-      'http://testserver/static/embed/kit.js': () => ({
-        getJSON(host, path) {
-          if (path === '/api/cases/') {
-            if (cases instanceof Error) return Promise.reject(cases);
-            return Promise.resolve(cases);
-          }
-          if (path === '/api/me/onboarding/') {
-            if (guide instanceof Error) return Promise.reject(guide);
-            return Promise.resolve(guide);
-          }
-          throw new Error('the component asked for something else: ' + path);
-        },
-        hide(host) { host.replaceChildren(); host.hidden = true; },
-      }),
-    },
-  };
+  const window = { embedKits: {} };
   // The element the component defines: it extends HTMLElement, and the page
   // keeps it so a test can put it on the page.
   class HTMLElement extends Node {
@@ -146,6 +145,9 @@ function makePage({ cases, guide }) {
     setTimeout, clearTimeout,
   });
   context.globalThis = context;
+  // The real kit, with the answers the test gives. The placeholder the
+  // component shows while it waits is the real one.
+  realKit(context, { '/api/cases/': cases, '/api/me/onboarding/': guide });
   vm.runInContext(SOURCE, context, { filename: 'cases.js' });
   return { context, document, window, defined };
 }
@@ -232,7 +234,9 @@ test('a case reported on today says so', async () => {
 test('the list shows three to begin with, and the rest behind a button', async () => {
   const many = { cases: [1, 2, 3, 4, 5].map((n) => aCase({ id: n })), total: 5 };
   const { host } = await mount({ cases: many, guide: GUIDE });
-  assert.equal(host.queryAll('.cases-row').length, 3);
+  // The rows that are on show are in a group of their own; the rest are in a
+  // group that is closed until the button opens it.
+  assert.equal(host.query('.vk-list-rows').children.length, 3);
   const button = host.query('.cases-more');
   assert.ok(button, 'there is no button to open the list');
   assert.equal(button.textContent, 'Read more (2 more)');
@@ -252,12 +256,14 @@ test('the button opens the list and closes it again', async () => {
   const many = { cases: [1, 2, 3, 4, 5].map((n) => aCase({ id: n })), total: 5 };
   const { host } = await mount({ cases: many, guide: GUIDE });
   const button = host.query('.cases-more');
+  const group = host.query('.vk-list-rest');
   button.click();
-  assert.equal(host.queryAll('.cases-row').length, 5);
+  assert.equal(group.query('.vk-list-rows').children.length, 2);
+  assert.equal(group.classList.contains('vk-list-open'), true, 'the list did not open');
   assert.equal(host.query('.cases-more').textContent, 'Show fewer');
   assert.equal(host.query('.cases-more').getAttribute('aria-expanded'), 'true');
   host.query('.cases-more').click();
-  assert.equal(host.queryAll('.cases-row').length, 3);
+  assert.equal(group.classList.contains('vk-list-open'), false, 'the list did not close');
   assert.equal(host.query('.cases-more').textContent, 'Read more (2 more)');
   assert.equal(host.query('.cases-more').getAttribute('aria-expanded'), 'false');
 });

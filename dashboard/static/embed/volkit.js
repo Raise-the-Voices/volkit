@@ -27,6 +27,19 @@
   // Counts the cards, so each one has an id of its own.
   var SEQ = 0;
 
+  // The placeholder for an article: its title, and the time beside it.
+  var ARTICLE_PLACEHOLDER = [
+    [{ bars: ['58%', '12%'] }],
+    [{ bars: ['46%', '12%'] }],
+  ];
+
+  // The placeholder for a step of the checklist: the box, and the words.
+  var STEP_PLACEHOLDER = [
+    [{ bars: ['64%'] }],
+    [{ bars: ['52%'] }],
+    [{ bars: ['70%'] }],
+  ];
+
   // The cards' own stylesheet, unless the page brought it already.
   function ensureStyles() {
     if (document.querySelector('link[href$="volkit.css"]')) return;
@@ -40,7 +53,9 @@
     return new Promise(function (resolve, reject) {
       var script = document.createElement('script');
       script.src = KIT;
-      script.onload = function () { resolve(window.embedKits[KIT](SLUG)); };
+      // The prefix names the classes the placeholder is built with: this
+      // component styles only its own classes.
+      script.onload = function () { resolve(window.embedKits[KIT](SLUG, 'gs')); };
       script.onerror = reject;
       document.head.appendChild(script);
     });
@@ -56,6 +71,10 @@
     customElements.define(tag, class extends HTMLElement {
       connectedCallback() {
         var host = this;
+        // While the answer is on its way, the card holds the shape of the list
+        // that is coming: the page does not jump when it arrives.
+        host.replaceChildren(kit.skeleton(host, ARTICLE_PLACEHOLDER));
+        kit.busy(host, true);
         kit.getJSON(host, '/api' + path).then(function (items) {
           if (!Array.isArray(items)) return kit.hide(host);
           var list = document.createElement('ul');
@@ -65,6 +84,7 @@
           });
           if (!list.children.length) return kit.hide(host);
           host.replaceChildren(list);
+          kit.busy(host, false);
           host.hidden = false;
         }).catch(function () { kit.hide(host); });
       }
@@ -134,6 +154,10 @@
     customElements.define('volkit-getting-started', class extends HTMLElement {
       connectedCallback() {
         var host = this;
+        // While the answer is on its way, the card holds the shape of the
+        // checklist that is coming: the page does not jump when it arrives.
+        host.replaceChildren(kit.skeleton(host, STEP_PLACEHOLDER));
+        kit.busy(host, true);
         kit.getJSON(host, '/api/me/onboarding/').then(function (data) {
           if (!data || !Array.isArray(data.steps) || !data.steps.length) return kit.hide(host);
           paintGettingStarted(host, data, kit);
@@ -174,6 +198,7 @@
       guide.className = 'gs-guide';
       host.appendChild(guide);
     }
+    kit.busy(host, false);
     host.hidden = false;
     countIn(host, data);
     foldIn(host);

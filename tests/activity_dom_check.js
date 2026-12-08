@@ -23,6 +23,7 @@ class Node {
     this.textContent = '';
     this.hidden = false;
     this.parentNode = null;
+    this.style = {};
   }
   set className(value) { this._className = value; }
   get className() { return this._className || ''; }
@@ -45,6 +46,8 @@ class Node {
   }
   setAttribute(name, value) { this.attributes[name] = value; }
   getAttribute(name) { return this.attributes[name] ?? null; }
+  hasAttribute(name) { return name in this.attributes; }
+  removeAttribute(name) { delete this.attributes[name]; }
   closest(selector) {
     const cls = selector.replace('.', '');
     let node = this;
@@ -61,10 +64,16 @@ class Node {
   }
 }
 
+// The page itself: it makes the elements a component puts on it.
+const PAGE = { createElement: (tag) => new Element(tag) };
+
 class Element extends Node {
   constructor(tag) {
     super(tag);
     this.dataset = {};
+    // A component builds its placeholder in the host's own document, so the
+    // elements belong to the page.
+    this.ownerDocument = PAGE;
   }
   // A browser reflects `datetime` on a <time> as its `dateTime` property, and
   // the other way about. The component sets the property; a person reading the

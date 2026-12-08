@@ -21,6 +21,14 @@
   // The list's own id, so the button that opens it can point at it.
   var COUNT = 0;
 
+  // The placeholder for a task: a title, a line of what it takes, and the row
+  // of chips under it. The page holds its shape while the tasks are coming.
+  var PLACEHOLDER = [
+    [{ bars: ['46%'] }],
+    [{ bars: ['72%'] }],
+    [{ bars: ['30%', '20%'] }],
+  ];
+
   function loadKit() {
     return new Promise(function (resolve, reject) {
       if (window.embedKits && window.embedKits[KIT]) return resolve(window.embedKits[KIT](SLUG));
@@ -78,6 +86,10 @@
   customElements.define('volkit-do-this-next', class extends HTMLElement {
     connectedCallback() {
       var host = this;
+      // The grid moves a card when it arranges the page, and a card that moves
+      // is connected again. The work is done once.
+      if (this.started) return;
+      this.started = true;
       this.tasks = [];
       this.canEdit = false;
       this.help = null;
@@ -96,6 +108,10 @@
       this.wire();
       loadKit().then(function (kit) {
         host.kit = kit;
+        // While the answer is on its way, the card holds the shape of the tasks
+        // that are coming: the page does not jump when they arrive.
+        host.replaceChildren(kit.skeleton(host, PLACEHOLDER));
+        kit.busy(host, true);
         return kit.getJSON(host, '/api/tasks/');
       }).then(function (data) {
         host.take(data);
@@ -125,24 +141,40 @@
         empty.className = 'next-empty';
         empty.textContent = 'There is no task yet. Add one.';
         this.replaceChildren(empty, this.status);
+        if (this.kit) this.kit.busy(this, false);
         return;
       }
-      var shown = this.expanded ? this.tasks : this.tasks.slice(0, VISIBLE);
       // The task that was just saved is on top of the list. If it is not among
       // the ones on show, the list opens: it is there to be read.
-      if (this.fresh && !shown.some(function (task) { return task.id === host.fresh; })) {
+      if (this.fresh && !this.tasks.slice(0, VISIBLE).some(function (task) { return task.id === host.fresh; })) {
         this.expanded = true;
-        shown = this.tasks;
       }
       var list = document.createElement('ul');
       list.className = 'next-list';
       list.id = this.listId;
-      shown.forEach(function (task) { list.appendChild(host.item(task)); });
+      // The tasks that are on show are always there. The rest is a group of
+      // their own, and the group opens and closes: the list grows and shrinks
+      // smoothly rather than snapping between two sets of rows.
+      var shown = document.createElement('div');
+      shown.className = 'vk-list-rows';
+      this.tasks.slice(0, VISIBLE).forEach(function (task) { shown.appendChild(host.item(task)); });
+      list.appendChild(shown);
+      if (this.tasks.length > VISIBLE) {
+        var rest = document.createElement('div');
+        rest.className = 'vk-list-rest';
+        var restRows = document.createElement('div');
+        restRows.className = 'vk-list-rows';
+        this.tasks.slice(VISIBLE).forEach(function (task) { restRows.appendChild(host.item(task)); });
+        rest.appendChild(restRows);
+        if (this.expanded) rest.classList.add('vk-list-open');
+        list.appendChild(rest);
+      }
       var parts = [list];
       if (this.tasks.length > VISIBLE) parts.push(this.moreButton());
       if (this.help) parts.push(this.helpLine());
       parts.push(this.status);
       this.replaceChildren.apply(this, parts);
+      if (this.kit) this.kit.busy(this, false);
       this.fresh = null;
     }
 
@@ -158,7 +190,13 @@
       button.textContent = this.expanded ? 'Show fewer' : 'Read all (' + this.tasks.length + ')';
       button.addEventListener('click', function () {
         host.expanded = !host.expanded;
-        host.paint();
+        // The group that holds the rest of the rows opens and closes where it
+        // stands: the rows are already on the page, so the list grows and
+        // shrinks rather than being built again.
+        var rest = host.querySelector('.vk-list-rest');
+        if (rest) rest.classList.toggle('vk-list-open', host.expanded);
+        button.setAttribute('aria-expanded', host.expanded ? 'true' : 'false');
+        button.textContent = host.expanded ? 'Show fewer' : 'Read all (' + host.tasks.length + ')';
       });
       return button;
     }

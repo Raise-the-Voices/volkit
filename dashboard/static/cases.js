@@ -24,6 +24,14 @@
   // The list's own id, so the button that opens it can point at it.
   var COUNT = 0;
 
+  // The placeholder for a case: a name, a status, and the row of links under
+  // it. The page holds its shape while the cases app is answering.
+  var PLACEHOLDER = [
+    [{ bars: ['34%', '18%'] }],
+    [{ bars: ['62%'] }],
+    [{ bars: ['26%'] }],
+  ];
+
   // The pages of the volunteer guide where the two things are taught. The
   // guide is RTV's own (help.raisethevoices.org/onboarding/), and it is docsify:
   // its routes are the markdown files listed in its own _sidebar.md. These are
@@ -110,6 +118,11 @@
       this.listId = 'volkit-cases-list-' + (++COUNT);
       loadKit().then(function (kit) {
         host.kit = kit;
+        // While the answer is on its way, the card holds the shape of the cases
+        // that are coming: the page does not jump when they arrive.
+        host.replaceChildren(kit.skeleton(host, PLACEHOLDER));
+        kit.busy(host, true);
+        host.show();
         // The cases, and where the volunteer guide is: both are asked for at
         // once, so the card does not wait twice.
         return Promise.all([
@@ -144,14 +157,30 @@
     // down. With no case to show, the card leaves the page.
     paint() {
       var host = this;
-      var shown = this.expanded ? this.cases : this.cases.slice(0, VISIBLE);
       var list = document.createElement('ul');
       list.className = 'cases-list';
       list.id = this.listId;
-      shown.forEach(function (one) { list.appendChild(host.item(one)); });
+      // The cases that are on show are always there. The rest is a group of
+      // their own, and the group opens and closes: the list grows and shrinks
+      // smoothly rather than snapping between two sets of rows.
+      var shown = document.createElement('div');
+      shown.className = 'vk-list-rows';
+      this.cases.slice(0, VISIBLE).forEach(function (one) { shown.appendChild(host.item(one)); });
+      list.appendChild(shown);
+      if (this.cases.length > VISIBLE) {
+        var rest = document.createElement('div');
+        rest.className = 'vk-list-rest';
+        var restRows = document.createElement('div');
+        restRows.className = 'vk-list-rows';
+        this.cases.slice(VISIBLE).forEach(function (one) { restRows.appendChild(host.item(one)); });
+        rest.appendChild(restRows);
+        if (this.expanded) rest.classList.add('vk-list-open');
+        list.appendChild(rest);
+      }
       var parts = [list];
       if (this.cases.length > VISIBLE) parts.push(this.moreButton());
       this.replaceChildren.apply(this, parts);
+      if (this.kit) this.kit.busy(this, false);
       this.show();
     }
 
@@ -168,7 +197,13 @@
       button.textContent = this.expanded ? 'Show fewer' : 'Read more (' + hidden + ' more)';
       button.addEventListener('click', function () {
         host.expanded = !host.expanded;
-        host.paint();
+        // The group that holds the rest of the rows opens and closes where it
+        // stands: the rows are already on the page, so the list grows and
+        // shrinks rather than being built again.
+        var rest = host.querySelector('.vk-list-rest');
+        if (rest) rest.classList.toggle('vk-list-open', host.expanded);
+        button.setAttribute('aria-expanded', host.expanded ? 'true' : 'false');
+        button.textContent = host.expanded ? 'Show fewer' : 'Read more (' + hidden + ' more)';
       });
       return button;
     }
@@ -249,8 +284,10 @@
 
     // Nothing to show: the element and the card it is in leave the page.
     hide() {
-      if (this.kit) this.kit.hide(this);
-      else {
+      if (this.kit) {
+        this.kit.busy(this, false);
+        this.kit.hide(this);
+      } else {
         this.replaceChildren();
         this.hidden = true;
       }

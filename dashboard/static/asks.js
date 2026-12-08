@@ -22,6 +22,14 @@
   var SCHEMA = new URL('ask/schema.mjs', HERE).href;
   var SLUG = 'volkit-company-ask';
 
+  // The placeholder for an ask: the company, the quote, and the row of buttons
+  // under them. The page holds its shape while the asks are coming.
+  var PLACEHOLDER = [
+    [{ bars: ['40%'] }],
+    [{ bars: ['84%'] }],
+    [{ bars: ['26%', '22%'] }],
+  ];
+
   // The places an ask can be put to. These are links a person follows, not a
   // backend this app reads.
   var POSTS = {
@@ -62,6 +70,10 @@
       this.status.setAttribute('role', 'status');
       loadKit().then(function (kit) {
         host.kit = kit;
+        // While the answer is on its way, the card holds the shape of the ask
+        // that is coming: the page does not jump when it arrives.
+        host.replaceChildren(kit.skeleton(host, PLACEHOLDER));
+        kit.busy(host, true);
         return kit.getJSON(host, '/api/asks/');
       }).then(function (data) {
         host.take(data);
@@ -88,6 +100,7 @@
       list.className = 'ask-list';
       this.asks.forEach(function (ask) { list.appendChild(host.item(ask)); });
       this.replaceChildren(list, this.status);
+      if (this.kit) this.kit.busy(this, false);
     }
 
     // One ask: who the company is, what it holds, the quote to start from, and
@@ -170,6 +183,9 @@
     openEditor(ask, text) {
       var host = this;
       this.editing = ask;
+      // The words the quote had when the editor opened. Cancel puts them back,
+      // so the quote is as it was.
+      this.editingText = text || '';
 
       var box = document.createElement('div');
       box.className = 'ask-editor';
@@ -231,12 +247,28 @@
       field.focus();
     }
 
-    // The edit is let go: the quote is as it was.
+    // The edit is let go: the quote is as it was. The quote was taken out of
+    // the page when the editor opened, so it is built again and put in the
+    // editor's place.
     closeEditor() {
-      if (this.editor) this.editor.remove();
+      var box = this.editor;
+      if (!box) return;
+      // The errors go before the editor does: they belong to it.
+      this.clearErrors();
       this.editor = null;
       this.editing = null;
-      this.clearErrors();
+      var quote = this.quoteFor(this.editingText);
+      quote.classList.add('ask-quote-back');
+      box.replaceWith(quote);
+      this.editingText = null;
+    }
+
+    // The quote, as it is drawn: the same shape, the same words.
+    quoteFor(text) {
+      var quote = document.createElement('blockquote');
+      quote.className = 'ask-quote';
+      quote.textContent = text;
+      return quote;
     }
 
     // The rules of the form, fetched the first time it is needed.
@@ -309,8 +341,10 @@
 
     // Nothing to show: the element and the card it is in leave the page.
     hide() {
-      if (this.kit) this.kit.hide(this);
-      else {
+      if (this.kit) {
+        this.kit.busy(this, false);
+        this.kit.hide(this);
+      } else {
         this.replaceChildren();
         this.hidden = true;
       }

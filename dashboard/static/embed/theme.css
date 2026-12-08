@@ -76,6 +76,11 @@
   --theme-hairline-strong: 1.5px; /* an emphasised border, on the section's card */
   --theme-focus-ring: 2px;        /* the ring around the thing being used */
   --theme-duration-mark: 2.6s;    /* how long a task that was just saved shows */
+  /* The motion: how long a change takes, and how it moves. */
+  --theme-duration-quick: 150ms;   /* a press, a hover */
+  --theme-duration: 200ms;         /* a state change, a list opening */
+  --theme-ease: cubic-bezier(0.2, 0, 0, 1);
+  --theme-skeleton-pulse: 1.6s;    /* the placeholder's own breathing */
   --theme-radius: 7px;
   --theme-radius-card: 10px;
   --theme-radius-pill: 999px;
