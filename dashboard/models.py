@@ -170,14 +170,26 @@ class Task(models.Model):
 
 
 class TaskClaim(models.Model):
-    """That one person took a task on. It is nobody else's business."""
+    """That one person took a task on, and whether it is done.
+
+    A task is held by one person at a time: the task is unique across claims, so
+    two volunteers cannot work on the same task. The holder's name is shown to
+    the others, so nobody duplicates the work.
+
+    A claim that has been finished carries the time it was finished at. That is
+    what the staff read: who did what, and when."""
 
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="task_claims")
     task = models.ForeignKey(Task, on_delete=models.CASCADE, related_name="claims")
     created_at = models.DateTimeField(auto_now_add=True)
+    completed_at = models.DateTimeField(null=True, blank=True, default=None,
+                                        help_text="When the holder marked the task as done.")
 
     class Meta:
-        constraints = [models.UniqueConstraint(fields=["user", "task"], name="uniq_task_claim")]
+        constraints = [
+            models.UniqueConstraint(fields=["user", "task"], name="uniq_task_claim"),
+            models.UniqueConstraint(fields=["task"], name="uniq_task_claim_task"),
+        ]
         ordering = ["-created_at"]
 
     def __str__(self):
