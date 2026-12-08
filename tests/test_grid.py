@@ -216,28 +216,31 @@ def test_a_hole_stands_where_the_card_would_have_stood():
         f"the hole is not under the row above it: {got['team']['top']}")
 
 
-def test_a_narrow_screen_reads_the_columns_in_turn():
-    """On a phone the cards are one column: the middle column first, from the
-    top, then the narrow column beside it."""
+def test_a_narrow_screen_reads_the_rows_as_pairs():
+    """On a phone the cards are one column. The two cards of a row are read
+    across, one after the other, so the phone reads the same pairs the wide
+    screen reads side by side."""
     script = (
         "import { LayoutState } from './dashboard/static/embed/grid/state.js';\n"
         "const s = new LayoutState([\n"
         "  { id: 'tasks', x: 0, y: 0, w: 8 },\n"
         "  { id: 'articles', x: 8, y: 0, w: 4 },\n"
         "  { id: 'cases', x: 0, y: 1, w: 8 },\n"
+        "  { id: 'team', x: 8, y: 1, w: 4 },\n"
         "]);\n"
         "const nodes = [\n"
         "  { id: 'tasks', x: 0, y: 0 },\n"
         "  { id: 'articles', x: 8, y: 0 },\n"
         "  { id: 'cases', x: 0, y: 1 },\n"
+        "  { id: 'team', x: 8, y: 1 },\n"
         "];\n"
         "console.log(JSON.stringify(s.order(nodes, true)));\n"
     )
     out = subprocess.run(["node", "--input-type=module", "-e", script], cwd=ROOT,
                          capture_output=True, text=True)
     assert out.returncode == 0, out.stderr
-    assert json.loads(out.stdout) == ["tasks", "cases", "articles"], \
-        "a phone does not read the columns in turn"
+    assert json.loads(out.stdout) == ["tasks", "articles", "cases", "team"], \
+        "a phone does not read the rows as pairs"
 
 
 def test_a_wide_screen_reads_the_columns_in_turn():

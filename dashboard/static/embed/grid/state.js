@@ -164,9 +164,18 @@ export class LayoutState {
     return { x: d.x, y: 100000 + d.y, w: d.w };
   }
 
-  // Cards on the grid in reading order: the columns in turn, each from the top.
-  // On a narrow screen the grid's own rows are distorted by tall content, so the
-  // order comes from where the cards were put on a wide one.
+  // Cards on the grid in reading order.
+  //
+  // On a wide screen the grid's own rows are the rows, so the order is the
+  // columns in turn, each from the top: the left column reads down, then the
+  // one beside it.
+  //
+  // On a narrow screen the grid's rows are distorted by tall content, so the
+  // order comes from where the cards were put on a wide one. There the rows are
+  // read as pairs: the two cards of a row are read across, one after the other,
+  // and the row under them after that. So a person reads "Do this next" then
+  // "Your certificates" then "Cases that need a voice" then "Your team", which
+  // is how the wide screen reads too.
   //
   // A card that spans the whole width is a band under the columns, so it reads
   // after them: it is in no column of its own.
@@ -179,6 +188,7 @@ export class LayoutState {
     placed.sort(function (a, b) {
       var aBand = a.w >= COLS, bBand = b.w >= COLS;
       if (aBand !== bBand) return aBand ? 1 : -1;
+      if (narrow) return a.y - b.y || a.x - b.x;
       return a.x - b.x || a.y - b.y;
     });
     return placed.map(function (n) { return n.id; });
