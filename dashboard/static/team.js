@@ -1,12 +1,12 @@
 // The "Your team" section: the team the signed-in person is in, the people on
-// it, and the role each one has.
+// it, the role each one has, and the team's next call.
 //
 // The rows come from this app's own backend, given as data-up. The task board
 // keeps the members and decides who they are; this file shows what it is
 // given and decides nothing about what may be seen.
 //
-// No call time is shown: no app here holds one, and a card must not make one
-// up.
+// The call is a chip of words, and only when the task board sends one. A card
+// must not make a call up.
 //
 // Vanilla JS, no framework, no build step, no shadow DOM: the host page
 // styles it by tag name and by class name.
@@ -53,6 +53,7 @@
       var host = this;
       this.members = [];
       this.expanded = false;
+      this.call = '';
       this.listId = 'volkit-team-list-' + (++COUNT);
       loadKit().then(function (kit) {
         host.kit = kit;
@@ -76,16 +77,20 @@
       });
     }
 
-    // What the server said: the team, and the people on it.
+    // What the server said: the team, the people on it, and the next call.
     take(data) {
       var team = data && data.team;
       if (!team) {
         this.members = [];
         this.name = '';
+        this.call = '';
         return;
       }
       this.name = team.name || '';
       this.members = Array.isArray(team.members) ? team.members : [];
+      // The call, when the task board sent one. Nothing else is read from it.
+      var call = team.next_call;
+      this.call = (call && typeof call.label === 'string') ? call.label.trim() : '';
     }
 
     // The heading names the team the person is on.
@@ -122,6 +127,7 @@
       }
       var parts = [list];
       if (this.members.length > VISIBLE) parts.push(this.moreButton());
+      if (this.call) parts.push(this.callChip());
       this.replaceChildren.apply(this, parts);
       if (this.kit) this.kit.busy(this, false);
       this.heading();
@@ -151,6 +157,15 @@
           : 'See the rest of the people (' + hidden + ' more)';
       });
       return button;
+    }
+
+    // The team's next call, as a chip of words under the list. It is there
+    // only when the task board sent one: a card must not make a call up.
+    callChip() {
+      var chip = document.createElement('p');
+      chip.className = 'team-call';
+      chip.textContent = this.call;
+      return chip;
     }
 
     // One person: the letters on a badge, their name, their role, and "You"

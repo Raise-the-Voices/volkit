@@ -325,10 +325,10 @@ def test_every_field_is_named(client, editor):
 
 
 def test_the_section_sits_below_the_cases_slot():
-    """The Amplify section comes after the cases card: it is read after them."""
+    """The posts come after the cases card: they are read after them."""
     cards = json.loads(HOME.read_text())["cards"]
     order = [c["id"] for c in cards]
-    assert order.index("cases") < order.index("amplify")
+    assert order.index("cases") < order.index("amplify-posts")
 
 
 def rows_of_the_grid():
@@ -354,7 +354,7 @@ def test_the_amplify_section_starts_a_row_of_its_own():
     """Every row above it is full, so the section is read on a row of its own."""
     rows = rows_of_the_grid()
     ids = [[c["id"] for c in row] for row in rows]
-    amplify_row = next(i for i, row in enumerate(ids) if "amplify" in row)
+    amplify_row = next(i for i, row in enumerate(ids) if "amplify-posts" in row)
     assert amplify_row > 0, "the section is in the first row"
     for row in rows[:amplify_row]:
         assert sum(int(c["w"]) for c in row) == 12, f"row {row} is not full"
@@ -364,26 +364,28 @@ def test_the_section_is_a_row_of_the_grid():
     """The section is on a row of its own, and it fills the row: a row that
     ends early leaves a hole."""
     rows = rows_of_the_grid()
-    row = next(r for r in rows if any(c["id"] == "amplify" for c in r))
+    row = next(r for r in rows if any(c["id"] == "amplify-posts" for c in r))
     assert sum(int(c["w"]) for c in row) == 12, "the row of the section is not full"
 
 
-def test_the_section_spans_the_width():
-    """The section is a band under the columns, so it reads after them."""
+def test_the_posts_and_the_ask_share_a_row():
+    """The posts are on the wide side, the ask on the narrow side: the row
+    reads from the left, the posts first."""
     cards = json.loads(HOME.read_text())["cards"]
     by_id = {c["id"]: c for c in cards}
-    assert int(by_id["amplify"]["w"]) == 12, "the section is not a band"
+    assert int(by_id["amplify-posts"]["w"]) == 7, "the posts are not the wide side"
+    assert int(by_id["ask"]["w"]) == 5, "the ask is not the narrow side"
 
 
 def test_the_cases_card_is_beside_the_tasks():
-    """The cases card is in the top row, beside the tasks: the row reads from
-    the left, the tasks first."""
+    """The cases card is on the row after the tasks, and the row it is on is
+    full: the page reads from the left, the tasks first."""
     rows = rows_of_the_grid()
-    row = next(r for r in rows if any(c["id"] == "cases" for c in r))
-    ids = [c["id"] for c in row]
-    assert ids.index("do-this-next") < ids.index("cases")
     order = [c["id"] for c in rows for c in c]
-    assert order.index("cases") < order.index("amplify"), "the section is not after the cases"
+    assert order.index("do-this-next") < order.index("cases")
+    row = next(r for r in rows if any(c["id"] == "cases" for c in r))
+    assert sum(int(c["w"]) for c in row) == 12, "the row of the cases is not full"
+    assert order.index("cases") < order.index("amplify-posts"), "the section is not after the cases"
 
 
 # --- The share actions: what a person can do with a post. ---

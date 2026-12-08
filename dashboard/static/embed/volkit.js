@@ -190,6 +190,12 @@
       else text.textContent = step.label;
       li.appendChild(box);
       li.appendChild(text);
+      // How many of the step's own parts are done. A step is one thing here, so
+      // it is 1 of 1 once it is ticked and 0 of 1 before.
+      var count = document.createElement('span');
+      count.className = 'gs-count-step';
+      count.textContent = step.done ? '1/1' : '0/1';
+      li.appendChild(count);
       list.appendChild(li);
     });
     host.replaceChildren(list, certificateBlock(data));

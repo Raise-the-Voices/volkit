@@ -218,6 +218,12 @@ function aTeam(members) {
   };
 }
 
+function aTeamWithACall(label) {
+  const team = aTeam();
+  team.team.next_call = { label };
+  return team;
+}
+
 // --- the tests ------------------------------------------------------------
 
 test('the section shows the team it is given', async () => {
@@ -333,4 +339,20 @@ test('the text of a member is written as text, never as markup', async () => {
 test('the card shows no call time, because there is none to show', async () => {
   const { host } = await mount({ team: aTeam() });
   assert.equal(host.querySelector('.team-call'), null);
+});
+
+test('the call the task board sent is shown as a chip', async () => {
+  const { host } = await mount({ team: aTeamWithACall('Thursday, 14:00') });
+  const chip = host.querySelector('.team-call');
+  assert.ok(chip, 'the call is not on the page');
+  assert.equal(chip.textContent, 'Thursday, 14:00');
+});
+
+test('the text of the call is written as text, never as markup', async () => {
+  const { host } = await mount({
+    team: aTeamWithACall('<img src=x onerror=alert(1)>'),
+  });
+  const chip = host.querySelector('.team-call');
+  assert.equal(chip.textContent, '<img src=x onerror=alert(1)>');
+  assert.equal(chip.children.length, 0, 'the call was built as markup');
 });

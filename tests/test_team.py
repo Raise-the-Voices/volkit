@@ -115,6 +115,64 @@ def test_only_the_safe_fields_of_a_member_are_kept():
 
 
 @override_settings(VOLKIT_TASK_BOARD_URL="https://tasks.example")
+def test_the_call_is_kept():
+    """The team's next call, as the task board says it."""
+    sent = {
+        "team": {
+            "name": "Sudan",
+            "slug": "sudan",
+            "members": [{"name": "Golda", "role_name": "UX", "initials": "G",
+                         "is_owner": False, "is_you": False}],
+            "next_call": {"label": "Thursday, 14:00", "at": "2026-03-05T14:00:00Z"},
+        },
+    }
+    with answer(sent):
+        rows = team.team_for("golda@example.com")
+    assert rows["next_call"] == {"label": "Thursday, 14:00"}
+
+
+@override_settings(VOLKIT_TASK_BOARD_URL="https://tasks.example")
+def test_only_the_label_of_the_call_is_kept():
+    """A field the task board sends that was not expected is dropped."""
+    sent = {
+        "team": {
+            "name": "Sudan",
+            "slug": "sudan",
+            "members": [{"name": "Golda", "role_name": "UX", "initials": "G",
+                         "is_owner": False, "is_you": False}],
+            "next_call": {"label": "Thursday", "attendees": ["a@example.com"]},
+        },
+    }
+    with answer(sent):
+        rows = team.team_for("golda@example.com")
+    assert set(rows["next_call"]) == {"label"}
+
+
+@override_settings(VOLKIT_TASK_BOARD_URL="https://tasks.example")
+def test_a_call_with_no_label_is_no_call():
+    """Nothing to say is nothing to show."""
+    sent = {
+        "team": {
+            "name": "Sudan",
+            "slug": "sudan",
+            "members": [{"name": "Golda", "role_name": "UX", "initials": "G",
+                         "is_owner": False, "is_you": False}],
+            "next_call": {"at": "2026-03-05T14:00:00Z"},
+        },
+    }
+    with answer(sent):
+        rows = team.team_for("golda@example.com")
+    assert rows["next_call"] is None
+
+
+@override_settings(VOLKIT_TASK_BOARD_URL="https://tasks.example")
+def test_a_team_with_no_call_has_no_call():
+    with answer(A_TEAM):
+        rows = team.team_for("golda@example.com")
+    assert rows["next_call"] is None
+
+
+@override_settings(VOLKIT_TASK_BOARD_URL="https://tasks.example")
 def test_a_person_with_no_team_has_no_card():
     """A person in no project: the card is not on the page for them."""
     with answer({"team": None}):
@@ -277,9 +335,9 @@ def cards():
 
 
 def test_the_section_is_beside_the_cases():
-    """The top row of the grid: the tasks, the cases, and the team."""
+    """The team takes the narrow side of the cases' row."""
     card = next(c for c in cards() if c["id"] == "team")
-    assert card["w"] == 3
+    assert card["w"] == 5
 
 
 def test_the_section_sits_beside_the_cases():
@@ -317,7 +375,7 @@ def test_the_classes_the_component_uses_are_styled():
     js = TEAM_JS.read_text()
     css = (STATIC / "dashboard.css").read_text()
     for name in ("team-list", "team-row", "team-badge", "team-name",
-                 "team-you", "team-role", "team-more"):
+                 "team-you", "team-role", "team-more", "team-call"):
         assert name in js, "%s is not used by the script" % name
         assert re.search(r"\.%s\b" % re.escape(name), css), "%s has no rule" % name
 

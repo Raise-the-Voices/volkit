@@ -22,6 +22,9 @@ volkit-getting-started .gs-list li { display: flex; align-items: center; gap: 10
 volkit-getting-started .gs-list li > :last-child { margin-left: 0; }
 volkit-getting-started .gs-step:hover { background: var(--theme-neutral-soft, #eef1f0); }
 volkit-getting-started .gs-text { flex: 1; font-size: var(--theme-size-row, 13.5px); }
+/* The count of the step's own parts, at the far end of its row: 1/1 once it is
+   ticked, 0/1 before. */
+volkit-getting-started .gs-count-step { margin-left: auto; font-size: var(--theme-size-meta, 12px); color: var(--theme-muted, #6b7372); font-variant-numeric: tabular-nums; }
 volkit-getting-started .gs-text a { color: var(--theme-ink, #161a1a); text-decoration: none; }
 volkit-getting-started .gs-text a:hover { text-decoration: underline; }
 volkit-getting-started .gs-box { appearance: none; -webkit-appearance: none; flex: none; width: 16px; height: 16px; margin: 0; border: 1.5px solid var(--theme-muted, #6b7372); border-radius: 4px; background: var(--theme-surface, #ffffff); position: relative; cursor: pointer; }

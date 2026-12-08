@@ -1,17 +1,20 @@
-// The real kit, for the component tests.
+// The real kit, and a small DOM, for the component tests.
 //
 // The components ask the kit for the placeholder that stands in for a thing
 // that is still coming. A test that mocks the kit has to mock that too, and a
 // mock of it is a second copy of it that drifts. So the tests load the real
 // kit.js and give it only the answers the test decides.
 //
+// The DOM here is the browser's names only. A method the browser does not
+// offer is not here either, so a component that calls one fails in the test as
+// it does in the browser — instead of passing here and failing there.
+//
 // Usage:
 //
-//   const kit = realKit(context, { '/api/team/': team });
+//   const page = makePage({ source, name: 'team', answers: { '/api/team/': team } });
 //
-// `context` is the VM context the component runs in; the kit needs the same
-// `document` and `window` the component has, so the placeholder is made in the
-// page that holds the card.
+// `page` is the VM context the component runs in, the document it builds in,
+// and the custom element it defined.
 
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -21,6 +24,157 @@ import vm from 'node:vm';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const KIT_SOURCE = readFileSync(join(ROOT, 'dashboard/static/embed/kit.js'), 'utf8');
 const KIT_URL = 'http://testserver/static/embed/kit.js';
+
+// --- the DOM the components run on -----------------------------------------
+//
+// The names the DOM has. Anything else is refused, so a component that calls
+// a method the browser does not have fails here as well.
+const DOM_METHODS = new Set([
+  'setAttribute', 'getAttribute', 'hasAttribute', 'removeAttribute',
+  'appendChild', 'replaceChildren', 'addEventListener', 'removeEventListener',
+  'click', 'closest', 'querySelector', 'querySelectorAll',
+  'contains', 'remove', 'replaceWith', 'focus', 'insertBefore', 'setProperty',
+]);
+
+// The node itself, without the guard. The tree holds these.
+const RAW = Symbol('raw');
+
+// The element answers the DOM's names and refuses the rest.
+const guard = (node) => new Proxy(node, {
+  get(target, prop, receiver) {
+    if (prop === RAW) return target;
+    if (prop in target) return Reflect.get(target, prop, receiver);
+    if (typeof prop === 'string' && DOM_METHODS.has(prop)) {
+      throw new Error('the page has no method "' + prop + '"');
+    }
+    return undefined;
+  },
+});
+
+// The node itself, without the guard.
+const raw = (node) => (node && node[RAW]) || node;
+
+// Does an element answer to the selector? The shim knows the two kinds the
+// components use: a class, and an attribute with a value.
+function matches(node, selector) {
+  let match = /^\.([\w-]+)$/.exec(selector);
+  if (match) return node.classList.contains(match[1]);
+  match = /^\[([\w-]+)="([^"]*)"\]$/.exec(selector);
+  if (match) return node.getAttribute(match[1]) === match[2];
+  throw new Error('the shim knows only class and attribute selectors: ' + selector);
+}
+
+class Node {
+  constructor(tag) {
+    this.tagName = tag.toUpperCase();
+    this.children = [];
+    this.parentNode = null;
+    this.attributes = {};
+    this.dataset = {};
+    this.classList = new ClassList(this);
+    this.hidden = false;
+    this.textContent = '';
+    this.value = '';
+    this.href = '';
+    this.type = '';
+    this.listeners = {};
+    this.style = {};
+  }
+
+  get className() { return this.attributes.class || ''; }
+  set className(value) {
+    this.attributes.class = value;
+    this.classList.names = new Set(String(value).split(/\s+/).filter(Boolean));
+  }
+
+  setAttribute(name, value) { this.attributes[name] = String(value); }
+  getAttribute(name) { return this.attributes[name] === undefined ? null : this.attributes[name]; }
+  hasAttribute(name) { return name in this.attributes; }
+  removeAttribute(name) { delete this.attributes[name]; }
+
+  appendChild(child) {
+    child.parentNode = this;
+    this.children.push(child);
+    return child;
+  }
+
+  replaceChildren(...nodes) {
+    this.children = [];
+    for (const node of nodes) this.appendChild(node);
+  }
+
+  remove() {
+    if (!this.parentNode) return;
+    const mine = raw(this);
+    this.parentNode.children = this.parentNode.children.filter((c) => c !== mine && raw(c) !== mine);
+    this.parentNode = null;
+  }
+
+  replaceWith(node) {
+    if (!this.parentNode) return;
+    const mine = raw(this);
+    // The tree holds the element itself; the test may hold its guard.
+    const at = this.parentNode.children.findIndex((c) => c === mine || raw(c) === mine);
+    if (at === -1) return;
+    node.parentNode = this.parentNode;
+    this.parentNode.children[at] = node;
+    this.parentNode = null;
+  }
+
+  focus() { this.focused = true; }
+
+  addEventListener(name, fn) { (this.listeners[name] = this.listeners[name] || []).push(fn); }
+  click() { for (const fn of this.listeners.click || []) fn({}); }
+
+  // The nearest element up the tree that carries the class.
+  closest(selector) {
+    const match = /^\.([\w-]+)$/.exec(selector);
+    if (!match) throw new Error('the shim knows only class selectors: ' + selector);
+    let node = this;
+    while (node) {
+      if (node.classList.contains(match[1])) return guard(node);
+      node = node.parentNode;
+    }
+    return null;
+  }
+
+  get text() {
+    if (this.children.length) return this.children.map((c) => c.text).join('');
+    return this.textContent;
+  }
+
+  // Every element under this one, in the order they are on the page.
+  all() {
+    return this.children.flatMap((c) => [c, ...c.all()]);
+  }
+
+  querySelector(selector) {
+    const found = this.all().find((n) => matches(n, selector));
+    return found ? guard(found) : null;
+  }
+
+  querySelectorAll(selector) {
+    return this.all().filter((n) => matches(n, selector)).map(guard);
+  }
+}
+
+class ClassList {
+  constructor(node) { this.node = node; this.names = new Set(); }
+  add(...names) { names.forEach((n) => this.names.add(n)); this.sync(); }
+  remove(...names) { names.forEach((n) => this.names.delete(n)); this.sync(); }
+  contains(name) { return this.names.has(name); }
+  toggle(name, on) {
+    const has = this.names.has(name);
+    const keep = on === undefined ? !has : !!on;
+    if (keep) this.names.add(name);
+    else this.names.delete(name);
+    this.sync();
+    return keep;
+  }
+  sync() { this.node.attributes.class = [...this.names].join(' '); }
+}
+
+// --- the real kit ----------------------------------------------------------
 
 // The real kit, made in the context the component runs in, with the answers the
 // test gives. `answers` maps a path to what the server said; a path that is
@@ -57,4 +211,55 @@ export function realKit(context, answers = {}, { register = true } = {}) {
   };
   if (register) context.window.embedKits[KIT_URL] = () => kit;
   return kit;
+}
+
+// --- the page a component runs on ------------------------------------------
+
+// The page a component runs on: the document it builds in, the window it loads
+// the kit into, and the custom element it defined.
+//
+// `source` is the component's own file, read as text; `name` is the tag it
+// defines; `answers` is what the server says.
+export function makePage({ source, name, answers = {} }) {
+  const document = {
+    currentScript: { src: 'http://testserver/static/' + name + '.js' },
+    head: { appendChild() {} },
+    createElement: (tag) => guard(new Node(tag)),
+    // The page's own events: a component says what it found, another listens.
+    addEventListener() {},
+    dispatchEvent() { return true; },
+    querySelector: () => null,
+  };
+  // The page the elements are on: a component builds its placeholder in the
+  // host's own document.
+  Node.prototype.ownerDocument = document;
+  const window = { embedKits: {} };
+  // The element the component defines: it extends HTMLElement, and the page
+  // keeps it so a test can put it on the page.
+  class HTMLElement extends Node {
+    constructor() { super('div'); this.listeners = {}; }
+  }
+  const defined = {};
+  const customElements = {
+    define(tag, klass) { defined[tag] = klass; },
+    get(tag) { return defined[tag]; },
+  };
+  const context = vm.createContext({
+    document, window, console, customElements, HTMLElement,
+    URL, Promise, Error, Array, Object, Math, isFinite, String, Number, JSON,
+    Date, setTimeout, clearTimeout,
+  });
+  context.globalThis = context;
+  // The real kit, with the answers the test gives. The placeholder the
+  // component shows while it waits is the real one.
+  realKit(context, answers);
+  vm.runInContext(source, context, { filename: name + '.js' });
+  return { context, document, window, defined };
+}
+
+// A new element of a tag name, in the page's own DOM.
+export function element(tag, { classes = [] } = {}) {
+  const node = new Node(tag);
+  for (const one of classes) node.classList.add(one);
+  return node;
 }

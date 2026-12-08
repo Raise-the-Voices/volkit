@@ -128,6 +128,10 @@
       this.canEdit = !!(data && data.can_edit);
       this.help = (data && data.help) || null;
       this.tasks = (data && Array.isArray(data.tasks)) ? data.tasks : [];
+      // Where the board is: the address a volunteer picks another task from.
+      // The board owns the tasks, so the link points there. No address, no link.
+      this.board = (data && typeof data.board_url === 'string' && /^https:\/\//i.test(data.board_url))
+        ? data.board_url : '';
       this.fresh = (focus && focus.id) ? focus.id : null;
     }
 
@@ -262,6 +266,17 @@
         open.rel = 'noopener';
         open.textContent = 'open the task';
         row.appendChild(open);
+      }
+
+      // The quiet way to the board: the system that owns the tasks, where the
+      // other ones are. It sits after the row's own buttons, on its own line.
+      if (this.board) {
+        var board = document.createElement('a');
+        board.className = 'next-alt next-board';
+        board.href = this.board;
+        board.rel = 'noopener';
+        board.textContent = 'or pick another from the board';
+        row.appendChild(board);
       }
 
       // The editor's own controls, away from the volunteer's.

@@ -1,0 +1,18 @@
+{% comment %}
+The "Ask a company to help" section: the asks a volunteer can put to a company.
+It is a card of the grid, in the narrow column beside "Posts you can share".
+
+The card is not on the page when there is no ask: an ask that is not offered is
+not on the board, and with no ask at all there is nothing to show.
+{% endcomment %}
+{% if ask_count %}
+<section class="card ask-section" data-card="{{ card.id }}" data-w="{{ card.w }}"{% if "x" in card %} data-x="{{ card.x }}" data-y="{{ card.y }}"{% endif %} aria-labelledby="ask-heading">
+  <div class="ask-head">
+    <div class="ask-head-text">
+      <h2 class="ask-heading" id="ask-heading">Ask a company to help</h2>
+    </div>
+  </div>
+  <p class="ask-intro">Companies with business in a region have leverage. We do not accuse, we ask. A public, polite question from many voices is hard to ignore.</p>
+  <volkit-company-ask data-up="{{ app_origin }}"></volkit-company-ask>
+</section>
+{% endif %}

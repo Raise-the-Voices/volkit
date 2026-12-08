@@ -102,9 +102,9 @@ def cards():
 
 
 def test_the_section_is_beside_the_tasks(client, person):
-    """The top row of the grid: the tasks on the left, the cases beside them."""
+    """The cases take the wide side of their row, the team the narrow side."""
     card = next(c for c in cards() if c["id"] == "cases")
-    assert card["w"] == 4
+    assert card["w"] == 7
 
 
 def test_the_section_sits_beside_the_tasks():
@@ -181,12 +181,21 @@ def test_the_row_of_a_case_has_room_between_its_parts():
 
 def test_the_row_of_a_case_wraps_on_a_phone():
     """On a narrow screen the row breaks where it must: the actions go on a
-    line of their own, and nothing runs off the side."""
+    line of their own, and nothing runs off the side.
+
+    On a wide screen the actions sit at the far end of the case's own line, so
+    the line of their own is for the phone."""
     css = (STATIC / "dashboard.css").read_text()
     row = [d for s, d in rules(css) if s == ".cases-row"][0]
     actions = [d for s, d in rules(css) if s == ".cases-actions"][0]
     assert "flex-wrap:wrap" in row.replace(" ", "")
-    assert re.search(r"flex:\s*1 0 100%", actions), "the actions do not take a line of their own"
+    assert "margin-left:auto" in actions.replace(" ", ""), \
+        "the actions do not sit at the end of the case's line"
+    # The phone's own rule: the actions take a line of their own.
+    phone = re.search(r"@media \(max-width: 620px\) \{(.*?)\}", css, flags=re.S)
+    assert phone, "there is no rule for the phone"
+    assert re.search(r"flex:\s*1 0 100%", phone.group(1)), \
+        "the actions do not take a line of their own on the phone"
 
 
 def test_no_size_or_colour_of_the_section_is_written_outside_the_theme():

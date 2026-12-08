@@ -54,6 +54,26 @@ def test_a_volunteer_reads_the_list(client, person):
     assert got["help"] is None
 
 
+def test_the_answer_names_the_board(client, person, settings):
+    """Where the board is: the address a volunteer picks another task from."""
+    settings.VOLKIT_TASK_BOARD_URL = "https://tasks.example"
+    client.force_login(person)
+    assert client.get(LIST).json()["board_url"] == "https://tasks.example"
+
+
+def test_the_board_link_is_https_only(client, person, settings):
+    """An address that is not https is not a link a browser follows."""
+    settings.VOLKIT_TASK_BOARD_URL = "http://tasks.example"
+    client.force_login(person)
+    assert client.get(LIST).json()["board_url"] == ""
+
+
+def test_no_board_means_no_board_link(client, person, settings):
+    settings.VOLKIT_TASK_BOARD_URL = ""
+    client.force_login(person)
+    assert client.get(LIST).json()["board_url"] == ""
+
+
 def test_a_task_that_is_not_offered_is_not_in_the_list(client, person):
     Task.objects.create(title="Old one", description="It is done.", active=False)
     client.force_login(person)
@@ -341,7 +361,7 @@ def test_the_section_is_the_second_card_of_the_dashboard():
     assert order.index("getting-started") < order.index("do-this-next")
     widths = {c["id"]: c.get("w") for c in cards}
     assert widths["getting-started"] is None, "the sidebar's width is the page's"
-    assert widths["do-this-next"] == 5
+    assert widths["do-this-next"] == 7
 
 
 def test_the_section_is_inside_the_grid(client, person):
@@ -372,7 +392,7 @@ def test_the_section_is_a_card_of_its_own(client, person):
     page = client.get("/").content.decode()
     tag = re.search(r'<section class="[^"]*next-section[^"]*"[^>]*data-card="do-this-next"[^>]*>', page)
     assert tag, "the section is not a card of the grid"
-    assert 'data-w="5"' in tag.group(0)
+    assert 'data-w="7"' in tag.group(0)
 
 
 def test_every_task_is_in_the_list(client, person):

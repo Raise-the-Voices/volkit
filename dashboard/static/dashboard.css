@@ -156,6 +156,9 @@ volkit-do-this-next { display: grid; gap: var(--theme-space-8); }
 /* The button that opens the rest of the list: the same quiet look as the other
    text buttons, on a line of its own under the list. */
 .next-more { display: block; width: fit-content; margin-top: var(--theme-space-8); }
+/* The quiet way to the board: the system that owns the tasks. It sits after
+   the row's own buttons, on a line of its own. */
+.next-board { flex: 1 0 100%; margin-top: var(--theme-space-8); }
 .next-claimed { color: var(--theme-ink-2); background: var(--theme-neutral-soft); border-color: var(--theme-border-strong); cursor: default; }
 .next-help { margin: 0; font: var(--theme-size-label)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
 .next-remove { color: var(--theme-bad); }
@@ -276,12 +279,16 @@ volkit-share { display: contents; }
 .amp-source-link { color: var(--theme-accent-deep); }
 .amp-shared-note { margin: 0; font: var(--theme-weight-medium) var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ok); }
 
-/* The "Ask a company to help" card: it sits inside the Amplify section, under
-   the posts. It holds the asks a volunteer can put to a company, the quote to
-   start from, and the three things they can do with one.
-   Colours and the type come from embed/theme.css. */
-.ask-inner { display: grid; gap: var(--theme-space-12); padding-top: var(--theme-space-16); border-top: var(--theme-hairline) solid var(--theme-border); }
-.ask-card-title { margin: 0; font: var(--theme-weight-bold) var(--theme-size-card-title)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-tight); }
+/* The "Ask a company to help" card: it is a card of the grid, in the narrow
+   column beside "Posts you can share". It holds the asks a volunteer can put
+   to a company, the quote to start from, and the three things they can do with
+   one. Colours and the type come from embed/theme.css. */
+.card.ask-section { display: grid; gap: var(--theme-space-12); }
+.card.ask-section > * + * { margin-top: 0; }
+/* The heading row: the card's name. Nothing else sits in it. */
+.ask-head { display: flex; align-items: baseline; gap: var(--theme-space-10); flex-wrap: wrap; }
+.ask-head-text { display: flex; align-items: baseline; gap: var(--theme-space-10); flex-wrap: wrap; }
+.ask-heading { margin: 0; font: var(--theme-weight-bold) var(--theme-size-section)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-tight); }
 .ask-intro { margin: 0; font: var(--theme-size-row)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink-2); }
 volkit-company-ask { display: grid; gap: var(--theme-space-12); }
 .ask-list { display: grid; margin: 0; padding: 0; list-style: none; gap: var(--theme-space-12); }
@@ -321,6 +328,42 @@ volkit-company-ask { display: grid; gap: var(--theme-space-12); }
 .ask-quiet:hover { background: var(--theme-neutral-soft); border-color: var(--theme-neutral-soft); }
 .ask-status { min-height: 1em; margin: 0; font: var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
 .ask-status-error { color: var(--theme-bad); }
+/* The "Your certificates" card: what the signed-in person has earned, and how
+   far they are on the way to what is next. It is a card of the grid, in the top
+   row beside "Do this next". The mock's shape
+   (demos.linkedtrust.us/i/rtv-volunteer-dash/). Colours and the type come from
+   embed/theme.css. */
+.cert-section { display: grid; gap: var(--theme-space-12); }
+/* The card's own rhythm of margins is replaced by the section's gap. */
+.card.cert-section > * + * { margin-top: 0; }
+/* The heading row: the section's name, and the line under it. */
+.cert-head { display: flex; align-items: baseline; gap: var(--theme-space-10); flex-wrap: wrap; }
+.cert-head-text { display: flex; align-items: baseline; gap: var(--theme-space-10); flex-wrap: wrap; }
+.cert-heading { margin: 0; font: var(--theme-weight-bold) var(--theme-size-section)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-tight); }
+.cert-sub { font: var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
+/* The list of certificates, under the heading row. */
+volkit-certificates { display: grid; gap: var(--theme-space-8); }
+.cert-list { display: grid; margin: 0; padding: 0; list-style: none; }
+/* One certificate: the mark beside it, and what it says. The mark is a round
+   seal, filled when the certificate is earned and hollow when it is not. */
+.cert-item { display: grid; grid-template-columns: var(--theme-control-seal) minmax(0, 1fr); align-items: start; gap: var(--theme-space-12); padding: var(--theme-space-12) 0; border-top: var(--theme-hairline) solid var(--theme-border); }
+.cert-item:first-child { padding-top: 0; border-top: 0; }
+.cert-item > * { min-width: 0; }
+/* The seal: a round mark with a ring around it. */
+.cert-seal { display: block; width: var(--theme-control-seal); height: var(--theme-control-seal); border-radius: 50%; border: var(--theme-hairline-strong) solid var(--theme-accent); background: var(--theme-accent-soft); }
+/* A certificate that is not earned yet: the seal is an outline, not a fill. */
+.cert-seal-pending { border-style: dashed; background: none; }
+/* What the certificate is, what it means, and when it was earned. */
+.cert-body { display: grid; gap: var(--theme-space-4); }
+.cert-name { font: var(--theme-weight-bold) var(--theme-size-row)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-tight); }
+.cert-note { font: var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink-2); }
+.cert-when { font: var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
+/* How far along the certificate is: a bar, and the count behind it. */
+.cert-progress-wrap { display: grid; gap: var(--theme-space-4); margin-top: var(--theme-space-4); }
+.cert-meter { height: var(--theme-size-meter); border-radius: var(--theme-radius-pill); background: var(--theme-neutral-soft); overflow: hidden; }
+.cert-meter-fill { height: 100%; border-radius: var(--theme-radius-pill); background: var(--theme-accent); }
+.cert-progress { font: var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); font-variant-numeric: tabular-nums; }
+
 /* The "Cases that need a voice" card: the cases that are waiting for a report,
    and what a volunteer can do about each one. It is a card of the grid, in the
    middle column, under "Do this next". The mock's shape
@@ -353,9 +396,10 @@ volkit-cases { display: grid; gap: var(--theme-space-8); }
 .cases-stale-warn { color: var(--theme-warn); }
 .cases-stale-urgent { color: var(--theme-bad); }
 .cases-stale-none { color: var(--theme-muted); }
-/* The three things a volunteer can do with a case: they are on a line of their
-   own, under the case. */
-.cases-actions { display: flex; align-items: baseline; gap: var(--theme-space-16); flex-wrap: wrap; flex: 1 0 100%; }
+/* The three things a volunteer can do with a case: they sit at the far end of
+   the case's own line, the way the mock puts them. On a phone the line is full
+   already, so they take a line of their own under the case. */
+.cases-actions { display: flex; align-items: baseline; gap: var(--theme-space-16); flex-wrap: wrap; margin-left: auto; }
 .cases-act { font: var(--theme-weight-bold) var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-accent-deep); text-decoration: none; white-space: nowrap; }
 .cases-act:hover { text-decoration: underline; }
 .cases-act:focus-visible { outline: var(--theme-focus-ring) solid var(--theme-accent); outline-offset: var(--theme-space-2); }
@@ -364,6 +408,8 @@ volkit-cases { display: grid; gap: var(--theme-space-8); }
 .cases-more { display: block; width: fit-content; margin-top: var(--theme-space-8); font: var(--theme-weight-bold) var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-accent-deep); background: transparent; border: var(--theme-hairline) solid var(--theme-border-strong); border-radius: var(--theme-radius); padding: var(--theme-space-8) var(--theme-space-16); cursor: pointer; }
 .cases-more:hover { background: var(--theme-neutral-soft); border-color: var(--theme-accent); }
 .cases-more:focus-visible { outline: var(--theme-focus-ring) solid var(--theme-accent); outline-offset: var(--theme-focus-ring); }
+/* On a phone the case's own line is full: the actions go under it. */
+@media (max-width: 620px) { .cases-actions { flex: 1 0 100%; margin-left: 0; } }
 /* The note under the list: what the cases are for, and where they go next. */
 .cases-note { margin: 0; font: var(--theme-size-label)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
 
@@ -398,18 +444,30 @@ volkit-cases { display: grid; gap: var(--theme-space-8); }
 .team-more:hover { background: var(--theme-neutral-soft); border-color: var(--theme-accent); }
 .team-more:focus-visible { outline: var(--theme-focus-ring) solid var(--theme-accent); outline-offset: var(--theme-focus-ring); }
 
-/* The "What happened" section: what is new, and what the signed-in person has
-   done. Two cards side by side under one heading.
+/* The team's next call: a chip of words under the list. It is there only when
+   the task board sent one. */
+.team-call { margin: 0; font: var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-accent-deep); background: var(--theme-accent-soft); border-radius: var(--theme-radius-pill); padding: var(--theme-space-4) var(--theme-space-12); width: fit-content; }
+
+/* The "What happened" cards: the news, and the person's own activity. On the
+   dashboard each is a card of the grid, beside the other; on the feed page they
+   are two columns of one card.
    Colours and the type come from embed/theme.css. */
 .card.activity-section { display: grid; gap: var(--theme-space-12); }
 .card.activity-section > * + * { margin-top: 0; }
+/* Which card is which: the news on the wide side of the row, the person's own
+   activity on the narrow side, and the feed page's card that holds both. */
+.activity-news, .activity-mine, .activity-all { min-width: 0; }
 .activity-head { display: flex; align-items: center; justify-content: space-between; gap: var(--theme-space-16); flex-wrap: wrap; }
 .activity-head-text { display: flex; align-items: baseline; gap: var(--theme-space-10); flex-wrap: wrap; }
 .activity-heading { margin: 0; font: var(--theme-weight-bold) var(--theme-size-section)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-tight); }
 .activity-sub { font: var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
-/* The two cards: the news, and the person's own activity. */
-.activity-inner { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--theme-space-24); }
-/* One card on its own takes the whole row: half a row of one column reads as
+/* The columns inside the card: the news, and the person's own activity. One
+   card of the grid holds one column, so it takes the card's whole width; the
+   feed page holds both, and they are read across. */
+.activity-inner { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--theme-space-24); }
+/* The feed page: the whole feed in one card, its two columns read across. */
+.activity-all .activity-inner { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+/* One column on its own takes the whole row: half a row of one column reads as
    something missing. */
 .activity-inner:has(> .activity-card:only-child) { grid-template-columns: minmax(0, 1fr); }
 .activity-card { display: grid; gap: var(--theme-space-12); align-content: start; min-width: 0; }
@@ -418,6 +476,8 @@ volkit-cases { display: grid; gap: var(--theme-space-8); }
 .activity-card[hidden] { display: none; }
 .activity-card-title { margin: 0; font: var(--theme-weight-bold) var(--theme-size-card-title)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-tight); }
 /* A group of entries: today's, this week's, earlier. */
+/* The line under a column's title: what the column holds. */
+.activity-card-sub { font: var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); font-weight: var(--theme-weight-regular); }
 .act-group { display: grid; gap: var(--theme-space-8); }
 .act-group + .act-group { margin-top: var(--theme-space-16); }
 .act-group-heading { margin: 0; font: var(--theme-weight-bold) var(--theme-size-label)/var(--theme-leading-tight) var(--theme-font-body); color: var(--theme-muted); text-transform: uppercase; letter-spacing: var(--theme-track-eyebrow); }
@@ -457,7 +517,7 @@ a.act-title:hover { text-decoration: underline; }
 .activity-see-all { font: var(--theme-size-nav)/var(--theme-leading) var(--theme-font-body); color: var(--theme-accent-deep); text-decoration: none; }
 .activity-see-all:hover { text-decoration: underline; }
 .activity-see-all:focus-visible { outline: var(--theme-focus-ring) solid var(--theme-accent); outline-offset: var(--theme-space-2); }
-@media (max-width: 900px) { .activity-inner { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 900px) { .activity-all .activity-inner { grid-template-columns: minmax(0, 1fr); } }
 
 /* The page's footer: what the page is, and the places it goes to. The width and
    the room are the page's own (.page); the colours and the type come from

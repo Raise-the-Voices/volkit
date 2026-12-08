@@ -18,6 +18,9 @@
   --theme-neutral-soft: #eef1f0;
   --theme-accent: #25646a;
   --theme-accent-deep: #1d5257;
+  /* A soft accent: a mark that says something is there, without shouting.
+     The mock's --accent-soft. */
+  --theme-accent-soft: #e3eeef;
   --theme-on-accent: #ffffff;
   --theme-cat-0: #007fa3; --theme-cat-1: #c94f58; --theme-cat-2: #5c8a27;
   --theme-cat-3: #9d4270; --theme-cat-4: #a3780a; --theme-cat-5: #009b83;
@@ -41,6 +44,7 @@
   --theme-size-label: 11.5px;     /* an eyebrow, a small caption */
   --theme-size-badge: 11px;       /* a badge */
   --theme-weight-bold: 700;
+  --theme-weight-regular: 400;
   --theme-weight-medium: 600;
   --theme-track-tight: -0.01em;
   --theme-track-eyebrow: 0.06em;
@@ -49,6 +53,8 @@
   /* The size of the things a row holds, where the text size is not enough:
      the dot that marks an entry's kind. */
   --theme-size-dot: 8px;
+  /* The height of a meter: how much of a certificate is done. */
+  --theme-size-meter: 8px;
   /* The spacing scale: the room between things and inside them. The same step
      means the same room wherever it is used. */
   --theme-space-2: 2px;
@@ -72,6 +78,7 @@
   --theme-control-box: 28px;      /* a square control, like the form's close */
   --theme-control-check: 16px;    /* a checkbox in the form */
   --theme-control-avatar: 26px;   /* the badge on a post: an author's initials */
+  --theme-control-seal: 46px;     /* the round mark beside a certificate's name */
   --theme-hairline: 1px;          /* a border between things */
   --theme-hairline-strong: 1.5px; /* an emphasised border, on the section's card */
   --theme-focus-ring: 2px;        /* the ring around the thing being used */
@@ -101,6 +108,7 @@
     --theme-neutral-soft: #252b2a;
     --theme-accent: #5aa3aa;
     --theme-accent-deep: #8ec4c9;
+    --theme-accent-soft: #1e3336;
     --theme-on-accent: #101413;
     --theme-ok: #4cc44c; --theme-warn: #d9a441; --theme-bad: #e07a7a;
     --theme-shadow: none;

@@ -8,7 +8,7 @@ itself when it has nothing to show.
 {% endcomment %}
 {% load dashboard_tags %}
 {% if has_news or has_activity %}
-<section class="card activity-section" data-card="{{ card.id }}" data-w="{{ card.w }}"{% if "x" in card %} data-x="{{ card.x }}" data-y="{{ card.y }}"{% endif %} aria-labelledby="activity-heading">
+<section class="card activity-section activity-all" data-card="{{ card.id }}" data-w="{{ card.w }}"{% if "x" in card %} data-x="{{ card.x }}" data-y="{{ card.y }}"{% endif %} aria-labelledby="activity-heading">
   <div class="activity-head">
     <div class="activity-head-text">
       <h2 class="activity-heading" id="activity-heading">What happened</h2>
