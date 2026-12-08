@@ -1,0 +1,183 @@
+// The task's own page: the row of actions under the facts.
+//
+// The component is a custom element that builds its own DOM, so the tests drive
+// the real file: a small DOM stands in for the browser, the component is put on
+// the page, and what it puts there is read back.
+//
+// Run it with: node --test tests/task_component.test.mjs
+
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
+import { makePage } from './kit_shim.mjs';
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
+const SOURCE = readFileSync(join(ROOT, 'dashboard/static/task.js'), 'utf8');
+
+// --- the kit the component calls ------------------------------------------
+//
+// The kit writes down what the component sent, so a test can say what the
+// server answered.
+function makeKit(answer) {
+  const written = [];
+  return {
+    written,
+    request(host, method, path, body) {
+      written.push({ method, path, body });
+      if (typeof answer === 'function') return answer(method, path, body);
+      if (answer instanceof Error) return Promise.reject(answer);
+      return Promise.resolve({ status: 200, data: answer || {} });
+    },
+    getJSON(host, path) {
+      throw new Error('the component asked for something else: ' + path);
+    },
+  };
+}
+
+// Mount the element and let it finish its work.
+async function mount({ claimed = false, completed = false, holder = '', answer } = {}) {
+  const kit = makeKit(answer);
+  const page = makePage({ source: SOURCE, name: 'task', kit });
+  const Element = page.defined['volkit-task-actions'];
+  const host = new Element();
+  host.dataset.up = 'http://testserver';
+  host.dataset.taskId = '7';
+  host.dataset.claimed = claimed ? '1' : '0';
+  host.dataset.held = (claimed || holder) ? '1' : '0';
+  host.dataset.completed = completed ? '1' : '0';
+  host.dataset.holder = holder;
+  host.connectedCallback();
+  // The kit arrives on its own promise.
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  return { host, kit };
+}
+
+// The row of buttons: the first child of the element.
+function row(host) {
+  return host.children[0];
+}
+
+function buttonNamed(host, text) {
+  return row(host).children.find((b) => b.textContent === text) || null;
+}
+
+// Let the promises settle.
+async function settle() {
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  await new Promise((resolve) => setTimeout(resolve, 0));
+}
+
+// --- the tests ------------------------------------------------------------
+
+test('a free task offers the claim button', async () => {
+  const { host } = await mount({});
+  const claim = buttonNamed(host, 'Claim this task');
+  assert.ok(claim, 'there is no claim button');
+  assert.equal(claim.className, 'btn');
+});
+
+test('a task somebody else holds says who has it', async () => {
+  const { host } = await mount({ holder: 'Sam Lee' });
+  assert.equal(buttonNamed(host, 'Claim this task'), null, 'there is a claim button');
+  const taken = row(host).children[0];
+  assert.equal(taken.className, 'next-taken');
+  assert.equal(taken.textContent, 'Taken by Sam Lee');
+});
+
+test('claiming the task asks the server', async () => {
+  const { host, kit } = await mount({});
+  buttonNamed(host, 'Claim this task').click();
+  await settle();
+  assert.equal(kit.written.length, 1);
+  assert.equal(kit.written[0].method, 'POST');
+  assert.equal(kit.written[0].path, '/api/tasks/7/claim/');
+});
+
+test('a claimed task is the holder`s, with a way to let it go', async () => {
+  const { host } = await mount({ claimed: true });
+  assert.equal(buttonNamed(host, 'Claim this task'), null, 'there is a claim button');
+  const release = buttonNamed(host, 'release it');
+  assert.ok(release, 'there is no release button');
+  assert.ok(release.className.includes('next-alt'), 'the release button is not a quiet button');
+});
+
+test('letting the task go asks the server', async () => {
+  const { host, kit } = await mount({ claimed: true });
+  buttonNamed(host, 'release it').click();
+  await settle();
+  assert.equal(kit.written.length, 1);
+  assert.equal(kit.written[0].method, 'DELETE');
+  assert.equal(kit.written[0].path, '/api/tasks/7/claim/');
+});
+
+test('the holder can mark the task as done', async () => {
+  const { host } = await mount({ claimed: true });
+  const done = buttonNamed(host, 'Mark as done');
+  assert.ok(done, 'there is no done button');
+  assert.equal(done.className, 'btn next-done');
+});
+
+test('marking the task as done asks the server', async () => {
+  const { host, kit } = await mount({ claimed: true });
+  buttonNamed(host, 'Mark as done').click();
+  await settle();
+  assert.equal(kit.written.length, 1);
+  assert.equal(kit.written[0].method, 'POST');
+  assert.equal(kit.written[0].path, '/api/tasks/7/complete/');
+});
+
+test('a task that is done says so, and offers nothing more', async () => {
+  const { host } = await mount({ claimed: true, completed: true });
+  assert.equal(buttonNamed(host, 'Mark as done'), null, 'there is a done button');
+  const note = row(host).children.find((n) => n.className === 'next-done-note');
+  assert.ok(note, 'there is no note');
+  assert.equal(note.textContent, 'Done');
+});
+
+test('a task that is taken says who has it and drops the claim button', async () => {
+  const { host } = await mount({
+    answer: () => Promise.reject({
+      status: 409,
+      data: { detail: 'This task is taken by another volunteer.', claimed_by: { name: 'Sam Lee' } },
+    }),
+  });
+  buttonNamed(host, 'Claim this task').click();
+  await settle();
+  assert.equal(buttonNamed(host, 'Claim this task'), null, 'the claim button is still there');
+  const taken = row(host).children[0];
+  assert.equal(taken.className, 'next-taken');
+  assert.equal(taken.textContent, 'Taken by Sam Lee');
+});
+
+test('a task that is taken by somebody with no name says another volunteer', async () => {
+  const { host } = await mount({
+    answer: () => Promise.reject({
+      status: 409,
+      data: { claimed_by: { name: '' } },
+    }),
+  });
+  buttonNamed(host, 'Claim this task').click();
+  await settle();
+  const taken = row(host).children[0];
+  assert.equal(taken.textContent, 'Taken by another volunteer');
+});
+
+test('the holder`s name is written as text, never as markup', async () => {
+  const { host } = await mount({ holder: '<img src=x onerror=alert(1)>' });
+  const taken = row(host).children[0];
+  assert.equal(taken.textContent, 'Taken by <img src=x onerror=alert(1)>');
+  assert.equal(taken.children.length, 0, 'the name was built as markup');
+});
+
+test('the file names no host of its own', () => {
+  assert.ok(!SOURCE.includes('http://'), 'the file names a host');
+  assert.ok(!SOURCE.includes('https://'), 'the file names a host');
+});
+
+test('the file writes no markup', () => {
+  assert.ok(!SOURCE.includes('innerHTML'), 'the file writes markup');
+  assert.ok(!SOURCE.includes('insertAdjacentHTML'), 'the file writes markup');
+});
