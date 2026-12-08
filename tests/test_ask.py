@@ -76,6 +76,20 @@ def test_an_ask_that_is_not_offered_is_not_in_the_list(client, person, ask):
     assert client.get(LIST).json()["asks"] == []
 
 
+def test_the_list_says_where_to_sign_in(client, person, ask):
+    """The card offers a way back in when the session has ended, so it needs
+    to know where signing in is."""
+    client.force_login(person)
+    got = client.get(LIST).json()
+    assert got["login_url"] == "http://testserver/auth/login/"
+
+
+def test_the_sign_in_address_is_the_one_the_nav_bar_gives(client, person, ask):
+    """One place decides where signing in is."""
+    client.force_login(person)
+    assert client.get(LIST).json()["login_url"] == client.get("/api/nav/").json()["login_url"]
+
+
 def test_a_volunteer_cannot_write_the_asks(client, person, ask):
     client.force_login(person)
     assert client.post(LIST, body(), content_type="application/json", **EMBED).status_code == 403
@@ -349,7 +363,8 @@ def test_the_classes_the_script_uses_are_styled():
                  "ask-quote", "ask-note", "ask-actions", "ask-btn", "ask-edit",
                  "ask-editor", "ask-editor-label", "ask-editor-field",
                  "ask-editor-hint", "ask-editor-error", "ask-editor-actions",
-                 "ask-quiet", "ask-save", "ask-status", "ask-status-error"):
+                 "ask-quiet", "ask-save", "ask-status", "ask-status-error",
+                 "ask-session", "ask-signin"):
         assert name in js, "%s is not used by the script" % name
         assert re.search(r"\.%s\b" % re.escape(name), css), "%s has no rule" % name
 
