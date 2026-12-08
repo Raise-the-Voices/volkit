@@ -250,6 +250,26 @@
         var release = quietButton('release it', function () { host.release(task); });
         release.classList.add('next-release');
         row.appendChild(release);
+        if (!task.completed) {
+          var finish = document.createElement('button');
+          finish.type = 'button';
+          finish.className = 'btn next-done';
+          finish.textContent = 'Mark as done';
+          finish.addEventListener('click', function () { host.complete(task); });
+          row.appendChild(finish);
+        } else {
+          var finished = document.createElement('span');
+          finished.className = 'next-done-note';
+          finished.textContent = 'Done';
+          row.appendChild(finished);
+        }
+      } else if (task.claimed_by) {
+        // Somebody else has it: there is nothing to press. It is a fact, so it
+        // is quiet grey text where the button was.
+        var taken = document.createElement('span');
+        taken.className = 'next-taken';
+        taken.textContent = 'Taken by ' + (task.claimed_by.name || 'another volunteer');
+        row.appendChild(taken);
       } else {
         var claim = document.createElement('button');
         claim.type = 'button';
@@ -259,10 +279,12 @@
         row.appendChild(claim);
       }
 
-      if (task.url && /^https:\/\//i.test(task.url)) {
+      // The task's own page: what it is, how long it takes, what it earns, and
+      // who holds it. The board is one click from there.
+      if (task.page_url) {
         var open = document.createElement('a');
         open.className = 'next-alt';
-        open.href = task.url;
+        open.href = task.page_url;
         open.rel = 'noopener';
         open.textContent = 'open the task';
         row.appendChild(open);
@@ -326,7 +348,31 @@
           host.paint();
         })
         .catch(function (error) {
-          host.say(error.status === 403 ? 'You cannot claim this task.' : 'The task was not claimed.', true);
+          if (error.status === 409) {
+            // Somebody else has it. The server says who, and the row says so too.
+            var who = error.data && error.data.claimed_by ? error.data.claimed_by.name : '';
+            task.claimed_by = { name: who };
+            host.say('Taken by ' + (who || 'another volunteer') + '.', true);
+          } else if (error.status === 403) {
+            host.say('You cannot claim this task.', true);
+          } else {
+            host.say('The task was not claimed.', true);
+          }
+          host.paint();
+        });
+    }
+
+    complete(task) {
+      var host = this;
+      this.say('Marking the task as done…');
+      this.kit.request(this, 'POST', '/api/tasks/' + task.id + '/complete/', {})
+        .then(function () {
+          task.completed = true;
+          host.say('The task is done.');
+          host.paint();
+        })
+        .catch(function (error) {
+          host.say(error.status === 403 ? 'You cannot mark this task as done.' : 'The task was not marked as done.', true);
         });
     }
 
