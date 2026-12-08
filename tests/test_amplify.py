@@ -331,6 +331,27 @@ def test_the_section_sits_below_the_cases_slot():
     assert order.index("cases") < order.index("amplify-posts")
 
 
+def test_the_handle_is_a_row_of_its_own():
+    """The handle is a whole row. Beside a short field it had no room for a
+    real handle, and it ran out of the dialog."""
+    page = (ROOT / "dashboard" / "templates" / "dashboard" / "amplify_posts.html").read_text()
+    dialog = re.search(r"<dialog class=\"amplify-dialog\".*?</dialog>", page, re.S).group(0)
+    assert 'id="amplify-field-handle"' in dialog
+    assert "field-row" not in dialog, "the handle is still in a row of two"
+
+
+def test_a_field_s_input_fits_the_field_it_is_in():
+    """An input keeps its own minimum width unless it is told otherwise, and a
+    long value then runs out of the dialog and brings a scrollbar along."""
+    css = (STATIC / "dashboard.css").read_text()
+    rules = re.findall(r"\.field-input\s*\{([^}]*)\}", css)
+    assert rules, "there is no rule for a field's input"
+    body = " ".join(rules)
+    assert "box-sizing: border-box" in body
+    assert re.search(r"width:\s*100%", body)
+    assert re.search(r"min-width:\s*0", body)
+
+
 def rows_of_the_grid():
     """The grid's rows, as the grid packs them: left to right in page order,
     twelve columns a row. The sidebar is not a card of the grid, and a card
