@@ -12,6 +12,7 @@ from rest_framework.views import APIView
 
 from .models import NavPlace
 from .navtools import row
+from .net import login_url
 from .session import name_of
 
 
@@ -41,7 +42,7 @@ class NavView(APIView):
             "site": {"name": settings.SITE_NAME, "url": request.build_absolute_uri("/")},
             "places": places,
             "me": me_of(u) if signed_in else None,
-            "login_url": request.build_absolute_uri("/auth/login/"),
+            "login_url": login_url(request),
             "tools": row(places) if signed_in else [],
         })
 

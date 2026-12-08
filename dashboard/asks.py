@@ -18,6 +18,7 @@ from rest_framework.views import APIView
 
 from .models import (ASK_FACT_MAX, ASK_FACTS_MAX, DRAFT_MAX, CompanyAsk,
                      CompanyAskDraft)
+from .net import login_url
 from .security import IsEditor
 
 
@@ -83,6 +84,8 @@ class AskListView(AsksMixin, APIView):
         return Response({
             "asks": CompanyAskSerializer(asks, many=True, context=context).data,
             "can_edit": request.user.is_staff,
+            # Where to sign in, for the person whose session has ended.
+            "login_url": login_url(request),
         })
 
     def post(self, request):

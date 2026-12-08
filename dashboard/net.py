@@ -10,6 +10,14 @@ def app_origin(request):
     return f"{request.scheme}://{request.get_host()}"
 
 
+def login_url(request):
+    """Where a person signs in, on this app's own address.
+
+    The path is written down once, here. The nav bar and the cards that offer a
+    way back in both ask this."""
+    return request.build_absolute_uri("/auth/login/")
+
+
 def url_origin(url):
     """The origin of a URL: its scheme and host, without a path."""
     scheme, _, rest = url.partition("://")
