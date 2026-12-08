@@ -165,6 +165,15 @@ volkit-do-this-next { display: grid; gap: var(--theme-space-8); }
 .next-status { min-height: 1em; margin: 0; font: var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
 .next-status-error { color: var(--theme-bad); }
 .next-empty { margin: 0; color: var(--theme-muted); }
+/* A task somebody else has taken on: it is a fact, not an action, so it is
+   quiet grey text where the Claim button was. */
+.next-taken { font: var(--theme-size-nav)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
+/* "Mark as done": quiet, like the card's other buttons, so it does not
+   compete with the claim the volunteer came here for. */
+.next-done { color: var(--theme-accent-deep); background: transparent; border-color: var(--theme-border-strong); }
+.next-done:hover { background: var(--theme-neutral-soft); border-color: var(--theme-accent); }
+/* The task is done: a quiet note, not a button. */
+.next-done-note { font: var(--theme-weight-bold) var(--theme-size-badge)/var(--theme-leading-tight) var(--theme-font-body); color: var(--theme-ok); background: var(--theme-neutral-soft); border-radius: var(--theme-radius-pill); padding: var(--theme-space-4) var(--theme-space-10); white-space: nowrap; }
 /* The editor's form: the same fields for everyone, the messages under the ones
    that are wrong. Both sections' editors use this form. */
 .next-dialog, .amplify-dialog { width: calc(100% - var(--theme-space-32)); max-width: var(--theme-width-dialog); padding: var(--theme-space-24); color: var(--theme-ink); background: var(--theme-surface); border: var(--theme-hairline) solid var(--theme-border-strong); border-radius: var(--theme-radius-card); box-shadow: var(--theme-shadow-menu); }
@@ -538,3 +547,59 @@ a.act-title:hover { text-decoration: underline; }
   .site-footer { padding-top: var(--theme-space-16); }
   .footer-row { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* The task's own page: what the volunteer is to do, and what they can do with
+   it. One column to read in, like the post's own page.
+   Colours and the type come from embed/theme.css. */
+.card.task-page { display: grid; gap: var(--theme-space-16); max-width: var(--theme-width-post); margin: var(--theme-space-24) auto 0; }
+.card.task-page > * + * { margin-top: 0; }
+.task-title { margin: 0; font: var(--theme-weight-bold) var(--theme-size-section)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-tight); }
+.task-desc { margin: 0; font: var(--theme-size-body)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink-2); }
+/* The facts of the task: a label and its value, one line each. The label is
+   quiet, the value is read. */
+.task-facts { display: grid; gap: var(--theme-space-8); margin: 0; }
+.task-fact { display: grid; grid-template-columns: var(--theme-width-fact) minmax(0, 1fr); gap: var(--theme-space-10); align-items: baseline; }
+.task-fact > * { min-width: 0; }
+.task-fact-label { font: var(--theme-weight-bold) var(--theme-size-label)/var(--theme-leading-tight) var(--theme-font-body); color: var(--theme-muted); text-transform: uppercase; letter-spacing: var(--theme-track-eyebrow); }
+.task-fact-value { margin: 0; font: var(--theme-size-row)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink); display: flex; gap: var(--theme-space-8); flex-wrap: wrap; }
+/* What the page says about the task's state: one line, before the actions. */
+.task-status { margin: 0; font: var(--theme-weight-medium) var(--theme-size-row)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink); }
+/* The row of what the volunteer can do with the task. */
+.task-actions { display: flex; align-items: baseline; gap: var(--theme-space-16); flex-wrap: wrap; }
+.task-release { color: var(--theme-accent-deep); }
+/* The quiet line under the row: what happened. */
+.task-status-line { min-height: 1em; margin: 0; font: var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
+.task-status-line-error { color: var(--theme-bad); }
+/* On a narrow screen the label sits above its value: two columns of a fact do
+   not fit side by side in a phone's width. */
+@media (max-width: 480px) {
+  .task-fact { grid-template-columns: minmax(0, 1fr); gap: var(--theme-space-2); }
+}
+
+/* The staff's list of what has been done: who did what, and when, and the way
+   to take a task off the board.
+   Colours and the type come from embed/theme.css. */
+.card.dones-page { display: grid; gap: var(--theme-space-16); max-width: var(--theme-width-post); margin: var(--theme-space-24) auto 0; }
+.card.dones-page > * + * { margin-top: 0; }
+.dones-title { margin: 0; font: var(--theme-weight-bold) var(--theme-size-section)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-tight); }
+.dones-list { display: grid; margin: 0; padding: 0; list-style: none; }
+.dones-row { display: flex; align-items: baseline; gap: var(--theme-space-10) var(--theme-space-16); flex-wrap: wrap; padding: var(--theme-space-12) 0; border-top: var(--theme-hairline) solid var(--theme-border); }
+.dones-row:first-child { padding-top: 0; border-top: 0; }
+.dones-who { font: var(--theme-weight-bold) var(--theme-size-row)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink); }
+.dones-what { font: var(--theme-size-row)/var(--theme-leading) var(--theme-font-body); color: var(--theme-accent-deep); text-decoration: none; }
+.dones-what:hover { text-decoration: underline; }
+.dones-what:focus-visible { outline: var(--theme-focus-ring) solid var(--theme-accent); outline-offset: var(--theme-space-2); }
+.dones-team { font: var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
+.dones-when { font: var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.dones-delete { margin-left: auto; }
+.dones-remove { font: var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-bad); background: transparent; border: var(--theme-hairline) solid var(--theme-border-strong); border-radius: var(--theme-radius); padding: var(--theme-space-4) var(--theme-space-10); cursor: pointer; }
+.dones-remove:hover { background: var(--theme-neutral-soft); border-color: var(--theme-bad); }
+.dones-remove:focus-visible { outline: var(--theme-focus-ring) solid var(--theme-accent); outline-offset: var(--theme-space-2); }
+.dones-empty { margin: 0; color: var(--theme-muted); }
+/* On a narrow screen the row is one thing under another, and the button goes
+   with the rest of it, not floating off on its own. */
+@media (max-width: 620px) {
+  .dones-row { flex-direction: column; align-items: flex-start; gap: var(--theme-space-4); }
+  .dones-delete { margin-left: 0; }
+}
+

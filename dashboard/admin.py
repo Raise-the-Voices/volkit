@@ -34,7 +34,7 @@ class TaskAdmin(admin.ModelAdmin):
 
 @admin.register(TaskClaim)
 class TaskClaimAdmin(admin.ModelAdmin):
-    list_display = ("user", "task", "created_at")
+    list_display = ("user", "task", "created_at", "completed_at")
 
 
 @admin.register(ShareablePost)

@@ -151,11 +151,24 @@ has a heading of its own and the editor's button in the same row. Every task is 
 list, newest first unless the editor has given an order. The list shows three to begin
 with, so a long list does not stretch the page, and "Read all (N)" opens the rest. The
 list is this app's own — Taiga's tasks stay in Taiga — and an editor (the staff of this
-app, `is_staff`) writes it; a volunteer reads it, claims a task and lets it go. A claim is
-one person's: nobody else sees it, and nobody else can take it away.
+app, `is_staff`) writes it; a volunteer reads it, claims a task, marks it done and lets it
+go. A task is held by one person at a time: the others see who holds it by name, so nobody
+works on the same task twice, and only the holder can let it go.
 `dashboard/static/next/schema.mjs` holds the rules of the form and exports `LIMITS`, which a
 test holds to the model's own limits; the vendored Zod checks the form before it is sent,
 and the server checks it again.
+
+## A task's own page
+
+`/tasks/<id>/`: what a volunteer is to do, and what they can do with it. It is not a public
+page like a post's: it says who holds the task and whether it is done, so it needs a sign-in.
+The facts are the server's — the full description, the team, the tags, how long it takes, what
+it earns — and the actions are the volunteer's own: claim it, let it go, or mark it done.
+`dashboard/static/task.js` is the row of buttons under them.
+
+A task that has been marked as done counts toward the certificate: the certificate is for
+work that was finished, not for work that was taken on. The staff see what has been done on
+`/tasks/completions/`, and can take a task off the board from there.
 
 ## The Amplify section
 

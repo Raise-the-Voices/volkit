@@ -1,17 +1,22 @@
-"""The dashboard app's pages: the landing page and the dashboards.
+"""The dashboard app's pages: the landing page, the dashboards, a task's own page,
+and the staff's list of what has been done.
 
 The cards of a dashboard, and the rules for them, are in cards.py."""
 
 from django.contrib.auth.views import redirect_to_login
-from django.shortcuts import get_object_or_404, render
+from django.core.exceptions import PermissionDenied
+from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 
 from ghost import client as ghost_client
 
 from .cards import cards_for, load_dashboard
+from .certificates import case_advocate_progress
 from .models import (App, CompanyAsk, OnboardingState, PostShare, ShareablePost,
                      Task, TaskClaim)
 from .net import url_host, url_origin
+from .session import name_of
+from .tasks import board_url
 
 
 def site_has_posts():
@@ -98,3 +103,80 @@ def amplify_post(request, pk):
         "shared": (request.user.is_authenticated
                    and PostShare.objects.filter(user=request.user, post=post).exists()),
     })
+
+
+def task_status(claim, holder_name, is_holder):
+    """What the page says about the task's state, in one line.
+
+    The holder's name is shown when it is known. A holder with no name at all
+    is "another volunteer": a name is never made up."""
+    if claim is None:
+        return "Free. Nobody has taken this task on."
+    if is_holder:
+        return "You finished this task." if claim.completed_at else "You have this task."
+    if holder_name:
+        return f"Taken by {holder_name}."
+    return "Taken by another volunteer."
+
+
+def task_page(request, pk):
+    """The task's own page: what the volunteer is to do, and what they can do with it.
+
+    It is not public, like a post's page is: the page says who holds the task
+    and whether it is done, and that is other people's business too. A visitor
+    who is not signed in is sent to the sign-in page."""
+    if not request.user.is_authenticated:
+        return redirect_to_login(request.get_full_path(), "/auth/login/")
+    task = get_object_or_404(Task, pk=pk)
+    claim = TaskClaim.objects.filter(task=task).select_related("user").first()
+    holder = claim.user if claim else None
+    holder_name = name_of(holder) if holder else ""
+    is_holder = bool(claim and claim.user_id == request.user.id)
+    return render(request, "dashboard/task.html", {
+        "task": task,
+        "holder_name": holder_name,
+        "is_holder": is_holder,
+        "is_held": claim is not None,
+        "is_done": bool(claim and claim.completed_at),
+        "status": task_status(claim, holder_name, is_holder),
+        "board_host": url_host(task.url),
+        "board_url": board_url(),
+        # The volunteer's own progress: how many of the certificate's tasks
+        # they have done. Nobody else's progress is shown.
+        "progress": (case_advocate_progress(request.user)
+                     if task.counts_toward_certificate else None),
+    })
+
+
+def completions_page(request):
+    """What the staff can see: the tasks that have been done, and who did them.
+
+    The staff of this app are the ones who may change the tasks, so the check
+    is the same one they have everywhere else: `is_staff` on this host's own
+    account. A volunteer who finds this address gets nothing."""
+    if not request.user.is_authenticated:
+        return redirect_to_login(request.get_full_path(), "/auth/login/")
+    if not request.user.is_staff:
+        raise PermissionDenied
+    claims = (TaskClaim.objects.filter(completed_at__isnull=False)
+              .select_related("user", "task")
+              .order_by("-completed_at"))
+    # The name of the person who did each task, as this app calls a person.
+    rows = [{"claim": claim, "who": name_of(claim.user)} for claim in claims]
+    return render(request, "dashboard/completions.html", {
+        "rows": rows,
+    })
+
+
+def completion_delete(request, pk):
+    """Take a task off the board: the staff's own way of removing a done task.
+
+    The task goes, and the claim with it. A form posts here; the page it comes
+    from is the staff's list of what has been done."""
+    if not request.user.is_authenticated:
+        return redirect_to_login(request.get_full_path(), "/auth/login/")
+    if not request.user.is_staff:
+        raise PermissionDenied
+    claim = get_object_or_404(TaskClaim, pk=pk)
+    claim.task.delete()
+    return redirect("task-completions")

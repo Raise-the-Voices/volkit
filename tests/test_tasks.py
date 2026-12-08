@@ -8,6 +8,7 @@ from pathlib import Path
 import pytest
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
+from django.utils import timezone
 
 from conftest import EMBED
 from dashboard.models import Task, TaskClaim
@@ -160,6 +161,171 @@ def test_a_claim_of_a_task_that_is_not_there_is_refused(client, person):
     assert client.post(LIST + "999/claim/", {}, content_type="application/json", **EMBED).status_code == 404
 
 
+# --- Who holds a task: one volunteer at a time. -------------------------------
+
+def test_a_task_is_held_by_one_person_at_a_time(client, person, other):
+    """Two volunteers do not work on the same task: the second one is refused."""
+    task = Task.objects.create(title="Write the report", description="It is short.")
+    client.force_login(person)
+    assert client.post(LIST + f"{task.id}/claim/", {}, content_type="application/json", **EMBED).status_code == 200
+    client.force_login(other)
+    assert client.post(LIST + f"{task.id}/claim/", {}, content_type="application/json", **EMBED).status_code == 409
+    assert TaskClaim.objects.count() == 1
+
+
+def test_the_claim_tells_who_holds_the_task(client, person, other):
+    """The other volunteers see who has it, so nobody duplicates the work."""
+    task = Task.objects.create(title="Write the report", description="It is short.")
+    client.force_login(person)
+    client.post(LIST + f"{task.id}/claim/", {}, content_type="application/json", **EMBED)
+    client.force_login(other)
+    row = client.get(LIST).json()["tasks"][0]
+    assert row["claimed"] is False, "it is not the reader's"
+    assert row["claimed_by"]["name"] == "a@example.com"
+    assert row["claimed_by"]["is_you"] is False
+
+
+def test_the_holder_sees_their_own_claim(client, person):
+    task = Task.objects.create(title="Write the report", description="It is short.")
+    client.force_login(person)
+    client.post(LIST + f"{task.id}/claim/", {}, content_type="application/json", **EMBED)
+    row = client.get(LIST).json()["tasks"][0]
+    assert row["claimed"] is True
+    assert row["claimed_by"]["is_you"] is True
+
+
+def test_a_free_task_has_no_holder(client, person):
+    Task.objects.create(title="Write the report", description="It is short.")
+    client.force_login(person)
+    row = client.get(LIST).json()["tasks"][0]
+    assert row["claimed_by"] is None
+    assert row["completed"] is False
+    assert row["completed_by"] is None
+
+
+def test_the_holder_s_name_is_never_invented(client, db):
+    """A person with no name and no email is called by their username, and a
+    name is never made up."""
+    nameless = get_user_model().objects.create_user(username="volunteer-7", email="")
+    task = Task.objects.create(title="Write the report", description="It is short.")
+    client.force_login(nameless)
+    client.post(LIST + f"{task.id}/claim/", {}, content_type="application/json", **EMBED)
+    assert client.get(LIST).json()["tasks"][0]["claimed_by"]["name"] == "volunteer-7"
+
+
+def test_a_claim_of_a_task_that_is_not_offered_is_refused(client, person):
+    """A task that is not on offer cannot be picked up."""
+    task = Task.objects.create(title="Old one", description="It is done.", active=False)
+    client.force_login(person)
+    assert client.post(LIST + f"{task.id}/claim/", {}, content_type="application/json", **EMBED).status_code == 404
+
+
+def test_a_claim_twice_by_the_same_person_is_the_same_claim(client, person):
+    task = Task.objects.create(title="Write the report", description="It is short.")
+    client.force_login(person)
+    first = client.post(LIST + f"{task.id}/claim/", {}, content_type="application/json", **EMBED)
+    second = client.post(LIST + f"{task.id}/claim/", {}, content_type="application/json", **EMBED)
+    assert first.status_code == 200
+    assert second.status_code == 200
+    assert TaskClaim.objects.count() == 1
+
+
+def test_the_refusal_says_who_has_the_task(client, person, other):
+    """The answer to a refused claim names the holder: the volunteer knows who
+    to ask."""
+    task = Task.objects.create(title="Write the report", description="It is short.")
+    client.force_login(person)
+    client.post(LIST + f"{task.id}/claim/", {}, content_type="application/json", **EMBED)
+    client.force_login(other)
+    got = client.post(LIST + f"{task.id}/claim/", {}, content_type="application/json", **EMBED)
+    assert got.json()["claimed_by"]["name"] == "a@example.com"
+
+
+def test_a_person_cannot_release_somebody_elses_claim(client, person, other):
+    """A claim cannot be taken away from the person who holds it."""
+    task = Task.objects.create(title="Write the report", description="It is short.")
+    client.force_login(person)
+    client.post(LIST + f"{task.id}/claim/", {}, content_type="application/json", **EMBED)
+    client.force_login(other)
+    assert client.delete(LIST + f"{task.id}/claim/", **EMBED).status_code == 403
+    assert TaskClaim.objects.count() == 1
+
+
+def test_releasing_a_task_nobody_holds_is_fine(client, person):
+    """Letting go of nothing changes nothing."""
+    task = Task.objects.create(title="Write the report", description="It is short.")
+    client.force_login(person)
+    assert client.delete(LIST + f"{task.id}/claim/", **EMBED).status_code == 204
+    assert TaskClaim.objects.count() == 0
+
+
+# --- Marking a task as done. --------------------------------------------------
+
+def test_a_task_can_be_marked_as_done(client, person):
+    task = Task.objects.create(title="Write the report", description="It is short.")
+    client.force_login(person)
+    client.post(LIST + f"{task.id}/claim/", {}, content_type="application/json", **EMBED)
+    got = client.post(LIST + f"{task.id}/complete/", {}, content_type="application/json", **EMBED)
+    assert got.status_code == 200
+    assert TaskClaim.objects.get().completed_at is not None
+
+
+def test_only_the_holder_can_mark_a_task_as_done(client, person, other):
+    task = Task.objects.create(title="Write the report", description="It is short.")
+    client.force_login(person)
+    client.post(LIST + f"{task.id}/claim/", {}, content_type="application/json", **EMBED)
+    client.force_login(other)
+    got = client.post(LIST + f"{task.id}/complete/", {}, content_type="application/json", **EMBED)
+    assert got.status_code == 403
+    assert TaskClaim.objects.get().completed_at is None
+
+
+def test_a_task_cannot_be_marked_as_done_without_a_claim(client, person):
+    task = Task.objects.create(title="Write the report", description="It is short.")
+    client.force_login(person)
+    got = client.post(LIST + f"{task.id}/complete/", {}, content_type="application/json", **EMBED)
+    assert got.status_code == 403
+
+
+def test_marking_a_task_as_done_twice_keeps_the_first_time(client, person):
+    """The first time it was done is the time it was done."""
+    task = Task.objects.create(title="Write the report", description="It is short.")
+    client.force_login(person)
+    client.post(LIST + f"{task.id}/claim/", {}, content_type="application/json", **EMBED)
+    client.post(LIST + f"{task.id}/complete/", {}, content_type="application/json", **EMBED)
+    first = TaskClaim.objects.get().completed_at
+    client.post(LIST + f"{task.id}/complete/", {}, content_type="application/json", **EMBED)
+    assert TaskClaim.objects.get().completed_at == first
+
+
+def test_a_completed_task_still_holds_its_claim(client, person, other):
+    """A finished task is not handed to somebody else behind the holder's back."""
+    task = Task.objects.create(title="Write the report", description="It is short.")
+    client.force_login(person)
+    client.post(LIST + f"{task.id}/claim/", {}, content_type="application/json", **EMBED)
+    client.post(LIST + f"{task.id}/complete/", {}, content_type="application/json", **EMBED)
+    client.force_login(other)
+    assert client.post(LIST + f"{task.id}/claim/", {}, content_type="application/json", **EMBED).status_code == 409
+
+
+def test_the_list_says_a_task_is_done(client, person):
+    task = Task.objects.create(title="Write the report", description="It is short.")
+    client.force_login(person)
+    client.post(LIST + f"{task.id}/claim/", {}, content_type="application/json", **EMBED)
+    client.post(LIST + f"{task.id}/complete/", {}, content_type="application/json", **EMBED)
+    row = client.get(LIST).json()["tasks"][0]
+    assert row["completed"] is True
+    assert row["completed_by"]["name"] == "a@example.com"
+    assert row["completed_by"]["is_you"] is True
+
+
+def test_the_task_s_page_is_in_the_answer(client, person):
+    """The card's "open the task" link points at the task's own page."""
+    task = Task.objects.create(title="Write the report", description="It is short.")
+    client.force_login(person)
+    assert client.get(LIST).json()["tasks"][0]["page_url"].endswith(f"/tasks/{task.id}/")
+
+
 def test_the_model_holds_the_tags_to_the_limit():
     task = Task(title="Write the report", description="It is short.", tags=["one"] * 6)
     with pytest.raises(ValidationError):
@@ -193,6 +359,174 @@ def test_the_add_button_is_for_the_editor_only(client, person, editor):
     editor_page = client.get("/").content.decode()
     assert "data-next-add" in editor_page
     assert 'id="next-dialog"' in editor_page
+
+
+# --- The task's own page: what a volunteer reads before they start. ----------
+
+def test_the_task_s_page_is_there(client, person):
+    task = Task.objects.create(title="Write the report",
+                               description="His case has had no update since April.")
+    client.force_login(person)
+    page = client.get(f"/tasks/{task.id}/").content.decode()
+    assert "Write the report" in page
+    assert "His case has had no update since April." in page
+
+
+def test_the_task_s_page_needs_a_sign_in(client, person):
+    """The page says who holds the task, so it is not a public page."""
+    task = Task.objects.create(title="Write the report", description="It is short.")
+    client.force_login(person)
+    client.logout()
+    assert client.get(f"/tasks/{task.id}/").status_code == 302
+
+
+def test_the_task_s_page_says_who_holds_it(client, person, other):
+    task = Task.objects.create(title="Write the report", description="It is short.")
+    client.force_login(person)
+    client.post(LIST + f"{task.id}/claim/", {}, content_type="application/json", **EMBED)
+    client.force_login(other)
+    page = client.get(f"/tasks/{task.id}/").content.decode()
+    assert "Taken by" in page
+    assert "a@example.com" in page
+
+
+def test_the_task_s_page_says_a_task_is_free_when_nobody_holds_it(client, person):
+    task = Task.objects.create(title="Write the report", description="It is short.")
+    client.force_login(person)
+    assert "Free" in client.get(f"/tasks/{task.id}/").content.decode()
+
+
+def test_the_task_s_page_tells_the_actions_whether_the_task_is_held(client, person, other):
+    """The row of buttons has to know that somebody holds the task, or it would
+    offer a claim button for a task that is already taken."""
+    task = Task.objects.create(title="Write the report", description="It is short.")
+    client.force_login(person)
+    client.post(LIST + f"{task.id}/claim/", {}, content_type="application/json", **EMBED)
+    client.force_login(other)
+    page = client.get(f"/tasks/{task.id}/").content.decode()
+    assert 'data-held="1"' in page
+
+    # A task nobody holds: the claim button is the right one.
+    free = Task.objects.create(title="Another one", description="It is short.")
+    page = client.get(f"/tasks/{free.id}/").content.decode()
+    assert 'data-held="0"' in page
+
+
+def test_the_task_s_page_names_the_holder(client, person, other):
+    """The row of buttons is told who holds the task, so it can say so."""
+    other.first_name = ""
+    other.last_name = ""
+    other.email = ""
+    other.username = "volunteer-7"
+    other.save()
+    task = Task.objects.create(title="Write the report", description="It is short.")
+    TaskClaim.objects.create(user=other, task=task)
+    client.force_login(person)
+    page = client.get(f"/tasks/{task.id}/").content.decode()
+    assert 'data-held="1"' in page
+    assert 'data-holder="volunteer-7"' in page
+    assert "Taken by volunteer-7" in page
+
+
+def test_the_task_s_page_has_the_link_to_the_board(client, person):
+    task = Task.objects.create(title="Write the report", description="It is short.",
+                               url="https://cases.example/khalid")
+    client.force_login(person)
+    assert 'href="https://cases.example/khalid"' in client.get(f"/tasks/{task.id}/").content.decode()
+
+
+def test_the_task_s_page_says_how_long_the_task_takes(client, person):
+    task = Task.objects.create(title="Write the report", description="It is short.", minutes=45)
+    client.force_login(person)
+    assert "45 minutes" in client.get(f"/tasks/{task.id}/").content.decode()
+
+
+def test_the_task_s_page_shows_the_reader_s_own_certificate_count(client, person, other):
+    """The count on the page is the reader's own: how many of the certificate's
+    tasks they have done. It is never anybody else's."""
+    task = Task.objects.create(title="Write the report", description="It is short.",
+                               counts_toward_certificate=True)
+    # The other person has done one of the certificate's tasks.
+    done = Task.objects.create(title="Another one", description="It is short.",
+                               counts_toward_certificate=True)
+    claim = TaskClaim.objects.create(user=other, task=done)
+    claim.completed_at = timezone.now()
+    claim.save()
+
+    client.force_login(person)
+    assert "0 of 5 done" in client.get(f"/tasks/{task.id}/").content.decode()
+
+    # The other person's page says their own count, not this person's.
+    client.force_login(other)
+    assert "1 of 5 done" in client.get(f"/tasks/{task.id}/").content.decode()
+
+
+def test_the_task_s_page_leaves_out_the_certificate_line_when_it_does_not_count(client, person):
+    task = Task.objects.create(title="Write the report", description="It is short.",
+                               counts_toward_certificate=False)
+    client.force_login(person)
+    assert "Certificate" not in client.get(f"/tasks/{task.id}/").content.decode()
+
+
+# --- The staff's list of what has been done. ---------------------------------
+
+def test_a_volunteer_cannot_see_the_completions_page(client, person):
+    """The staff's list is the staff's: the check is the same one they have
+    everywhere else."""
+    client.force_login(person)
+    assert client.get("/tasks/completions/").status_code == 403
+
+
+def test_the_completions_page_lists_what_was_done(client, editor):
+    task = Task.objects.create(title="Write the report", description="It is short.")
+    person = get_user_model().objects.create_user(username="a@example.com", email="a@example.com")
+    claim = TaskClaim.objects.create(user=person, task=task)
+    claim.completed_at = timezone.now()
+    claim.save()
+    client.force_login(editor)
+    page = client.get("/tasks/completions/").content.decode()
+    assert "a@example.com" in page
+    assert "Write the report" in page
+
+
+def test_the_completions_page_says_when_there_is_nothing(client, editor):
+    client.force_login(editor)
+    assert "No task has been marked as done yet" in client.get("/tasks/completions/").content.decode()
+
+
+def test_the_completions_page_names_the_person_the_way_the_rest_of_the_app_does(client, editor):
+    """The name of a person is written in one place, so the staff's list says the
+    same name as the task's page does."""
+    task = Task.objects.create(title="Write the report", description="It is short.")
+    person = get_user_model().objects.create_user(username="volunteer-7",
+                                                   email="", first_name="Tara",
+                                                   last_name="Osei")
+    claim = TaskClaim.objects.create(user=person, task=task)
+    claim.completed_at = timezone.now()
+    claim.save()
+    client.force_login(editor)
+    assert "Tara Osei" in client.get("/tasks/completions/").content.decode()
+
+
+def test_an_editor_can_delete_a_task_from_the_completions_page(client, editor):
+    task = Task.objects.create(title="Write the report", description="It is short.")
+    person = get_user_model().objects.create_user(username="a@example.com", email="a@example.com")
+    claim = TaskClaim.objects.create(user=person, task=task)
+    claim.completed_at = timezone.now()
+    claim.save()
+    client.force_login(editor)
+    assert client.post(f"/tasks/completions/{claim.id}/delete/").status_code == 302
+    assert not Task.objects.exists()
+
+
+def test_the_completions_page_delete_is_for_staff_only(client, person, other):
+    task = Task.objects.create(title="Write the report", description="It is short.")
+    claim = TaskClaim.objects.create(user=other, task=task)
+    claim.completed_at = timezone.now()
+    claim.save()
+    client.force_login(person)
+    assert client.post(f"/tasks/completions/{claim.id}/delete/").status_code == 403
+    assert Task.objects.exists()
 
 
 # --- The editor's form: the markup a person reads, and the styles behind it. ---

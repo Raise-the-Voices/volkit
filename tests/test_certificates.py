@@ -12,6 +12,7 @@ from pathlib import Path
 
 import pytest
 from django.contrib.auth import get_user_model
+from django.utils import timezone
 
 from dashboard import certificates
 from dashboard.models import OnboardingState, Task, TaskClaim
@@ -39,6 +40,14 @@ def a_task(counts=True):
     """A task, and whether it counts toward a certificate."""
     return Task.objects.create(title="Write the report", description="It is short.",
                                counts_toward_certificate=counts)
+
+
+def done_task(person, counts=True):
+    """A task the person has claimed and finished."""
+    claim = TaskClaim.objects.create(user=person, task=a_task(counts))
+    claim.completed_at = timezone.now()
+    claim.save()
+    return claim
 
 
 def tick_all(person):
@@ -130,17 +139,24 @@ def test_the_list_finished_earns_the_certificate(client, person):
 
 def test_only_the_tasks_that_count_are_counted(client, person):
     """A task that does not count toward a certificate does not count."""
-    counted = a_task(counts=True)
-    a_task(counts=False)
-    TaskClaim.objects.create(user=person, task=counted)
+    done_task(person, counts=True)
+    done_task(person, counts=False)
     client.force_login(person)
     row = _row(client, "case-advocate")
     assert row["progress"] == 1
 
 
+def test_a_task_that_is_not_finished_does_not_count(client, person):
+    """The certificate is for work that was done, not for work that was taken on."""
+    TaskClaim.objects.create(user=person, task=a_task())
+    client.force_login(person)
+    # A card with nothing to show hides, so there is no card at all.
+    assert client.get("/api/me/certificates/").json()["certificates"] == []
+
+
 def test_five_case_tasks_earn_the_certificate(client, person):
     for _ in range(certificates.CASE_ADVOCATE_TASKS):
-        TaskClaim.objects.create(user=person, task=a_task())
+        done_task(person)
     client.force_login(person)
     row = _row(client, "case-advocate")
     assert row["state"] == "earned"
@@ -149,7 +165,7 @@ def test_five_case_tasks_earn_the_certificate(client, person):
 
 def test_one_person_s_progress_is_not_another_s(client, person, other):
     """The card is the person's own: the other person's claim is not counted."""
-    TaskClaim.objects.create(user=other, task=a_task())
+    done_task(other)
     tick_all(person)
     client.force_login(person)
     row = _row(client, "case-advocate")

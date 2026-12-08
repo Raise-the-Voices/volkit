@@ -74,6 +74,7 @@
   --theme-width-post: 640px;      /* the post's own page: a column to read in */
   --theme-width-field: 130px;     /* the short field beside a long one */
   --theme-width-act-date: 46px;   /* the date column of an activity row */
+  --theme-width-fact: 100px;      /* the label column of a task's facts */
   --theme-height-bar: 48px;       /* the nav bar's height */
   --theme-control-box: 28px;      /* a square control, like the form's close */
   --theme-control-check: 16px;    /* a checkbox in the form */

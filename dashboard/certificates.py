@@ -54,20 +54,29 @@ def _onboarding_certificate(user):
     }
 
 
-def _case_advocate_certificate(user):
-    """The Case Advocate certificate: how many of its tasks the person has done.
+def case_advocate_progress(user):
+    """How many of the Case Advocate tasks this person has done, and how many there are.
 
-    Only the tasks that count toward a certificate count here."""
+    Only the tasks that count toward a certificate count here, and only the ones
+    that are done: a certificate is for work that was finished, not for work
+    that was taken on."""
     done = TaskClaim.objects.filter(
-        user=user, task__counts_toward_certificate=True).count()
+        user=user, task__counts_toward_certificate=True,
+        completed_at__isnull=False).count()
+    return {"done": min(done, CASE_ADVOCATE_TASKS), "target": CASE_ADVOCATE_TASKS}
+
+
+def _case_advocate_certificate(user):
+    """The Case Advocate certificate: how many of its tasks the person has done."""
+    progress = case_advocate_progress(user)
     return {
         "id": "case-advocate",
         "name": "Case Advocate",
-        "state": "earned" if done >= CASE_ADVOCATE_TASKS else "in_progress",
+        "state": "earned" if progress["done"] >= CASE_ADVOCATE_TASKS else "in_progress",
         "note": f"Earned by completing {CASE_ADVOCATE_TASKS} case tasks.",
         "earned_at": None,
-        "progress": min(done, CASE_ADVOCATE_TASKS),
-        "target": CASE_ADVOCATE_TASKS,
+        "progress": progress["done"],
+        "target": progress["target"],
     }
 
 
