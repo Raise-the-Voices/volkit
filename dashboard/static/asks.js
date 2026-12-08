@@ -65,9 +65,14 @@
       this.asks = [];
       this.editing = null;
       this.schemaPromise = null;
+      this.loginUrl = '';
       this.status = document.createElement('p');
       this.status.className = 'ask-status';
       this.status.setAttribute('role', 'status');
+      // The message does not stay on the page for ever: it goes when it is
+      // read, or when the person does something about it.
+      this.statusTimer = null;
+      this.statusDelay = 6000;
       loadKit().then(function (kit) {
         host.kit = kit;
         // While the answer is on its way, the card holds the shape of the ask
@@ -91,11 +96,17 @@
     // person wrote for it, if they wrote any.
     take(data) {
       this.asks = (data && Array.isArray(data.asks)) ? data.asks : [];
+      this.loginUrl = (data && data.login_url) || '';
     }
 
     // The asks, one under the other.
     paint() {
       var host = this;
+      // The list is built again and put in place of what was there, so the
+      // editor that stood in the page is gone. Forget it here, where it
+      // happens, rather than hold on to a node that is no longer on the page.
+      this.editor = null;
+      this.editing = null;
       var list = document.createElement('ul');
       list.className = 'ask-list';
       this.asks.forEach(function (ask) { list.appendChild(host.item(ask)); });
@@ -204,6 +215,8 @@
       field.setAttribute('aria-label', 'Your own words');
       field.setAttribute('aria-describedby', 'ask-editor-hint ask-editor-error');
       field.value = text || '';
+      // Writing again means the message that was there is being read.
+      field.addEventListener('input', function () { host.clearStatus(); });
       box.appendChild(field);
 
       var hint = document.createElement('p');
@@ -219,6 +232,14 @@
       error.setAttribute('role', 'alert');
       error.hidden = true;
       box.appendChild(error);
+
+      // Shown only when the session has ended: the words are still here, and
+      // this is how the person gets back in.
+      var session = document.createElement('p');
+      session.className = 'ask-session';
+      session.setAttribute('role', 'alert');
+      session.hidden = true;
+      box.appendChild(session);
 
       var row = document.createElement('div');
       row.className = 'ask-editor-actions';
@@ -237,6 +258,14 @@
       cancel.addEventListener('click', function () { host.closeEditor(); });
       row.appendChild(cancel);
 
+      // The way back in, for when the session has ended. It stays out of the
+      // way until it is needed.
+      var signin = document.createElement('a');
+      signin.className = 'ask-signin';
+      signin.textContent = 'Sign in';
+      signin.hidden = true;
+      row.appendChild(signin);
+
       box.appendChild(row);
 
       // The editor takes the quote's place: the box is where the quote was.
@@ -253,8 +282,10 @@
     closeEditor() {
       var box = this.editor;
       if (!box) return;
-      // The errors go before the editor does: they belong to it.
+      // The errors go before the editor does: they belong to it. So does the
+      // message: the person has let go of the edit.
       this.clearErrors();
+      this.clearStatus();
       this.editor = null;
       this.editing = null;
       var quote = this.quoteFor(this.editingText);
@@ -298,6 +329,12 @@
           })
           .catch(function (error) {
             host.say('Your words were not saved.', true);
+            if (error.status === 401) {
+              // The session has ended. The words are still in the box: the
+              // person signs in and saves them again.
+              host.showSessionEnded();
+              return;
+            }
             if (error.status === 400 && error.data) host.showErrors(error.data);
           });
       });
@@ -352,9 +389,47 @@
       if (card) card.hidden = true;
     }
 
+    // What the card says under the asks. It does not stay there for ever: it
+    // goes on its own, so a message that is no longer true does not sit on
+    // the page.
     say(text, isError) {
+      this.clearStatus();
       this.status.textContent = text;
       this.status.classList.toggle('ask-status-error', !!isError);
+      var host = this;
+      this.statusTimer = setTimeout(function () { host.clearStatus(); }, this.statusDelay);
+    }
+
+    clearStatus() {
+      if (this.statusTimer) {
+        clearTimeout(this.statusTimer);
+        this.statusTimer = null;
+      }
+      this.status.textContent = '';
+      this.status.classList.remove('ask-status-error');
+    }
+
+    // The session has ended: the words are still in the box, and this is how
+    // the person gets back in to save them.
+    showSessionEnded() {
+      if (!this.editor) return;
+      var session = this.editor.querySelector('.ask-session');
+      if (session) {
+        session.textContent = 'Your session has ended. Sign in to save your words.';
+        session.hidden = false;
+      }
+      var signin = this.editor.querySelector('.ask-signin');
+      if (signin) {
+        signin.href = this.signInUrl();
+        signin.hidden = false;
+      }
+    }
+
+    // Where to sign in, back to the page the person is on.
+    signInUrl() {
+      var base = this.loginUrl || '';
+      if (!base) return '';
+      return base + '?next=' + encodeURIComponent(location.href);
     }
   });
 })();
