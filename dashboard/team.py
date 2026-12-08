@@ -6,6 +6,10 @@ the person with this email address" — and answers it to this app's own
 component. Taiga keeps the records; this copies nothing but the names, the
 roles and the letters on a badge.
 
+The team's next call is read the same way: the task board holds the call, and
+this app shows what it says — a chip of words, or nothing when no call was
+sent. A card must not make one up.
+
 The projection below is strict: the row is built key by key, so a field Taiga
 sends that was not expected is dropped rather than passed on. The task board
 unset, down, slow, or answering something we cannot read: the team is empty
@@ -69,6 +73,20 @@ def _member(member):
     }
 
 
+def _next_call(team):
+    """The team's next call, as the dashboard may show it: a chip of words.
+
+    The task board holds the call; this app shows what it says. A field it
+    sends that is not one of these is dropped, like every other row."""
+    call = team.get("next_call")
+    if not isinstance(call, dict):
+        return None
+    label = call.get("label")
+    if not isinstance(label, str) or not label.strip():
+        return None
+    return {"label": label.strip()}
+
+
 def _team(team):
     """The team, as the dashboard may show it.
 
@@ -88,6 +106,7 @@ def _team(team):
         "name": team.get("name") or "",
         "slug": team.get("slug") or "",
         "members": rows,
+        "next_call": _next_call(team),
     }
 
 

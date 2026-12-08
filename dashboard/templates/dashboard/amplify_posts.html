@@ -1,10 +1,13 @@
 {% comment %}
-The Amplify section: the posts a volunteer can share — who they are from, what
-they hold, and the link they point at. The words are the volunteer's: nothing
-here is written for them to post. The editor's form is in here too, and the
-button that opens it sits in the section's heading row.
+The "Posts you can share" section: the posts a volunteer can share — who they
+are from, what they hold, and the link they point at. The words are the
+volunteer's: nothing here is written for them to post. The editor's form is in
+here too, and the button that opens it sits in the section's heading row.
+
+The card keeps the class `amplify-section`: the component looks for it, and for
+the title, the button and the dialog inside it.
 {% endcomment %}
-{% if post_count or can_edit_posts or ask_count %}
+{% if post_count or can_edit_posts %}
 <section class="card amplify-section" data-card="{{ card.id }}" data-w="{{ card.w }}"{% if "x" in card %} data-x="{{ card.x }}" data-y="{{ card.y }}"{% endif %} aria-labelledby="amplify-heading">
   <div class="amplify-head">
     <div class="amplify-head-text">
@@ -21,14 +24,6 @@ button that opens it sits in the section's heading row.
     <volkit-amplify data-up="{{ app_origin }}"></volkit-amplify>
     <p class="amplify-note">You get the link and the facts. The words are yours — nothing here is written for you to post.</p>
   </div>
-
-  {% if ask_count %}
-  <div class="ask-inner">
-    <h3 class="ask-card-title">Ask a company to help</h3>
-    <p class="ask-intro">Companies with business in a region have leverage. We do not accuse, we ask. A public, polite question from many voices is hard to ignore.</p>
-    <volkit-company-ask data-up="{{ app_origin }}"></volkit-company-ask>
-  </div>
-  {% endif %}
 
   {% if can_edit_posts %}
   <dialog class="amplify-dialog" id="amplify-dialog" aria-labelledby="amplify-dialog-title">

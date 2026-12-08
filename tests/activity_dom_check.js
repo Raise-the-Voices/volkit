@@ -172,7 +172,10 @@ context.self = context;
 const KIT_SOURCE = fs.readFileSync(path.join(ROOT, 'dashboard/static/embed/kit.js'), 'utf8');
 const kitContext = vm.createContext({
   window: { embedKits: {} },
-  document: { currentScript: { src: 'http://volkit.test/static/embed/kit.js' } },
+  document: {
+    currentScript: { src: 'http://volkit.test/static/embed/kit.js' },
+    createElement: (tag) => new Element(tag),
+  },
   console,
   Promise,
   Error,

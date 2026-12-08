@@ -133,6 +133,28 @@ def test_no_row_of_the_dashboard_ends_early(cards):
     assert x == 12, f"the last row {row} ends early, at {x} columns"
 
 
+def test_the_rows_of_the_dashboard_are_the_ones_the_mock_has(cards):
+    """The dashboard reads as the mock: a wide card on the left, its partner
+    beside it on the right, a row at a time. The order is the one a volunteer
+    reads down."""
+    grid = [c for c in cards if not c.get("sidebar") and not c.get("in_section")]
+    rows, row, x = [], [], 0
+    for c in grid:
+        w = int(c["w"])
+        if x + w > 12:
+            rows.append(row)
+            row, x = [], 0
+        row.append(c["id"])
+        x += w
+    rows.append(row)
+    assert rows[:4] == [
+        ["do-this-next", "certificates"],
+        ["cases", "team"],
+        ["amplify-posts", "ask"],
+        ["activity-news", "activity-mine"],
+    ], f"the rows are not the ones the mock has: {rows[:4]}"
+
+
 def test_a_band_is_a_row_of_its_own(cards):
     """A card that spans the whole width is a band under the columns: it ends
     the row it is in, and the next card starts a row of its own."""

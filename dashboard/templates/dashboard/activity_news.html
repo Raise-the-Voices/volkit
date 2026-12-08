@@ -1,0 +1,29 @@
+{% load dashboard_tags %}
+{% comment %}
+The "News" card: what is new.
+
+Its own card of the grid, on the wide side of its row. The news come from this
+app's own site posts and from the other apps' own components — each of those
+reads its own backend and says what it found, on an event on the page; the
+browser merges the lists. No app's backend calls another's.
+
+The card hides itself when there is nothing to show: a card with nothing to
+show is not on the page.
+{% endcomment %}
+{% if has_news %}
+<section class="card activity-section activity-news" data-card="{{ card.id }}" data-w="{{ card.w }}"{% if "x" in card %} data-x="{{ card.x }}" data-y="{{ card.y }}"{% endif %} aria-labelledby="activity-news-heading">
+  <div class="activity-head">
+    <div class="activity-head-text">
+      <h2 class="activity-heading" id="activity-news-heading">News</h2>
+      <span class="activity-sub">the org and other volunteers</span>
+    </div>
+  </div>
+  <div class="activity-inner">
+    <div class="activity-card">
+      <volkit-news data-up="{{ app_origin }}"></volkit-news>
+      {% element_card app_cards.cases_activity %}
+      <a class="activity-see-all" href="{{ app_origin }}/d/activity/">See everything →</a>
+    </div>
+  </div>
+</section>
+{% endif %}

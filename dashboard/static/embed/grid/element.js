@@ -21,7 +21,7 @@
 
 import { el, button } from './dom.js';
 import { ensureStyles } from './styles.js';
-import { LayoutState, COLS } from './state.js';
+import { LayoutState, COLS, rows as gridRows, holes as gridHoles, holeTops as gridHoleTops } from './state.js';
 import { LayoutApi } from './api.js';
 import { Toolbar } from './toolbar.js';
 import { ViewTabs } from './tabs.js';
@@ -173,7 +173,12 @@ class DashboardGrid extends HTMLElement {
     this.watchers = new CardWatchers(
       function (card) { self.syncCard(card); },
       function (card) {
-        if (self.present[card.id] && self.grid) self.grid.resizeToContent(card.item);
+        if (!self.present[card.id] || !self.grid) return;
+        self.grid.resizeToContent(card.item);
+        // The card is a different height now, so the row it is in is measured
+        // again: the cards beside it keep their place beside it.
+        self.alignRows();
+        self.grid.batchUpdate(false);
       }
     );
     this.cards.forEach(function (c) { self.watchers.watch(c); });
@@ -230,6 +235,11 @@ class DashboardGrid extends HTMLElement {
       c.item.className = 'bg-item bg-out';
       c.item.removeAttribute('style');
     });
+    // The placeholders go with the cards: they are held again once the cards
+    // are back on the grid.
+    Object.keys(this.placeholders || {}).forEach(function (id) {
+      self.removePlaceholder(id);
+    });
     // Heights are only known once each card has rendered, so saved rows can
     // overlap while cards grow. Spread the rows far apart and let the grid pack
     // them up: the order holds, the gaps close.
@@ -249,8 +259,151 @@ class DashboardGrid extends HTMLElement {
       self.present[c.id] = true;
     });
     this.grid.batchUpdate(false);
+    // The cards of a row are given the same height, and the grid packs the rows
+    // up again: now that a row has one bottom, the row under it starts under
+    // that.
     this.syncStatic();
     this.renderTabs();
+  }
+
+  // The cards of a row are the same height, and the row keeps its place when
+  // one of its cards is missing, so the row reads as one band and the row
+  // under it starts below both of them.
+  //
+  // The grid packs each column on its own: a card slides up until it meets the
+  // card above it in its own column. Two cards of a row that are not the same
+  // height therefore end up at two different heights, and the row under them
+  // starts under the shorter one. Giving the cards of a row the same height
+  // gives the row one bottom, and the row under it starts under that.
+  //
+  // A card that is missing leaves a hole, and the card below the hole slides
+  // up into it: the rows after it are then beside the wrong card, and the row
+  // the page asked for is not the row on the screen. So the hole is held by a
+  // placeholder of the row's height: the grid has nothing to slide into, and
+  // the row keeps its place. The placeholder is not a card — it is never seen,
+  // never saved, and it goes when the card it stands for comes back.
+  //
+  // The height is the tallest card of the row, so no card loses room. A card
+  // that is shorter than the row keeps its content at the top and has the space
+  // under it. The floor is the grid's own (minH), so a card that grows later
+  // grows past it, and one that shrinks keeps the height of its row.
+  //
+  // On a narrow screen every card is on a row of its own, so there is no row to
+  // be the height of, and the floor is taken away.
+  alignRows() {
+    if (!this.grid) return;
+    var self = this;
+    var narrow = window.innerWidth <= NARROW;
+    // The cards that are on the grid now, each with the row it is in, where it
+    // is now, and how high its own content is.
+    var cards = [], heights = {};
+    this.grid.getGridItems().forEach(function (item) {
+      var node = item.gridstackNode;
+      var card = node && self.byId[node.id];
+      if (!card) return;
+      cards.push({ id: node.id, row: self.state.intended(node.id).y, y: node.y });
+      heights[node.id] = self.contentHeight(item);
+    });
+    var groups = gridRows(cards, heights);
+    Object.keys(groups).forEach(function (row) {
+      var group = groups[row];
+      // A card that is on a row of its own has no row to be the height of.
+      if (group.cards.length < 2 && !narrow) return;
+      var height = narrow ? 0 : group.height;
+      group.cards.forEach(function (id) {
+        var item = self.byId[id].item;
+        var node = item.gridstackNode;
+        if (!node || node.minH === height) return;
+        node.minH = height;
+        // The card is measured again, so it takes the height of its row.
+        self.grid.resizeToContent(item);
+      });
+    });
+    this.holdRows(groups);
+  }
+
+  // The holes of the rows are held, so a card that is missing does not let the
+  // card below it slide up into its place.
+  //
+  // The placeholder is as high as the row it stands in, so the row after it
+  // starts where the row would have started. It is not a card: it is not seen,
+  // it is not saved, and the person's own arrangement is not changed by it.
+  holdRows(groups) {
+    var self = this;
+    var narrow = window.innerWidth <= NARROW;
+    // The cards of the file, each with the row it is in and the column it
+    // takes, so a hole is put where the card would have been.
+    var wanted = this.cards.map(function (c) {
+      var p = self.state.intended(c.id);
+      return { id: c.id, row: p.y, x: p.x, w: p.w || c.w };
+    });
+    var present = this.cards.filter(function (c) { return !!self.present[c.id]; })
+      .map(function (c) { return c.id; });
+    var want = gridHoles(wanted, present);
+    // A placeholder that is no longer wanted goes: the card it stood for is
+    // here now, or the row is not a row any more.
+    Object.keys(this.placeholders || {}).forEach(function (id) {
+      if (want[id]) return;
+      self.removePlaceholder(id);
+    });
+    // The height of each row, so a hole stands where the row would have stood.
+    var heights = {};
+    Object.keys(groups).forEach(function (row) { heights[row] = groups[row].height; });
+    gridHoleTops(want, wanted, heights);
+    Object.keys(want).forEach(function (id) {
+      var hole = want[id];
+      var height = heights[hole.row] || 0;
+      if (narrow || !height) return;
+      self.holdPlaceholder(hole, height, hole.top);
+    });
+  }
+
+  // A placeholder that holds a hole: the card's own column, the row's height,
+  // at the row's top. It is put there before the grid packs the rows up, so
+  // the grid finds the row's place already taken and the card below the hole
+  // stays where the page put it.
+  holdPlaceholder(hole, height, top) {
+    var self = this;
+    var item = this.placeholders && this.placeholders[hole.id];
+    if (!item) {
+      item = el('div', 'bg-placeholder');
+      this.gridEl.appendChild(item);
+      this.placeholders = this.placeholders || {};
+      this.placeholders[hole.id] = item;
+      this.grid.makeWidget(item, {
+        id: hole.id, x: hole.x, y: top, w: hole.w, h: height,
+        sizeToContent: false,
+      });
+      return;
+    }
+    var node = item.gridstackNode;
+    if (!node) return;
+    if (node.h === height && node.x === hole.x && node.w === hole.w && node.y === top) return;
+    this.grid.update(item, { x: hole.x, y: top, w: hole.w, h: height });
+  }
+
+  // The placeholder for a card goes: the card is here, or it is not wanted.
+  removePlaceholder(id) {
+    var item = this.placeholders && this.placeholders[id];
+    if (!item) return;
+    this.grid.removeWidget(item, true, false);
+    item.remove();
+    delete this.placeholders[id];
+  }
+
+  // How many cells high a card's content is: its own height in the page, with
+  // the space the grid leaves around it, rounded up to whole cells.
+  contentHeight(item) {
+    var node = item.gridstackNode;
+    var card = node && this.byId[node.id];
+    if (!card) return 0;
+    var style = window.getComputedStyle(item);
+    var cell = parseFloat(style.getPropertyValue('--gs-cell-height')) || 0;
+    if (!cell) return 0;
+    var margin = (parseFloat(style.getPropertyValue('--gs-item-margin-top')) || 0)
+      + (parseFloat(style.getPropertyValue('--gs-item-margin-bottom')) || 0);
+    var px = card.node.getBoundingClientRect().height;
+    return Math.ceil((px + margin) / cell);
   }
 
   // A narrow screen shows the cards as one column, in the order a person reads
@@ -264,6 +417,10 @@ class DashboardGrid extends HTMLElement {
     this.grid.setStatic(fixed);
     this.classList.toggle('bg-static', fixed);
     this.classList.toggle('bg-narrow', narrow);
+    // A card that is on a row of its own on a phone is on a row of two on a
+    // wide screen, so the height of the rows is measured again.
+    this.alignRows();
+    this.grid.batchUpdate(false);
     var self = this;
     this.inOrder().forEach(function (id, i) { self.byId[id].item.style.order = i; });
   }
@@ -273,9 +430,13 @@ class DashboardGrid extends HTMLElement {
     return this.state.order(this.nodes(), window.innerWidth <= NARROW);
   }
 
-  // What the grid holds right now.
+  // What the grid holds right now: the cards, and not the placeholders that
+  // hold the place of a card that is missing.
   nodes() {
-    return this.grid ? (this.grid.engine.nodes || []) : [];
+    var self = this;
+    return (this.grid ? (this.grid.engine.nodes || []) : []).filter(function (n) {
+      return n.id && self.byId[n.id];
+    });
   }
 
   // Positions of what is on the grid now, merged over what was saved.

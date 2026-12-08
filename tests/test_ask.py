@@ -278,11 +278,11 @@ def test_the_intro_is_the_one_the_copy_says(client, person, ask):
             ) in page
 
 
-def test_the_card_is_inside_the_amplify_section(client, person, ask):
-    """It is a card of the Amplify section, not a card of the grid."""
+def test_the_card_is_a_card_of_the_grid(client, person, ask):
+    """It is a card of its own, in the narrow column beside the posts."""
     client.force_login(person)
     page = client.get("/").content.decode()
-    section = page.split('class="card amplify-section"')[1].split("</section>")[0]
+    section = page.split('class="card ask-section"')[1].split("</section>")[0]
     assert "<volkit-company-ask" in section
 
 
@@ -351,6 +351,15 @@ def test_the_classes_the_script_uses_are_styled():
                  "ask-editor-hint", "ask-editor-error", "ask-editor-actions",
                  "ask-quiet", "ask-save", "ask-status", "ask-status-error"):
         assert name in js, "%s is not used by the script" % name
+        assert re.search(r"\.%s\b" % re.escape(name), css), "%s has no rule" % name
+
+
+def test_the_classes_the_section_s_own_file_uses_are_styled():
+    """The card's own file puts its heading and its intro on the page."""
+    template = (ROOT / "dashboard" / "templates" / "dashboard" / "ask.html").read_text()
+    css = (STATIC / "dashboard.css").read_text()
+    for name in ("ask-section", "ask-head", "ask-heading", "ask-intro"):
+        assert name in template, "%s is not used by the section" % name
         assert re.search(r"\.%s\b" % re.escape(name), css), "%s has no rule" % name
 
 

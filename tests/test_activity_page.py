@@ -5,6 +5,7 @@ each in its own column, under one heading. Each hides itself when it has
 nothing to show, and the card they are in hides with them.
 """
 
+import json
 import re
 from pathlib import Path
 
@@ -15,6 +16,7 @@ from django.test import override_settings
 from dashboard.models import OnboardingState, PostShare, ShareablePost, Task, TaskClaim
 
 STATIC = "dashboard/static"
+HOME = Path(__file__).resolve().parents[1] / "dashboards" / "home.json"
 
 
 def _rules(css):
@@ -36,28 +38,63 @@ def test_the_section_is_on_the_dashboard(client, person):
     OnboardingState.objects.create(user=person, done=["team-chat"])
     client.force_login(person)
     page = client.get("/").content.decode()
-    assert 'data-card="activity"' in page
-    assert "What happened" in page
-    assert "Raise the Voices, your team, and you" in page
+    assert 'data-card="activity-mine"' in page
+    assert "Your activity" in page
+
+
+@override_settings(VOLKIT_GHOST_URL="https://ghost.example", VOLKIT_GHOST_CONTENT_KEY="k")
+def test_the_news_card_is_there_when_there_are_posts(client, person):
+    """The news is a card of its own, and it is there when there is a source
+    to read."""
+    from django.core.cache import cache
+    from unittest import mock
+    cache.clear()
+    posts = [{"title": "A new report", "url": "https://ghost.example/a/",
+              "published_at": "2026-09-01T10:00:00.000Z"}]
+    with mock.patch("ghost.client._get", return_value={"posts": posts}):
+        client.force_login(person)
+        page = client.get("/").content.decode()
+    assert 'data-card="activity-news"' in page
+    assert "<volkit-news" in page
 
 
 def test_the_section_is_not_there_when_there_is_nothing(client, person):
     """Nothing new, nothing done: the section is not on the page."""
     client.force_login(person)
     page = client.get("/").content.decode()
-    assert 'data-card="activity"' not in page
-    assert "What happened" not in page
+    assert 'data-card="activity-news"' not in page
+    assert 'data-card="activity-mine"' not in page
+    assert "Your activity" not in page
 
 
-def test_the_section_is_the_last_card_of_the_grid(client, person):
-    """It is a band under the columns, so it reads after them."""
+def test_the_two_cards_share_a_row(client, person):
+    """The news on the wide side of the row, the person's own activity on the
+    narrow side beside it."""
+    cards = json.loads(HOME.read_text())["cards"]
+    widths = {c["id"]: c.get("w") for c in cards}
+    assert widths["activity-news"] == 7
+    assert widths["activity-mine"] == 5
+
+
+@override_settings(VOLKIT_GHOST_URL="https://ghost.example", VOLKIT_GHOST_CONTENT_KEY="k")
+def test_the_news_and_the_activity_are_beside_each_other(client, person):
+    """They are read across: the news first, the person's own activity after
+    it, on the same row."""
+    from django.core.cache import cache
+    from unittest import mock
+    cache.clear()
+    posts = [{"title": "A new report", "url": "https://ghost.example/a/",
+              "published_at": "2026-09-01T10:00:00.000Z"}]
     OnboardingState.objects.create(user=person, done=["team-chat"])
-    client.force_login(person)
-    page = client.get("/").content.decode()
+    with mock.patch("ghost.client._get", return_value={"posts": posts}):
+        client.force_login(person)
+        page = client.get("/").content.decode()
     grid = page.index("<dashboard-grid")
     end = page.index("</dashboard-grid>")
     cards = re.findall(r'data-card="([^"]+)"', page[grid:end])
-    assert cards[-1] == "activity"
+    news = cards.index("activity-news")
+    mine = cards.index("activity-mine")
+    assert mine == news + 1, "the two are not beside each other"
 
 
 def test_the_persons_activity_column_is_there_when_they_have_done_something(client, person):
@@ -112,13 +149,13 @@ def test_the_whole_feed_is_a_page_of_its_own(client, person):
 
 
 def test_the_two_columns_are_side_by_side(client, person):
-    """The news and the person's own activity are read across, not down: the
-    times sit next to their own lines."""
+    """On the feed page the news and the person's own activity are read
+    across, not down: the times sit next to their own lines."""
     css = (Path(__file__).resolve().parents[1] / STATIC / "dashboard.css").read_text()
     rules = _rules(css)
-    assert rules.get(".activity-inner", {}).get("grid-template-columns"), \
-        "the two columns are not in a grid"
-    assert "one column" not in rules.get(".activity-inner-full", {}).get(
+    assert rules.get(".activity-all .activity-inner", {}).get("grid-template-columns"), \
+        "the feed page does not put the two columns side by side"
+    assert "one column" not in rules.get(".activity-all .activity-inner", {}).get(
         "grid-template-columns", ""), "the feed page stacks the columns"
 
 
@@ -190,7 +227,9 @@ def test_the_classes_the_templates_use_are_styled():
     css = (root / STATIC / "dashboard.css").read_text()
     for name in ("activity-section", "activity-head", "activity-head-text",
                  "activity-heading", "activity-sub", "activity-inner",
-                 "activity-card", "activity-card-title", "activity-see-all"):
+                 "activity-card", "activity-card-title", "activity-card-sub",
+                 "activity-see-all", "activity-news", "activity-mine",
+                 "activity-all"):
         assert re.search(r"\.%s\b" % re.escape(name), css), "%s has no rule" % name
 
 

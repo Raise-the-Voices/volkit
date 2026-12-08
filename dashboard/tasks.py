@@ -50,6 +50,15 @@ def help_contact():
     return {"name": name, "chat_url": chat_url}
 
 
+def board_url():
+    """Where the board is: the address a volunteer picks another task from.
+
+    The board owns the tasks, so the link points at it. Unset, or not on
+    https, there is no link to give."""
+    url = settings.VOLKIT_TASK_BOARD_URL.strip()
+    return url if url.startswith("https://") else ""
+
+
 def claimed_ids(user, tasks):
     """The ids of the tasks this person has taken on."""
     return set(TaskClaim.objects.filter(user=user, task__in=tasks).values_list("task_id", flat=True))
@@ -72,6 +81,7 @@ class TaskListView(APIView):
                                     context={"claimed": claimed_ids(request.user, tasks)}).data,
             "can_edit": request.user.is_staff,
             "help": help_contact(),
+            "board_url": board_url(),
         })
 
     def post(self, request):

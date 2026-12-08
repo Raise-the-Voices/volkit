@@ -1,0 +1,26 @@
+{% load dashboard_tags %}
+{% comment %}
+The "Your activity" card: what this person has done.
+
+Its own card of the grid, on the narrow side of its row, beside the news. The
+rows are this app's own record: the tasks they claimed, the posts they shared,
+the onboarding steps they ticked. Their own, and nobody else's.
+
+The card hides itself when there is nothing to show: a card with nothing to
+show is not on the page.
+{% endcomment %}
+{% if has_activity %}
+<section class="card activity-section activity-mine" data-card="{{ card.id }}" data-w="{{ card.w }}"{% if "x" in card %} data-x="{{ card.x }}" data-y="{{ card.y }}"{% endif %} aria-labelledby="activity-mine-heading">
+  <div class="activity-head">
+    <div class="activity-head-text">
+      <h2 class="activity-heading" id="activity-mine-heading">Your activity</h2>
+      <span class="activity-sub">what you have done</span>
+    </div>
+  </div>
+  <div class="activity-inner">
+    <div class="activity-card">
+      <volkit-my-activity data-up="{{ app_origin }}"></volkit-my-activity>
+    </div>
+  </div>
+</section>
+{% endif %}

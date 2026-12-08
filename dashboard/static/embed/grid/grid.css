@@ -28,6 +28,9 @@ dashboard-grid .bg-hide { font: inherit; font-size: var(--theme-size-card-title,
 dashboard-grid .grid-stack-item:hover .bg-hide, dashboard-grid .bg-hide:focus-visible { opacity: 1; }
 dashboard-grid.bg-static .bg-hide { display: none; }
 dashboard-grid .bg-out { display: none; }
+/* The placeholder that holds the place of a card that is missing: it takes up
+   the room so the rows below it stay where they are, and it is never seen. */
+dashboard-grid .bg-placeholder { display: none; }
 dashboard-grid .grid-stack-item-content { overflow: visible !important; }
 dashboard-grid .grid-stack-item-content > * { margin: 0; }
 dashboard-grid .grid-stack-placeholder > .placeholder-content { border: 1px dashed var(--theme-border, rgba(22,26,26,0.10)); border-radius: var(--theme-radius-card, 10px); background: transparent; }

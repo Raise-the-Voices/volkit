@@ -142,9 +142,110 @@ def test_the_grid_puts_a_card_where_the_file_says():
     assert got["d"] == {"x": 0, "y": 2, "w": 4}, "a card that says nothing is not packed after the rest"
 
 
-def test_a_narrow_screen_reads_the_columns_in_turn():
-    """On a phone the cards are one column: the middle column first, from the
-    top, then the narrow column beside it."""
+def test_the_cards_of_a_row_are_the_same_height():
+    """The cards of a row are read across, so they are one band: each is as
+    high as the tallest card of its row, and the row under it starts under
+    that."""
+    script = (
+        "import { rows } from './dashboard/static/embed/grid/state.js';\n"
+        "console.log(JSON.stringify(rows([\n"
+        "  { id: 'next', row: 0 },\n"
+        "  { id: 'certificates', row: 0 },\n"
+        "  { id: 'cases', row: 1 },\n"
+        "  { id: 'team', row: 1 },\n"
+        "], { next: 40, certificates: 12, cases: 30, team: 20 })));\n"
+    )
+    out = subprocess.run(["node", "--input-type=module", "-e", script], cwd=ROOT,
+                         capture_output=True, text=True)
+    assert out.returncode == 0, out.stderr
+    got = json.loads(out.stdout)
+    assert got["0"]["cards"] == ["next", "certificates"], "the row is not the one the file says"
+    assert got["0"]["height"] == 40, "the row is not as high as its tallest card"
+    assert got["1"]["cards"] == ["cases", "team"], "the row is not the one the file says"
+    assert got["1"]["height"] == 30, "the row is not as high as its tallest card"
+
+
+def test_a_missing_card_leaves_a_hole_beside_the_row():
+    """The grid packs each column on its own: a card slides up until it meets
+    the card above it in its own column. A card that is missing leaves a hole,
+    and the card below the hole slides up into it: the row under that one is
+    then beside the wrong card. So the hole is found and held."""
+    script = (
+        "import { holes } from './dashboard/static/embed/grid/state.js';\n"
+        "const cards = [\n"
+        "  { id: 'next', row: 0, x: 0, w: 7 },\n"
+        "  { id: 'certificates', row: 0, x: 7, w: 5 },\n"
+        "  { id: 'cases', row: 1, x: 0, w: 7 },\n"
+        "  { id: 'team', row: 1, x: 7, w: 5 },\n"
+        "  { id: 'amplify', row: 2, x: 0, w: 7 },\n"
+        "  { id: 'ask', row: 2, x: 7, w: 5 },\n"
+        "];\n"
+        "console.log(JSON.stringify(holes(cards, ['next', 'certificates', 'cases', 'amplify', 'ask'])));\n"
+    )
+    out = subprocess.run(["node", "--input-type=module", "-e", script], cwd=ROOT,
+                         capture_output=True, text=True)
+    assert out.returncode == 0, out.stderr
+    got = json.loads(out.stdout)
+    assert list(got) == ["team"], f"the hole is not the one the file says: {got}"
+    assert got["team"]["row"] == 1, "the hole is not in the row the file says"
+    assert got["team"]["x"] == 7, "the hole is not in the column the file says"
+
+
+def test_a_hole_stands_where_the_card_would_have_stood():
+    """The hole takes the place of the card that is missing: under the row
+    above it, in its own column."""
+    script = (
+        "import { holes, holeTops } from './dashboard/static/embed/grid/state.js';\n"
+        "const cards = [\n"
+        "  { id: 'next', row: 0, x: 0, w: 7 },\n"
+        "  { id: 'certificates', row: 0, x: 7, w: 5 },\n"
+        "  { id: 'cases', row: 1, x: 0, w: 7 },\n"
+        "  { id: 'team', row: 1, x: 7, w: 5 },\n"
+        "  { id: 'amplify', row: 2, x: 0, w: 7 },\n"
+        "  { id: 'ask', row: 2, x: 7, w: 5 },\n"
+        "];\n"
+        "const want = holes(cards, ['next', 'certificates', 'cases', 'amplify', 'ask']);\n"
+        "holeTops(want, cards, { 0: 81, 1: 45, 2: 67 });\n"
+        "console.log(JSON.stringify(want));\n"
+    )
+    out = subprocess.run(["node", "--input-type=module", "-e", script], cwd=ROOT,
+                         capture_output=True, text=True)
+    assert out.returncode == 0, out.stderr
+    got = json.loads(out.stdout)
+    assert got["team"]["top"] == 81, (
+        f"the hole is not under the row above it: {got['team']['top']}")
+
+
+def test_a_narrow_screen_reads_the_rows_as_pairs():
+    """On a phone the cards are one column. The two cards of a row are read
+    across, one after the other, so the phone reads the same pairs the wide
+    screen reads side by side."""
+    script = (
+        "import { LayoutState } from './dashboard/static/embed/grid/state.js';\n"
+        "const s = new LayoutState([\n"
+        "  { id: 'tasks', x: 0, y: 0, w: 8 },\n"
+        "  { id: 'articles', x: 8, y: 0, w: 4 },\n"
+        "  { id: 'cases', x: 0, y: 1, w: 8 },\n"
+        "  { id: 'team', x: 8, y: 1, w: 4 },\n"
+        "]);\n"
+        "const nodes = [\n"
+        "  { id: 'tasks', x: 0, y: 0 },\n"
+        "  { id: 'articles', x: 8, y: 0 },\n"
+        "  { id: 'cases', x: 0, y: 1 },\n"
+        "  { id: 'team', x: 8, y: 1 },\n"
+        "];\n"
+        "console.log(JSON.stringify(s.order(nodes, true)));\n"
+    )
+    out = subprocess.run(["node", "--input-type=module", "-e", script], cwd=ROOT,
+                         capture_output=True, text=True)
+    assert out.returncode == 0, out.stderr
+    assert json.loads(out.stdout) == ["tasks", "articles", "cases", "team"], \
+        "a phone does not read the rows as pairs"
+
+
+def test_a_wide_screen_reads_the_columns_in_turn():
+    """On a wide screen the grid's own rows are the rows, so the left column
+    reads down, then the one beside it."""
     script = (
         "import { LayoutState } from './dashboard/static/embed/grid/state.js';\n"
         "const s = new LayoutState([\n"
@@ -157,10 +258,10 @@ def test_a_narrow_screen_reads_the_columns_in_turn():
         "  { id: 'articles', x: 8, y: 0 },\n"
         "  { id: 'cases', x: 0, y: 1 },\n"
         "];\n"
-        "console.log(JSON.stringify(s.order(nodes, true)));\n"
+        "console.log(JSON.stringify(s.order(nodes, false)));\n"
     )
     out = subprocess.run(["node", "--input-type=module", "-e", script], cwd=ROOT,
                          capture_output=True, text=True)
     assert out.returncode == 0, out.stderr
     assert json.loads(out.stdout) == ["tasks", "cases", "articles"], \
-        "a phone does not read the columns in turn"
+        "a wide screen does not read the columns in turn"
