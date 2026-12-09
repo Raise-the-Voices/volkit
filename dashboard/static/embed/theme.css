@@ -29,12 +29,14 @@
   /* The kind of thing an entry was: the colours of the logo's leaves — blue,
      coral, green, plum, amber, teal. They mark a row, and every one of them
      is named beside the row too, so they are a mark and not the whole of the
-     meaning. Each is warm enough to read at a glance and still holds its
-     shape on the beige page. */
-  --theme-cat-0: #0083b5; --theme-cat-1: #d15046; --theme-cat-2: #5c8f1c;
-  --theme-cat-3: #a63a70; --theme-cat-4: #ac7700; --theme-cat-5: #009e88;
-  /* The state of a thing: done, stale, wrong. */
-  --theme-ok: #1a6e00; --theme-warn: #956000; --theme-bad: #b03528;
+     meaning. One hue family each, and all six set at the same weight on the
+     card — 5.0:1 — so none of them shouts over the others. */
+  --theme-cat-0: #3f759e; --theme-cat-1: #ad5362; --theme-cat-2: #407a53;
+  --theme-cat-3: #9e529c; --theme-cat-4: #ab5b1f; --theme-cat-5: #387a72;
+  /* The state of a thing: done, stale, wrong. These are words, not marks, so
+     they sit a step lighter than the dots and each has its own hue: 5.4:1 on
+     the card, 4.6:1 on a soft chip. */
+  --theme-ok: #1d7a16; --theme-warn: #80690d; --theme-bad: #bf3c2e;
   --theme-font-body: "PT Sans", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --theme-font-head: "PT Serif", Charter, "Bitstream Charter", "Iowan Old Style", Georgia, Cambria, serif;
   --theme-font-mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
@@ -134,11 +136,11 @@
     --theme-accent-deep: #cbb0ef;
     --theme-accent-soft: #2c2338;
     --theme-on-accent: #151210;
-    /* The same hues as the light page, lightened to hold their shape on a dark
-       card. */
-    --theme-cat-0: #4fb6e0; --theme-cat-1: #f0948c; --theme-cat-2: #93c84f;
-    --theme-cat-3: #d888c4; --theme-cat-4: #e5ab32; --theme-cat-5: #35d1a8;
-    --theme-ok: #55d45a; --theme-warn: #e8b04a; --theme-bad: #ee8480;
+    /* The same hue families as the light page, lightened to hold their shape
+       on a dark card. */
+    --theme-cat-0: #5399cf; --theme-cat-1: #e66e82; --theme-cat-2: #55a36f;
+    --theme-cat-3: #d46ed0; --theme-cat-4: #e07828; --theme-cat-5: #4aa195;
+    --theme-ok: #2cba22; --theme-warn: #bf9d13; --theme-bad: #fc7147;
     --theme-shadow: none;
     --theme-shadow-menu: none;
   }

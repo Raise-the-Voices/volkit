@@ -28,14 +28,14 @@ volkit-getting-started .gs-count-step { margin-left: auto; font-size: var(--them
 volkit-getting-started .gs-text a { color: var(--theme-ink, #1f1a16); text-decoration: none; }
 volkit-getting-started .gs-text a:hover { text-decoration: underline; }
 volkit-getting-started .gs-box { appearance: none; -webkit-appearance: none; flex: none; width: 16px; height: 16px; margin: 0; border: 1.5px solid var(--theme-muted, #6d6459); border-radius: 4px; background: var(--theme-surface, #ffffff); position: relative; cursor: pointer; }
-volkit-getting-started .gs-box:checked { background: var(--theme-ok, #1a6e00); border-color: var(--theme-ok, #1a6e00); }
+volkit-getting-started .gs-box:checked { background: var(--theme-ok, #1d7a16); border-color: var(--theme-ok, #1d7a16); }
 volkit-getting-started .gs-box:checked + .gs-text { color: var(--theme-ink-2, #4a423a); }
 volkit-getting-started .gs-box:focus-visible { outline: 2px solid var(--theme-accent, #6b3fa0); outline-offset: 2px; }
 /* the checkmark, the way the mock draws it */
 volkit-getting-started .gs-box:checked::after, volkit-getting-started .gs-seal.gs-done::after { content: ""; position: absolute; left: 4.5px; top: 1.5px; width: 4px; height: 8px; border: solid var(--theme-on-accent, #ffffff); border-width: 0 2px 2px 0; transform: rotate(45deg); }
 volkit-getting-started .gs-cert { display: flex; align-items: center; gap: 10px; border-top: 1px solid var(--theme-border-strong, #e8e1d6); margin-top: 10px; padding: 12px 8px 0; }
 volkit-getting-started .gs-seal { flex: none; width: 16px; height: 16px; border: 1.5px solid var(--theme-muted, #6d6459); border-radius: 4px; background: var(--theme-surface, #ffffff); position: relative; }
-volkit-getting-started .gs-seal.gs-done { background: var(--theme-ok, #1a6e00); border-color: var(--theme-ok, #1a6e00); }
+volkit-getting-started .gs-seal.gs-done { background: var(--theme-ok, #1d7a16); border-color: var(--theme-ok, #1d7a16); }
 volkit-getting-started .gs-cert-title { font-weight: var(--theme-weight-bold, 700); }
 volkit-getting-started .gs-hint { font-size: var(--theme-size-meta, 12px); color: var(--theme-muted, #6d6459); margin: 2px 0 0; padding: 0 8px; }
 volkit-getting-started .gs-guide { display: block; margin-top: 12px; padding: 8px; font-size: var(--theme-size-control, 12.5px); color: var(--theme-accent-deep, #5b2d91); text-decoration: none; }
@@ -63,8 +63,8 @@ volkit-getting-started .gs-tree-branch { display: block; width: var(--theme-shap
    that looked dead until it was finished would make a new volunteer feel bad
    about their first day. */
 volkit-getting-started .gs-tree-leaf { display: block; width: var(--theme-shape-leaf, 18px); height: var(--theme-shape-leaf, 18px); border-radius: 50%; background: var(--theme-neutral-soft, #f2ede4); border: var(--theme-hairline, 1px) solid var(--theme-border-strong, #e8e1d6); transform: scale(0.34); transition: background-color var(--theme-duration-grow, 400ms) var(--theme-ease, cubic-bezier(0.2, 0, 0, 1)), border-radius var(--theme-duration-grow, 400ms) var(--theme-ease, cubic-bezier(0.2, 0, 0, 1)), transform var(--theme-duration-grow, 400ms) var(--theme-ease, cubic-bezier(0.2, 0, 0, 1)); }
-volkit-getting-started .gs-tree-slot-done .gs-tree-leaf { background: var(--theme-ok, #1a6e00); border-color: var(--theme-ok, #1a6e00); border-radius: 100% 0 100% 0; transform: scale(1); }
-volkit-getting-started .gs-tree-slot-done .gs-tree-branch { background: var(--theme-ok, #1a6e00); }
+volkit-getting-started .gs-tree-slot-done .gs-tree-leaf { background: var(--theme-ok, #1d7a16); border-color: var(--theme-ok, #1d7a16); border-radius: 100% 0 100% 0; transform: scale(1); }
+volkit-getting-started .gs-tree-slot-done .gs-tree-branch { background: var(--theme-ok, #1d7a16); }
 /* The motion off: the tree still says what it says, it just does not grow. */
 @media (prefers-reduced-motion: reduce) {
   volkit-getting-started .gs-tree-leaf { transition: none; }
