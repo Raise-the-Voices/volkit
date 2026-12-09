@@ -13,6 +13,9 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import vm from 'node:vm';
 import { realKit } from './kit_shim.mjs';
+// The rules of the form, the real ones. The component fetches them the first
+// time it needs them; here they are put where it keeps them.
+import * as SCHEMA from '../dashboard/static/team/schema.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SOURCE = readFileSync(join(ROOT, 'dashboard/static/team.js'), 'utf8');
@@ -31,6 +34,7 @@ const DOM_METHODS = new Set([
   'appendChild', 'replaceChildren', 'addEventListener', 'removeEventListener',
   'click', 'closest', 'querySelector', 'querySelectorAll',
   'contains', 'remove', 'insertBefore', 'setProperty',
+  'focus', 'replaceWith',
 ]);
 
 class Node {
@@ -45,6 +49,8 @@ class Node {
     this.textContent = '';
     this.href = '';
     this.type = '';
+    // What the person typed in it: the page's own elements have a value.
+    this.value = '';
     this.listeners = {};
     // A style of its own: the page's own elements have one, and a component
     // that sets a width needs it.
@@ -72,6 +78,20 @@ class Node {
     this.children = [];
     for (const node of nodes) this.appendChild(node);
   }
+
+  // The element takes this one's place: it goes where this one was, and this
+  // one leaves the page.
+  replaceWith(other) {
+    const parent = this.parentNode;
+    if (!parent) return;
+    const at = parent.children.indexOf(this);
+    parent.children[at] = other;
+    other.parentNode = parent;
+    this.parentNode = null;
+  }
+
+  // The keyboard goes here: the person is writing in this one.
+  focus() {}
 
   addEventListener(name, fn) { (this.listeners[name] = this.listeners[name] || []).push(fn); }
   click() { for (const fn of this.listeners.click || []) fn({}); }
@@ -145,7 +165,7 @@ class ClassList {
 
 // --- the page the component runs on ---------------------------------------
 
-function makePage({ team }) {
+function makePage({ team, write }) {
   const document = {
     currentScript: { src: 'http://testserver/static/team.js' },
     head: { appendChild() {} },
@@ -170,14 +190,36 @@ function makePage({ team }) {
   context.globalThis = context;
   // The real kit, with the answer the test gives. The placeholder the
   // component shows while it waits is the real one.
-  realKit(context, { '/api/team/': team });
+  const kit = realKit(context, { '/api/team/': team });
+  // What the component wrote, and what the server said about it. The write
+  // is the component's own: the test reads it.
+  const written = [];
+  kit.post = (host, path, body) => {
+    written.push({ path, body });
+    const answer = write ? write(body) : null;
+    // The real kit rejects on anything but a success, and carries the status
+    // and what the server said.
+    if (answer && answer.status && answer.status >= 400) {
+      const failure = new Error('http ' + answer.status);
+      failure.status = answer.status;
+      failure.data = answer.error;
+      return Promise.reject(failure);
+    }
+    if (answer && answer.error) {
+      const failure = new Error('http ' + (answer.status || 400));
+      failure.status = answer.status || 400;
+      failure.data = answer.error;
+      return Promise.reject(failure);
+    }
+    return Promise.resolve(answer);
+  };
   vm.runInContext(SOURCE, context, { filename: 'team.js' });
-  return { context, document, window, defined };
+  return { context, document, window, defined, written, kit };
 }
 
 // Mount the element and let it finish its work.
-async function mount({ team }) {
-  const page = makePage({ team });
+async function mount({ team, write }) {
+  const page = makePage({ team, write });
   const Element = page.defined['volkit-team'];
   const host = new Element();
   host.dataset.up = 'http://testserver';
@@ -191,11 +233,14 @@ async function mount({ team }) {
   card.appendChild(slot);
   card.appendChild(host);
   host.connectedCallback();
+  // The rules of the form, put where the component keeps them: it fetches
+  // them the first time it needs them, and keeps them for after.
+  host.schemaPromise = Promise.resolve(SCHEMA);
   // Let the promises settle.
   await new Promise((resolve) => setTimeout(resolve, 0));
   await new Promise((resolve) => setTimeout(resolve, 0));
   await new Promise((resolve) => setTimeout(resolve, 0));
-  return { host, card, slot };
+  return { host, card, slot, written: page.written };
 }
 
 function aMember(over) {
@@ -208,8 +253,9 @@ function aMember(over) {
   }, over);
 }
 
-function aTeam(members) {
+function aTeam(members, canEdit) {
   return {
+    can_edit: !!canEdit,
     team: {
       name: 'Sudan',
       slug: 'sudan',
@@ -355,4 +401,208 @@ test('the text of the call is written as text, never as markup', async () => {
   const chip = host.querySelector('.team-call');
   assert.equal(chip.textContent, '<img src=x onerror=alert(1)>');
   assert.equal(chip.children.length, 0, 'the call was built as markup');
+});
+
+// --- putting someone on the team -------------------------------------------
+
+test('a volunteer is not offered the form', async () => {
+  const { host } = await mount({ team: aTeam() });
+  assert.equal(host.querySelector('.team-add'), null);
+  assert.equal(host.querySelector('.team-editor'), null);
+});
+
+test('an editor is offered the button', async () => {
+  const { host } = await mount({ team: aTeam([], true) });
+  const button = host.querySelector('.team-add');
+  assert.ok(button, 'there is no button to add a member');
+  assert.equal(button.type, 'button');
+  assert.equal(button.textContent, 'Add a member');
+});
+
+test('the button opens the form, with the three fields', async () => {
+  const { host } = await mount({ team: aTeam([], true) });
+  host.querySelector('.team-add').click();
+  const editor = host.querySelector('.team-editor');
+  assert.ok(editor, 'the form did not open');
+  assert.equal(host.querySelectorAll('.team-editor-field').length, 3);
+  // The address is needed; the name and the role are not.
+  assert.equal(host.fields.email.getAttribute('required'), '');
+  assert.equal(host.fields.name.getAttribute('required'), null);
+  assert.equal(host.fields.role.getAttribute('required'), null);
+});
+
+test('the form says what an empty role means', async () => {
+  const { host } = await mount({ team: aTeam([], true) });
+  host.querySelector('.team-add').click();
+  // The person should know what a blank role does before they press the
+  // button, not after.
+  const hint = host.querySelector('.team-editor-hint');
+  assert.ok(hint, 'the form does not say what an empty role means');
+  assert.match(hint.textContent, /admin role/i);
+});
+
+test('the form is in the card, not over it', async () => {
+  const { host } = await mount({ team: aTeam([], true) });
+  host.querySelector('.team-add').click();
+  // The form is a part of the card: it stands under the list.
+  const onPage = host.all();
+  const at = (name) => onPage.findIndex((n) => n.classList.contains(name));
+  assert.ok(at('team-list') >= 0, 'the list is not on the page');
+  assert.ok(at('team-editor') >= 0, 'the form is not on the page');
+  assert.ok(at('team-editor') > at('team-list'), 'the form is not under the list');
+});
+
+test('cancel closes the form and the button comes back', async () => {
+  const { host } = await mount({ team: aTeam([], true) });
+  host.querySelector('.team-add').click();
+  assert.ok(host.querySelector('.team-editor'));
+  // The button that saves is the one in the form's own row.
+  const row = host.querySelector('.team-editor-row');
+  const cancel = row.children[1];
+  assert.equal(cancel.textContent, 'Cancel');
+  cancel.click();
+  assert.equal(host.querySelector('.team-editor'), null);
+  assert.ok(host.querySelector('.team-add'), 'the button did not come back');
+});
+
+test('a wrong address is refused before anything is sent', async () => {
+  const { host, written } = await mount({ team: aTeam([], true) });
+  host.querySelector('.team-add').click();
+  host.fields.email.value = 'not-an-address';
+  host.querySelector('.team-editor-row').children[0].click();
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.equal(written.length, 0, 'the write went out anyway');
+  const error = host.querySelector('.team-editor-error');
+  assert.equal(error.hidden, false);
+  assert.equal(error.textContent, 'That is not an email address.');
+});
+
+test('a good address is written, with the name and the role', async () => {
+  const { host, written } = await mount({
+    team: aTeam([], true),
+    write: () => ({ members: [aMember({ name: 'Muthoni' })], added: {} }),
+  });
+  host.querySelector('.team-add').click();
+  host.fields.email.value = 'muthoni@example.org';
+  host.fields.name.value = 'Muthoni';
+  host.fields.role.value = 'UX';
+  host.querySelector('.team-editor-row').children[0].click();
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.equal(written.length, 1);
+  assert.equal(written[0].path, '/api/members/');
+  assert.equal(written[0].body.email, 'muthoni@example.org');
+  assert.equal(written[0].body.name, 'Muthoni');
+  assert.equal(written[0].body.role, 'UX');
+});
+
+test('the person is on the list at once, from the answer', async () => {
+  const { host } = await mount({
+    team: aTeam([], true),
+    write: () => ({
+      members: [aMember({ name: 'Muthoni', role_name: 'UX' })],
+      added: { name: 'Muthoni', role_name: 'UX' },
+    }),
+  });
+  host.querySelector('.team-add').click();
+  host.fields.email.value = 'muthoni@example.org';
+  host.querySelector('.team-editor-row').children[0].click();
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.equal(host.querySelectorAll('.team-row').length, 1);
+  assert.equal(host.querySelector('.team-name').textContent, 'Muthoni');
+  assert.equal(host.querySelector('.team-role').textContent, 'UX');
+});
+
+test('the card says who was added and as what', async () => {
+  const { host } = await mount({
+    team: aTeam([], true),
+    write: () => ({
+      members: [aMember({ name: 'Muthoni' })],
+      added: { name: 'Muthoni', role_name: 'UX' },
+    }),
+  });
+  host.querySelector('.team-add').click();
+  host.fields.email.value = 'muthoni@example.org';
+  host.querySelector('.team-editor-row').children[0].click();
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  const message = host.querySelector('.team-message');
+  assert.ok(message, 'the card said nothing');
+  assert.equal(message.textContent, 'Muthoni is on the team as UX.');
+});
+
+test("the board's own message is shown when it refuses", async () => {
+  const { host } = await mount({
+    team: aTeam([], true),
+    write: () => ({ status: 400, error: { error: 'There is no role called Nonsense.' } }),
+  });
+  host.querySelector('.team-add').click();
+  host.fields.email.value = 'muthoni@example.org';
+  host.querySelector('.team-editor-row').children[0].click();
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  const error = host.querySelector('.team-editor-error');
+  assert.equal(error.hidden, false);
+  assert.equal(error.textContent, 'There is no role called Nonsense.');
+});
+
+test('the message of a refused write is written as text', async () => {
+  const { host } = await mount({
+    team: aTeam([], true),
+    write: () => ({ status: 400, error: { error: '<img src=x onerror=alert(1)>' } }),
+  });
+  host.querySelector('.team-add').click();
+  host.fields.email.value = 'muthoni@example.org';
+  host.querySelector('.team-editor-row').children[0].click();
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  const error = host.querySelector('.team-editor-error');
+  assert.equal(error.textContent, '<img src=x onerror=alert(1)>');
+  assert.equal(error.children.length, 0, 'the message was built as markup');
+});
+
+test('a person already on the team is said to be there already', async () => {
+  const { host } = await mount({
+    team: aTeam([], true),
+    write: () => ({ status: 409, error: { error: 'That person is already on this team.' } }),
+  });
+  host.querySelector('.team-add').click();
+  host.fields.email.value = 'muthoni@example.org';
+  host.querySelector('.team-editor-row').children[0].click();
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  const error = host.querySelector('.team-editor-error');
+  assert.equal(error.hidden, false);
+  assert.equal(error.textContent, 'That person is already on this team.');
+});
+
+test('a board that cannot be reached says so, in the server\'s own words', async () => {
+  const { host } = await mount({
+    team: aTeam([], true),
+    write: () => ({ status: 503, error: { error: 'Nobody may be added to the team yet.' } }),
+  });
+  host.querySelector('.team-add').click();
+  host.fields.email.value = 'muthoni@example.org';
+  host.querySelector('.team-editor-row').children[0].click();
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  const error = host.querySelector('.team-editor-error');
+  assert.equal(error.hidden, false);
+  assert.equal(error.textContent, 'Nobody may be added to the team yet.');
+});
+
+test('a write that fails without a message still says something', async () => {
+  const { host } = await mount({
+    team: aTeam([], true),
+    write: () => ({ status: 500 }),
+  });
+  host.querySelector('.team-add').click();
+  host.fields.email.value = 'muthoni@example.org';
+  host.querySelector('.team-editor-row').children[0].click();
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  const error = host.querySelector('.team-editor-error');
+  assert.equal(error.hidden, false);
+  assert.ok(error.textContent.length, 'the card said nothing');
 });

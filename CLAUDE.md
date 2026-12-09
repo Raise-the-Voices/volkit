@@ -22,6 +22,7 @@ another system owns is shown there and linked to by URL.
 | `dashboard/views.py`, `dashboard/templatetags/` | The pages: `/`, `/d/<dashboard>/` and `/amplify/<id>/`; `element_card` renders a custom element with its `data-*` attributes |
 | `dashboard/layouts.py`, `dashboard/nav.py`, `dashboard/onboarding.py`, `dashboard/tasks.py`, `dashboard/amplify.py` | The endpoints: `/api/me/layouts/<dashboard>/`, `/api/nav/`, `/api/logout/`, `/api/me/onboarding/`, `/api/tasks/`, `/api/tasks/<id>/`, `/api/tasks/<id>/claim/`, `/api/amplify/`, `/api/amplify/<id>/`, `/api/amplify/<id>/share/` |
 | `dashboard/asks.py` | The "Ask a company to help" endpoints: `/api/asks/`, `/api/asks/<id>/`, `/api/asks/<id>/draft/` |
+| `dashboard/team.py`, `dashboard/members.py` | The "Your team" card's read (`/api/team/`) and the write that puts a person on the board's team (`/api/members/`, an editor only). The board keeps the record; this app keeps no copy |
 | `dashboard/activity.py`, `dashboard/news.py` | The "What happened" endpoints: `/api/activity/mine/` (this app's own record of the person's doings) and `/api/news/` (this app's own site posts, from Ghost) |
 | `dashboard/people.py`, `/people/`, `manage.py add_people` | Adding people: one email makes an account here, an internal user in the CRM Elm reads (Odoo JSON-RPC) and a member of the task board project (Taiga). Admins (`is_staff`) only; each place off when its settings are unset |
 | `dashboard/board.py` | The task board's tasks, read from Taiga: the read, the strict projection, and the cache. No copy is kept here |
@@ -35,6 +36,7 @@ another system owns is shown there and linked to by URL.
 | `dashboard/static/cases.js` | The "Cases that need a voice" element (`<volkit-cases>`) |
 | `dashboard/static/asks.js`, `dashboard/static/ask/schema.mjs` | The "Ask a company to help" element (`<volkit-company-ask>`), and the rules of its form (Zod) |
 | `dashboard/static/activity.js` | The "What happened" elements (`<volkit-news>`, `<volkit-my-activity>`): the groups, the times, and the merge with the other apps' components |
+| `dashboard/static/team.js`, `dashboard/static/team/schema.mjs` | The "Your team" element (`<volkit-team>`), and the rules of the add-a-member form (Zod) |
 | `dashboard/templates/dashboard/` | `base.html`, `landing.html`, `login.html`, `dashboard.html`, `next.html`, `cases.html`, `amplify.html`, `amplify_post.html`, `activity.html`, `activity_all.html`, `cards/` |
 | `dashboard/templates/dashboard/_footer.html` | The page's footer: what the page is, and the places it goes to |
 | `dashboards/home.json` | The cards of the home dashboard, in default order |
@@ -423,9 +425,10 @@ Before a task or a PR is called done:
 1. `.venv/bin/pytest` — the whole suite, passing (`pytest.ini` names the settings).
 2. `node --check dashboard/static/embed/*.js`, `node --check dashboard/static/next.js`,
    `node --check dashboard/static/amplify.js`, `node --check dashboard/static/cases.js`,
-   `node --check dashboard/static/activity.js` and `node --check dashboard/static/asks.js` —
-   the components parse; the grid's parts, `next/schema.mjs`, `amplify/schema.mjs` and
-   `ask/schema.mjs` are ES
+   `node --check dashboard/static/activity.js`, `node --check dashboard/static/asks.js` and
+   `node --check dashboard/static/team.js` —
+   the components parse; the grid's parts, `next/schema.mjs`, `amplify/schema.mjs`,
+   `ask/schema.mjs` and `team/schema.mjs` are ES
    modules: `node --check --input-type=module < dashboard/static/embed/grid/<part>.js`.
 3. `node --test tests/*.test.mjs` — the component tests pass.
 4. `git status` — clean: no stray files, no half-done edits. If `.github/workflows/` holds a

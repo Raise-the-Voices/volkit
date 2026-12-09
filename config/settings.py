@@ -177,5 +177,8 @@ VOLKIT_CRM_KEY = env("VOLKIT_CRM_KEY", default="").strip()
 # "Application <token>"), and the role a new member gets (unset: the project's first role).
 VOLKIT_TASK_BOARD_AUTH = env("VOLKIT_TASK_BOARD_AUTH", default="").strip()
 VOLKIT_TASK_BOARD_ROLE = env("VOLKIT_TASK_BOARD_ROLE", default="").strip()
+# The shared secret this app and the task board were given, for putting a person
+# on the team. Unset: nobody may be added to a team, and the board is only read.
+VOLKIT_TASK_BOARD_TOKEN = env("VOLKIT_TASK_BOARD_TOKEN", default="").strip()
 # This app's public address, for the link an admin sends a new person. Unset: this request's own.
 VOLKIT_PUBLIC_URL = env("VOLKIT_PUBLIC_URL", default="").rstrip("/")

@@ -481,6 +481,22 @@ volkit-cases { display: grid; gap: var(--theme-space-8); }
    the task board sent one. */
 .team-call { margin: 0; font: var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-accent-deep); background: var(--theme-accent-soft); border-radius: var(--theme-radius-pill); padding: var(--theme-space-4) var(--theme-space-12); width: fit-content; }
 
+/* Putting someone on the team: the button an editor opens the form with, the
+   form itself, and what the card says afterwards. */
+.team-add { display: block; width: fit-content; margin-top: var(--theme-space-8); }
+.team-editor { display: grid; gap: var(--theme-space-8); padding: var(--theme-space-12) var(--theme-space-16); border: var(--theme-hairline) solid var(--theme-accent); border-radius: var(--theme-radius); background: var(--theme-surface); }
+.team-editor-label { display: grid; gap: var(--theme-space-4); font: var(--theme-weight-bold) var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink-2); }
+.team-editor-field { font: var(--theme-size-row)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink); background: var(--theme-surface); border: var(--theme-hairline) solid var(--theme-border-strong); border-radius: var(--theme-radius); padding: var(--theme-space-8) var(--theme-space-10); }
+.team-editor-field:focus { outline: var(--theme-focus-ring) solid var(--theme-accent); outline-offset: var(--theme-hairline); }
+.team-editor-error { margin: 0; font: var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-bad); }
+.team-editor-hint { font: var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
+.team-editor-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--theme-space-10); }
+.team-editor-row > * { flex: none; }
+.team-quiet { color: var(--theme-ink); background: transparent; border-color: var(--theme-border-strong); }
+.team-quiet:hover { background: var(--theme-neutral-soft); }
+.team-message { margin: 0; font: var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
+.team-message.is-bad { color: var(--theme-bad); }
+
 /* The "What happened" cards: the news, and the person's own activity. On the
    dashboard each is a card of the grid, beside the other; on the feed page they
    are two columns of one card.

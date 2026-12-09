@@ -71,6 +71,7 @@ Endpoints, scopes and the flow: `trust_claim_backend/docs/sso-integration.md`.
 | `/api/me/onboarding/` | GET, POST the person's own onboarding: the list, their ticks, the certificate's state |
 | `/api/articles/team/`, `/api/articles/mine/` | The Ghost cards' data, for anyone signed in |
 | `/api/tasks/` | GET the tasks on offer; POST a new one (an editor only) |
+| `/api/members/` | POST a person onto the task board's team by email (an editor only) |
 | `/api/tasks/<id>/` | GET, PUT, DELETE one task (an editor writes) |
 | `/api/tasks/<id>/claim/` | POST that this person took the task on; DELETE that they let it go |
 | `/api/amplify/` | GET the posts to share; POST a new one (an editor only) |
@@ -236,6 +237,28 @@ same email again changes nothing that is already right.
 
 Emails in `VOLKIT_ADMIN_EMAILS` are admins here from their first sign-in. From a shell on the
 server: `manage.py add_people a@example.org --admin`.
+
+## Add a member to the team (editors)
+
+An editor on the **Your team** card presses **Add a member**, types an email address — and a
+name and a role if they have them — and presses **Add them**. The person is on the team at
+once: the card repaints from the board's own answer.
+
+The board is Taiga, and it keeps the record: this app asks the board to write the
+membership and shows the roster the board answers with. Nothing is copied here.
+
+The write is `POST {VOLKIT_TASK_BOARD_URL}/api/v1/team/members` with the body
+`{email, name?, role?}`, and the shared secret in the `X-Volkit-Token` header. The secret
+is `VOLKIT_TASK_BOARD_TOKEN` here, and `TAIGA_TEAM_WRITE_TOKEN` on Taiga's side; the two
+must be the same string. Unset, nobody may be added and the card's button does not appear.
+
+A role left blank gets the project's own admin role — onboard by trust, and the answer says
+which role was given, so the editor sees it. A role the project does not have is refused by
+the board, and the board's own message is shown.
+
+The board down, slow, or answering something unreadable means nobody was added, and the
+card says so. The board's answer is the fresh roster, so the card never shows a list that
+has gone stale.
 
 ## Nav
 

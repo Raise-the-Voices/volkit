@@ -123,6 +123,22 @@ def my_team(request):
     return team_for(email)
 
 
+def _cache_key(email):
+    """Where the roster of this address is held, in the cache.
+
+    The board's address is part of the key: two boards are two sets of
+    rosters."""
+    return f"volkit:team:{_base()}:{email.strip().lower()}"
+
+
+def forget(email):
+    """Let go of the roster this app holds for this address.
+
+    A write to the board changed it, so the copy this app holds is the old
+    one and is let go: the next read asks the board again."""
+    cache.delete(_cache_key(email))
+
+
 def team_for(email):
     """The team of the person with this email address, or None.
 
@@ -132,7 +148,7 @@ def team_for(email):
     swallowed: it is raised, not hidden as a missing card."""
     if not settings.VOLKIT_TASK_BOARD_URL:
         return None
-    key = f"volkit:team:{_base()}:{email.lower()}"
+    key = _cache_key(email)
     cached = cache.get(key)
     if cached is not None:
         return cached
@@ -159,7 +175,13 @@ class TeamView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
-        return Response({"team": my_team(request)})
+        return Response({
+            "team": my_team(request),
+            # Whether this person may put someone on the team. It is said here
+            # and nowhere else: the server is the gate, and the button in the
+            # card is a convenience.
+            "can_edit": request.user.is_staff,
+        })
 
 
 urls = [

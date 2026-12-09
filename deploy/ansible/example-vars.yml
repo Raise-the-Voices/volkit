@@ -34,5 +34,8 @@ volkit_crm_key: ""
 # The task board's Authorization header for a project admin: "Bearer <token>" or "Application <token>".
 volkit_task_board_auth: ""
 volkit_task_board_role: ""      # the role new members get; empty = the project's first
+# The shared secret this app and the task board were given, for putting a person on a team
+# from the "Your team" card. Empty: nobody may be added to a team.
+volkit_task_board_token: ""
 # Empty = deploy/seed.json in the repo (the nav places). Set it to override them.
 volkit_seed: {}
