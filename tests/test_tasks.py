@@ -893,6 +893,31 @@ def test_the_classes_the_list_uses_are_styled():
         assert re.search(r"\.%s\b" % re.escape(name), css), "%s has no rule" % name
 
 
+def test_a_group_s_heading_carries_a_branch_mark():
+    """A group of tasks is a branch of the tree. The mark is drawn by the
+    heading itself, so it is in no accessibility tree at all: there is nothing
+    for a screen reader to read past the heading's own words."""
+    css = (STATIC / "dashboard.css").read_text()
+    assert ".next-group-label::before" in css, "the heading carries no mark"
+    # The mark is drawn, not put in the page: the script adds no element of
+    # its own, so the heading's words are the heading's words and nothing else.
+    js = (STATIC / "next.js").read_text()
+    assert "next-mark" not in js, "the mark is an element of its own"
+    assert "heading.textContent = label" in js, "the heading does not hold its words"
+
+
+def test_the_rows_of_a_task_keep_their_own_shape():
+    """The rows below a heading are all the same, so the eye has one rail to
+    scan. A mark on the heading does not change that."""
+    css = (STATIC / "dashboard.css").read_text()
+    assert ".next-group-label::before" in css
+    # The mark is on the heading and nowhere else.
+    assert css.count("::before") >= 1
+    for line in css.splitlines():
+        if "::before" in line and "next-group-label" not in line:
+            assert "next-item" not in line, "a row of a task carries a mark of its own"
+
+
 def test_a_saved_task_is_marked_as_new(client, person):
     """The task that was just saved is the one the eye goes to."""
     js = (STATIC / "next.js").read_text()

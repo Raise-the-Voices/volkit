@@ -131,7 +131,14 @@ volkit-do-this-next { display: grid; gap: var(--theme-space-8); }
    comes after, so a task added here is never mistaken for one of the board's. */
 .next-group { display: grid; gap: var(--theme-space-8); }
 .next-group + .next-group { margin-top: var(--theme-space-8); }
-.next-group-label { margin: 0; font: var(--theme-weight-bold) var(--theme-size-label)/var(--theme-leading-tight) var(--theme-font-body); color: var(--theme-muted); text-transform: uppercase; letter-spacing: var(--theme-track-eyebrow); }
+.next-group-label { margin: 0; font: var(--theme-weight-bold) var(--theme-size-label)/var(--theme-leading-tight) var(--theme-font-body); color: var(--theme-muted); text-transform: uppercase; letter-spacing: var(--theme-track-eyebrow); display: flex; align-items: center; gap: var(--theme-space-8); }
+/* The branch mark beside a group's heading: a small tree that says a group of
+   tasks grows here. It says nothing that the heading does not say.
+   It is drawn by the heading itself, not put in the page as an element of its
+   own: a drawn mark is in no accessibility tree at all, so there is nothing
+   for a screen reader to read past the heading. The rows below keep their own
+   plain shape, so the eye still has one rail to scan. */
+.next-group-label::before { content: ""; display: block; flex: none; width: var(--theme-shape-leaf); height: var(--theme-shape-leaf); border-radius: 100% 0 100% 0; background: var(--theme-accent-soft); border: var(--theme-hairline) solid var(--theme-accent); }
 /* The tasks, one under the other. Every task is here: nothing is behind a
    button. */
 .next-list { display: grid; margin: 0; padding: 0; list-style: none; }
@@ -574,7 +581,11 @@ a.act-title:hover { text-decoration: underline; }
 .site-footer { padding-top: var(--theme-space-24); border-top: var(--theme-hairline) solid var(--theme-border); }
 .footer-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: var(--theme-space-16) var(--theme-space-32); }
 .footer-about { display: grid; gap: var(--theme-space-4); min-width: 0; }
-.footer-name { margin: 0; font: var(--theme-weight-bold) var(--theme-size-nav)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-tight); color: var(--theme-ink); }
+.footer-name { margin: 0; font: var(--theme-weight-bold) var(--theme-size-nav)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-tight); color: var(--theme-ink); display: flex; align-items: center; gap: var(--theme-space-8); }
+/* The leaf beside the name: the one mark that says what this workspace is.
+   It stands still. A mark that moved would pull the eye off the footer's own
+   words, which are about where the facts come from. */
+.footer-leaf { display: block; flex: none; width: var(--theme-shape-leaf); height: var(--theme-shape-leaf); border-radius: 100% 0 100% 0; background: var(--theme-accent-soft); border: var(--theme-hairline) solid var(--theme-accent); }
 .footer-note { margin: 0; font: var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
 .footer-places { display: flex; align-items: center; gap: var(--theme-space-16); flex-wrap: wrap; }
 .footer-place { font: var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-accent-deep); text-decoration: none; }

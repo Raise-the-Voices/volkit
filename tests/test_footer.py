@@ -59,6 +59,29 @@ def test_the_footer_says_what_the_page_is(client, places_rows):
     assert "Private case details are never displayed here." in body
 
 
+def test_the_footer_carries_a_leaf_by_its_name(client, places_rows):
+    """The one mark that says what this workspace is, beside the name."""
+    body = client.get("/").content.decode()
+    assert 'class="footer-leaf"' in body
+
+
+def test_the_leaf_is_not_read_out(client, places_rows):
+    """A mark of the workspace's own carries no words, so it is not read."""
+    body = client.get("/").content.decode()
+    assert '<span class="footer-leaf" aria-hidden="true">' in body
+
+
+def test_the_leaf_stands_still(client, places_rows):
+    """A mark that moved would pull the eye off the footer's own words, which
+    are about where the facts come from."""
+    rules = re.sub(r"/\*.*?\*/", "", CSS.read_text(), flags=re.S)
+    leaf = re.search(r"\.footer-leaf\s*\{([^}]*)\}", rules)
+    assert leaf, "the footer's leaf has no rule"
+    for decl in re.findall(r"([^;{}]+);", leaf.group(1)):
+        assert "animation" not in decl, f"the leaf moves: {decl.strip()!r}"
+        assert "transition" not in decl, f"the leaf moves: {decl.strip()!r}"
+
+
 def test_the_footer_links_to_the_places_that_are_configured(client, places_rows):
     """One link per place, with the label and the address as they are written down."""
     body = client.get("/").content.decode()

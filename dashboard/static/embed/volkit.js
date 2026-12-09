@@ -198,7 +198,7 @@
       li.appendChild(count);
       list.appendChild(li);
     });
-    host.replaceChildren(list, certificateBlock(data));
+    host.replaceChildren(treeBlock(data), list, certificateBlock(data));
     if (safeUrl(data.guide_url)) {
       var guide = link('Open the onboarding guide →', data.guide_url);
       guide.className = 'gs-guide';
@@ -208,6 +208,37 @@
     host.hidden = false;
     countIn(host, data);
     foldIn(host);
+  }
+
+  // The tree: a trunk with a branch for every step, and a leaf on the branch
+  // of a step that is done.
+  //
+  // It says the same thing as the count in the card's heading, in a shape the
+  // eye takes in at a glance: a leaf opens for a step that is done, and the
+  // branch of a step that is not done keeps its bud.
+  //
+  // It carries no words of its own, and it is hidden from a screen reader: the
+  // list below it is the structure, and this is a quiet echo of it. A reader
+  // who cannot see it is not told less than one who can.
+  function treeBlock(data) {
+    var tree = document.createElement('div');
+    tree.className = 'gs-tree';
+    tree.setAttribute('aria-hidden', 'true');
+    var slots = document.createElement('div');
+    slots.className = 'gs-tree-slots';
+    data.steps.forEach(function (step) {
+      var slot = document.createElement('span');
+      slot.className = 'gs-tree-slot' + (step.done ? ' gs-tree-slot-done' : '');
+      var branch = document.createElement('span');
+      branch.className = 'gs-tree-branch';
+      var leaf = document.createElement('span');
+      leaf.className = 'gs-tree-leaf';
+      branch.appendChild(leaf);
+      slot.appendChild(branch);
+      slots.appendChild(slot);
+    });
+    tree.appendChild(slots);
+    return tree;
   }
 
   // The certificate row and what it says. The guide issues the certificate once
