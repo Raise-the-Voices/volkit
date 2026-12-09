@@ -100,6 +100,13 @@ class Node {
   removeAttribute(name) { delete this.attributes[name]; }
 
   appendChild(child) {
+    // A fragment is not a place of its own: what is in it moves into the
+    // element it is put in.
+    if (child.tagName === '#FRAGMENT') {
+      for (const node of [...child.children]) this.appendChild(node);
+      child.children = [];
+      return child;
+    }
     child.parentNode = this;
     this.children.push(child);
     return child;
@@ -237,8 +244,22 @@ export function realKit(context, answers = {}, { register = true } = {}) {
 export function makePage({ source, name, answers = {}, kit = null }) {
   const document = {
     currentScript: { src: 'http://testserver/static/' + name + '.js' },
-    head: { appendChild() {} },
+    // The page's head. A component that asks for the kit by putting a script
+    // in the head waits for it to load: the kit is already on the page, so the
+    // script says it has loaded. A component that finds the kit already there
+    // never asks, and never comes here.
+    head: {
+      appendChild(node) {
+        const script = raw(node);
+        if (script && script.tagName === 'SCRIPT' && script.onload) {
+          script.onload();
+        }
+      },
+    },
     createElement: (tag) => guard(new Node(tag)),
+    // A fragment: a bundle of elements that is put into a place, not a place
+    // of its own. What is in it moves there when it is appended.
+    createDocumentFragment: () => guard(new Node('#fragment')),
     // The page's own events: a component says what it found, another listens.
     addEventListener() {},
     dispatchEvent() { return true; },

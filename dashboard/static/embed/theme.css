@@ -55,6 +55,13 @@
   --theme-size-dot: 8px;
   /* The height of a meter: how much of a certificate is done. */
   --theme-size-meter: 8px;
+  /* The shapes of the tree marks: the onboarding strip's leaf and the branch
+     it sits on, and the branch that holds a leaf. These are sizes of shapes,
+     not steps of the type scale, so they are not named as one. */
+  --theme-shape-leaf: 18px;         /* the leaf's own height */
+  --theme-shape-stem: 2px;          /* the stem a leaf sits on */
+  --theme-shape-branch: 12px;       /* the branch that holds a leaf */
+  --theme-shape-trunk: 2px;         /* the trunk the branches grow from */
   /* The spacing scale: the room between things and inside them. The same step
      means the same room wherever it is used. */
   --theme-space-2: 2px;
@@ -84,6 +91,7 @@
   --theme-hairline-strong: 1.5px; /* an emphasised border, on the section's card */
   --theme-focus-ring: 2px;        /* the ring around the thing being used */
   --theme-duration-mark: 2.6s;    /* how long a task that was just saved shows */
+  --theme-duration-grow: 400ms;    /* how long a leaf takes to open */
   /* The motion: how long a change takes, and how it moves. */
   --theme-duration-quick: 150ms;   /* a press, a hover */
   --theme-duration: 200ms;         /* a state change, a list opening */
