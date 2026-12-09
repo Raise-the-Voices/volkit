@@ -60,7 +60,7 @@ people directly affected, more than we elevate ourselves."
 | Campaign contacts card | elm | After RTV has a CRM |
 | Decide which contacts live in the cases app and which in the CRM | team | |
 | Project owner decisions: where RTV's Odoo runs; VolKit membership table | | |
-| DNS record `vols.raisethevoices.org`; VolKit's LinkedTrust OIDC client | infrastructure | Missing |
+| DNS record `dash.raisethevoices.org`; VolKit's LinkedTrust OIDC client | infrastructure | Missing |
 
 ## Working context
 
