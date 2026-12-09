@@ -26,13 +26,15 @@
      The mock's --accent-soft. */
   --theme-accent-soft: #efe6f7;
   --theme-on-accent: #ffffff;
-  /* The kind of thing an entry was: the colours of the logo's leaves. They
-     mark a row, and every one of them is named beside the row too, so they
-     are a mark and not the whole of the meaning. */
-  --theme-cat-0: #007fa3; --theme-cat-1: #c94f58; --theme-cat-2: #5c8a27;
-  --theme-cat-3: #9d4270; --theme-cat-4: #a3780a; --theme-cat-5: #009b83;
+  /* The kind of thing an entry was: the colours of the logo's leaves — blue,
+     coral, green, plum, amber, teal. They mark a row, and every one of them
+     is named beside the row too, so they are a mark and not the whole of the
+     meaning. Each is warm enough to read at a glance and still holds its
+     shape on the beige page. */
+  --theme-cat-0: #0083b5; --theme-cat-1: #d15046; --theme-cat-2: #5c8f1c;
+  --theme-cat-3: #a63a70; --theme-cat-4: #ac7700; --theme-cat-5: #009e88;
   /* The state of a thing: done, stale, wrong. */
-  --theme-ok: #006300; --theme-warn: #8a5a00; --theme-bad: #a03232;
+  --theme-ok: #1a6e00; --theme-warn: #956000; --theme-bad: #b03528;
   --theme-font-body: "PT Sans", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --theme-font-head: "PT Serif", Charter, "Bitstream Charter", "Iowan Old Style", Georgia, Cambria, serif;
   --theme-font-mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
@@ -126,9 +128,9 @@
     --theme-on-accent: #151210;
     /* The same hues as the light page, lightened to hold their shape on a dark
        card. */
-    --theme-cat-0: #46b0d8; --theme-cat-1: #e88a90; --theme-cat-2: #8cbb58;
-    --theme-cat-3: #cf8ab8; --theme-cat-4: #d4a63c; --theme-cat-5: #33c4a4;
-    --theme-ok: #4cc44c; --theme-warn: #d9a441; --theme-bad: #e07a7a;
+    --theme-cat-0: #4fb6e0; --theme-cat-1: #f0948c; --theme-cat-2: #93c84f;
+    --theme-cat-3: #d888c4; --theme-cat-4: #e5ab32; --theme-cat-5: #35d1a8;
+    --theme-ok: #55d45a; --theme-warn: #e8b04a; --theme-bad: #ee8480;
     --theme-shadow: none;
     --theme-shadow-menu: none;
   }
