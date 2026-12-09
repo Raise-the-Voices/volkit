@@ -37,34 +37,3 @@ jobs:
           node --check dashboard/static/cases.js
           node --check dashboard/static/activity.js
           node --check dashboard/static/asks.js
-
-  # Deploys main to the RTV server (VM 513) once the checks pass: pull the checkout
-  # the playbook is run from, then run the playbook there (deploy/ansible/playbook.yml).
-  # Repo secrets: RTV_SSH_HOST, RTV_SSH_PORT, RTV_SSH_KEY, and RTV_SSH_USER (unset: deploy).
-  # Unset: the deploy is skipped, the checks still run.
-  deploy:
-    needs: checks
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-    runs-on: ubuntu-latest
-    concurrency: deploy-volkit
-    steps:
-      - name: Secrets set
-        id: ready
-        env:
-          HOST: ${{ secrets.RTV_SSH_HOST }}
-        run: echo "go=$([ -n "$HOST" ] && echo yes || echo no)" >> "$GITHUB_OUTPUT"
-
-      - name: Deploy
-        if: steps.ready.outputs.go == 'yes'
-        uses: appleboy/ssh-action@v1.2.0
-        with:
-          host: ${{ secrets.RTV_SSH_HOST }}
-          port: ${{ secrets.RTV_SSH_PORT }}
-          username: ${{ secrets.RTV_SSH_USER || 'deploy' }}
-          key: ${{ secrets.RTV_SSH_KEY }}
-          script: |
-            set -e
-            cd /opt/volkit-src
-            git fetch -q origin main && git checkout -q main && git reset -q --hard origin/main
-            sudo ansible-playbook -i deploy/ansible/inventory.ini deploy/ansible/playbook.yml -e @/opt/volkit/vars.yml
-            systemctl is-active volkit
