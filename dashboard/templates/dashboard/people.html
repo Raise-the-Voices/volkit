@@ -1,0 +1,40 @@
+{% extends "dashboard/base.html" %}
+{% comment %}
+Where an admin adds people: emails in; the page says what happened in each place
+and the one link to send them. A plain form: the page needs no script.
+{% endcomment %}
+{% block title %}Add people · {{ site_name }}{% endblock %}
+{% block content %}
+<section class="card people-page">
+  <h1 class="people-title">Add people</h1>
+  <p class="people-lede">Each email gets VolKit{% for p in places %}, {{ p }}{% endfor %}. Send them <a href="{{ start_url }}">{{ start_url }}</a>: they sign in with LinkedTrust using that email and start.</p>
+
+  <form class="people-form" method="post">
+    {% csrf_token %}
+    <label class="people-label" for="people-emails">Emails, one per line</label>
+    <textarea id="people-emails" name="emails" rows="4" required>{{ typed }}</textarea>
+    <label class="people-admin"><input type="checkbox" name="admin"> Make them admins: they can add people too</label>
+    <button type="submit" class="btn">Add</button>
+  </form>
+
+  {% if rejected %}
+  <p class="people-bad">Not an email, not added: {{ rejected|join:", " }}</p>
+  {% endif %}
+
+  {% if results %}
+  <ul class="people-list">
+    {% for r in results %}
+    <li class="people-row">
+      <span class="people-who">{{ r.email }}</span>
+      {% for s in r.steps %}
+      <span class="people-step {% if s.ok %}is-ok{% else %}is-bad{% endif %}">{{ s.place }}: {{ s.said }}</span>
+      {% endfor %}
+    </li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+
+  <h2 class="people-sub">Who can add people</h2>
+  <p class="people-admins">{% for a in admins %}{{ a.email|default:a.username }}{% if not forloop.last %}, {% endif %}{% endfor %}</p>
+</section>
+{% endblock %}

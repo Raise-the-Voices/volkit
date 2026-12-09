@@ -30,4 +30,5 @@ urlpatterns = [
     path("tasks/completions/", views.completions_page, name="task-completions"),
     path("tasks/completions/<int:pk>/delete/", views.completion_delete, name="task-completion-delete"),
     path("tasks/<int:pk>/", views.task_page, name="task-page"),
+    path("people/", views.people_page, name="people"),
 ]

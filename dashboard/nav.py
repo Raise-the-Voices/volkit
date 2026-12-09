@@ -38,6 +38,9 @@ class NavView(APIView):
         signed_in = u.is_authenticated
         places = [{"label": p.label, "url": request.build_absolute_uri(p.url)}
                   for p in NavPlace.objects.all()] if signed_in else []
+        # An admin adds people from here: the place is theirs alone.
+        if signed_in and u.is_staff:
+            places.append({"label": "Add people", "url": request.build_absolute_uri("/people/")})
         return Response({
             "site": {"name": settings.SITE_NAME, "url": request.build_absolute_uri("/")},
             "places": places,

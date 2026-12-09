@@ -627,3 +627,23 @@ a.act-title:hover { text-decoration: underline; }
   .dones-delete { margin-left: 0; }
 }
 
+
+/* Add people (/people/): the admins' form, and what happened per person. */
+.card.people-page { display: grid; gap: var(--theme-space-16); margin: var(--theme-space-24) 0 0; }
+.card.people-page > * + * { margin-top: 0; }
+.people-title { margin: 0; font: var(--theme-weight-bold) var(--theme-size-section)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-tight); }
+.people-lede, .people-admins { margin: 0; color: var(--theme-ink-2); }
+.people-lede a { color: var(--theme-accent-deep); }
+.people-form { display: grid; gap: var(--theme-space-8); justify-items: start; }
+.people-label { font: var(--theme-weight-bold) var(--theme-size-label)/var(--theme-leading) var(--theme-font-body); }
+.people-form textarea { width: 100%; font: var(--theme-size-row)/var(--theme-leading) var(--theme-font-body); padding: var(--theme-space-8); border: var(--theme-hairline) solid var(--theme-border-strong); border-radius: var(--theme-radius); background: var(--theme-surface); color: var(--theme-ink); }
+.people-form textarea:focus-visible { outline: var(--theme-focus-ring) solid var(--theme-accent); }
+.people-admin { display: flex; gap: var(--theme-space-8); align-items: center; }
+.people-bad { margin: 0; color: var(--theme-bad); }
+.people-list { display: grid; margin: 0; padding: 0; list-style: none; }
+.people-row { display: flex; flex-wrap: wrap; gap: var(--theme-space-8) var(--theme-space-16); align-items: baseline; padding: var(--theme-space-12) 0; border-top: var(--theme-hairline) solid var(--theme-border); }
+.people-who { font: var(--theme-weight-bold) var(--theme-size-row)/var(--theme-leading) var(--theme-font-body); }
+.people-step { font: var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); }
+.people-step.is-ok { color: var(--theme-ok); }
+.people-step.is-bad { color: var(--theme-bad); }
+.people-sub { margin: 0; font: var(--theme-weight-bold) var(--theme-size-card-title)/var(--theme-leading-tight) var(--theme-font-head); }
