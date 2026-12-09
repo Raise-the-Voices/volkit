@@ -421,12 +421,10 @@ branch's commits stay readable: `git merge --no-ff <branch>` on `main`.
 Before a task or a PR is called done:
 
 1. `.venv/bin/pytest` — the whole suite, passing (`pytest.ini` names the settings).
-2. `node --check dashboard/static/embed/*.js`, `node --check dashboard/static/next.js`,
-   `node --check dashboard/static/amplify.js`, `node --check dashboard/static/cases.js`,
-   `node --check dashboard/static/activity.js` and `node --check dashboard/static/asks.js` —
-   the components parse; the grid's parts, `next/schema.mjs`, `amplify/schema.mjs` and
-   `ask/schema.mjs` are ES
-   modules: `node --check --input-type=module < dashboard/static/embed/grid/<part>.js`.
+2. The components parse. Every script under `dashboard/static/` that is not vendored:
+   the plain ones with `node --check`, the ES modules (the grid's parts and the
+   forms' schemas) with `node --check --input-type=module`. The CI workflow finds
+   them with `find`, not with a list, so a new component is checked the day it lands.
 3. `node --test tests/*.test.mjs` — the component tests pass.
 4. `git status` — clean: no stray files, no half-done edits. If `.github/workflows/` holds a
    workflow, it passes on the branch.
