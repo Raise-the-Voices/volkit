@@ -1,29 +1,37 @@
 /* The dashboard app's look, as CSS custom properties only (CONTRACT.md section 7).
-   The palette and the type are the RTV volunteer dashboard mock's
-   (demos.linkedtrust.us/i/rtv-volunteer-dash/, Taiga #1): PT Sans for the text,
-   PT Serif for the headings, Raise the Voices' own pair; a teal accent; a
-   hairline between things; a soft shadow under a card.
+   The palette is Raise the Voices' own: a warm, light page and pure white
+   cards; dark brown ink; a purple accent for the headings and the primary
+   actions; the logo's other colours held back for small marks. The type is
+   the RTV volunteer dashboard mock's (demos.linkedtrust.us/i/rtv-volunteer-dash/,
+   Taiga #1): PT Sans for the text, PT Serif for the headings.
    The names here are published: only their values change. */
 :root {
   color-scheme: light;
-  --theme-bg: #f7f8f7;
+  /* The page: a warm beige, close to white. The cards are white on it. */
+  --theme-bg: #faf7f2;
   --theme-surface: #ffffff;
-  --theme-ink: #161a1a;
-  --theme-ink-2: #4c5453;
-  /* The mock's grey is #828a89: 3.5:1 on white, under WCAG 2.2 AA's 4.5:1 for
-     the 12px meta text. This one is the same grey a shade darker: 4.9:1. */
-  --theme-muted: #6b7372;
-  --theme-border: rgba(22, 26, 26, 0.10);
-  --theme-border-strong: #e2e6e5;
-  --theme-neutral-soft: #eef1f0;
-  --theme-accent: #25646a;
-  --theme-accent-deep: #1d5257;
+  --theme-ink: #1f1a16;
+  --theme-ink-2: #4a423a;
+  /* The grey of the 12px meta text. WCAG 2.2 AA asks 4.5:1: 5.4:1 on the
+     page, 5.8:1 on a card. */
+  --theme-muted: #6d6459;
+  --theme-border: rgba(31, 26, 22, 0.12);
+  --theme-border-strong: #e8e1d6;
+  --theme-neutral-soft: #f2ede4;
+  /* The accent: purple. The fill of a button, and the colour of a link:
+     7.4:1 on white. The deep one is the same purple for words: 9.4:1. */
+  --theme-accent: #6b3fa0;
+  --theme-accent-deep: #5b2d91;
   /* A soft accent: a mark that says something is there, without shouting.
      The mock's --accent-soft. */
-  --theme-accent-soft: #e3eeef;
+  --theme-accent-soft: #efe6f7;
   --theme-on-accent: #ffffff;
+  /* The kind of thing an entry was: the colours of the logo's leaves. They
+     mark a row, and every one of them is named beside the row too, so they
+     are a mark and not the whole of the meaning. */
   --theme-cat-0: #007fa3; --theme-cat-1: #c94f58; --theme-cat-2: #5c8a27;
   --theme-cat-3: #9d4270; --theme-cat-4: #a3780a; --theme-cat-5: #009b83;
+  /* The state of a thing: done, stale, wrong. */
   --theme-ok: #006300; --theme-warn: #8a5a00; --theme-bad: #a03232;
   --theme-font-body: "PT Sans", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --theme-font-head: "PT Serif", Charter, "Bitstream Charter", "Iowan Old Style", Georgia, Cambria, serif;
@@ -92,25 +100,34 @@
   --theme-radius: 7px;
   --theme-radius-card: 10px;
   --theme-radius-pill: 999px;
-  --theme-shadow: 0 1px 3px rgba(22, 26, 26, 0.07);
-  --theme-shadow-menu: 0 6px 20px rgba(0, 0, 0, 0.08);
+  --theme-shadow: 0 1px 3px rgba(31, 26, 22, 0.09);
+  --theme-shadow-menu: 0 6px 20px rgba(31, 26, 22, 0.10);
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
     color-scheme: dark;
-    --theme-bg: #101413;
-    --theme-surface: #1a1f1e;
-    --theme-ink: #f2f4f3;
-    --theme-ink-2: #bec6c5;
-    --theme-muted: #828a89;
-    --theme-border: rgba(242, 244, 243, 0.10);
-    --theme-border-strong: #2b3231;
-    --theme-neutral-soft: #252b2a;
-    --theme-accent: #5aa3aa;
-    --theme-accent-deep: #8ec4c9;
-    --theme-accent-soft: #1e3336;
-    --theme-on-accent: #101413;
+    /* The same palette, read the other way round: a warm dark page, a card a
+       shade lighter than it, warm off-white ink. */
+    --theme-bg: #151210;
+    --theme-surface: #211d19;
+    --theme-ink: #f3efe9;
+    --theme-ink-2: #c8c1b6;
+    --theme-muted: #a49b8d;
+    --theme-border: rgba(243, 239, 233, 0.12);
+    --theme-border-strong: #322c26;
+    --theme-neutral-soft: #2a2521;
+    /* The purple, turned for the dark: the fill is the light one now, and the
+       deep one is lighter still, because a dark purple on a dark page cannot
+       be read. */
+    --theme-accent: #b18ae0;
+    --theme-accent-deep: #cbb0ef;
+    --theme-accent-soft: #2c2338;
+    --theme-on-accent: #151210;
+    /* The same hues as the light page, lightened to hold their shape on a dark
+       card. */
+    --theme-cat-0: #46b0d8; --theme-cat-1: #e88a90; --theme-cat-2: #8cbb58;
+    --theme-cat-3: #cf8ab8; --theme-cat-4: #d4a63c; --theme-cat-5: #33c4a4;
     --theme-ok: #4cc44c; --theme-warn: #d9a441; --theme-bad: #e07a7a;
     --theme-shadow: none;
     --theme-shadow-menu: none;

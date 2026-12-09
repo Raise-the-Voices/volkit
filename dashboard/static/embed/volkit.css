@@ -6,52 +6,52 @@
    theme's own, for a page that loads no theme.css. */
 
 volkit-team-articles ul, volkit-my-articles ul { list-style: none; margin: 0; padding: 0; }
-volkit-team-articles li, volkit-my-articles li { display: flex; align-items: baseline; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--theme-border-strong, #e2e6e5); }
+volkit-team-articles li, volkit-my-articles li { display: flex; align-items: baseline; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--theme-border-strong, #e8e1d6); }
 volkit-team-articles li:last-child, volkit-my-articles li:last-child { border-bottom: none; }
-volkit-team-articles li a, volkit-my-articles li a { color: var(--theme-ink, #161a1a); text-decoration: none; }
+volkit-team-articles li a, volkit-my-articles li a { color: var(--theme-ink, #1f1a16); text-decoration: none; }
 volkit-team-articles li a:hover, volkit-my-articles li a:hover { text-decoration: underline; }
 /* the time, the status: the same row, pushed to the right */
 volkit-team-articles li > :last-child, volkit-my-articles li > :last-child { margin-left: auto; }
-volkit-team-articles li time, volkit-my-articles li time { flex: none; font-size: var(--theme-size-meta, 12px); color: var(--theme-muted, #6b7372); font-variant-numeric: tabular-nums; }
-volkit-my-articles .badge { flex: none; font-size: var(--theme-size-badge, 11px); font-weight: var(--theme-weight-bold, 700); border-radius: var(--theme-radius-pill, 999px); padding: 2px 9px; background: var(--theme-neutral-soft, #eef1f0); color: var(--theme-accent-deep, #1d5257); white-space: nowrap; }
+volkit-team-articles li time, volkit-my-articles li time { flex: none; font-size: var(--theme-size-meta, 12px); color: var(--theme-muted, #6d6459); font-variant-numeric: tabular-nums; }
+volkit-my-articles .badge { flex: none; font-size: var(--theme-size-badge, 11px); font-weight: var(--theme-weight-bold, 700); border-radius: var(--theme-radius-pill, 999px); padding: 2px 9px; background: var(--theme-neutral-soft, #f2ede4); color: var(--theme-accent-deep, #5b2d91); white-space: nowrap; }
 
 /* The getting-started card: the mock's index column. Its title is the mock's
    label, an eyebrow, and the count sits beside it in the card's heading. */
 volkit-getting-started .gs-list { list-style: none; margin: 0; padding: 0; }
 volkit-getting-started .gs-list li { display: flex; align-items: center; gap: 10px; padding: 8px; border-bottom: none; }
 volkit-getting-started .gs-list li > :last-child { margin-left: 0; }
-volkit-getting-started .gs-step:hover { background: var(--theme-neutral-soft, #eef1f0); }
+volkit-getting-started .gs-step:hover { background: var(--theme-neutral-soft, #f2ede4); }
 volkit-getting-started .gs-text { flex: 1; font-size: var(--theme-size-row, 13.5px); }
 /* The count of the step's own parts, at the far end of its row: 1/1 once it is
    ticked, 0/1 before. */
-volkit-getting-started .gs-count-step { margin-left: auto; font-size: var(--theme-size-meta, 12px); color: var(--theme-muted, #6b7372); font-variant-numeric: tabular-nums; }
-volkit-getting-started .gs-text a { color: var(--theme-ink, #161a1a); text-decoration: none; }
+volkit-getting-started .gs-count-step { margin-left: auto; font-size: var(--theme-size-meta, 12px); color: var(--theme-muted, #6d6459); font-variant-numeric: tabular-nums; }
+volkit-getting-started .gs-text a { color: var(--theme-ink, #1f1a16); text-decoration: none; }
 volkit-getting-started .gs-text a:hover { text-decoration: underline; }
-volkit-getting-started .gs-box { appearance: none; -webkit-appearance: none; flex: none; width: 16px; height: 16px; margin: 0; border: 1.5px solid var(--theme-muted, #6b7372); border-radius: 4px; background: var(--theme-surface, #ffffff); position: relative; cursor: pointer; }
+volkit-getting-started .gs-box { appearance: none; -webkit-appearance: none; flex: none; width: 16px; height: 16px; margin: 0; border: 1.5px solid var(--theme-muted, #6d6459); border-radius: 4px; background: var(--theme-surface, #ffffff); position: relative; cursor: pointer; }
 volkit-getting-started .gs-box:checked { background: var(--theme-ok, #006300); border-color: var(--theme-ok, #006300); }
-volkit-getting-started .gs-box:checked + .gs-text { color: var(--theme-ink-2, #4c5453); }
-volkit-getting-started .gs-box:focus-visible { outline: 2px solid var(--theme-accent, #25646a); outline-offset: 2px; }
+volkit-getting-started .gs-box:checked + .gs-text { color: var(--theme-ink-2, #4a423a); }
+volkit-getting-started .gs-box:focus-visible { outline: 2px solid var(--theme-accent, #6b3fa0); outline-offset: 2px; }
 /* the checkmark, the way the mock draws it */
 volkit-getting-started .gs-box:checked::after, volkit-getting-started .gs-seal.gs-done::after { content: ""; position: absolute; left: 4.5px; top: 1.5px; width: 4px; height: 8px; border: solid var(--theme-on-accent, #ffffff); border-width: 0 2px 2px 0; transform: rotate(45deg); }
-volkit-getting-started .gs-cert { display: flex; align-items: center; gap: 10px; border-top: 1px solid var(--theme-border-strong, #e2e6e5); margin-top: 10px; padding: 12px 8px 0; }
-volkit-getting-started .gs-seal { flex: none; width: 16px; height: 16px; border: 1.5px solid var(--theme-muted, #6b7372); border-radius: 4px; background: var(--theme-surface, #ffffff); position: relative; }
+volkit-getting-started .gs-cert { display: flex; align-items: center; gap: 10px; border-top: 1px solid var(--theme-border-strong, #e8e1d6); margin-top: 10px; padding: 12px 8px 0; }
+volkit-getting-started .gs-seal { flex: none; width: 16px; height: 16px; border: 1.5px solid var(--theme-muted, #6d6459); border-radius: 4px; background: var(--theme-surface, #ffffff); position: relative; }
 volkit-getting-started .gs-seal.gs-done { background: var(--theme-ok, #006300); border-color: var(--theme-ok, #006300); }
 volkit-getting-started .gs-cert-title { font-weight: var(--theme-weight-bold, 700); }
-volkit-getting-started .gs-hint { font-size: var(--theme-size-meta, 12px); color: var(--theme-muted, #6b7372); margin: 2px 0 0; padding: 0 8px; }
-volkit-getting-started .gs-guide { display: block; margin-top: 12px; padding: 8px; font-size: var(--theme-size-control, 12.5px); color: var(--theme-accent-deep, #1d5257); text-decoration: none; }
+volkit-getting-started .gs-hint { font-size: var(--theme-size-meta, 12px); color: var(--theme-muted, #6d6459); margin: 2px 0 0; padding: 0 8px; }
+volkit-getting-started .gs-guide { display: block; margin-top: 12px; padding: 8px; font-size: var(--theme-size-control, 12.5px); color: var(--theme-accent-deep, #5b2d91); text-decoration: none; }
 volkit-getting-started .gs-guide:hover { text-decoration: underline; }
 
 /* The count of steps done, in the card's heading: the host page's row of the
    title and the count, so the count sits at the far end of it. */
-.gs-count { margin-left: auto; font-size: var(--theme-size-meta, 12px); color: var(--theme-muted, #6b7372); font-variant-numeric: tabular-nums; }
+.gs-count { margin-left: auto; font-size: var(--theme-size-meta, 12px); color: var(--theme-muted, #6d6459); font-variant-numeric: tabular-nums; }
 
 /* The button that opens the checklist on a narrow screen. It sits in the card's
    heading, beside the count. There the card stands above everything else, and
    an open list pushes the rest of the page down. On a wide screen the list is
    beside the other cards and stays open, and the button is not there. */
-.gs-toggle { display: none; font: var(--theme-weight-medium, 600) var(--theme-size-control, 12.5px)/1 var(--theme-font-body, system-ui, sans-serif); color: var(--theme-accent-deep, #1d5257); background: none; border: 0; padding: var(--theme-space-4, 4px) 0; cursor: pointer; }
+.gs-toggle { display: none; font: var(--theme-weight-medium, 600) var(--theme-size-control, 12.5px)/1 var(--theme-font-body, system-ui, sans-serif); color: var(--theme-accent-deep, #5b2d91); background: none; border: 0; padding: var(--theme-space-4, 4px) 0; cursor: pointer; }
 .gs-toggle:hover { text-decoration: underline; }
-.gs-toggle:focus-visible { outline: var(--theme-focus-ring, 2px) solid var(--theme-accent, #25646a); outline-offset: var(--theme-focus-ring, 2px); }
+.gs-toggle:focus-visible { outline: var(--theme-focus-ring, 2px) solid var(--theme-accent, #6b3fa0); outline-offset: var(--theme-focus-ring, 2px); }
 @media (max-width: 760px) {
   .gs-toggle { display: inline-block; }
   volkit-getting-started:not(.gs-open) > * { display: none; }
@@ -63,9 +63,9 @@ volkit-getting-started .gs-guide:hover { text-decoration: underline; }
    The width of a bar is a share of the row, not a size: a bar of unknown width
    is not a shape, and the theme's scale is about sizes. */
 .gs-skeleton { display: grid; gap: var(--theme-space-8, 8px); }
-.gs-skeleton-row { display: grid; gap: var(--theme-space-8, 8px); align-content: start; padding: var(--theme-space-10, 10px) 0; border-top: var(--theme-hairline, 1px) solid var(--theme-border, rgba(22, 26, 26, 0.10)); }
+.gs-skeleton-row { display: grid; gap: var(--theme-space-8, 8px); align-content: start; padding: var(--theme-space-10, 10px) 0; border-top: var(--theme-hairline, 1px) solid var(--theme-border, rgba(31, 26, 22, 0.12)); }
 .gs-skeleton-row:first-child { padding-top: 0; border-top: 0; }
-.gs-bar { display: block; height: var(--theme-space-10, 10px); border-radius: var(--theme-radius, 7px); background: var(--theme-neutral-soft, #eef1f0); }
+.gs-bar { display: block; height: var(--theme-space-10, 10px); border-radius: var(--theme-radius, 7px); background: var(--theme-neutral-soft, #f2ede4); }
 .gs-bars { display: grid; gap: var(--theme-space-4, 4px); }
 .gs-bars .gs-bar:last-child { width: 60%; }
 /* The placeholder breathes, so a card that is waiting says so. */
