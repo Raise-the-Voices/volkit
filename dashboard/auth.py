@@ -12,6 +12,7 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from linkedtrust_auth import views as lt
 
 from .models import Identity
+from .people import is_admin_email
 from .session import EMAIL_VERIFIED
 
 NEXT_KEY = "signin_next"
@@ -96,6 +97,11 @@ class Callback(lt.CallbackView):
     def get_or_create_user(self, userinfo):
         self._person = person_for(userinfo)
         self._email_verified = userinfo.get("email_verified") is True
+        # A coordinator named in VOLKIT_ADMIN_EMAILS is an admin here from the first sign-in.
+        if (self._email_verified and not self._person.is_staff
+                and is_admin_email(userinfo.get("email"))):
+            self._person.is_staff = True
+            self._person.save(update_fields=["is_staff"])
         return self._person, {}
 
     def _success(self, request, tokens):

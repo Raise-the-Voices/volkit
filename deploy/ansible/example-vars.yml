@@ -23,5 +23,16 @@ volkit_help_name: ""
 volkit_team_chat_url: ""
 # The origins of the other apps' pages that mount this app's nav and cards.
 volkit_embed_origins: ""
+# Adding people (/people/). Each place empty = skipped.
+# Admins here (comma separated): they can add people from /people/.
+volkit_admin_emails: ""
+# The CRM Elm reads: Odoo on VM 200, database rtv, an API user that may add users.
+volkit_crm_url: ""              # http://10.0.0.200:8069
+volkit_crm_db: ""               # rtv
+volkit_crm_user: ""             # volkit-rtv
+volkit_crm_key: ""
+# The task board's Authorization header for a project admin: "Bearer <token>" or "Application <token>".
+volkit_task_board_auth: ""
+volkit_task_board_role: ""      # the role new members get; empty = the project's first
 # Empty = deploy/seed.json in the repo (the nav places). Set it to override them.
 volkit_seed: {}

@@ -3,6 +3,8 @@ and the staff's list of what has been done.
 
 The cards of a dashboard, and the rules for them, are in cards.py."""
 
+from django.conf import settings
+from django.contrib.auth import get_user_model
 from django.contrib.auth.views import redirect_to_login
 from django.core.exceptions import PermissionDenied
 from django.shortcuts import get_object_or_404, redirect, render
@@ -15,6 +17,7 @@ from .certificates import case_advocate_progress
 from .models import (App, CompanyAsk, OnboardingState, PostShare, ShareablePost,
                      Task, TaskClaim)
 from .net import url_host, url_origin
+from .people import add_person, board_on, crm_on, parse_emails
 from .session import name_of
 from . import tasks as task_views
 from .tasks import board_url
@@ -182,3 +185,29 @@ def completion_delete(request, pk):
     claim = get_object_or_404(TaskClaim, pk=pk)
     claim.task.delete()
     return redirect("task-completions")
+
+
+def people_page(request):
+    """Where an admin adds people: emails in, and each one can start everywhere.
+
+    The staff of this app are its admins. What happened in each place is shown
+    per person, and the one link to send them, so nobody has to ask."""
+    if not request.user.is_authenticated:
+        return redirect_to_login(request.get_full_path(), "/auth/login/")
+    if not request.user.is_staff:
+        raise PermissionDenied
+    results, rejected, typed = [], [], ""
+    if request.method == "POST":
+        typed = request.POST.get("emails", "")
+        admin = request.POST.get("admin") == "on"
+        emails, rejected = parse_emails(typed)
+        results = [{"email": e, "steps": add_person(e, admin=admin)} for e in emails]
+        if not rejected:
+            typed = ""
+    start = settings.VOLKIT_PUBLIC_URL or request.build_absolute_uri("/").rstrip("/")
+    return render(request, "dashboard/people.html", {
+        "results": results, "rejected": rejected, "typed": typed,
+        "start_url": start + "/",
+        "places": [p for p, on in (("CRM (Elm)", crm_on()), ("Task board", board_on())) if on],
+        "admins": get_user_model().objects.filter(is_staff=True).order_by("email"),
+    })

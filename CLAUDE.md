@@ -23,6 +23,7 @@ another system owns is shown there and linked to by URL.
 | `dashboard/layouts.py`, `dashboard/nav.py`, `dashboard/onboarding.py`, `dashboard/tasks.py`, `dashboard/amplify.py` | The endpoints: `/api/me/layouts/<dashboard>/`, `/api/nav/`, `/api/logout/`, `/api/me/onboarding/`, `/api/tasks/`, `/api/tasks/<id>/`, `/api/tasks/<id>/claim/`, `/api/amplify/`, `/api/amplify/<id>/`, `/api/amplify/<id>/share/` |
 | `dashboard/asks.py` | The "Ask a company to help" endpoints: `/api/asks/`, `/api/asks/<id>/`, `/api/asks/<id>/draft/` |
 | `dashboard/activity.py`, `dashboard/news.py` | The "What happened" endpoints: `/api/activity/mine/` (this app's own record of the person's doings) and `/api/news/` (this app's own site posts, from Ghost) |
+| `dashboard/people.py`, `/people/`, `manage.py add_people` | Adding people: one email makes an account here, an internal user in the CRM Elm reads (Odoo JSON-RPC) and a member of the task board project (Taiga). Admins (`is_staff`) only; each place off when its settings are unset |
 | `dashboard/board.py` | The task board's tasks, read from Taiga: the read, the strict projection, and the cache. No copy is kept here |
 | `dashboard/navtools.py` | The places in the nav bar: the tools, each from a setting or from the onboarding guide's own URL |
 | `dashboard/footer.py` | The places in the page's footer: the nav places, each with an address a browser follows |
@@ -64,7 +65,9 @@ From baobab, as checks on a diff:
   If it is another system, link to it by URL; do not copy it here. The task board's tasks are
   read, never copied: the row says what the board says, and the board's own address is on
   the row, so the work is done where the task lives.
-- **Backends do not call each other.** No client for another backend in a backend. VolKit reads
+- **Backends do not call each other.** No client for another backend in a backend. One
+  exception, the project owner's call: adding people (`dashboard/people.py`) makes the person
+  a user in the CRM and a member on the task board, so one email lets them start everywhere. VolKit reads
   Ghost and Taiga, both outside the dashboard family, and copies nothing: a title, a link, a
   status.
 - **Access comes from the sign-in**, checked by this backend on its own data, every request.

@@ -165,3 +165,17 @@ VOLKIT_CASES_URL = env("VOLKIT_CASES_URL", default="").rstrip("/")
 # Unset: the "Do this next" section shows no help line.
 VOLKIT_HELP_NAME = env("VOLKIT_HELP_NAME", default="").strip()
 VOLKIT_TEAM_CHAT_URL = env("VOLKIT_TEAM_CHAT_URL", default="").strip()
+# --- Adding people (dashboard/people.py). Each place unset: that place is skipped. ---
+# Emails made admins (staff here) when they sign in, e.g. the coordinators.
+VOLKIT_ADMIN_EMAILS = [e.strip().lower() for e in env.list("VOLKIT_ADMIN_EMAILS", default=[]) if e.strip()]
+# The CRM (Odoo, read by Elm): its address, database, and an API user that may add users.
+VOLKIT_CRM_URL = env("VOLKIT_CRM_URL", default="").rstrip("/")
+VOLKIT_CRM_DB = env("VOLKIT_CRM_DB", default="").strip()
+VOLKIT_CRM_USER = env("VOLKIT_CRM_USER", default="").strip()
+VOLKIT_CRM_KEY = env("VOLKIT_CRM_KEY", default="").strip()
+# The task board's Authorization header for a project admin ("Bearer <token>" or
+# "Application <token>"), and the role a new member gets (unset: the project's first role).
+VOLKIT_TASK_BOARD_AUTH = env("VOLKIT_TASK_BOARD_AUTH", default="").strip()
+VOLKIT_TASK_BOARD_ROLE = env("VOLKIT_TASK_BOARD_ROLE", default="").strip()
+# This app's public address, for the link an admin sends a new person. Unset: this request's own.
+VOLKIT_PUBLIC_URL = env("VOLKIT_PUBLIC_URL", default="").rstrip("/")

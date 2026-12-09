@@ -27,6 +27,14 @@
     volkit_help_name: ""
     volkit_team_chat_url: ""
     volkit_embed_origins: ""
+    # Adding people (/people/): empty = that place is skipped.
+    volkit_admin_emails: ""
+    volkit_crm_url: ""
+    volkit_crm_db: ""
+    volkit_crm_user: ""
+    volkit_crm_key: ""
+    volkit_task_board_auth: ""
+    volkit_task_board_role: ""
     # First-deploy data (apps, nav). Existing rows are never changed.
     # Empty = deploy/seed.json in the repo. Set it in vars.yml to override.
     volkit_seed: {}
