@@ -9,6 +9,9 @@
   become: true
   vars:
     volkit_repo: https://github.com/Raise-the-Voices/volkit.git
+    # The commit to deploy. "main" is the branch's tip, which moves while the
+    # deploy runs; a SHA is the commit CI tested, so what is deployed is what
+    # was checked. The update script passes the SHA the CI run was for.
     volkit_version: main
     volkit_dir: /opt/volkit
     volkit_user: volkit

@@ -53,18 +53,18 @@ volkit-getting-started .gs-guide:hover { text-decoration: underline; }
    own: the list below it is the structure, and this is a quiet echo of it. */
 volkit-getting-started .gs-tree { padding: var(--theme-space-4, 4px) var(--theme-space-8, 8px) var(--theme-space-4, 4px); }
 /* The trunk: the line the branches grow from, across the foot of the tree. */
-volkit-getting-started .gs-tree-slots { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; align-items: end; padding-bottom: var(--theme-space-8, 8px); border-bottom: var(--theme-shape-trunk, 2px) solid var(--theme-muted, #6b7372); }
+volkit-getting-started .gs-tree-slots { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; align-items: end; padding-bottom: var(--theme-space-8, 8px); border-bottom: var(--theme-shape-trunk, 2px) solid var(--theme-muted, #6d6459); }
 /* One step's branch: the stem it grows on, and the leaf that sits at its end. */
 volkit-getting-started .gs-tree-slot { display: flex; flex-direction: column; align-items: center; gap: var(--theme-space-4, 4px); }
-volkit-getting-started .gs-tree-branch { display: block; width: var(--theme-shape-stem, 2px); height: var(--theme-shape-branch, 12px); background: var(--theme-muted, #6b7372); border-radius: var(--theme-radius-pill, 999px); }
+volkit-getting-started .gs-tree-branch { display: block; width: var(--theme-shape-stem, 2px); height: var(--theme-shape-branch, 12px); background: var(--theme-muted, #6d6459); border-radius: var(--theme-radius-pill, 999px); }
 /* The leaf. It is a bud until the step is done, and it opens when it is.
    A bud is a small solid point at the end of its branch, and the branch is
    always there: the tree reads as a tree whether it has grown or not. A tree
    that looked dead until it was finished would make a new volunteer feel bad
    about their first day. */
-volkit-getting-started .gs-tree-leaf { display: block; width: var(--theme-shape-leaf, 18px); height: var(--theme-shape-leaf, 18px); border-radius: 50%; background: var(--theme-neutral-soft, #eef1f0); border: var(--theme-hairline, 1px) solid var(--theme-border-strong, #e2e6e5); transform: scale(0.34); transition: background-color var(--theme-duration-grow, 400ms) var(--theme-ease, cubic-bezier(0.2, 0, 0, 1)), border-radius var(--theme-duration-grow, 400ms) var(--theme-ease, cubic-bezier(0.2, 0, 0, 1)), transform var(--theme-duration-grow, 400ms) var(--theme-ease, cubic-bezier(0.2, 0, 0, 1)); }
-volkit-getting-started .gs-tree-slot-done .gs-tree-leaf { background: var(--theme-ok, #006300); border-color: var(--theme-ok, #006300); border-radius: 100% 0 100% 0; transform: scale(1); }
-volkit-getting-started .gs-tree-slot-done .gs-tree-branch { background: var(--theme-ok, #006300); }
+volkit-getting-started .gs-tree-leaf { display: block; width: var(--theme-shape-leaf, 18px); height: var(--theme-shape-leaf, 18px); border-radius: 50%; background: var(--theme-neutral-soft, #f2ede4); border: var(--theme-hairline, 1px) solid var(--theme-border-strong, #e8e1d6); transform: scale(0.34); transition: background-color var(--theme-duration-grow, 400ms) var(--theme-ease, cubic-bezier(0.2, 0, 0, 1)), border-radius var(--theme-duration-grow, 400ms) var(--theme-ease, cubic-bezier(0.2, 0, 0, 1)), transform var(--theme-duration-grow, 400ms) var(--theme-ease, cubic-bezier(0.2, 0, 0, 1)); }
+volkit-getting-started .gs-tree-slot-done .gs-tree-leaf { background: var(--theme-ok, #1a6e00); border-color: var(--theme-ok, #1a6e00); border-radius: 100% 0 100% 0; transform: scale(1); }
+volkit-getting-started .gs-tree-slot-done .gs-tree-branch { background: var(--theme-ok, #1a6e00); }
 /* The motion off: the tree still says what it says, it just does not grow. */
 @media (prefers-reduced-motion: reduce) {
   volkit-getting-started .gs-tree-leaf { transition: none; }

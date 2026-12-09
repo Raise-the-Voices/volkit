@@ -8,6 +8,30 @@ cd /opt/volkit-src && sudo ansible-playbook -i deploy/ansible/inventory.ini depl
 systemctl status volkit
 ```
 
+## The deploy from GitHub
+
+`deploy/update-volkit.sh` is the script the deploy runs. It is installed at
+`/usr/local/sbin/update-volkit`, and the `deployer` user's key is forced to run
+that and nothing else:
+
+```
+sudo install -m 0755 /opt/volkit-src/deploy/update-volkit.sh /usr/local/sbin/update-volkit
+```
+
+Each run puts the repo's copy back over the installed one, so the script on the
+server and the script in the repo are the same script.
+
+The script deploys the commit it is given:
+
+```
+sudo /usr/local/sbin/update-volkit            # main's tip
+sudo /usr/local/sbin/update-volkit <sha>      # that commit
+```
+
+The workflow passes the commit the CI run was for, so what goes on the server is
+what was checked. `main`'s tip is not used: it moves while the deploy runs, and a
+deploy can then ship a commit nobody tested.
+
 ## Prompt for a Claude session on the server
 
 ```
