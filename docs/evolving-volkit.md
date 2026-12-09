@@ -11,7 +11,7 @@ numbers below are its sections.
 |---|---|---|
 | A new feature with its own data | Its own repo: the baobab backend template, or an existing system that meets section 12. Not inside VolKit. VolKit's tables are `dashboard/models.py` only; another needs the project owner's OK. | 1, 12 |
 | A card from that feature | The feature ships `static/embed/<slug>.js`; VolKit adds it as an App row and names it in `dashboards/home.json` | 2, 5 |
-| Where a feature runs | Any server, on a name under `raisethevoices.org`, with `https://vols.raisethevoices.org` in its `EMBED_ORIGINS`. Browsers send sign-in cookies only within one registrable domain. | 11 |
+| Where a feature runs | Any server, on a name under `raisethevoices.org`, with `https://dash.raisethevoices.org` in its `EMBED_ORIGINS`. Browsers send sign-in cookies only within one registrable domain. | 11 |
 | Sign-in | LinkedTrust (OIDC), in every piece | 1 |
 | Look and feel | `dashboard/static/embed/theme.css`, `--theme-*` variables. Components take their styling from the page: no shadow DOM. | 2, 7 |
 | Nav bar | `NavPlace` rows in the admin. Any URL, including the cases app. No code. | 6 |
@@ -35,7 +35,7 @@ Not used: workers.vc, GovKit, proxies.
    exist are never changed.
 4. **Cases card.** In the cases app: LinkedTrust sign-in next to Google (section 12 step 1: copy
    `template/backend/api/auth.py` and its `Identity` model), then `static/embed/cases.js` showing
-   counts from the existing `/api/persons/statistics/` (cases repo, `backend/cases/views.py`, `def statistics`), `vols.raisethevoices.org` in `EMBED_ORIGINS`. It replaces the
+   counts from the existing `/api/persons/statistics/` (cases repo, `backend/cases/views.py`, `def statistics`), `dash.raisethevoices.org` in `EMBED_ORIGINS`. It replaces the
    link-only card `dashboard/templates/dashboard/cards/cases.html`.
 5. **Getting started card.** VolKit's own onboarding list, `dashboard/onboarding.json`: the
    guide's steps, each a link into the guide at help.raisethevoices.org. The person's ticks
@@ -49,7 +49,7 @@ Not used: workers.vc, GovKit, proxies.
 
 | What | State |
 |---|---|
-| DNS record `vols.raisethevoices.org` | Missing (NXDOMAIN, 2026-11-29); the app answers on VM 513 |
+| DNS record `dash.raisethevoices.org` | Missing (NXDOMAIN, 2026-11-29); the app answers on VM 513 |
 | VolKit's LinkedTrust OIDC client | Not registered |
 | HQ (`hq.js`: `<hq-statements>`, `<hq-goals>`, `<hq-principles>`) | Models written (Org, Statement, Principle, Goal, Measure, Reading, Link), not on GitHub; no API, components, database or service yet |
 | Tasks card from Taiga | Neither Taiga nor the Marten fork ships a component. What VolKit does have is a read of Taiga's own task API: the "Do this next" card shows the board's tasks under "From the task board", read-only, each row linking to the board. A Taiga-side component would replace the read. |
