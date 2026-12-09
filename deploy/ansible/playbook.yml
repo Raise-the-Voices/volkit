@@ -13,8 +13,8 @@
     volkit_dir: /opt/volkit
     volkit_user: volkit
     volkit_port: 8010
-    # Required, no defaults: volkit_host, volkit_database_url, volkit_secret_key,
-    # volkit_oidc_client_id, volkit_oidc_client_secret.
+    # Required, no defaults: volkit_host, volkit_database_url, volkit_database_url_owner,
+    # volkit_secret_key, volkit_oidc_client_id, volkit_oidc_client_secret.
     # Optional, empty = that card is off:
     volkit_site_name: Raise the Voices
     volkit_ghost_url: ""
@@ -58,11 +58,20 @@
         owner: "{{ volkit_user }}"
         mode: "0600"
 
-    - name: Migrate, collect static, seed
+    # The app role can read and write rows but not create tables; the owner role runs
+    # the migrations (cobox create-app-db.sh). Its URL never goes into .env.
+    - name: Migrate
+      command: "{{ volkit_dir }}/venv/bin/python manage.py migrate --noinput"
+      args: {chdir: "{{ volkit_dir }}/app"}
+      become_user: "{{ volkit_user }}"
+      environment: {DATABASE_URL: "{{ volkit_database_url_owner }}"}
+      changed_when: false
+
+    - name: Collect static, seed
       command: "{{ volkit_dir }}/venv/bin/python manage.py {{ item }}"
       args: {chdir: "{{ volkit_dir }}/app"}
       become_user: "{{ volkit_user }}"
-      loop: ["migrate --noinput", "collectstatic --noinput", "seed_places {{ volkit_dir }}/seed.json"]
+      loop: ["collectstatic --noinput", "seed_places {{ volkit_dir }}/seed.json"]
       changed_when: false
 
     - name: systemd unit
