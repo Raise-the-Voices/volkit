@@ -120,7 +120,7 @@ Ghost holds the articles; VolKit reads them and copies nothing.
 - Build the DOM with `textContent` and `document.createElement`, never `innerHTML`.
 - `kit.js` holds the shared kit: `getJSON`, `post`, `request`, `hide`, `changed`; `kit.hide(host)` hides a card.
 - Look and feel lives in `theme.css` as `--theme-*` variables: the RTV volunteer dashboard
-  mock's palette and type (Taiga `#1`). PT Sans for the text, PT Serif for the headings, a
+  mock's palette and type (Taiga `#1`). Newsreader for the headings, Inter for the text, a
   teal accent `#25646a`, hairlines, a soft shadow under a card, dark mode with the reader's
   system.
 - **Colours and type come from `theme.css`.** Every colour, surface, border, text, state and
@@ -166,14 +166,18 @@ app's, because those belong to the board, and the row says where the work is don
 following `X-Pagination-Next`, with a strict projection (a field that was not expected is
 dropped, not passed on), kept for a minute in the cache, and never raising: the board
 unset, down, slow or unreadable means no board tasks, not an error. Which project is read
-is `VOLKIT_TASK_BOARD_PROJECT`; unset, nothing is read. The board's tasks are all on show.
+is `VOLKIT_TASK_BOARD_PROJECT`; unset, nothing is read. A task carries the board's own
+words for it (its description, read from the task itself, since the list of a project's
+tasks holds none) and the address of its own page on the board, which
+`VOLKIT_TASK_BOARD_WEB_URL` names; without that setting the address is built from the
+API's address, so a task always has a link.
 
 **"Added here"** holds this app's own list: the extra, urgent task the board does not
 carry. An editor (the staff of this app, `is_staff`) writes it; a volunteer reads it,
 claims a task, marks it done and lets it go. A task is held by one person at a time: the
 others see who holds it by name, so nobody works on the same task twice, and only the
-holder can let it go. The list shows three to begin with, so a long list does not stretch
-the page, and "Read all (N)" opens the rest.
+holder can let it go. Each list shows one task to begin with, so a long list does not
+stretch the page, and "Read more (N more)" opens the rest of both.
 
 A row's id says where it came from: `local:<n>` for this app's own, `board:<slug>:<ref>`
 for the board's. Only the number after the colon addresses a task of this app's own, so
