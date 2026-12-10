@@ -7,6 +7,8 @@ already shows is not said twice.
 
 from pathlib import Path
 
+import re
+
 import pytest
 from django.test import override_settings
 
@@ -219,9 +221,9 @@ def test_a_place_the_bar_does_not_know_has_no_mark():
 def test_a_place_on_another_site_says_so():
     """The link leaves this app, and the pill shows it."""
     js = (STATIC / "embed" / "nav.js").read_text()
-    assert "function isOutside(href)" in js
+    assert "function where(href)" in js
     assert "bn-tool-out" in js
-    assert "isOutside(t.url)" in js
+    assert "at.outside" in js
 
 
 def test_the_page_you_are_on_has_a_ground_of_its_own():
@@ -233,11 +235,14 @@ def test_the_page_you_are_on_has_a_ground_of_its_own():
 
 def test_the_listeners_of_the_bar_go_with_the_bar():
     """The bar puts listeners on the document. A bar that is taken off the page
-    takes them with it, or they close the places of a bar that is not there."""
+    takes them with it, or they close the places of a bar that is not there.
+
+    One abort controller holds them all, so one call takes them off."""
     js = (STATIC / "embed" / "nav.js").read_text()
     assert "disconnectedCallback()" in js, "the bar does not clean up after itself"
-    assert "removeEventListener" in js, "a listener is left behind"
-    assert js.count("removeEventListener") >= 2, "not every listener is taken off"
+    assert "this.abort.abort()" in js, "a listener is left behind"
+    assert js.count("{ signal: signal }") + js.count("{ signal: this.abort.signal }") >= 2, \
+        "not every listener is on the controller"
 
 
 def test_the_places_are_a_group_with_a_name():
@@ -276,6 +281,8 @@ def test_the_button_that_opens_the_places_sits_beside_the_person():
         "the button is not in front of the person"
     assert "site-nav .bn-bar > .bn-burger + .bn-account { margin-left: var(--theme-space-8, 8px); }" in js, \
         "the person is not beside the button"
+    assert "site-nav .bn-bar > .bn-account { margin-left: auto; }" not in js, \
+        "the room is asked for twice"
 
 
 def test_the_places_do_not_wrap_onto_a_second_line():
@@ -285,3 +292,48 @@ def test_the_places_do_not_wrap_onto_a_second_line():
     js = (STATIC / "embed" / "nav.js").read_text()
     assert "site-nav .bn-tools { display: flex; flex-wrap: nowrap;" in js, \
         "the places wrap onto a second line"
+
+
+def test_a_place_carries_no_note():
+    """A place says its name and where it goes, and nothing else. The nav
+    server sends no note, so the bar draws none."""
+    js = (STATIC / "embed" / "nav.js").read_text()
+    assert "bn-tool-note" not in js, "the bar draws a note that is never sent"
+    assert "t.note" not in js, "the bar reads a note that is never sent"
+
+
+def test_the_styles_are_in_named_sections():
+    """The styles are one array of rules. The sections say what each group of
+    rules is for, so the file can be read without counting rules."""
+    js = (STATIC / "embed" / "nav.js").read_text()
+    for heading in ("the bar:", "the places:", "the marks:", "the account:",
+                    "the button that opens the places", "the narrow screen:"):
+        assert f"// --- {heading}" in js, f"the section {heading} is not marked"
+
+
+def test_a_place_has_its_mark_under_every_name_it_goes_by():
+    """The places are named by whoever named them last: the settings say "Task
+    board" and an admin says "Tasks", and both are the task board. The mark
+    follows the place, not the one name of it.
+
+    The names are the ones the seed's own places go by."""
+    js = (STATIC / "embed" / "nav.js").read_text()
+    table = re.search(r"var MARKS = \[(.*?)\];", js, re.S).group(1)
+    pairs = re.findall(r"\[(.*?), '(bn-mark-[a-z])'\]", table)
+
+    def mark_of(label):
+        for pattern, mark in pairs:
+            # The patterns are written as /.../i, the way a JavaScript regex is
+            # written; read them as Python's own.
+            body, flags = pattern[1:].rsplit("/", 1)
+            if flags == "i":
+                if re.search(body, label, re.I):
+                    return mark
+            elif re.search(body, label):
+                return mark
+        return ""
+
+    for label, mark in (("Task board", "bn-mark-b"), ("Tasks", "bn-mark-b"),
+                        ("Cases", "bn-mark-c"), ("Handbook", "bn-mark-o"),
+                        ("Onboarding guide", "bn-mark-o"), ("Team chat", "bn-mark-t")):
+        assert mark_of(label) == mark, f"{label} has no mark of its own"
