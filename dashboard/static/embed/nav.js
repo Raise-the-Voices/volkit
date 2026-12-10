@@ -18,7 +18,8 @@
   'use strict';
   if (window.customElements && customElements.get('site-nav')) return;
 
-  // Counts the bars, so each bar's places have an id of their own.
+  // Counts the bars, so each bar's places have an id of their own. Two bars on
+  // one page each need an id the button can name.
   var SEQ = 0;
 
   // The mark of each tool: a shape of its own colour, so a place in the row is
@@ -251,7 +252,7 @@
       row.id = 'bn-tools-' + (++SEQ);
       row.setAttribute('role', 'group');
       row.setAttribute('aria-label', 'Places to go');
-      tools.forEach(function (t) { row.appendChild(this.tool(t)); }, this);
+      tools.forEach(function (t) { row.appendChild(this.pill(t)); }, this);
       return row;
     }
 
@@ -299,8 +300,8 @@
       return button;
     }
 
-    // One tool: its name and where it goes.
-    tool(t) {
+    // One pill: its name and where it goes.
+    pill(t) {
       var a = document.createElement('a');
       a.className = 'bn-tool';
       a.href = t.url;
