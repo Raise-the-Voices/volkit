@@ -3,6 +3,7 @@
 import json
 
 from django.core.management import call_command
+from django.test import override_settings
 
 from dashboard.models import App, NavPlace
 
@@ -17,3 +18,33 @@ def test_seed_places_creates_once_and_never_overwrites(db, tmp_path):
     call_command("seed_places", str(seed))
     assert list(NavPlace.objects.values_list("url", flat=True)) == ["https://changed.example/"]
     assert App.objects.count() == 1
+
+
+def test_a_place_the_row_knows_takes_its_address_from_the_setting(db, tmp_path):
+    """A seed points at the places this app is set for. The file holds the
+    address of the place, and where the setting says otherwise the setting
+    wins, so a development seed does not point at the live places."""
+    seed = tmp_path / "seed.json"
+    seed.write_text(json.dumps({"nav": [{"label": "Tasks", "url": "https://tasks.example/"}]}))
+    with override_settings(VOLKIT_TASK_BOARD_URL="http://127.0.0.1:8000/"):
+        call_command("seed_places", str(seed))
+    assert NavPlace.objects.get(label="Tasks").url == "http://127.0.0.1:8000/"
+
+
+def test_a_place_the_row_does_not_know_keeps_its_address(db, tmp_path):
+    """The RTV site is not a setting, so the address in the file is the one it
+    keeps."""
+    seed = tmp_path / "seed.json"
+    seed.write_text(json.dumps({"nav": [{"label": "RTV site", "url": "https://raisethevoices.org/"}]}))
+    call_command("seed_places", str(seed))
+    assert NavPlace.objects.get(label="RTV site").url == "https://raisethevoices.org/"
+
+
+def test_a_place_whose_setting_is_not_set_keeps_its_address(db, tmp_path):
+    """An unset setting means off, never an error: the place keeps the address
+    the file gives it."""
+    seed = tmp_path / "seed.json"
+    seed.write_text(json.dumps({"nav": [{"label": "Cases", "url": "https://cases.example/"}]}))
+    with override_settings(VOLKIT_CASES_URL=""):
+        call_command("seed_places", str(seed))
+    assert NavPlace.objects.get(label="Cases").url == "https://cases.example/"
