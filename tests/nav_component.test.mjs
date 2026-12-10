@@ -181,7 +181,7 @@ function makePage({ nav, at = 'http://testserver/d/' } = {}) {
 }
 
 // The bar as it stands on the page once it has answered.
-async function mounted(nav, options) {
+export async function mounted(nav, options) {
   const page = makePage({ nav, ...options });
   const element = new page.defined['site-nav']();
   // The element is put on the page: that is what calls connectedCallback.
