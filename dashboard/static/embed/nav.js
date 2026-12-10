@@ -11,7 +11,6 @@
 // comes from the dashboard app (GET <data-up>/api/nav/), shown to anyone
 // signed in. No hostname is built here. Signed out: the site name and "Sign in".
 // Quiet failure: if the dashboard app does not answer, the bar shows nothing.
-// button and open under the bar, so the row stays one row.
 // Vanilla JS, no shadow DOM, textContent-only writes. Restyle from the host page
 // with `site-nav .bn-bar`, `site-nav a`, `site-nav a[aria-current="page"]`.
 
@@ -77,9 +76,6 @@
       // The page you are on: the pill says so, with a ground of its own and
       // the accent for its words.
       'site-nav .bn-tool[aria-current="page"] { color: var(--theme-accent-deep, #5b2d91); background: var(--theme-pill-active, #efe6f7); border-color: var(--theme-accent-line, #cdbfdd); }',
-      // The note of a tool, beside its name: it says so quietly, so the name
-      // is what the eye goes to.
-      'site-nav .bn-tool-note { color: var(--theme-muted, #6d6459); font-weight: var(--theme-weight-regular, 400); font-size: var(--theme-size-meta, 12px); }',
       'site-nav .bn-tool:focus-visible { outline: var(--theme-focus-ring, 2px) solid var(--theme-accent, #6b3fa0); outline-offset: var(--theme-focus-ring, 2px); }',
       // A place on another site: a small arrow, so a volunteer sees that the
       // link leaves this app before they follow it.
@@ -259,8 +255,6 @@
 
     // The button that opens the places when the bar is too narrow for them. On a
     // wide screen it is hidden and the places sit in the bar itself.
-    // The button that opens the places when the bar is too narrow for them. On a
-    // wide screen it is hidden and the places sit in the bar itself.
     burger(bar, tools) {
       if (!tools) return null;
       var button = document.createElement('button');
@@ -309,9 +303,7 @@
       return button;
     }
 
-    // One tool: its name and where it goes. A tool may carry a note — what it
-    // is for, or how much of it is waiting — and the note says so quietly,
-    // beside the name.
+    // One tool: its name and where it goes.
     tool(t) {
       var a = document.createElement('a');
       a.className = 'bn-tool';
@@ -326,12 +318,6 @@
         a.appendChild(mark);
       }
       a.appendChild(document.createTextNode(t.label || ''));
-      if (t.note) {
-        var note = document.createElement('span');
-        note.className = 'bn-tool-note';
-        note.textContent = t.note;
-        a.appendChild(note);
-      }
       if (isOutside(t.url)) {
         // The place is on another site. The arrow says so, and the words of it
         // say so too, for a screen reader that reads the link out.

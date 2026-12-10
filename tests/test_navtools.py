@@ -285,3 +285,11 @@ def test_the_places_do_not_wrap_onto_a_second_line():
     js = (STATIC / "embed" / "nav.js").read_text()
     assert "site-nav .bn-tools { display: flex; flex-wrap: nowrap;" in js, \
         "the places wrap onto a second line"
+
+
+def test_a_place_carries_no_note():
+    """A place says its name and where it goes, and nothing else. The nav
+    server sends no note, so the bar draws none."""
+    js = (STATIC / "embed" / "nav.js").read_text()
+    assert "bn-tool-note" not in js, "the bar draws a note that is never sent"
+    assert "t.note" not in js, "the bar reads a note that is never sent"
