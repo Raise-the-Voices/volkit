@@ -25,6 +25,9 @@
   /* A soft accent: a mark that says something is there, without shouting.
      The mock's --accent-soft. */
   --theme-accent-soft: #efe6f7;
+  /* The hairline round a card that belongs to the accent: the pale purple
+     the mock draws round the task card. */
+  --theme-accent-line: #cdbfdd;
   --theme-on-accent: #ffffff;
   /* The kind of thing an entry was: the colours of the logo's leaves — blue,
      coral, green, plum, amber, teal. They mark a row, and every one of them
@@ -37,8 +40,8 @@
      they sit a step lighter than the dots and each has its own hue: 5.4:1 on
      the card, 4.6:1 on a soft chip. */
   --theme-ok: #1d7a16; --theme-warn: #80690d; --theme-bad: #bf3c2e;
-  --theme-font-body: "PT Sans", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --theme-font-head: "PT Serif", Charter, "Bitstream Charter", "Iowan Old Style", Georgia, Cambria, serif;
+  --theme-font-body: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --theme-font-head: "Newsreader", "Lora", Charter, "Bitstream Charter", "Iowan Old Style", Georgia, Cambria, serif;
   --theme-font-mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
   /* The type scale, from the mock's sizes: one step per job, so a rule says what
      the text is, not how big it is. */
@@ -46,8 +49,8 @@
   --theme-size-wordmark: 17px;    /* the site name in the nav bar */
   --theme-size-dialog-title: 17px;/* the editor form's own title */
   --theme-size-section: 16.5px;   /* the dashboard's title, a section's heading */
-  --theme-size-card-title: 15px;  /* a card's title */
-  --theme-size-task-title: 15px;  /* the title of a task, in the list */
+  --theme-size-card-title: 16.5px; /* a card's title */
+  --theme-size-task-title: 16.5px; /* the title of a task: its own card's heading */
   --theme-size-body: 14.5px;      /* the page's text */
   --theme-size-row: 13.5px;       /* a row's text */
   --theme-size-nav: 13px;         /* the nav bar, the grid's tabs */
@@ -65,6 +68,28 @@
   /* The size of the things a row holds, where the text size is not enough:
      the dot that marks an entry's kind. */
   --theme-size-dot: 8px;
+  /* The callout under a task: the ground it sits on, the rule down its left
+     side, and the words on it. */
+  --theme-note-bg: #f7f4fb;
+  --theme-note-ink: #4a423a;
+  --theme-note-rule: #ded5e9;
+  /* The soft grounds of the mock's chips: moss, sand and lilac. Each one is
+     the ground of a chip whose words are the colour that goes with it. */
+  --theme-chip-moss: #edf1ec;
+  --theme-chip-sand: #f3eee5;
+  --theme-chip-lilac: #efedf0;
+  /* A chip that says a kind of fact is coloured as that kind: a team, a length
+     of time, or what it earns. The ground says what kind of fact the chip is,
+     and the words are the colour that goes with the ground. */
+  --theme-chip-team-bg: #edf1ec;      /* a team */
+  --theme-chip-team-ink: #4f7440;
+  --theme-chip-team-line: #d7e0d2;
+  --theme-chip-time-bg: #f3eee5;      /* a length of time */
+  --theme-chip-time-ink: #8a5b00;
+  --theme-chip-time-line: #decfb7;
+  --theme-chip-cert-bg: #efedf0;      /* what it earns */
+  --theme-chip-cert-ink: #624c70;
+  --theme-chip-cert-line: #d4cdd6;
   /* The height of a meter: how much of a certificate is done. */
   --theme-size-meter: 8px;
   /* The shapes of the tree marks: the onboarding strip's leaf and the branch
@@ -136,6 +161,14 @@
     --theme-accent-deep: #cbb0ef;
     --theme-accent-soft: #2c2338;
     --theme-on-accent: #151210;
+    /* The callout under a task: a dark ground, a lighter rule beside it. */
+    --theme-note-bg: #2a2432;
+    --theme-note-ink: #c8c1b6;
+    --theme-note-rule: #4a3f5e;
+    /* The chip grounds, read the other way round. */
+    --theme-chip-sand: #3d3021;
+    --theme-chip-moss: #363126;
+    --theme-chip-lilac: #382e2d;
     /* The same hue families as the light page, lightened to hold their shape
        on a dark card. */
     --theme-cat-0: #5399cf; --theme-cat-1: #e66e82; --theme-cat-2: #55a36f;
