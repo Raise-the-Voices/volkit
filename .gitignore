@@ -5,3 +5,4 @@ staticfiles/
 venv/
 *.sqlite3
 .claude/
+Work on the visual styling of the*.png
