@@ -14,9 +14,10 @@
   var SCHEMA = new URL('next/schema.mjs', HERE).href;
   var SLUG = 'volkit-next';
 
-  // How many tasks the list shows before it is opened. A long list stretches the
-  // page down; the rest is one click away.
-  var VISIBLE = 3;
+  // How many tasks of each kind are shown before the rest is opened. One of
+  // each kind is enough to show what a task looks like: the board's, and this
+  // app's own. The rest is one click away.
+  var VISIBLE = 1;
 
   // The list's own id, so the button that opens it can point at it.
   var COUNT = 0;
@@ -40,9 +41,12 @@
     });
   }
 
-  function chip(text) {
+  // A chip: the ground it sits on says what kind of fact it is. The kinds are
+  // the ones the mock uses: a team, a length of time, a certificate, and a
+  // plain fact with no colour of its own.
+  function chip(text, kind) {
     var span = document.createElement('span');
-    span.className = 'next-chip';
+    span.className = 'next-chip' + (kind ? ' next-chip-' + kind : '');
     span.textContent = text;
     return span;
   }
@@ -177,7 +181,8 @@
       if (this.tasks.length) {
         parts.push(this.group('Added here', this.tasks, false));
       }
-      if (this.tasks.length > VISIBLE) parts.push(this.moreButton());
+      var waiting = this.waitingCount();
+      if (waiting) parts.push(this.moreButton(waiting));
       if (this.help) parts.push(this.helpLine());
       parts.push(this.status);
       this.replaceChildren.apply(this, parts);
@@ -185,11 +190,18 @@
       this.fresh = null;
     }
 
+    // How many tasks are waiting behind the ones on show.
+    waitingCount() {
+      var board = Math.max(0, this.boardTasks.length - VISIBLE);
+      var local = Math.max(0, this.tasks.length - VISIBLE);
+      return board + local;
+    }
+
     // One group of tasks under a heading of its own.
     //
-    // The board's tasks are all on show: they are what the volunteer is given,
-    // and a long list of them is the board's own business. This app's own
-    // tasks show a few to begin with, and the rest is one click away.
+    // Each group shows one task to begin with, and the rest is one click away.
+    // The board's task is a fact, read here and acted on there; this app's own
+    // task is claimed here.
     group(label, tasks, isBoard) {
       var host = this;
       var box = document.createElement('section');
@@ -203,11 +215,11 @@
       if (!isBoard) list.id = this.listId;
       var shown = document.createElement('div');
       shown.className = 'vk-list-rows';
-      tasks.slice(0, isBoard ? tasks.length : VISIBLE).forEach(function (task) {
+      tasks.slice(0, VISIBLE).forEach(function (task) {
         shown.appendChild(host.item(task, isBoard));
       });
       list.appendChild(shown);
-      if (!isBoard && tasks.length > VISIBLE) {
+      if (tasks.length > VISIBLE) {
         var rest = document.createElement('div');
         rest.className = 'vk-list-rest';
         var restRows = document.createElement('div');
@@ -223,14 +235,14 @@
 
     // The button that opens the rest of the list, and closes it again. It says
     // how many tasks are waiting.
-    moreButton() {
+    moreButton(waiting) {
       var host = this;
       var button = document.createElement('button');
       button.type = 'button';
       button.className = 'next-alt next-more';
       button.setAttribute('aria-expanded', this.expanded ? 'true' : 'false');
       button.setAttribute('aria-controls', this.listId);
-      button.textContent = this.expanded ? 'Show fewer' : 'Read all (' + this.tasks.length + ')';
+      button.textContent = this.expanded ? 'Show fewer' : 'Read more (' + waiting + ' more)';
       button.addEventListener('click', function () {
         host.expanded = !host.expanded;
         // The group that holds the rest of the rows opens and closes where it
@@ -239,7 +251,7 @@
         var rest = host.querySelector('.vk-list-rest');
         if (rest) rest.classList.toggle('vk-list-open', host.expanded);
         button.setAttribute('aria-expanded', host.expanded ? 'true' : 'false');
-        button.textContent = host.expanded ? 'Show fewer' : 'Read all (' + host.tasks.length + ')';
+        button.textContent = host.expanded ? 'Show fewer' : 'Read more (' + host.waitingCount() + ' more)';
       });
       return button;
     }
@@ -260,45 +272,46 @@
       title.textContent = task.title;
       li.appendChild(title);
 
-      if (isBoard) {
-        li.appendChild(this.boardFacts(task));
-        li.appendChild(this.boardActions(task));
-        return li;
+      // What the task is: the board's own words, when it has any. The board
+      // writes them as text by now, so they are read as they are.
+      if (task.description) {
+        var why = document.createElement('div');
+        why.className = 'next-task-why';
+        why.textContent = task.description;
+        li.appendChild(why);
       }
-
-      var why = document.createElement('div');
-      why.className = 'next-task-why';
-      why.textContent = task.description;
-      li.appendChild(why);
 
       var meta = document.createElement('div');
       meta.className = 'next-meta';
-      if (task.team) meta.appendChild(chip(task.team));
-      (task.tags || []).forEach(function (tag) { meta.appendChild(chip(tag)); });
-      meta.appendChild(chip(minutes(task.minutes)));
-      if (task.counts_toward_certificate) meta.appendChild(chip('Counts toward your certificate'));
-      li.appendChild(meta);
+      if (isBoard) {
+        this.boardChips(task).forEach(function (one) { meta.appendChild(one); });
+      } else {
+        if (task.team) meta.appendChild(chip(task.team, 'team'));
+        (task.tags || []).forEach(function (tag) { meta.appendChild(chip(tag, 'tag')); });
+        meta.appendChild(chip(minutes(task.minutes), 'time'));
+        if (task.counts_toward_certificate) meta.appendChild(chip('Counts toward your certificate', 'certificate'));
+      }
+      if (meta.childNodes.length) li.appendChild(meta);
 
-      li.appendChild(this.actions(task));
+      li.appendChild(isBoard ? this.boardActions(task) : this.actions(task));
       return li;
     }
 
     // What the board says about one of its tasks: where it is, who has it, and
     // what it is part of. These are facts, so they are quiet grey text.
-    boardFacts(task) {
-      var facts = document.createElement('div');
-      facts.className = 'next-meta next-board-facts';
-      if (task.status) facts.appendChild(chip(task.status));
+    boardChips(task) {
+      var chips = [];
+      if (task.status) chips.push(chip(task.status));
       if (task.assignee && task.assignee.name) {
-        facts.appendChild(chip('With ' + task.assignee.name));
+        chips.push(chip('With ' + task.assignee.name));
       } else {
-        facts.appendChild(chip('Nobody yet'));
+        chips.push(chip('Nobody yet'));
       }
-      (task.tags || []).forEach(function (tag) { facts.appendChild(chip(tag)); });
+      (task.tags || []).forEach(function (tag) { chips.push(chip(tag)); });
       if (task.story_subject) {
-        facts.appendChild(chip('Part of: ' + task.story_subject));
+        chips.push(chip('Part of: ' + task.story_subject));
       }
-      return facts;
+      return chips;
     }
 
     // What a person can do with a task from the board: open it there. The
@@ -307,10 +320,12 @@
     boardActions(task) {
       var row = document.createElement('div');
       row.className = 'next-actions';
-      if (this.board) {
+      // The task's own page on the board, when the board gave us one.
+      var where = task.url || this.board;
+      if (where) {
         var open = document.createElement('a');
         open.className = 'next-alt next-board-link';
-        open.href = this.board;
+        open.href = where;
         open.rel = 'noopener';
         open.textContent = 'Open it on the task board';
         row.appendChild(open);
@@ -356,10 +371,20 @@
       } else {
         var claim = document.createElement('button');
         claim.type = 'button';
-        claim.className = 'btn';
+        claim.className = 'btn next-claim';
         claim.textContent = 'Claim this task';
         claim.addEventListener('click', function () { host.claim(task); });
         row.appendChild(claim);
+        // The board is where the other tasks are: the volunteer is told where
+        // to look, and the link is only there when the board has an address.
+        if (this.board) {
+          var other = document.createElement('a');
+          other.className = 'next-alt next-other';
+          other.href = this.board;
+          other.rel = 'noopener';
+          other.textContent = 'or pick another from the board';
+          row.appendChild(other);
+        }
       }
 
       // The task's own page: what it is, how long it takes, what it earns, and
@@ -373,7 +398,8 @@
         row.appendChild(open);
       }
 
-      // The editor's own controls, away from the volunteer's.
+      // The editor's own controls, on a row of their own: they are not the
+      // volunteer's actions, and they sit apart from them.
       if (this.canEdit) {
         var edit = document.createElement('span');
         edit.className = 'next-item-edit';
@@ -390,11 +416,12 @@
       return row;
     }
 
+    // The callout at the bottom of the card: who to ask, and where.
     helpLine() {
       var help = this.help;
-      var line = document.createElement('p');
-      line.className = 'next-help';
-      line.appendChild(document.createTextNode('Stuck or not sure? Ask '));
+      var box = document.createElement('p');
+      box.className = 'next-help';
+      box.appendChild(document.createTextNode('Stuck or not sure? Ask '));
       var who = document.createElement('strong');
       who.textContent = help.name ? '@' + help.name : 'the team';
       if (help.chat_url && /^https:\/\//i.test(help.chat_url)) {
@@ -402,12 +429,12 @@
         link.href = help.chat_url;
         link.rel = 'noopener';
         link.textContent = who.textContent;
-        line.appendChild(link);
+        box.appendChild(link);
       } else {
-        line.appendChild(who);
+        box.appendChild(who);
       }
-      line.appendChild(document.createTextNode(' in the team chat.'));
-      return line;
+      box.appendChild(document.createTextNode(' in the team chat. It knows the cases, the board, and who does what.'));
+      return box;
     }
 
     claim(task) {
