@@ -178,10 +178,9 @@
   class SiteNav extends HTMLElement {
     connectedCallback() {
       // The things to undo when this bar goes: the listeners it put on the
-      // document. They are taken off with the bar, so a bar that is taken off
-      // the page takes nothing of its own with it.
-      this.cleanups = [];
-      this._started = true;
+      // document. One abort controller takes them all off at once, so a bar
+      // that is taken off the page takes nothing of its own with it.
+      this.abort = new AbortController();
       ensureStyles();
       var up = this.up = (this.dataset.up || ORIGIN).replace(/\/$/, '');
       var self = this;
@@ -193,8 +192,7 @@
     }
 
     disconnectedCallback() {
-      (this.cleanups || []).forEach(function (undo) { undo(); });
-      this.cleanups = [];
+      if (this.abort) this.abort.abort();
     }
 
     render(nav) {
@@ -269,7 +267,6 @@
       button.appendChild(bars);
       button.appendChild(document.createTextNode('Menu'));
 
-      var self = this;
       function close(returnFocus) {
         if (!bar.classList.contains('bn-open')) return;
         bar.classList.remove('bn-open');
@@ -289,17 +286,12 @@
         }
       });
       // A click anywhere else, or the Escape key, closes the places again.
-      this.onDocumentClick = function () { close(false); };
-      this.onDocumentKey = function (e) {
+      // The listeners go with the bar: they are on the controller it holds.
+      var signal = this.abort.signal;
+      document.addEventListener('click', function () { close(false); }, { signal: signal });
+      document.addEventListener('keydown', function (e) {
         if (e.key === 'Escape') close(true);
-      };
-      document.addEventListener('click', this.onDocumentClick);
-      document.addEventListener('keydown', this.onDocumentKey);
-      // The bar may go away with the page: the listeners go with it.
-      this.cleanups.push(function () {
-        document.removeEventListener('click', self.onDocumentClick);
-        document.removeEventListener('keydown', self.onDocumentKey);
-      });
+      }, { signal: signal });
       return button;
     }
 
@@ -378,16 +370,11 @@
         menu.hidden = !menu.hidden;
         toggle.setAttribute('aria-expanded', String(!menu.hidden));
       });
-      var self = this;
-      this.onAccountClick = function () {
+      // A click elsewhere closes the menu. The listener goes with the bar.
+      document.addEventListener('click', function () {
         menu.hidden = true;
         toggle.setAttribute('aria-expanded', 'false');
-      };
-      document.addEventListener('click', this.onAccountClick);
-      // The bar may go away with the page: the listener goes with it.
-      this.cleanups.push(function () {
-        document.removeEventListener('click', self.onAccountClick);
-      });
+      }, { signal: this.abort.signal });
       wrap.append(toggle, menu);
       return wrap;
     }

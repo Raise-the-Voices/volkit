@@ -233,11 +233,14 @@ def test_the_page_you_are_on_has_a_ground_of_its_own():
 
 def test_the_listeners_of_the_bar_go_with_the_bar():
     """The bar puts listeners on the document. A bar that is taken off the page
-    takes them with it, or they close the places of a bar that is not there."""
+    takes them with it, or they close the places of a bar that is not there.
+
+    One abort controller holds them all, so one call takes them off."""
     js = (STATIC / "embed" / "nav.js").read_text()
     assert "disconnectedCallback()" in js, "the bar does not clean up after itself"
-    assert "removeEventListener" in js, "a listener is left behind"
-    assert js.count("removeEventListener") >= 2, "not every listener is taken off"
+    assert "this.abort.abort()" in js, "a listener is left behind"
+    assert js.count("{ signal: signal }") + js.count("{ signal: this.abort.signal }") >= 2, \
+        "not every listener is on the controller"
 
 
 def test_the_places_are_a_group_with_a_name():
