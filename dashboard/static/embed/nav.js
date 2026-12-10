@@ -157,20 +157,19 @@
     return a;
   }
 
-  function isHere(href) {
+  // Where a place is, told from here: whether it is the page the person is on,
+  // and whether it is on another site, so the link leaves this app.
+  function where(href) {
     try {
       var u = new URL(href, location.href);
       var want = u.pathname.replace(/\/+$/, '');
       var here = location.pathname.replace(/\/+$/, '');
-      return u.origin === location.origin && want !== '' && (here === want || here.indexOf(want + '/') === 0);
-    } catch (e) { return false; }
-  }
-
-  // Whether a place is on another site: the link leaves this app.
-  function isOutside(href) {
-    try {
-      return new URL(href, location.href).origin !== location.origin;
-    } catch (e) { return false; }
+      var same = u.origin === location.origin;
+      return {
+        here: same && want !== '' && (here === want || here.indexOf(want + '/') === 0),
+        outside: !same,
+      };
+    } catch (e) { return { here: false, outside: false }; }
   }
 
   // The month and the year a date falls in, the way a person says it.
@@ -306,6 +305,7 @@
       a.className = 'bn-tool';
       a.href = t.url;
       var kind = markOf(t.label);
+      var at = where(t.url);
       if (kind) {
         var mark = document.createElement('span');
         mark.className = 'bn-mark ' + kind;
@@ -315,7 +315,7 @@
         a.appendChild(mark);
       }
       a.appendChild(document.createTextNode(t.label || ''));
-      if (isOutside(t.url)) {
+      if (at.outside) {
         // The place is on another site. The arrow says so, and the words of it
         // say so too, for a screen reader that reads the link out.
         var out = document.createElement('span');
@@ -324,7 +324,7 @@
         a.appendChild(out);
         a.setAttribute('title', t.label + ' is on another site');
       }
-      if (isHere(t.url)) a.setAttribute('aria-current', 'page');
+      if (at.here) a.setAttribute('aria-current', 'page');
       return a;
     }
 

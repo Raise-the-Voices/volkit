@@ -219,9 +219,9 @@ def test_a_place_the_bar_does_not_know_has_no_mark():
 def test_a_place_on_another_site_says_so():
     """The link leaves this app, and the pill shows it."""
     js = (STATIC / "embed" / "nav.js").read_text()
-    assert "function isOutside(href)" in js
+    assert "function where(href)" in js
     assert "bn-tool-out" in js
-    assert "isOutside(t.url)" in js
+    assert "at.outside" in js
 
 
 def test_the_page_you_are_on_has_a_ground_of_its_own():
