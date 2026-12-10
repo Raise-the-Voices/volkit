@@ -6,12 +6,11 @@
 //
 // It reads from the dashboard app that served the script; data-up names another.
 //
-// The bar is two rows: the site's name and the person who is signed in on the
-// first, and the places a volunteer goes to on the second, under a rule. All of
-// it comes from the dashboard app (GET <data-up>/api/nav/), shown to anyone
+// The bar is one row: the site's name on the left, the places a volunteer goes
+// to in the middle, and the person who is signed in on the right. All of it
+// comes from the dashboard app (GET <data-up>/api/nav/), shown to anyone
 // signed in. No hostname is built here. Signed out: the site name and "Sign in".
 // Quiet failure: if the dashboard app does not answer, the bar shows nothing.
-// On a narrow screen the places do not fit in the row: they go behind a "Menu"
 // button and open under the bar, so the row stays one row.
 // Vanilla JS, no shadow DOM, textContent-only writes. Restyle from the host page
 // with `site-nav .bn-bar`, `site-nav a`, `site-nav a[aria-current="page"]`.
@@ -22,9 +21,6 @@
 
   // Counts the bars, so each bar's places have an id of their own.
   var SEQ = 0;
-
-  // What this place is, beside the site's name.
-  var TAGLINE = 'Your volunteer home';
 
   // The mark of each tool: a shape of its own colour, so a place in the row is
   // told apart from the others at a glance. A tool this bar does not know
@@ -64,20 +60,17 @@
     s.textContent = [
       'site-nav { display: block; background: var(--theme-bg, #faf7f2); font: var(--theme-size-nav, 13px)/1 var(--theme-font-body, system-ui, sans-serif); }',
       'site-nav .bn-inner { max-width: var(--theme-width-page, 1400px); margin: 0 auto; padding: 0 var(--theme-width-gutter, 30px); }',
-      // The bar is two rows: the name and the account on the first, the places
-      // on the second, under a rule.
-      'site-nav .bn-bar { display: flex; flex-direction: column; align-items: stretch; gap: 0; }',
-      'site-nav .bn-top { display: flex; align-items: center; flex-wrap: wrap; gap: var(--theme-space-16, 16px); min-height: var(--theme-height-bar, 48px); }',
-      // The name of the site, and beside it what this place is. The name is
-      // the accent; the line beside it is the plain truth of what it is.
-      'site-nav .bn-site { display: flex; align-items: baseline; gap: var(--theme-space-8, 8px); font-weight: var(--theme-weight-bold, 700); font-size: var(--theme-size-wordmark, 17px); letter-spacing: var(--theme-track-tight, -0.01em); color: var(--theme-accent-deep, #5b2d91); padding: 0; white-space: nowrap; }',
+      // The bar is one row: the name of the site on the left, the places a
+      // volunteer goes to in the middle, and the person who is signed in on
+      // the right.
+      'site-nav .bn-bar { display: flex; align-items: center; gap: var(--theme-space-16, 16px); min-height: var(--theme-height-bar, 48px); }',
+      // The name of the site. It is the accent; the page's own heading says
+      // what this place is.
+      'site-nav .bn-site { display: flex; align-items: baseline; gap: var(--theme-space-8, 8px); font-weight: var(--theme-weight-bold, 700); font-size: var(--theme-size-wordmark, 17px); letter-spacing: var(--theme-track-tight, -0.01em); color: var(--theme-accent-deep, #5b2d91); padding: 0; white-space: nowrap; flex: none; }',
       'site-nav .bn-site:hover { color: var(--theme-accent-deep, #5b2d91); background: none; }',
-      'site-nav .bn-slash { color: var(--theme-muted, #6d6459); font-weight: var(--theme-weight-regular, 400); }',
-      'site-nav .bn-tagline { color: var(--theme-ink, #1f1a16); font-weight: var(--theme-weight-bold, 700); }',
-      // The places: the row of tools under the bar, each one a pill with a
-      // mark of its own colour in front of it. The row is under a rule: the
-      // places are apart from the name and the person.
-      'site-nav .bn-tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--theme-space-10, 10px); padding: var(--theme-space-12, 12px) 0 var(--theme-space-16, 16px); border-top: var(--theme-hairline, 1px) solid var(--theme-tan-hairline, #e6ddd0); }',
+      // The places: a row of pills in the middle of the bar, each one with a
+      // mark of its own colour in front of it.
+      'site-nav .bn-tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--theme-space-8, 8px); }',
       'site-nav .bn-tool { display: inline-flex; align-items: center; gap: var(--theme-space-8, 8px); color: var(--theme-ink-2, #4a423a); text-decoration: none; font: var(--theme-weight-medium, 600) var(--theme-size-nav, 13px)/1 var(--theme-font-body, system-ui, sans-serif); padding: var(--theme-space-4, 4px) var(--theme-space-12, 12px) var(--theme-space-4, 4px) var(--theme-space-4, 4px); border: var(--theme-hairline, 1px) solid var(--theme-border, rgba(31, 26, 22, 0.12)); border-radius: var(--theme-radius-pill, 999px); background: var(--theme-surface, #ffffff); white-space: nowrap; transition: border-color var(--theme-duration-quick, 150ms) var(--theme-ease, cubic-bezier(0.2, 0, 0, 1)), background-color var(--theme-duration-quick, 150ms) var(--theme-ease, cubic-bezier(0.2, 0, 0, 1)); }',
       'site-nav .bn-tool:hover { color: var(--theme-ink, #1f1a16); background: var(--theme-neutral-soft, #f2ede4); border-color: var(--theme-rail, #cdb891); }',
       // The page you are on: the pill says so, with a ground of its own and
@@ -134,7 +127,7 @@
       'site-nav .bn-burger-bars span { display: block; height: var(--theme-space-2, 2px); background: currentColor; border-radius: var(--theme-radius-pill, 999px); }',
       // Below this width the places do not fit in one row with the name and the
       // account: they go behind a button, and open under the bar.
-      '@media (max-width: 900px) { site-nav .bn-inner { padding: 0 var(--theme-space-12, 12px); } site-nav .bn-bar { position: relative; } site-nav .bn-top { flex-wrap: nowrap; gap: var(--theme-space-10, 10px); } site-nav .bn-tools { display: none; position: absolute; top: 100%; left: 0; right: 0; z-index: 40; flex-direction: column; align-items: flex-start; gap: var(--theme-space-8, 8px); padding: var(--theme-space-8, 8px) 0; background: var(--theme-surface, #ffffff); border-bottom: var(--theme-hairline, 1px) solid var(--theme-tan-hairline, #e6ddd0); box-shadow: var(--theme-shadow-menu, 0 6px 20px rgba(31, 26, 22, 0.10)); } site-nav .bn-bar.bn-open .bn-tools { display: flex; } site-nav .bn-burger { display: inline-flex; } site-nav .bn-account { flex: 0 1 auto; width: auto; min-width: 0; margin-left: auto; } site-nav .bn-since { display: none; } }',
+      '@media (max-width: 900px) { site-nav .bn-inner { padding: 0 var(--theme-space-12, 12px); } site-nav .bn-bar { position: relative; flex-wrap: nowrap; gap: var(--theme-space-10, 10px); } site-nav .bn-tools { display: none; position: absolute; top: 100%; left: 0; right: 0; z-index: 40; flex-direction: column; align-items: flex-start; gap: var(--theme-space-8, 8px); padding: var(--theme-space-8, 8px) 0; background: var(--theme-surface, #ffffff); border-bottom: var(--theme-hairline, 1px) solid var(--theme-tan-hairline, #e6ddd0); box-shadow: var(--theme-shadow-menu, 0 6px 20px rgba(31, 26, 22, 0.10)); } site-nav .bn-bar.bn-open .bn-tools { display: flex; } site-nav .bn-burger { display: inline-flex; } site-nav .bn-account { flex: 0 1 auto; width: auto; min-width: 0; margin-left: auto; } site-nav .bn-since { display: none; } }',
       // The motion off: the bar still does everything, it just does not move.
       '@media (prefers-reduced-motion: reduce) { site-nav .bn-tool, site-nav .bn-me, site-nav a { transition: none; } }',
     ].join('\n');
@@ -196,42 +189,34 @@
 
     // The bar: the site's name and the account on the first row, the places a
     // volunteer goes to on the second.
+    // The bar: one row. The name of the site on the left, the places a
+    // volunteer goes to in the middle, and the person who is signed in on the
+    // right.
     bar(nav) {
       var bar = document.createElement('nav');
       bar.className = 'bn-bar';
       bar.setAttribute('aria-label', nav.site.name);
-      var top = document.createElement('div');
-      top.className = 'bn-top';
-      top.appendChild(this.wordmark(nav.site));
+      bar.appendChild(this.wordmark(nav.site));
+      var tools = this.tools(nav);
+      if (tools) bar.appendChild(tools);
       if (nav.me) {
-        top.appendChild(this.account(nav.me, nav.site.url));
+        bar.appendChild(this.account(nav.me, nav.site.url));
       } else if (location.href !== nav.site.url) {
         // The dashboard app's front page carries its own Sign in; say it once.
-        top.appendChild(link(nav.login_url + '?next=' + encodeURIComponent(location.href), 'Sign in', 'bn-signin'));
+        bar.appendChild(link(nav.login_url + '?next=' + encodeURIComponent(location.href), 'Sign in', 'bn-signin'));
       }
-      var tools = this.tools(nav);
       var burger = this.burger(bar, tools);
-      if (burger) top.appendChild(burger);
-      bar.appendChild(top);
-      if (tools) bar.appendChild(tools);
+      if (burger) bar.appendChild(burger);
       return bar;
     }
 
-    // The name of the site, and beside it what this place is. The name is the
-    // accent; the line beside it is the plain truth of what it is.
+    // The name of the site. What this place is, the page's own heading says:
+    // the bar has one job, which is to take a person where they go.
     wordmark(site) {
       var a = document.createElement('a');
       a.className = 'bn-site';
       a.href = site.url;
       a.appendChild(document.createTextNode(site.name));
-      var slash = document.createElement('span');
-      slash.className = 'bn-slash';
-      slash.textContent = '/';
-      var tagline = document.createElement('span');
-      tagline.className = 'bn-tagline';
-      tagline.textContent = TAGLINE;
-      a.appendChild(slash);
-      a.appendChild(tagline);
       return a;
     }
 

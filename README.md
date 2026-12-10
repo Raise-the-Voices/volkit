@@ -262,9 +262,9 @@ has gone stale.
 
 ## Nav
 
-The bar is two rows: the site's name on the left of the first row and the person who is
-signed in on the right of it, and the places a volunteer goes to on the second, under a
-rule. The name of the person opens a menu with what is known of them and Sign out.
+The bar is one row: the site's name on the left, the places a volunteer goes to in the
+middle, and the person who is signed in on the right. The name of the person opens a menu
+with what is known of them and Sign out.
 
 On a narrow screen the places would not fit in one row with the name and the account, so
 they go behind a "Menu" button and open under the bar. The row stays one row.
@@ -273,7 +273,9 @@ Places are rows under Nav places in the admin: a label and a URL, which may be t
 another app, or an existing system (Taiga, the CRM).
 
 A fresh deploy gets its places from `deploy/seed.json`. Rows that exist are never changed.
-A place whose URL the bar already shows is left out of it, so one URL is one link.
+An address is one link, however many times it is named: where a place under Nav places
+names an address the settings already name, the place's own label is the one shown and
+the address keeps its place in the row.
 
 `GET /api/nav/` gives the bar its facts: `site`, `places`, `me`, `login_url` and `tools`.
 `me` holds the person's name and, for a volunteer, the month they joined.
@@ -286,7 +288,9 @@ The places come from settings, so nothing is written down twice:
 | Cases | `VOLKIT_CASES_URL` | unset |
 | Onboarding guide | the guide's own URL, in `dashboard/onboarding.json` | never |
 | Team chat | `VOLKIT_TEAM_CHAT_URL` | unset |
-| Who to ask, e.g. amebo | `VOLKIT_HELP_NAME`, and the team chat's URL | the name or the URL is unset |
+
+`VOLKIT_HELP_NAME` is not a place of its own: a name is a person, and the person is
+asked of on the task card, which is where the name is asked of.
 
 Not in the bar yet, because nothing here holds them: the team a volunteer is on, and the
 counts (open tasks, cases needing attention). The apps that hold them are not read by this

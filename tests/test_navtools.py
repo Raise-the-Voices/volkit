@@ -122,15 +122,24 @@ def test_the_account_menu_names_the_person_who_is_signed_in():
     assert js.index("note.textContent") < js.index("if (me.since) {")
 
 
-def test_the_component_holds_the_places_in_their_own_row():
-    """The bar is two rows: the name and the account on the first, the places
-    on the second, under a rule."""
+def test_the_bar_is_one_row():
+    """The bar is one row: the name of the site, the places a volunteer goes
+    to, and the person who is signed in."""
     js = (STATIC / "embed" / "nav.js").read_text()
     assert "'bn-bar'" in js
-    assert "'bn-top'" in js
     assert "'bn-tools'" in js
-    assert "bar.appendChild(tools)" in js, "the places are not under the name"
-    assert "top.appendChild(this.wordmark" in js, "the name is not in the top row"
+    assert "bar.appendChild(this.wordmark" in js, "the name is not in the bar"
+    assert "bar.appendChild(tools)" in js, "the places are not in the bar"
+    assert "'bn-top'" not in js, "the bar is still two rows"
+
+
+def test_the_bar_carries_the_name_of_the_site_and_nothing_more():
+    """What this place is, the page's own heading says. The bar has one job,
+    which is to take a person where they go."""
+    js = (STATIC / "embed" / "nav.js").read_text()
+    assert "Your volunteer home" not in js, "the bar says what this place is"
+    assert "bn-slash" not in js
+    assert "bn-tagline" not in js
 
 
 def test_the_places_are_pills_with_a_mark_of_their_own():
