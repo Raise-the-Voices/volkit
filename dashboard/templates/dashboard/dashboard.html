@@ -11,6 +11,7 @@
   <aside class="dash-side">
     {% for c in side_cards %}{% include "dashboard/card.html" with card=c %}{% endfor %}
   </aside>
+  <div class="dash-rail" aria-hidden="true"></div>
   <dashboard-grid data-up="{{ app_origin }}" data-dashboard="{{ dashboard }}">
     {% for c in cards %}{% include "dashboard/card.html" with card=c %}{% endfor %}
   </dashboard-grid>

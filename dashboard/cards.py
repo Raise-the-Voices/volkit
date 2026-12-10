@@ -145,9 +145,17 @@ def cards_for(spec, dashboard, apps, allowed):
     way — the app's own backend and page go on the element, and the app's
     component file is loaded — but the section renders it.
 
+    The grid's cards are grouped into bands. A band is a group of cards under
+    one heading, and the mock's rail runs down the column of bands. The
+    heading is a card of the grid too — one that spans the whole width and
+    cannot be moved — so the grid packs it as a row of its own and the band's
+    own cards come under it. A card that names no band keeps its own
+    heading, the way it always had.
+
     Returns the sidebar cards, the grid cards, the in-section cards by their
     id, and the scripts, in the file's order."""
     side, grid, inside, scripts = [], [], {}, []
+    bands = set()
     for c in spec.get("cards", []):
         if not setting_is_on(c, dashboard):
             continue
@@ -162,5 +170,36 @@ def cards_for(spec, dashboard, apps, allowed):
         elif card.get("sidebar"):
             side.append(card)
         else:
+            heading = band_heading(card, c, bands)
+            if heading is not None:
+                heading["band_first"] = not bands
+                bands.add(c.get("band"))
+                # The card that heads the band does not say the band's name
+                # again: the name is on the rail, above it. The card is
+                # labelled by the rail's heading.
+                card["band_first"] = True
+                card["band_title_id"] = f"{heading['id']}-title"
+                grid.append(heading)
             grid.append(card)
     return side, grid, inside, scripts
+
+
+def band_heading(card, spec_card, bands):
+    """The band a grid card belongs to, and the heading of that band.
+
+    A card names its band with "band". The band is named by its first card,
+    and it carries the heading the mock puts on the rail: the title, and the
+    line under it. A card that names no band has no band heading: the heading
+    of such a card comes from the card itself."""
+    name = spec_card.get("band")
+    if not name:
+        return None
+    if name in bands:
+        return None
+    return {
+        "id": f"band-{name}",
+        "band": True,
+        "band_title": spec_card.get("band_title", ""),
+        "band_sub": spec_card.get("band_sub", ""),
+        "w": COLS,
+    }

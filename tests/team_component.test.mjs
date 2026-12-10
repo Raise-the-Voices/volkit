@@ -313,14 +313,14 @@ test('the person reading the card is marked "You"', async () => {
   const { host } = await mount({
     team: aTeam([aMember({ name: 'Golda', is_you: true })]),
   });
-  assert.equal(host.querySelector('.team-you').textContent, 'You');
+  assert.equal(host.querySelector('.team-badge-you').textContent, 'You');
 });
 
 test('nobody else is marked "You"', async () => {
   const { host } = await mount({
     team: aTeam([aMember({ name: 'Golda' }), aMember({ name: 'Muthoni' })]),
   });
-  assert.equal(host.querySelector('.team-you'), null);
+  assert.equal(host.querySelector('.team-badge-you'), null);
 });
 
 test('the list shows four to begin with, and the rest behind a button', async () => {

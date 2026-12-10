@@ -6,11 +6,11 @@
 body { margin: 0; background: var(--theme-bg); color: var(--theme-ink); font: var(--theme-size-body)/var(--theme-leading) var(--theme-font-body); -webkit-font-smoothing: antialiased; }
 a { color: var(--theme-accent); }
 h1 { font: var(--theme-weight-bold) var(--theme-size-page)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-tight); margin: var(--theme-space-8) 0 var(--theme-space-16); }
-.page { max-width: var(--theme-width-page); margin: 0 auto; padding: 0 var(--theme-space-24) var(--theme-space-48); }
+.page { max-width: var(--theme-width-page); margin: 0 auto; padding: 0 var(--theme-width-gutter) var(--theme-space-48); }
 .btn { display: inline-block; font: var(--theme-weight-bold) var(--theme-size-row)/var(--theme-leading) var(--theme-font-body); color: var(--theme-on-accent); background: var(--theme-accent); border: var(--theme-hairline) solid var(--theme-accent); border-radius: var(--theme-radius); padding: var(--theme-space-8) var(--theme-space-16); text-decoration: none; cursor: pointer; }
 .btn:hover { background: var(--theme-accent-deep); border-color: var(--theme-accent-deep); }
 .note { color: var(--theme-bad); }
-.card { background: var(--theme-surface); border: var(--theme-hairline) solid var(--theme-border); border-radius: var(--theme-radius-card); padding: var(--theme-space-20); box-shadow: var(--theme-shadow); }
+.card { background: var(--theme-surface); border: var(--theme-hairline) solid var(--theme-tan-hairline); border-radius: var(--theme-radius-card); padding: var(--theme-space-20); box-shadow: var(--theme-shadow); }
 .card[hidden] { display: none; }
 .card > * + * { margin-top: var(--theme-space-12); }
 /* the card's heading: the title, and the count a card puts beside it */
@@ -83,16 +83,80 @@ h1 { font: var(--theme-weight-bold) var(--theme-size-page)/var(--theme-leading-t
 /* The page's two columns: the sidebar with Getting started, and the grid of
    cards. The sidebar stays in view while the page scrolls: the mock's rule
    (demos.linkedtrust.us/i/rtv-volunteer-dash/). Below the width where the grid
-   needs the whole page to hold its twelve columns, the sidebar sits above it. */
-.dash-cols { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--theme-space-24); align-items: start; }
+   needs the whole page to hold its twelve columns, the sidebar sits above it.
+   The rail stands in the gap between them: a narrow column of its own, so the
+   line is beside the content and never inside it. The content follows the rail
+   at once: the room between them is the tick at each band's head, not a gap. */
+.dash-cols { display: grid; grid-template-columns: auto var(--theme-shape-tree-stem) minmax(0, 1fr); gap: 0; align-items: start; }
+.dash-side { position: sticky; top: var(--theme-space-16); margin-right: var(--theme-space-12); }
 /* The heading row: the page's name on the left, the grid's own controls on the
    right, above both columns. On a narrow screen the controls wrap to a row of
    their own, still at the right. */
 .dash-head { grid-column: 1 / -1; display: flex; align-items: baseline; justify-content: space-between; gap: var(--theme-space-16); flex-wrap: wrap; margin: var(--theme-space-16) 0 0; }
 .dash-tools { display: flex; align-items: baseline; gap: var(--theme-space-16); flex-wrap: wrap; margin-left: auto; min-width: 0; }
 .dash-tools .bg-tools { padding: 0; }
-.dash-side { position: sticky; top: var(--theme-space-16); }
 .dash-side .card { width: var(--theme-width-side); }
+/* The band: the name of a group of cards, and the row of cards under it.
+   The name sits on the rail, and the rail runs down the column of bands: a
+   line the eye can follow down the page, with the names of the bands on it.
+   The band is a card of the grid too — one that spans the whole width — so
+   the grid packs it as a row of its own and the cards of the band come
+   under it. */
+.dash-band {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  gap: var(--theme-space-10);
+  flex-wrap: wrap;
+  padding: var(--theme-space-4) 0 var(--theme-space-12);
+}
+/* The tick at a band's head: the short bar where the band starts, reaching
+   from the rail to the name. It is the mark that says a new band begins
+   here. It hangs off the name, so it sits on the name's own line, and it
+   fills the whole room between the rail and the name. */
+.dash-band-title { margin: 0; position: relative; font: var(--theme-weight-bold) var(--theme-size-section)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-tight); color: var(--theme-accent-deep); }
+.dash-band-title::before {
+  content: "";
+  position: absolute;
+  right: 100%;
+  top: 50%;
+  width: var(--theme-space-10);
+  height: var(--theme-space-2);
+  margin-top: calc(var(--theme-space-2) / -2);
+  background: var(--theme-rail-tick);
+}
+/* The joint of the tick and the rail: where the bar meets the line, the line
+   is darker, so the bar reads as growing out of the rail. */
+.dash-band-title::after {
+  content: "";
+  position: absolute;
+  right: 100%;
+  top: 50%;
+  width: var(--theme-space-2);
+  height: var(--theme-space-2);
+  margin-top: calc(var(--theme-space-2) / -2);
+  margin-right: var(--theme-space-8);
+  background: var(--theme-rail-cap);
+}
+.dash-band-sub { font: var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
+/* The rail: the line down the left of the content column that the bands sit
+   on. It stands in the gap between the sidebar and the content, a little
+   way left of the cards, and it runs the whole way down. */
+.dash-rail { position: relative; align-self: stretch; }
+.dash-rail::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: var(--theme-shape-tree-stem);
+  background: var(--theme-rail);
+}
+/* The rule between two bands: a thin tan line across the column. The first
+   band has none: it stands at the top of the content, where the page's own
+   heading already is. */
+.dash-band { border-top: var(--theme-hairline) solid var(--theme-rail-rule); padding-top: var(--theme-space-24); margin-top: var(--theme-space-24); }
+.dash-band-first { border-top: 0; padding-top: var(--theme-space-4); margin-top: 0; }
 /* A card with nothing to show hides. The grid takes such a card off the grid;
    in the sidebar there is no grid to do it, so the card hides itself. */
 .dash-side .card:not(:has(> *:not(.card-header):not([hidden]):not(:empty))) { display: none; }
@@ -100,6 +164,9 @@ h1 { font: var(--theme-weight-bold) var(--theme-size-page)/var(--theme-leading-t
   .dash-cols { grid-template-columns: minmax(0, 1fr); }
   .dash-side { position: static; }
   .dash-side .card { width: auto; }
+  /* The rail has no column of its own on a narrow screen: it is gone, and
+     the bands are read one under another. */
+  .dash-rail { display: none; }
 }
 /* The "Do this next" card: the tasks a volunteer can pick up, what each one takes,
    and what it earns. It is a card of the grid, at the left of the main column,
@@ -119,6 +186,9 @@ h1 { font: var(--theme-weight-bold) var(--theme-size-page)/var(--theme-leading-t
    other. Nothing else sits above it. */
 .next-head, .amplify-head { display: flex; align-items: center; justify-content: space-between; gap: var(--theme-space-16); flex-wrap: wrap; }
 .next-head-text, .amplify-head-text { display: flex; align-items: baseline; gap: var(--theme-space-10); flex-wrap: wrap; }
+/* A heading row with only the editor's button in it: the button stands at the
+   far end, where the heading row's other end would have been. */
+.next-head > .next-add:only-child { margin-left: auto; }
 .next-heading, .amplify-heading { margin: 0; font: var(--theme-weight-bold) var(--theme-size-section)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-tight); }
 .next-sub, .amplify-sub { font: var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
 /* The editor's button: quiet, like the rest of the card. Hovered, it says so
@@ -166,11 +236,11 @@ volkit-do-this-next { display: grid; gap: var(--theme-space-8); }
    a paragraph to read, so it keeps its line breaks and gets room to breathe. */
 .next-task-why { color: var(--theme-ink-2); white-space: pre-line; }
 .next-meta { display: flex; gap: var(--theme-space-10); flex-wrap: wrap; }
-/* A chip: a long one wraps inside the card instead of running past its edge. */
-.next-chip { font: var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink-2); background: var(--theme-neutral-soft); border-radius: var(--theme-radius-pill); padding: var(--theme-space-4) var(--theme-space-12); max-width: 100%; overflow-wrap: break-word; }
-/* A chip that says a kind of fact is coloured as that kind: a team, a length
-   of time, or what it earns. The ground and the words are the theme's. */
-.next-chip-team { color: var(--theme-chip-team-ink); background: var(--theme-chip-team-bg); border-color: var(--theme-chip-team-line); }
+/* A chip: a long one wraps inside the card instead of running past its edge.
+   The ground says what kind of fact it is: a team, a length of time, or what
+   it earns. A chip with no kind of its own is a plain fact, and stays quiet. */
+.next-chip { font: var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink-2); background: var(--theme-chip-sand); border: var(--theme-hairline) solid var(--theme-chip-time-line); border-radius: var(--theme-radius-pill); padding: var(--theme-space-4) var(--theme-space-12); max-width: 100%; overflow-wrap: break-word; }
+.next-chip-team { color: var(--theme-chip-team-ink); background: var(--theme-chip-team-bg); border-color: var(--theme-chip-team-bg); }
 .next-chip-time { color: var(--theme-chip-time-ink); background: var(--theme-chip-time-bg); border-color: var(--theme-chip-time-line); }
 .next-chip-certificate { color: var(--theme-chip-cert-ink); background: var(--theme-chip-cert-bg); border-color: var(--theme-chip-cert-line); }
 .next-chip-tag { color: var(--theme-ink-2); background: var(--theme-chip-sand); border-color: var(--theme-chip-time-line); }
@@ -181,6 +251,9 @@ volkit-do-this-next { display: grid; gap: var(--theme-space-8); }
    not what a volunteer comes here for, so they do not crowd the offer. */
 .next-item-edit { display: flex; align-items: baseline; gap: var(--theme-space-20); flex-basis: 100%; justify-content: flex-end; }
 .next-alt { font: var(--theme-size-nav)/var(--theme-leading) var(--theme-font-body); color: var(--theme-accent-deep); background: none; border: 0; padding: 0; text-decoration: none; cursor: pointer; }
+/* The claim: the one filled button in the card, a pill with a soft end, the
+   way the mock draws it. */
+.next-claim { border-radius: var(--theme-radius-pill); padding: var(--theme-space-10) var(--theme-space-20); }
 .next-alt:hover { text-decoration: underline; }
 .next-alt:focus-visible { outline: var(--theme-focus-ring) solid var(--theme-accent); outline-offset: var(--theme-space-2); }
 /* The button that opens the rest of the list: the same quiet look as the other
@@ -264,6 +337,10 @@ volkit-do-this-next { display: grid; gap: var(--theme-space-8); }
 /* The posts, under the heading row: the card's own title, the list, and the
    line that says what the list is for. */
 .amplify-inner { display: grid; gap: var(--theme-space-12); }
+/* The card's own title row: the name of what is in the card, and the editor's
+   button at the other end. The band heading is on the rail above, so the title
+   here is the card's own. */
+.amplify-inner-head { display: flex; align-items: center; justify-content: space-between; gap: var(--theme-space-16); flex-wrap: wrap; }
 .amplify-card-title { margin: 0; font: var(--theme-weight-bold) var(--theme-size-card-title)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-tight); }
 .amplify-count { margin-left: var(--theme-space-8); font: var(--theme-weight-medium) var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); white-space: nowrap; }
 .amplify-note { margin: 0; font: var(--theme-size-label)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
@@ -272,7 +349,7 @@ volkit-do-this-next { display: grid; gap: var(--theme-space-8); }
    groups: a gap that stayed behind when the list closed would be a jump. */
 .amp-list .vk-list-rows { display: grid; gap: var(--theme-space-12); }
 /* A post, in its own box: who it is from, what it holds, where it points. */
-.amp-post { display: grid; gap: var(--theme-space-10); padding: var(--theme-space-12) var(--theme-space-16); border: var(--theme-hairline) solid var(--theme-border-strong); border-radius: var(--theme-radius); }
+.amp-post { display: grid; gap: var(--theme-space-12); padding: var(--theme-space-16); border: var(--theme-hairline) solid var(--theme-tan-hairline); border-radius: var(--theme-radius-card); }
 /* A row of a post takes the room the card has, not the room its longest word
    asks for. */
 .amp-post > * { min-width: 0; }
@@ -282,7 +359,7 @@ volkit-do-this-next { display: grid; gap: var(--theme-space-8); }
 @media (prefers-reduced-motion: reduce) { .amp-post-new { animation: none; } }
 /* The post's head: the badge, the name, the handle, and how long ago it was. */
 .amp-post-head { display: flex; align-items: center; gap: var(--theme-space-8); flex-wrap: wrap; }
-.amp-badge { flex: none; display: grid; place-items: center; width: var(--theme-control-avatar); height: var(--theme-control-avatar); border-radius: 50%; font: var(--theme-weight-bold) var(--theme-size-badge)/var(--theme-leading-tight) var(--theme-font-body); color: var(--theme-on-accent); background: var(--theme-accent); }
+.amp-badge { flex: none; display: grid; place-items: center; width: var(--theme-shape-badge-post); height: var(--theme-shape-badge-post); border-radius: 50%; font: var(--theme-weight-bold) var(--theme-size-badge)/var(--theme-leading-tight) var(--theme-font-body); color: var(--theme-chip-ink); background: var(--theme-chip-ground); }
 .amp-name { font: var(--theme-weight-bold) var(--theme-size-row)/var(--theme-leading-tight) var(--theme-font-body); }
 .amp-handle { font: var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
 .amp-spacer { flex: 1; }
@@ -290,18 +367,18 @@ volkit-do-this-next { display: grid; gap: var(--theme-space-8); }
 .amp-post-text { margin: 0; font: var(--theme-size-row)/var(--theme-leading) var(--theme-font-body); }
 /* The facts: short labels, what the post holds. */
 .amp-facts { display: flex; gap: var(--theme-space-8); flex-wrap: wrap; }
-.amp-fact { font: var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink-2); background: var(--theme-neutral-soft); border-radius: var(--theme-radius-pill); padding: var(--theme-space-4) var(--theme-space-12); max-width: 100%; overflow-wrap: break-word; }
+.amp-fact { font: var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink-2); background: var(--theme-chip-ground); border-radius: var(--theme-radius-pill); padding: var(--theme-space-4) var(--theme-space-12); max-width: 100%; overflow-wrap: break-word; }
 /* The row of what a person can do with a post: the share buttons, and the
    editor's own controls at the other end of it. */
-.amp-share { display: flex; align-items: center; gap: var(--theme-space-8); flex-wrap: wrap; padding-top: var(--theme-space-10); border-top: var(--theme-hairline) solid var(--theme-border); }
-.amp-share-btn { font: var(--theme-weight-bold) var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink); background: var(--theme-surface); border: var(--theme-hairline) solid var(--theme-border); border-radius: var(--theme-radius-pill); padding: var(--theme-space-4) var(--theme-space-12); cursor: pointer; text-decoration: none; white-space: nowrap; }
+.amp-share { display: flex; align-items: center; gap: var(--theme-space-8); flex-wrap: wrap; padding-top: var(--theme-space-12); border-top: var(--theme-hairline) solid var(--theme-tan-rule); }
+.amp-share-btn { font: var(--theme-weight-bold) var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink); background: var(--theme-bg); border: var(--theme-hairline) solid var(--theme-tan-hairline); border-radius: var(--theme-radius-pill); padding: var(--theme-space-8) var(--theme-space-16); cursor: pointer; text-decoration: none; white-space: nowrap; }
 .amp-share-btn:hover { border-color: var(--theme-accent); }
 .amp-share-btn:focus-visible { outline: var(--theme-focus-ring) solid var(--theme-accent); outline-offset: var(--theme-space-2); }
 /* The share button that opens the phone's own share sheet: the one that is
    filled, like the rest of the page's primary buttons. The other ways to share
    are quiet beside it. */
-.btn.amp-share-btn { font: var(--theme-weight-bold) var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-on-accent); background: var(--theme-accent); border-color: var(--theme-accent); border-radius: var(--theme-radius-pill); padding: var(--theme-space-4) var(--theme-space-12); }
-.btn.amp-share-btn:hover { background: var(--theme-accent-deep); border-color: var(--theme-accent-deep); }
+.btn.amp-share-btn { font: var(--theme-weight-bold) var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-on-accent); background: var(--theme-accent-deep); border-color: var(--theme-accent-deep); border-radius: var(--theme-radius-pill); padding: var(--theme-space-8) var(--theme-space-16); }
+.btn.amp-share-btn:hover { background: var(--theme-accent); border-color: var(--theme-accent); }
 .amp-copied { font: var(--theme-weight-bold) var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ok); }
 /* The editor's own controls, at the other end of the row: they are not what a
    volunteer comes here for. */
@@ -345,26 +422,30 @@ volkit-share { display: contents; }
 volkit-company-ask { display: grid; gap: var(--theme-space-12); }
 .ask-list { display: grid; margin: 0; padding: 0; list-style: none; gap: var(--theme-space-12); }
 /* One ask, in its own box: the company, the facts, the quote, the buttons. */
-.ask-item { display: grid; gap: var(--theme-space-10); padding: var(--theme-space-12) var(--theme-space-16); border: var(--theme-hairline) solid var(--theme-border-strong); border-radius: var(--theme-radius); }
+.ask-item { display: grid; gap: var(--theme-space-12); padding: var(--theme-space-16); border: var(--theme-hairline) solid var(--theme-tan-hairline); border-radius: var(--theme-radius-card); }
 .ask-item > * { min-width: 0; }
-.ask-company { margin: 0; font: var(--theme-weight-bold) var(--theme-size-row)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-tight); }
+.ask-company { margin: 0; font: var(--theme-weight-bold) var(--theme-size-card-title)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-tight); }
 /* The facts: short labels, what the ask holds. */
 .ask-facts { display: flex; gap: var(--theme-space-8); flex-wrap: wrap; }
-.ask-fact { font: var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink-2); background: var(--theme-neutral-soft); border-radius: var(--theme-radius-pill); padding: var(--theme-space-4) var(--theme-space-12); max-width: 100%; overflow-wrap: break-word; }
+.ask-fact { font: var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink-2); background: var(--theme-chip-ground); border-radius: var(--theme-radius-pill); padding: var(--theme-space-4) var(--theme-space-12); max-width: 100%; overflow-wrap: break-word; }
 /* The quote: the words that go out. It is a quote, so it is set off from the
-   card's own text. */
-.ask-quote { margin: 0; padding: var(--theme-space-12) var(--theme-space-16); border-left: var(--theme-hairline-strong) solid var(--theme-accent); background: var(--theme-neutral-soft); border-radius: var(--theme-radius); font: var(--theme-size-row)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink-2); }
+   card's own text: in a box of its own, in the words of the person who wrote
+   them. */
+.ask-quote { margin: 0; padding: var(--theme-space-16); border: var(--theme-hairline) solid var(--theme-tan-hairline); background: var(--theme-quote-bg); border-radius: var(--theme-radius); font: var(--theme-size-body)/var(--theme-leading) var(--theme-font-body); color: var(--theme-quote-ink); }
 /* What the quote is: the editor's to start from, or the person's own. */
 .ask-note { margin: 0; font: var(--theme-size-label)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
 /* The row of what a person can do with an ask. */
 .ask-actions { display: flex; align-items: center; gap: var(--theme-space-8); flex-wrap: wrap; }
-.ask-btn { font: var(--theme-weight-bold) var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink); background: var(--theme-surface); border: var(--theme-hairline) solid var(--theme-border); border-radius: var(--theme-radius-pill); padding: var(--theme-space-4) var(--theme-space-12); cursor: pointer; text-decoration: none; white-space: nowrap; }
+.ask-btn { font: var(--theme-weight-bold) var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink); background: var(--theme-bg); border: var(--theme-hairline) solid var(--theme-tan-hairline); border-radius: var(--theme-radius-pill); padding: var(--theme-space-8) var(--theme-space-16); cursor: pointer; text-decoration: none; white-space: nowrap; }
 .ask-btn:hover { border-color: var(--theme-accent); }
 .ask-btn:focus-visible { outline: var(--theme-focus-ring) solid var(--theme-accent); outline-offset: var(--theme-space-2); }
 /* "Edit the draft": the quiet one at the end of the row. It changes the words,
    it does not send them, so it does not look like the two that do. */
-.ask-edit { color: var(--theme-accent-deep); background: transparent; border-color: var(--theme-border-strong); }
-.ask-edit:hover { color: var(--theme-accent-deep); background: var(--theme-neutral-soft); border-color: var(--theme-accent); }
+.ask-edit { color: var(--theme-ink); background: var(--theme-bg); border-color: var(--theme-tan-hairline); }
+.ask-edit:hover { color: var(--theme-ink); background: var(--theme-neutral-soft); border-color: var(--theme-accent); }
+/* "Post to Bluesky": the one that sends the words, so it is the filled one. */
+.ask-primary { color: var(--theme-on-accent); background: var(--theme-accent-deep); border-color: var(--theme-accent-deep); }
+.ask-primary:hover { color: var(--theme-on-accent); background: var(--theme-accent); border-color: var(--theme-accent); }
 /* The editor, in the quote's place: the person writes their own words there. */
 .ask-editor { display: grid; gap: var(--theme-space-8); padding: var(--theme-space-12) var(--theme-space-16); border: var(--theme-hairline) solid var(--theme-accent); border-radius: var(--theme-radius); background: var(--theme-surface); }
 .ask-editor-label { font: var(--theme-weight-bold) var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink-2); }
@@ -407,24 +488,31 @@ volkit-company-ask { display: grid; gap: var(--theme-space-12); }
 volkit-certificates { display: grid; gap: var(--theme-space-8); }
 .cert-list { display: grid; margin: 0; padding: 0; list-style: none; }
 /* One certificate: the mark beside it, and what it says. The mark is a round
-   seal, filled when the certificate is earned and hollow when it is not. */
-.cert-item { display: grid; grid-template-columns: var(--theme-control-seal) minmax(0, 1fr); align-items: start; gap: var(--theme-space-12); padding: var(--theme-space-12) 0; border-top: var(--theme-hairline) solid var(--theme-border); }
+   seal, filled when the certificate is earned and a ring of dashes when it is
+   not. */
+.cert-item { display: grid; grid-template-columns: var(--theme-control-seal) minmax(0, 1fr); align-items: start; gap: var(--theme-space-16); padding: var(--theme-space-16) 0; border-top: var(--theme-hairline) solid var(--theme-tan-rule); }
 .cert-item:first-child { padding-top: 0; border-top: 0; }
 .cert-item > * { min-width: 0; }
-/* The seal: a round mark with a ring around it. */
-.cert-seal { display: block; width: var(--theme-control-seal); height: var(--theme-control-seal); border-radius: 50%; border: var(--theme-hairline-strong) solid var(--theme-accent); background: var(--theme-accent-soft); }
-/* A certificate that is not earned yet: the seal is an outline, not a fill. */
-.cert-seal-pending { border-style: dashed; background: none; }
+/* The seal: a round mark on a lilac ground, with a hairline round it. */
+.cert-seal { display: block; position: relative; width: var(--theme-control-seal); height: var(--theme-control-seal); border-radius: 50%; border: var(--theme-hairline) solid var(--theme-cert-seal-line); background: var(--theme-cert-seal-bg); }
+/* An earned certificate: a purple disc with a check in it. */
+.cert-seal::before { content: ""; position: absolute; left: 50%; top: 50%; width: var(--theme-shape-badge); height: var(--theme-shape-badge); margin: calc(var(--theme-shape-badge) / -2) 0 0 calc(var(--theme-shape-badge) / -2); border-radius: 50%; background: var(--theme-accent-deep); }
+.cert-seal::after { content: ""; position: absolute; left: 50%; top: 50%; width: var(--theme-space-4); height: var(--theme-space-8); margin: calc(var(--theme-space-8) / -2) 0 0 calc(var(--theme-space-4) / -2); border: solid var(--theme-on-accent); border-width: 0 var(--theme-space-2) var(--theme-space-2) 0; transform: rotate(45deg); }
+/* A certificate that is not earned yet: the seal is a ring of dashes with a
+   little plant on it, the way the mock draws the tree's sprout. */
+.cert-seal-pending { border-style: dashed; border-color: var(--theme-cert-seal-dash); background: none; }
+.cert-seal-pending::before { content: ""; position: absolute; left: 50%; top: 50%; width: var(--theme-shape-tree-stem); height: var(--theme-shape-tree-leaf-h); margin: calc(var(--theme-shape-tree-leaf-h) / -2) 0 0 calc(var(--theme-shape-tree-stem) / -2); border-radius: 0; background: var(--theme-muted); }
+.cert-seal-pending::after { content: ""; position: absolute; left: 50%; top: 50%; width: var(--theme-shape-tree-sprout); height: var(--theme-shape-tree-leaf-h); margin: calc(var(--theme-shape-tree-leaf-h) / -2) 0 0 calc(var(--theme-shape-tree-sprout) / -2); border: 0; border-radius: 100% 0 100% 0; background: var(--theme-muted); transform: rotate(-30deg); }
 /* What the certificate is, what it means, and when it was earned. */
 .cert-body { display: grid; gap: var(--theme-space-4); }
-.cert-name { font: var(--theme-weight-bold) var(--theme-size-row)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-tight); }
-.cert-note { font: var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink-2); }
+.cert-name { font: var(--theme-weight-bold) var(--theme-size-card-title)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-tight); }
+.cert-note { font: var(--theme-size-body)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
 .cert-when { font: var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
 /* How far along the certificate is: a bar, and the count behind it. */
-.cert-progress-wrap { display: grid; gap: var(--theme-space-4); margin-top: var(--theme-space-4); }
-.cert-meter { height: var(--theme-size-meter); border-radius: var(--theme-radius-pill); background: var(--theme-neutral-soft); overflow: hidden; }
-.cert-meter-fill { height: 100%; border-radius: var(--theme-radius-pill); background: var(--theme-accent); }
-.cert-progress { font: var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); font-variant-numeric: tabular-nums; }
+.cert-progress-wrap { display: grid; gap: var(--theme-space-8); margin-top: var(--theme-space-8); }
+.cert-meter { height: var(--theme-space-4); border-radius: var(--theme-radius-pill); background: var(--theme-chip-ground); overflow: hidden; }
+.cert-meter-fill { height: 100%; border-radius: var(--theme-radius-pill); background: var(--theme-accent-deep); }
+.cert-progress { font: var(--theme-size-body)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); font-variant-numeric: tabular-nums; }
 
 /* The "Cases that need a voice" card: the cases that are waiting for a report,
    and what a volunteer can do about each one. It is a card of the grid, in the
@@ -441,26 +529,46 @@ volkit-certificates { display: grid; gap: var(--theme-space-8); }
 .cases-sub { font: var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
 /* The list, under the heading row. */
 volkit-cases { display: grid; gap: var(--theme-space-8); }
-.cases-list { display: grid; margin: 0; padding: 0; list-style: none; }
-/* One case, on one line: the name, the status and where it is, and how long
-   ago it was last reported on. The actions a volunteer has sit on the line
-   below, so the row is never crowded. */
-.cases-row { display: flex; align-items: baseline; gap: var(--theme-space-10); flex-wrap: wrap; padding: var(--theme-space-10) 0; border-top: var(--theme-hairline) solid var(--theme-border); }
+/* The list stands on a rail: a line down its left, with a dot on the rail at
+   each case. The dot says how much that case needs attention, so a volunteer
+   sees which of them has gone quiet without reading a word. */
+.cases-list { display: grid; margin: 0; padding: 0; list-style: none; position: relative; }
+.cases-list::before { content: ""; position: absolute; left: var(--theme-space-4); top: var(--theme-space-8); bottom: var(--theme-space-8); width: var(--theme-space-2); background: var(--theme-cases-rail); }
+/* One case, on one line: the name, the status and where it is, how long ago it
+   was last reported on, and the things a volunteer can do about it. Each part
+   has its own place on the line, so the status and the days never run into one
+   another. When the line is full — a phone, or a case with three things a
+   volunteer can do — the actions take a line of their own. */
+.cases-row { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--theme-space-16); row-gap: var(--theme-space-8); padding: var(--theme-space-12) 0; border-top: var(--theme-hairline) solid var(--theme-tan-rule); }
 .cases-row:first-child { padding-top: 0; border-top: 0; }
-.cases-name { font: var(--theme-weight-bold) var(--theme-size-row)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink); text-decoration: none; white-space: nowrap; }
+.cases-row > * { min-width: 0; }
+/* The dot on the rail: the case's own mark, in the colour that says how much
+   it needs attention. */
+.cases-dot { flex: none; position: relative; width: var(--theme-size-dot); height: var(--theme-size-dot); margin-left: var(--theme-space-4); border-radius: 50%; background: var(--theme-cases-rail); }
+.cases-dot-urgent { background: var(--theme-cases-urgent); }
+.cases-dot-warn { background: var(--theme-cases-warn); }
+.cases-dot-none { background: var(--theme-cases-rail); }
+.cases-name { flex: none; font: var(--theme-weight-bold) var(--theme-size-card-title)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink); text-decoration: none; white-space: nowrap; }
 .cases-name:hover { color: var(--theme-accent-deep); text-decoration: underline; }
 .cases-name:focus-visible { outline: var(--theme-focus-ring) solid var(--theme-accent); outline-offset: var(--theme-space-2); }
-.cases-why { flex: 1; font: var(--theme-size-nav)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink-2); }
+/* The status and where the case is: the mock's own width, so the days that
+   follow it stand in the same place on every row. */
+.cases-why { flex: 0 1 var(--theme-width-cases-why); font: var(--theme-size-body)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink-2); }
 /* How long ago the case was last reported on, in the colour that says how much
    it needs attention. */
-.cases-stale { font: var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
-.cases-stale::before { content: "\23F1\00a0"; }
-.cases-stale-warn { color: var(--theme-warn); }
-.cases-stale-urgent { color: var(--theme-bad); }
+.cases-stale { display: inline-flex; align-items: center; gap: var(--theme-space-8); font: var(--theme-size-body)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink-2); font-variant-numeric: tabular-nums; }
+/* The clock, drawn: a round face with two hands on it, in the colour of the
+   days beside it. A character would be a mark the reader's own fonts may not
+   have. The face is the mock's own size, and the hands are drawn from its
+   centre: one up, one to the right. */
+.cases-clock { flex: none; position: relative; width: var(--theme-shape-clock); height: var(--theme-shape-clock); border: var(--theme-hairline) solid currentColor; border-radius: 50%; }
+.cases-clock::before { content: ""; position: absolute; left: 50%; bottom: 50%; width: var(--theme-hairline); height: var(--theme-space-4); background: currentColor; }
+.cases-clock::after { content: ""; position: absolute; left: 50%; top: 50%; width: var(--theme-space-4); height: var(--theme-hairline); background: currentColor; transform: translate(-50%, 0) rotate(0deg); transform-origin: 0 50%; }
+.cases-stale-warn { color: var(--theme-cases-warn); }
+.cases-stale-urgent { color: var(--theme-cases-urgent); }
 .cases-stale-none { color: var(--theme-muted); }
 /* The three things a volunteer can do with a case: they sit at the far end of
-   the case's own line, the way the mock puts them. On a phone the line is full
-   already, so they take a line of their own under the case. */
+   the case's own line, the way the mock puts them. */
 .cases-actions { display: flex; align-items: baseline; gap: var(--theme-space-16); flex-wrap: wrap; margin-left: auto; }
 .cases-act { font: var(--theme-weight-bold) var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-accent-deep); text-decoration: none; white-space: nowrap; }
 .cases-act:hover { text-decoration: underline; }
@@ -470,10 +578,18 @@ volkit-cases { display: grid; gap: var(--theme-space-8); }
 .cases-more { display: block; width: fit-content; margin-top: var(--theme-space-8); font: var(--theme-weight-bold) var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-accent-deep); background: transparent; border: var(--theme-hairline) solid var(--theme-border-strong); border-radius: var(--theme-radius); padding: var(--theme-space-8) var(--theme-space-16); cursor: pointer; }
 .cases-more:hover { background: var(--theme-neutral-soft); border-color: var(--theme-accent); }
 .cases-more:focus-visible { outline: var(--theme-focus-ring) solid var(--theme-accent); outline-offset: var(--theme-focus-ring); }
-/* On a phone the case's own line is full: the actions go under it. */
-@media (max-width: 620px) { .cases-actions { flex: 1 0 100%; margin-left: 0; } }
-/* The note under the list: what the cases are for, and where they go next. */
-.cases-note { margin: 0; font: var(--theme-size-label)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
+/* On a phone the case's own line is full: the name keeps the first line with
+   the dot, and the status, the days and the actions each take a line of their
+   own under it. */
+@media (max-width: 620px) {
+  .cases-name { flex: 1 1 0; }
+  .cases-why { flex: 1 1 100%; }
+  .cases-stale { flex: 1 1 100%; }
+  .cases-actions { flex: 1 1 100%; margin-left: 0; }
+}
+/* The note under the list: what the cases are for, and where they go next. It
+   is set off from the list by a rule of its own. */
+.cases-note { margin: 0; padding: var(--theme-space-4) 0 var(--theme-space-4) var(--theme-space-12); border-left: var(--theme-space-2) solid var(--theme-note-rule); font: var(--theme-size-body)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink-2); }
 
 /* The "Your team" card: the team the signed-in person is in, the people on it,
    and the role each one has. It is a card of the grid, in the narrow column,
@@ -489,16 +605,19 @@ volkit-cases { display: grid; gap: var(--theme-space-8); }
 .team-heading { margin: 0; font: var(--theme-weight-bold) var(--theme-size-section)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-tight); }
 .team-sub { font: var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
 .team-list { display: grid; margin: 0; padding: 0; list-style: none; }
-/* One person on one line: the letters on a badge, the name, the role at the
-   other end, and "You" beside the person who is reading the card. */
-.team-row { display: flex; align-items: center; gap: var(--theme-space-10); flex-wrap: wrap; padding: var(--theme-space-10) 0; border-top: var(--theme-hairline) solid var(--theme-border); }
+/* One person on one line: the letters on a badge, the name, and the role at the
+   other end. The badge of the person who is reading the card says "You". */
+.team-row { display: flex; align-items: center; gap: var(--theme-space-16); flex-wrap: wrap; padding: var(--theme-space-12) 0; border-top: var(--theme-hairline) solid var(--theme-tan-rule); }
 .team-row:first-child { padding-top: 0; border-top: 0; }
-/* The letters on the badge: the shape the post's own badge has. */
-.team-badge { flex: none; display: grid; place-items: center; width: var(--theme-control-avatar); height: var(--theme-control-avatar); border-radius: 50%; font: var(--theme-weight-bold) var(--theme-size-badge)/var(--theme-leading-tight) var(--theme-font-body); color: var(--theme-on-accent); background: var(--theme-accent); }
-.team-name { flex: 1; font: var(--theme-weight-bold) var(--theme-size-row)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink); }
-/* "You", beside the person who is reading the card: the shape a shared post
-   already has. */
-.team-you { font: var(--theme-weight-bold) var(--theme-size-badge)/var(--theme-leading-tight) var(--theme-font-body); color: var(--theme-ok); background: var(--theme-neutral-soft); border-radius: var(--theme-radius-pill); padding: var(--theme-space-4) var(--theme-space-10); white-space: nowrap; }
+/* The letters on the badge: a disc of a colour of its own, so that the people
+   on the team are told apart at a glance. */
+.team-badge { flex: none; display: grid; place-items: center; width: var(--theme-shape-badge-team); height: var(--theme-shape-badge-team); border-radius: 50%; font: var(--theme-weight-bold) var(--theme-size-badge)/var(--theme-leading-tight) var(--theme-font-body); color: var(--theme-on-accent); background: var(--theme-team-ra); }
+.team-badge-ra { background: var(--theme-team-ra); }
+.team-badge-nk { background: var(--theme-team-nk); }
+.team-badge-sb { background: var(--theme-team-sb); }
+/* The person who is reading the card carries "You" on their badge. */
+.team-badge-you { background: var(--theme-team-you); font-size: var(--theme-size-label); }
+.team-name { flex: 1; font: var(--theme-weight-bold) var(--theme-size-card-title)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink); }
 .team-role { font: var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); text-align: right; }
 /* The button that opens the rest of the list, and closes it again: the same
    quiet look as the other text buttons, on a line of its own under the list. */
@@ -508,7 +627,7 @@ volkit-cases { display: grid; gap: var(--theme-space-8); }
 
 /* The team's next call: a chip of words under the list. It is there only when
    the task board sent one. */
-.team-call { margin: 0; font: var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-accent-deep); background: var(--theme-accent-soft); border-radius: var(--theme-radius-pill); padding: var(--theme-space-4) var(--theme-space-12); width: fit-content; }
+.team-call { margin: 0; font: var(--theme-size-body)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink-2); background: var(--theme-chip-ground); border-radius: var(--theme-radius-pill); padding: var(--theme-space-4) var(--theme-space-16); width: fit-content; }
 
 /* Putting someone on the team: the button an editor opens the form with, the
    form itself, and what the card says afterwards. */
@@ -569,15 +688,10 @@ volkit-cases { display: grid; gap: var(--theme-space-8); }
    it was. The news is not the person's own doing, so there is no badge. */
 .act-row-news { display: flex; align-items: baseline; gap: var(--theme-space-10); }
 .act-row-news > * { min-width: 0; }
-.act-dot { flex: none; width: var(--theme-size-dot); height: var(--theme-size-dot); border-radius: 50%; background: var(--theme-muted); }
-.act-dot-post { background: var(--theme-accent); }
-.act-dot-case_opened { background: var(--theme-cat-2); }
-.act-dot-report_added { background: var(--theme-cat-0); }
-.act-dot-case_updated { background: var(--theme-cat-1); }
-.act-dot-testimonial_published { background: var(--theme-cat-5); }
-.act-dot-claimed { background: var(--theme-cat-3); }
-.act-dot-shared { background: var(--theme-cat-4); }
-.act-dot-onboarding { background: var(--theme-ok); }
+/* The mark beside a news row: a round badge on a beige ground. It carries the
+   letters of the person who did the thing, or the mark of the kind of thing
+   it was. */
+.act-mark { flex: none; display: grid; place-items: center; width: var(--theme-shape-badge-post); height: var(--theme-shape-badge-post); border-radius: 50%; font: var(--theme-weight-bold) var(--theme-size-badge)/var(--theme-leading-tight) var(--theme-font-body); color: var(--theme-chip-ink); background: var(--theme-chip-ground); }
 /* The words of an entry: what it was, and the detail that goes with it. One
    run of text, so a long title wraps and the detail follows it on the same
    line, the way the mock reads it. */
@@ -588,9 +702,9 @@ a.act-title:hover { text-decoration: underline; }
 /* The time, in the words a person reads: "2h", "5h", "Tue". In the person's own
    list it stands on the left, in the news it sits beside its own line. */
 .act-when { flex: none; font: var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
-/* The kind of thing it was, in words. The mock shows it as quiet grey text, so
+/* The kind of thing it was, in words. The mock shows it as a chip of sand, so
    it reads as a note on the row and not as a button. */
-.act-badge { font: var(--theme-size-badge)/var(--theme-leading-tight) var(--theme-font-body); color: var(--theme-muted); white-space: nowrap; }
+.act-badge { font: var(--theme-size-badge)/var(--theme-leading-tight) var(--theme-font-body); color: var(--theme-ink-2); background: var(--theme-chip-ground); border-radius: var(--theme-radius-pill); padding: var(--theme-space-4) var(--theme-space-12); white-space: nowrap; }
 /* The link to the whole feed, under the news. */
 .activity-see-all { font: var(--theme-size-nav)/var(--theme-leading) var(--theme-font-body); color: var(--theme-accent-deep); text-decoration: none; }
 .activity-see-all:hover { text-decoration: underline; }

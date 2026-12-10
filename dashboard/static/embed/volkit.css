@@ -17,8 +17,11 @@ volkit-my-articles .badge { flex: none; font-size: var(--theme-size-badge, 11px)
 
 /* The getting-started card: the mock's index column. Its title is the mock's
    label, an eyebrow, and the count sits beside it in the card's heading. */
+volkit-getting-started { position: relative; }
 volkit-getting-started .gs-list { list-style: none; margin: 0; padding: 0; }
-volkit-getting-started .gs-list li { display: flex; align-items: center; gap: 10px; padding: 8px; border-bottom: none; }
+/* The steps stand to the right of the tree: the stem, the leaves and the
+   sprout take the room on the left of the card. */
+volkit-getting-started .gs-list li { display: flex; align-items: center; gap: var(--theme-space-10, 10px); position: relative; height: var(--theme-height-step, 44px); padding: 0 var(--theme-space-16, 16px) 0 var(--theme-indent-step, 58px); border-bottom: none; }
 volkit-getting-started .gs-list li > :last-child { margin-left: 0; }
 volkit-getting-started .gs-step:hover { background: var(--theme-neutral-soft, #f2ede4); }
 volkit-getting-started .gs-text { flex: 1; font-size: var(--theme-size-row, 13.5px); }
@@ -27,15 +30,26 @@ volkit-getting-started .gs-text { flex: 1; font-size: var(--theme-size-row, 13.5
 volkit-getting-started .gs-count-step { margin-left: auto; font-size: var(--theme-size-meta, 12px); color: var(--theme-muted, #6d6459); font-variant-numeric: tabular-nums; }
 volkit-getting-started .gs-text a { color: var(--theme-ink, #1f1a16); text-decoration: none; }
 volkit-getting-started .gs-text a:hover { text-decoration: underline; }
-volkit-getting-started .gs-box { appearance: none; -webkit-appearance: none; flex: none; width: 16px; height: 16px; margin: 0; border: 1.5px solid var(--theme-muted, #6d6459); border-radius: 4px; background: var(--theme-surface, #ffffff); position: relative; cursor: pointer; }
-volkit-getting-started .gs-box:checked { background: var(--theme-ok, #1d7a16); border-color: var(--theme-ok, #1d7a16); }
+/* The tick of a step. It is the leaf on the tree that the eye sees, so the
+   box is laid over it and takes its clicks: the leaf is the mark, and the box
+   is the control under it. */
+volkit-getting-started .gs-box { appearance: none; -webkit-appearance: none; position: absolute; left: calc(var(--theme-space-24, 24px) - var(--theme-indent-step, 58px)); top: 50%; width: var(--theme-shape-tree-leaf-w, 17px); height: var(--theme-shape-tree-leaf-h, 11px); margin: 0; transform: translateY(-50%); border: 0; border-radius: 0; background: none; cursor: pointer; }
 volkit-getting-started .gs-box:checked + .gs-text { color: var(--theme-ink-2, #4a423a); }
-volkit-getting-started .gs-box:focus-visible { outline: 2px solid var(--theme-accent, #6b3fa0); outline-offset: 2px; }
-/* the checkmark, the way the mock draws it */
-volkit-getting-started .gs-box:checked::after, volkit-getting-started .gs-seal.gs-done::after { content: ""; position: absolute; left: 4.5px; top: 1.5px; width: 4px; height: 8px; border: solid var(--theme-on-accent, #ffffff); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+volkit-getting-started .gs-box:focus-visible { outline: 0; }
+/* The seal of the certificate that is not earned yet: the mock's own sprout,
+   the same mark the tree gives a step that is not done. It is drawn, not a
+   character: the reader's own fonts may not have the mark. */
+volkit-getting-started .gs-seal { flex: none; position: relative; width: var(--theme-shape-tree-sprout, 16px); height: var(--theme-shape-tree-leaf-h, 11px); }
+volkit-getting-started .gs-seal::before,
+volkit-getting-started .gs-seal::after { content: ""; position: absolute; left: 50%; top: 50%; width: var(--theme-shape-tree-sprout, 16px); height: var(--theme-shape-tree-leaf-h, 11px); margin-top: calc(var(--theme-shape-tree-leaf-h, 11px) / -2); background: var(--theme-tree-sprout, #8a5b00); border-radius: 100% 0 100% 0; }
+volkit-getting-started .gs-seal::before { transform: translate(-50%, -40%) rotate(-40deg); transform-origin: 100% 100%; }
+volkit-getting-started .gs-seal::after { transform: translate(-50%, -40%) rotate(40deg); transform-origin: 0% 100%; }
+/* The checkmark, the way the mock draws it: the seal is earned, so it is a
+   round mark with a tick in it. */
+volkit-getting-started .gs-seal.gs-done { width: var(--theme-control-check, 16px); height: var(--theme-control-check, 16px); border-radius: 50%; background: var(--theme-ok, #1d7a16); }
+volkit-getting-started .gs-seal.gs-done::before { content: none; }
+volkit-getting-started .gs-seal.gs-done::after { content: ""; position: absolute; left: 4.5px; top: 1.5px; width: 4px; height: 8px; border: solid var(--theme-on-accent, #ffffff); border-width: 0 2px 2px 0; transform: rotate(45deg); }
 volkit-getting-started .gs-cert { display: flex; align-items: center; gap: 10px; border-top: 1px solid var(--theme-border-strong, #e8e1d6); margin-top: 10px; padding: 12px 8px 0; }
-volkit-getting-started .gs-seal { flex: none; width: 16px; height: 16px; border: 1.5px solid var(--theme-muted, #6d6459); border-radius: 4px; background: var(--theme-surface, #ffffff); position: relative; }
-volkit-getting-started .gs-seal.gs-done { background: var(--theme-ok, #1d7a16); border-color: var(--theme-ok, #1d7a16); }
 volkit-getting-started .gs-cert-title { font-weight: var(--theme-weight-bold, 700); }
 volkit-getting-started .gs-hint { font-size: var(--theme-size-meta, 12px); color: var(--theme-muted, #6d6459); margin: 2px 0 0; padding: 0 8px; }
 volkit-getting-started .gs-guide { display: block; margin-top: 12px; padding: 8px; font-size: var(--theme-size-control, 12.5px); color: var(--theme-accent-deep, #5b2d91); text-decoration: none; }
@@ -45,26 +59,43 @@ volkit-getting-started .gs-guide:hover { text-decoration: underline; }
    title and the count, so the count sits at the far end of it. */
 .gs-count { margin-left: auto; font-size: var(--theme-size-meta, 12px); color: var(--theme-muted, #6d6459); font-variant-numeric: tabular-nums; }
 
-/* The tree: the steps of the list as a growing thing. A branch for every step,
-   a leaf on the branch of a step that is done, and a bud on the branch of one
-   that is not.
-   It says the same as the count in the card's heading, in a shape the eye
-   takes in at a glance. It carries no words of its own and no meaning of its
-   own: the list below it is the structure, and this is a quiet echo of it. */
-volkit-getting-started .gs-tree { padding: var(--theme-space-4, 4px) var(--theme-space-8, 8px) var(--theme-space-4, 4px); }
-/* The trunk: the line the branches grow from, across the foot of the tree. */
-volkit-getting-started .gs-tree-slots { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; align-items: end; padding-bottom: var(--theme-space-8, 8px); border-bottom: var(--theme-shape-trunk, 2px) solid var(--theme-muted, #6d6459); }
-/* One step's branch: the stem it grows on, and the leaf that sits at its end. */
-volkit-getting-started .gs-tree-slot { display: flex; flex-direction: column; align-items: center; gap: var(--theme-space-4, 4px); }
-volkit-getting-started .gs-tree-branch { display: block; width: var(--theme-shape-stem, 2px); height: var(--theme-shape-branch, 12px); background: var(--theme-muted, #6d6459); border-radius: var(--theme-radius-pill, 999px); }
-/* The leaf. It is a bud until the step is done, and it opens when it is.
-   A bud is a small solid point at the end of its branch, and the branch is
-   always there: the tree reads as a tree whether it has grown or not. A tree
-   that looked dead until it was finished would make a new volunteer feel bad
-   about their first day. */
-volkit-getting-started .gs-tree-leaf { display: block; width: var(--theme-shape-leaf, 18px); height: var(--theme-shape-leaf, 18px); border-radius: 50%; background: var(--theme-neutral-soft, #f2ede4); border: var(--theme-hairline, 1px) solid var(--theme-border-strong, #e8e1d6); transform: scale(0.34); transition: background-color var(--theme-duration-grow, 400ms) var(--theme-ease, cubic-bezier(0.2, 0, 0, 1)), border-radius var(--theme-duration-grow, 400ms) var(--theme-ease, cubic-bezier(0.2, 0, 0, 1)), transform var(--theme-duration-grow, 400ms) var(--theme-ease, cubic-bezier(0.2, 0, 0, 1)); }
-volkit-getting-started .gs-tree-slot-done .gs-tree-leaf { background: var(--theme-ok, #1d7a16); border-color: var(--theme-ok, #1d7a16); border-radius: 100% 0 100% 0; transform: scale(1); }
-volkit-getting-started .gs-tree-slot-done .gs-tree-branch { background: var(--theme-ok, #1d7a16); }
+/* The tree: the steps of the list as a growing thing. A stem down the left of
+   the steps, a leaf on each step that is done, and a sprout on the one that is
+   not.
+   It says the same as the count in the card's heading, in a shape the eye takes
+   in at a glance. It carries no words of its own and no meaning of its own:
+   the list is the structure, and this is a quiet echo of it.
+   It is drawn over the list's own left edge, so each leaf stands on the row of
+   the step it belongs to. */
+volkit-getting-started .gs-tree { position: absolute; left: var(--theme-space-24, 24px); top: 0; width: var(--theme-shape-tree-leaf-w, 17px); padding: 0; pointer-events: none; }
+/* The stem: the line the leaves grow from, down the left of the steps. It runs
+   the whole way, so the tree reads as a tree whether it has grown or not. A
+   tree that looked dead until it was finished would make a new volunteer feel
+   bad about their first day. */
+volkit-getting-started .gs-tree-slots { display: grid; grid-auto-rows: var(--theme-height-step, 44px); align-items: center; position: relative; }
+/* The stem runs down the middle of the leaves, which straddle it. */
+volkit-getting-started .gs-tree-slots::before { content: ""; position: absolute; left: calc(var(--theme-shape-tree-leaf-w, 17px) / 2); top: 0; bottom: 0; width: var(--theme-shape-tree-stem, 2px); background: var(--theme-tree-stem, #a7b99f); }
+/* One step's branch: the leaf that sits on the stem at the step's row. The
+   leaf straddles the stem, its point to the left of it and its tip to the
+   right, the way the mock draws it. */
+volkit-getting-started .gs-tree-slot { display: flex; align-items: center; justify-content: flex-start; }
+volkit-getting-started .gs-tree-branch { display: block; width: var(--theme-shape-tree-leaf-w, 17px); height: var(--theme-shape-tree-leaf-h, 11px); background: none; border-radius: 0; position: relative; }
+/* The leaf. It is a bud until the step is done, and it opens when it is: a
+   lens shape, pointed at one end, lying across the stem. The colour of a
+   leaf is the tree's own, and it is set by the step's own state. */
+volkit-getting-started .gs-tree-leaf { display: block; position: absolute; left: 0; top: 50%; width: var(--theme-shape-tree-leaf-w, 17px); height: var(--theme-shape-tree-leaf-h, 11px); margin-top: calc(var(--theme-shape-tree-leaf-h, 11px) / -2); border-radius: 100% 0 100% 0; border: 0; transform: scale(0.34); transition: background-color var(--theme-duration-grow, 400ms) var(--theme-ease, cubic-bezier(0.2, 0, 0, 1)), border-radius var(--theme-duration-grow, 400ms) var(--theme-ease, cubic-bezier(0.2, 0, 0, 1)), transform var(--theme-duration-grow, 400ms) var(--theme-ease, cubic-bezier(0.2, 0, 0, 1)); }
+volkit-getting-started .gs-tree-slot-done .gs-tree-leaf { background: var(--theme-tree-leaf, #4f7440); border-radius: 100% 0 100% 0; transform: scale(1); }
+/* The sprout: a step that is not done yet carries a little plant on it, in the
+   amber the mock uses for it. Two small leaves opening from a point on the
+   stem, the way a seedling stands. */
+volkit-getting-started .gs-tree-slot:not(.gs-tree-slot-done) .gs-tree-leaf { background: none; border-radius: 0; transform: scale(1); }
+volkit-getting-started .gs-tree-slot:not(.gs-tree-slot-done) .gs-tree-leaf::before,
+volkit-getting-started .gs-tree-slot:not(.gs-tree-slot-done) .gs-tree-leaf::after { content: ""; position: absolute; left: 50%; top: 50%; width: var(--theme-shape-tree-sprout, 16px); height: var(--theme-shape-tree-leaf-h, 11px); margin-top: calc(var(--theme-shape-tree-leaf-h, 11px) / -2); background: var(--theme-tree-sprout, #8a5b00); border-radius: 100% 0 100% 0; }
+volkit-getting-started .gs-tree-slot:not(.gs-tree-slot-done) .gs-tree-leaf::before { transform: translate(-50%, -40%) rotate(-40deg); transform-origin: 100% 100%; }
+volkit-getting-started .gs-tree-slot:not(.gs-tree-slot-done) .gs-tree-leaf::after { transform: translate(-50%, -40%) rotate(40deg); transform-origin: 0% 100%; }
+/* The leaf is where the keyboard goes: the tick of a step is laid over it, so
+   the ring is drawn round the leaf. */
+volkit-getting-started .gs-list li:has(.gs-box:focus-visible) .gs-tree-leaf { outline: var(--theme-focus-ring, 2px) solid var(--theme-accent, #6b3fa0); outline-offset: var(--theme-focus-ring, 2px); }
 /* The motion off: the tree still says what it says, it just does not grow. */
 @media (prefers-reduced-motion: reduce) {
   volkit-getting-started .gs-tree-leaf { transition: none; }

@@ -213,7 +213,7 @@ def test_the_classes_the_script_uses_are_styled():
     from pathlib import Path
     js = (Path(__file__).resolve().parents[1] / STATIC / "activity.js").read_text()
     css = (Path(__file__).resolve().parents[1] / STATIC / "dashboard.css").read_text()
-    for name in ("act-row", "act-row-news", "act-dot", "act-text", "act-title",
+    for name in ("act-row", "act-row-news", "act-mark", "act-text", "act-title",
                  "act-detail", "act-when", "act-badge", "act-group",
                  "act-group-heading", "act-list"):
         assert name in js, "%s is not used by the script" % name

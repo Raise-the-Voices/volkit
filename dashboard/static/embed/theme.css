@@ -25,7 +25,7 @@
   /* A soft accent: a mark that says something is there, without shouting.
      The mock's --accent-soft. */
   --theme-accent-soft: #efe6f7;
-  /* The hairline round a card that belongs to the accent: the pale purple
+  /* The hairline around a card that belongs to the accent: the pale purple
      the mock draws round the task card. */
   --theme-accent-line: #cdbfdd;
   --theme-on-accent: #ffffff;
@@ -42,6 +42,66 @@
   --theme-ok: #1d7a16; --theme-warn: #80690d; --theme-bad: #bf3c2e;
   --theme-font-body: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --theme-font-head: "Newsreader", "Lora", Charter, "Bitstream Charter", "Iowan Old Style", Georgia, Cambria, serif;
+  /* The tan of the mock's own frame: the rail the sections sit on, the cap at
+     a section's head, the rule between two sections, and the hairline that
+     divides the rows inside a card. */
+  --theme-rail: #cdb891;         /* the rail down the content column */
+  --theme-rail-cap: #a5813a;     /* the darker cap where a section starts */
+  --theme-rail-tick: #b79a61;    /* the short bar at a section's head */
+  --theme-rail-rule: #c2a979;    /* the rule between two sections */
+  --theme-tan-hairline: #e6ddd0; /* the border of a card and of a chip */
+  --theme-tan-rule: #ede7de;     /* the rule inside a card, between rows */
+  /* The tree of the getting-started card: the leaf of a step that is done, the
+     sprout of one that is not, and the stem they sit on. */
+  --theme-tree-leaf: #4f7440;
+  --theme-tree-sprout: #8a5b00;
+  --theme-tree-stem: #a7b99f;
+  /* The soft grounds of the mock's chips: moss, sand and lilac. Each one is
+     the ground of a chip whose words are the colour that goes with it. */
+  --theme-chip-moss: #edf1ec;
+  --theme-chip-sand: #f3eee5;
+  --theme-chip-lilac: #efedf0;
+  --theme-chip-peach: #f6edea;    /* the ground of the help tool's disc */
+  --theme-chip-ground: #f1e8dc;   /* the badge and the pill of a plain row */
+  --theme-chip-ink: #71685d;      /* the letters on that ground */
+  /* The marks of the nav bar's tools: the disc each one carries, and the
+     colour of the mark on it. */
+  --theme-mark-amber: #8a5b00;
+  --theme-mark-green: #4f7440;
+  --theme-mark-plum: #624c70;
+  --theme-mark-coral: #a84c2d;
+  --theme-mark-purple: #5b2d91;
+  /* The ground of the nav bar's pill that stands for the page you are on.
+     It says which one it is, without shouting over the row. */
+  --theme-pill-active: #efe6f7;
+  /* A chip: the ground it sits on, the colour of its words, and the hairline
+     around it. The ground says what kind of fact the chip is. */
+  --theme-chip-team-bg: #edf1ec;      /* a team */
+  --theme-chip-team-ink: #4f7440;
+  --theme-chip-time-bg: #f3eee5;      /* a length of time */
+  --theme-chip-time-ink: #8a5b00;
+  --theme-chip-time-line: #decfb7;
+  --theme-chip-cert-bg: #efedf0;      /* what it earns */
+  --theme-chip-cert-ink: #624c70;
+  --theme-chip-cert-line: #d4cdd6;
+  --theme-quote-bg: #f8f3ed;      /* the ground of a quote */
+  --theme-quote-ink: #4c443c;     /* the words of a quote */
+  --theme-note-rule: #ded5e9;     /* the rule beside a note */
+  /* How urgent a case is: the days since its last report, and the dot on the
+     case's own stem. */
+  --theme-cases-urgent: #9b3033;
+  --theme-cases-warn: #8a5b00;
+  --theme-cases-rail: #c4ad7f;
+  /* The team a person is on, each one a colour of its own. */
+  --theme-team-ra: #8a5b00;
+  --theme-team-nk: #4f7440;
+  --theme-team-sb: #a84c2d;
+  --theme-team-you: #624c70;
+  /* The seal of a certificate: the ground of the round mark, the hairline
+     round it, and the ink of the sprout on the one not earned yet. */
+  --theme-cert-seal-bg: #eeeaf4;
+  --theme-cert-seal-line: #c5b6d9;
+  --theme-cert-seal-dash: #c8c5c0;
   --theme-font-mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
   /* The type scale, from the mock's sizes: one step per job, so a rule says what
      the text is, not how big it is. */
@@ -99,6 +159,24 @@
   --theme-shape-stem: 2px;          /* the stem a leaf sits on */
   --theme-shape-branch: 12px;       /* the branch that holds a leaf */
   --theme-shape-trunk: 2px;         /* the trunk the branches grow from */
+  /* The getting-started tree, the way the mock draws it: a stem down the left
+     of the steps, a leaf on each step that is done, and a sprout on the one
+     that is not yet. */
+  --theme-shape-tree-leaf-w: 17px;  /* the leaf, from its point to its tip */
+  --theme-shape-tree-leaf-h: 11px;  /* the leaf's own height */
+  --theme-shape-tree-stem: 2px;     /* the stem the leaves sit on */
+  --theme-shape-tree-sprout: 16px;  /* the sprout's own width */
+  --theme-shape-badge: 26px;        /* the round badge of an author */
+  --theme-shape-mark: 20px;         /* the disc of a mark in the nav bar */
+  --theme-shape-clock: 12px;        /* the clock on a case's row */
+  --theme-shape-badge-post: 28px;   /* the round badge on a post */
+  --theme-shape-badge-team: 30px;   /* the round badge on a team member */
+  /* The height of a row of the getting-started list. The tree's leaves stand
+     on the rows, so the row's height is the leaf's distance to the next. */
+  --theme-height-step: 44px;
+  /* The room at the left of a step's own row, where the tree's leaf stands
+     and the words begin after it. */
+  --theme-indent-step: 58px;
   /* The spacing scale: the room between things and inside them. The same step
      means the same room wherever it is used. */
   --theme-space-2: 2px;
@@ -113,12 +191,14 @@
   --theme-space-48: 48px;
   /* The widths of the things the page holds. */
   --theme-width-page: 1400px;     /* the page itself */
-  --theme-width-side: 250px;      /* the sidebar's column, the mock's width */
+  --theme-width-side: 252px;      /* the sidebar's column, the mock's width */
+  --theme-width-gutter: 30px;     /* the room at the page's own edge */
   --theme-width-dialog: 520px;    /* the editor's form */
   --theme-width-post: 640px;      /* the post's own page: a column to read in */
   --theme-width-field: 130px;     /* the short field beside a long one */
   --theme-width-act-date: 46px;   /* the date column of an activity row */
   --theme-width-fact: 100px;      /* the label column of a task's facts */
+  --theme-width-cases-why: 110px; /* the status column of a case's row */
   --theme-height-bar: 48px;       /* the nav bar's height */
   --theme-control-box: 28px;      /* a square control, like the form's close */
   --theme-control-check: 16px;    /* a checkbox in the form */
@@ -169,6 +249,9 @@
     --theme-chip-sand: #3d3021;
     --theme-chip-moss: #363126;
     --theme-chip-lilac: #382e2d;
+    /* The ground of the nav bar's pill that stands for the page you are on:
+       the pale lavender, turned for the dark. */
+    --theme-pill-active: #2c2338;
     /* The same hue families as the light page, lightened to hold their shape
        on a dark card. */
     --theme-cat-0: #5399cf; --theme-cat-1: #e66e82; --theme-cat-2: #55a36f;

@@ -1,17 +1,17 @@
 {
   "title": "Volunteer Dashboard",
   "cards": [
-    {"id": "getting-started", "sidebar": true, "title_level": "eyebrow", "title": "Getting started", "tag": "volkit-getting-started", "script": "embed/volkit.js"},
-    {"id": "do-this-next", "w": 7, "title": "Do this next", "section": "dashboard/next.html"},
-    {"id": "certificates", "w": 5, "title": "Your certificates", "section": "dashboard/certificates.html"},
-    {"id": "cases", "w": 7, "title": "Cases that need a voice", "section": "dashboard/cases.html", "requires": "VOLKIT_CASES_URL"},
-    {"id": "team", "w": 5, "title": "Your team", "section": "dashboard/team.html", "requires": "VOLKIT_TASK_BOARD_URL"},
-    {"id": "amplify-posts", "w": 7, "title": "Posts you can share", "section": "dashboard/amplify_posts.html"},
-    {"id": "ask", "w": 5, "title": "Ask a company to help", "section": "dashboard/ask.html"},
-    {"id": "activity-news", "w": 7, "title": "News", "section": "dashboard/activity_news.html"},
-    {"id": "activity-mine", "w": 5, "title": "Your activity", "section": "dashboard/activity_mine.html"},
-    {"id": "my-articles", "w": 6, "title": "My articles", "tag": "volkit-my-articles", "script": "embed/volkit.js"},
-    {"id": "team-articles", "w": 6, "title": "From the team: a little help?", "tag": "volkit-team-articles", "script": "embed/volkit.js"},
+    {"id": "getting-started", "sidebar": true, "title": "Getting started", "tag": "volkit-getting-started", "script": "embed/volkit.js"},
+    {"id": "do-this-next", "w": 7, "band": "next", "band_title": "Do this next", "band_sub": "and what it earns you", "title": "Do this next", "section": "dashboard/next.html"},
+    {"id": "certificates", "w": 5, "band": "next", "title": "Your certificates", "section": "dashboard/certificates.html"},
+    {"id": "cases", "w": 7, "band": "cases", "band_title": "Cases that need a voice", "band_sub": "from the cases database, and who works them with you", "title": "Cases that need a voice", "section": "dashboard/cases.html", "requires": "VOLKIT_CASES_URL"},
+    {"id": "team", "w": 5, "band": "cases", "title": "Your team", "section": "dashboard/team.html", "requires": "VOLKIT_TASK_BOARD_URL"},
+    {"id": "amplify-posts", "w": 7, "band": "amplify", "band_title": "Amplify", "band_sub": "the link and the facts — you write your own words", "title": "Posts you can share", "section": "dashboard/amplify_posts.html"},
+    {"id": "ask", "w": 5, "band": "amplify", "title": "Ask a company to help", "section": "dashboard/ask.html"},
+    {"id": "activity-news", "w": 7, "band": "happened", "band_title": "What happened", "band_sub": "Updates from Raise the Voices and your team", "title": "News", "section": "dashboard/activity_news.html"},
+    {"id": "activity-mine", "w": 5, "band": "happened", "title": "Your activity", "section": "dashboard/activity_mine.html"},
+    {"id": "my-articles", "w": 6, "band": "happened", "title": "My articles", "tag": "volkit-my-articles", "script": "embed/volkit.js"},
+    {"id": "team-articles", "w": 6, "band": "happened", "title": "From the team: a little help?", "tag": "volkit-team-articles", "script": "embed/volkit.js"},
     {"id": "cases_activity", "in_section": true, "tag": "rtv-activity", "app": "cases", "attrs": {"data-merge": "1"}}
   ]
 }

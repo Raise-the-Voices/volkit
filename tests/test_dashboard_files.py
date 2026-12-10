@@ -173,3 +173,17 @@ def test_a_band_is_a_row_of_its_own(cards):
             assert int(next(c["w"] for c in grid if c["id"] == row[0])) >= 12, (
                 f"{row[0]}: a row of its own that is not a band"
             )
+
+
+def test_a_band_names_its_cards(cards):
+    """A band is named once, by the card that heads it: the name, and the line
+    under it."""
+    head = {}
+    for c in cards:
+        band = c.get("band")
+        if not band:
+            continue
+        head.setdefault(band, c)
+    for band, c in head.items():
+        assert c.get("band_title"), f"{c['id']}: a band with no name"
+        assert c.get("band_sub"), f"{c['id']}: a band with no line under its name"

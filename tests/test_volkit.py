@@ -111,7 +111,7 @@ def test_the_tree_is_not_a_withered_tree():
     assert "--theme-ok" not in leaf.group(1), "a bud is coloured as if it were grown"
     assert "--theme-warn" not in leaf.group(1), "a bud looks like a warning"
     assert "--theme-bad" not in leaf.group(1), "a bud looks like a failure"
-    assert "--theme-ok" in done.group(1), "a grown leaf is not the theme's own green"
+    assert "--theme-tree-leaf" in done.group(1), "a grown leaf is not the theme's own green"
 
 
 def test_the_tree_grows_and_stops_when_the_motion_is_off():
