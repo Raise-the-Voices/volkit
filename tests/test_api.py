@@ -91,3 +91,15 @@ def test_the_staff_of_the_app_are_given_no_volunteer_badge(client, person):
     person.save()
     client.force_login(person)
     assert "since" not in client.get("/api/nav/").json()["me"]
+
+
+def test_the_staff_of_the_app_are_named_in_the_nav(client, person):
+    """The staff are people too: they are named, with no badge of a volunteer."""
+    person.is_staff = True
+    person.first_name = "Amina"
+    person.last_name = "H."
+    person.save()
+    client.force_login(person)
+    got = client.get("/api/nav/").json()["me"]
+    assert got["name"] == "Amina H."
+    assert "since" not in got

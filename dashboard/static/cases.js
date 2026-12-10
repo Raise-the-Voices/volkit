@@ -210,10 +210,19 @@
 
     // One case: the name, the status and where it is, how long ago it was last
     // reported on, and the three things a volunteer can do about it.
+    //
+    // The row carries a mark on the list's own rail: a dot, in the colour that
+    // says how much the case needs attention. The rail is the list's, the dot
+    // is the row's.
     item(one) {
       var li = document.createElement('li');
       li.className = 'cases-row';
       li.setAttribute('data-case', one.id);
+
+      var dot = document.createElement('span');
+      dot.className = 'cases-dot ' + this.staleMark(one);
+      dot.setAttribute('aria-hidden', 'true');
+      li.appendChild(dot);
 
       var name = document.createElement('a');
       name.className = 'cases-name';
@@ -232,6 +241,16 @@
       return li;
     }
 
+    // The colour of the dot on the rail: the same colour the days are written
+    // in, so the row says the same thing twice in the same way.
+    staleMark(one) {
+      var days = one.days_since_last_report;
+      if (typeof days !== 'number' || !isFinite(days)) return 'cases-dot-none';
+      if (days >= URGENT_DAYS) return 'cases-dot-urgent';
+      if (days >= STALE_DAYS) return 'cases-dot-warn';
+      return 'cases-dot-none';
+    }
+
     // How long ago the case was last reported on, in the colour that says how
     // much it needs attention.
     stale(one) {
@@ -245,7 +264,15 @@
       }
       if (days >= URGENT_DAYS) span.classList.add('cases-stale-urgent');
       else if (days >= STALE_DAYS) span.classList.add('cases-stale-warn');
-      span.textContent = since(days);
+      // The clock is drawn, not a character: the reader's own fonts may not
+      // have the mark.
+      var clock = document.createElement('span');
+      clock.className = 'cases-clock';
+      clock.setAttribute('aria-hidden', 'true');
+      span.appendChild(clock);
+      var text = document.createElement('span');
+      text.textContent = since(days);
+      span.appendChild(text);
       return span;
     }
 

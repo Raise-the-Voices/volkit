@@ -210,12 +210,16 @@
     foldIn(host);
   }
 
-  // The tree: a trunk with a branch for every step, and a leaf on the branch
-  // of a step that is done.
+  // The tree: a stem down the left of the steps, with a leaf on each step
+  // that is done and a sprout on the one that is not.
   //
   // It says the same thing as the count in the card's heading, in a shape the
   // eye takes in at a glance: a leaf opens for a step that is done, and the
-  // branch of a step that is not done keeps its bud.
+  // step that is not done has a sprout on it.
+  //
+  // It stands beside the steps rather than above them, so each leaf is on the
+  // row of the step it belongs to. The steps are in the list below, and the
+  // tree is drawn over the list's own left edge.
   //
   // It carries no words of its own, and it is hidden from a screen reader: the
   // list below it is the structure, and this is a quiet echo of it. A reader
@@ -263,10 +267,13 @@
     return block;
   }
 
+  // The mock's own sentences: what is left, and what it brings. The guide
+  // issues the certificate once the volunteer says they are done, so the
+  // certificate is not issued from here on its own.
   function certificateCopy(remaining) {
     if (!remaining) return "All done. Tell us in the volunteer Slack and we'll issue your certificate.";
-    var left = remaining === 1 ? 'One task to go' : remaining + ' tasks to go';
-    return left + '. Finish the list to get your certificate.';
+    var left = remaining === 1 ? 'One task remains' : remaining + ' tasks remain';
+    return left + '. Finish it to receive your certificate.';
   }
 
   // The count sits in the card's heading, where the mock puts the index's numbers.

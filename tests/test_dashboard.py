@@ -177,6 +177,28 @@ def test_a_cards_place_reaches_the_grid(client, person):
     assert 'data-card="my-articles" data-w="6"' in page
 
 
+def test_a_bands_name_is_said_once(client, person, settings):
+    """The band's name is on the rail, above its cards. The card that heads the
+    band does not say it again: the same words twice, right under each other."""
+    settings.VOLKIT_CASES_URL = "https://cases.example"
+    client.force_login(person)
+    page = client.get("/").content.decode()
+    for band in ("Do this next", "Cases that need a voice", "Amplify"):
+        assert page.count(f">{band}<") == 1, f"{band}: the name is said more than once"
+
+
+def test_the_card_that_heads_a_band_is_marked(client, editor, settings):
+    """The card that heads the band knows it, so its template can leave the
+    band's name to the rail. The rail's heading is what those cards are
+    labelled by."""
+    settings.VOLKIT_CASES_URL = "https://cases.example"
+    client.force_login(editor)
+    page = client.get("/").content.decode()
+    assert 'aria-labelledby="band-next-title"' in page
+    assert 'aria-labelledby="band-cases-title"' in page
+    assert 'aria-labelledby="band-amplify-title"' in page
+
+
 def test_the_name_and_the_controls_share_a_row(client, person):
     """The page's name on the left, the grid's controls on the right. On a
     narrow screen the controls wrap to a row of their own, still at the right."""

@@ -164,7 +164,7 @@
       row.className = 'ask-actions';
 
       var bluesky = document.createElement('a');
-      bluesky.className = 'ask-btn';
+      bluesky.className = 'ask-btn ask-primary';
       bluesky.href = POSTS.bluesky + encodeURIComponent(text);
       bluesky.target = '_blank';
       bluesky.rel = 'noopener noreferrer';
