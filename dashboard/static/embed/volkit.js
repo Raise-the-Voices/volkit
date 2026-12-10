@@ -267,10 +267,13 @@
     return block;
   }
 
+  // The mock's own sentences: what is left, and what it brings. The guide
+  // issues the certificate once the volunteer says they are done, so the
+  // certificate is not issued from here on its own.
   function certificateCopy(remaining) {
     if (!remaining) return "All done. Tell us in the volunteer Slack and we'll issue your certificate.";
-    var left = remaining === 1 ? 'One task to go' : remaining + ' tasks to go';
-    return left + '. Finish the list to get your certificate.';
+    var left = remaining === 1 ? 'One task remains' : remaining + ' tasks remain';
+    return left + '. Finish it to receive your certificate.';
   }
 
   // The count sits in the card's heading, where the mock puts the index's numbers.
