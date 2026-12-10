@@ -129,6 +129,9 @@
       detail: entry.detail && entry.actor_name ? '' : (entry.detail || ''),
       url: entry.url || '',
       occurred_at: entry.occurred_at,
+      // Who did the thing, when the entry says: the mark beside it carries
+      // their letters.
+      actor_name: entry.actor_name || '',
       // The words for the badge: the kind of thing it was. The server sends
       // them for its own rows; another app sends its own.
       label: entry.label || '',
@@ -203,22 +206,49 @@
     return li;
   }
 
-  // One entry of the news list: the kind's dot, what it is, and when it was.
-  // The news has no badge: it is not the person's own doing, so there is no
-  // kind of thing to name.
+  // One entry of the news list: the mark beside it, what it is, and when it
+  // was. The news has no badge of its own: it is not the person's own doing,
+  // so there is no kind of thing to name.
+  //
+  // The mark is a round badge of the kind of thing that happened. An entry
+  // that says who did it carries their letters on it; an entry that does not
+  // carries the mark of the thing itself, the way the mock draws a link and a
+  // tick.
   function newsRow(entry) {
     var li = document.createElement('li');
     li.className = 'act-row-news';
 
-    var dot = document.createElement('span');
-    dot.className = 'act-dot act-dot-' + (entry.kind || 'post');
-    dot.setAttribute('aria-hidden', 'true');
-    li.appendChild(dot);
+    var mark = document.createElement('span');
+    mark.className = 'act-mark act-mark-' + (entry.kind || 'post');
+    mark.setAttribute('aria-hidden', 'true');
+    mark.textContent = markOf(entry);
+    li.appendChild(mark);
 
     li.appendChild(words(entry));
     li.appendChild(when(entry));
 
     return li;
+  }
+
+  // The letters on the mark: the person who did the thing, when the entry
+  // says who it was. An entry with nobody named carries the mark of the kind
+  // of thing it was.
+  var MARKS = {
+    post: '↗',
+    case_opened: '✚',
+    report_added: '✚',
+    case_updated: '↻',
+    testimonial_published: '✎',
+    claimed: '✓',
+    shared: '✓',
+    onboarding: '✓',
+  };
+
+  function markOf(entry) {
+    var who = entry.actor_name || '';
+    if (!who) return MARKS[entry.kind] || '';
+    return who.split(/\s+/).filter(Boolean).slice(0, 2)
+      .map(function (part) { return part.charAt(0); }).join('').toUpperCase();
   }
 
   // The list of entries, in its groups. The two lists draw their rows

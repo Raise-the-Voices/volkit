@@ -394,7 +394,7 @@ def test_the_classes_the_component_uses_are_styled():
     js = TEAM_JS.read_text()
     css = (STATIC / "dashboard.css").read_text()
     for name in ("team-list", "team-row", "team-badge", "team-name",
-                 "team-you", "team-role", "team-more", "team-call",
+                 "team-role", "team-more", "team-call",
                  "team-add", "team-editor", "team-editor-label",
                  "team-editor-field", "team-editor-error", "team-editor-row",
                  "team-editor-hint", "team-message", "team-quiet"):
@@ -419,8 +419,8 @@ def test_the_badge_on_a_person_is_a_circle():
     assert decls
     declarations = decls[0].replace(" ", "")
     assert "border-radius:50%" in declarations
-    assert "width:var(--theme-control-avatar)" in declarations
-    assert "height:var(--theme-control-avatar)" in declarations
+    assert "width:var(--theme-shape-badge-team)" in declarations
+    assert "height:var(--theme-shape-badge-team)" in declarations
 
 
 def test_the_name_is_on_the_left_and_the_role_on_the_right():

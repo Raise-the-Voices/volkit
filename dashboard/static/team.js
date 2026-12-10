@@ -48,6 +48,15 @@
     });
   }
 
+  // The colour of a person's badge. The team board knows the roles, and they
+  // are the board's own words, not this app's: the badge takes its colour
+  // from where the person stands in the list, so that the people on the team
+  // are told apart at a glance.
+  var MARKS = ['team-badge-ra', 'team-badge-nk', 'team-badge-sb'];
+  function teamMark(index) {
+    return MARKS[index % MARKS.length];
+  }
+
   customElements.define('volkit-team', class extends HTMLElement {
     connectedCallback() {
       // The grid moves a card when it arranges the page, and a card that moves
@@ -127,14 +136,14 @@
       // smoothly rather than snapping between two sets of rows.
       var shown = document.createElement('div');
       shown.className = 'vk-list-rows';
-      this.members.slice(0, VISIBLE).forEach(function (one) { shown.appendChild(host.item(one)); });
+      this.members.slice(0, VISIBLE).forEach(function (one, i) { shown.appendChild(host.item(one, i)); });
       list.appendChild(shown);
       if (this.members.length > VISIBLE) {
         var rest = document.createElement('div');
         rest.className = 'vk-list-rest';
         var restRows = document.createElement('div');
         restRows.className = 'vk-list-rows';
-        this.members.slice(VISIBLE).forEach(function (one) { restRows.appendChild(host.item(one)); });
+        this.members.slice(VISIBLE).forEach(function (one, i) { restRows.appendChild(host.item(one, VISIBLE + i)); });
         rest.appendChild(restRows);
         if (this.expanded) rest.classList.add('vk-list-open');
         list.appendChild(rest);
@@ -363,27 +372,24 @@
 
     // One person: the letters on a badge, their name, their role, and "You"
     // beside the person who is reading the card.
-    item(one) {
+    //
+    // The badge is a disc of a colour of its own, so that the people on the
+    // team are told apart at a glance. The person who is reading the card
+    // carries "You" on theirs, in a colour of their own.
+    item(one, index) {
       var li = document.createElement('li');
       li.className = 'team-row';
 
       var badge = document.createElement('span');
-      badge.className = 'team-badge';
+      badge.className = 'team-badge ' + (one.is_you ? 'team-badge-you' : teamMark(index));
       badge.setAttribute('aria-hidden', 'true');
-      badge.textContent = one.initials || '';
+      badge.textContent = one.is_you ? 'You' : (one.initials || '');
       li.appendChild(badge);
 
       var name = document.createElement('span');
       name.className = 'team-name';
       name.textContent = one.name || 'A volunteer';
       li.appendChild(name);
-
-      if (one.is_you) {
-        var you = document.createElement('span');
-        you.className = 'team-you';
-        you.textContent = 'You';
-        li.appendChild(you);
-      }
 
       var role = document.createElement('span');
       role.className = 'team-role';

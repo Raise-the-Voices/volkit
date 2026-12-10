@@ -31,13 +31,24 @@ class Node {
     this.dataset = {};
     this.classList = new ClassList(this);
     this.hidden = false;
-    this.textContent = '';
+    this._text = '';
     this.href = '';
     this.type = '';
     this.listeners = {};
     // A style of its own: the page's own elements have one, and a component
     // that sets a width needs it.
     this.style = {};
+  }
+
+  // The text of the node, as a browser reads it: what is written on it, and
+  // what is written under it.
+  get textContent() {
+    if (this.children.length) return this.children.map((c) => c.textContent).join('');
+    return this._text;
+  }
+  set textContent(value) {
+    this._text = String(value);
+    this.children = [];
   }
 
   get className() { return this.attributes.class || ''; }

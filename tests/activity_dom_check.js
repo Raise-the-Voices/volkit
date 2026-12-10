@@ -257,7 +257,7 @@ async function run() {
     check('the column stays', card.hidden !== true);
     // The news keeps the mock's row: the dot, the words, and the time at the end.
     const newsRow = rowsOf(element)[0];
-    check('the news row keeps its dot', part(newsRow, 'act-dot') !== null);
+    check('the news row keeps its mark', part(newsRow, 'act-mark') !== null);
     check('the news row keeps the time at the end',
       newsRow.children[newsRow.children.length - 1].className.indexOf('act-when') !== -1);
     check('the news row has no badge', part(newsRow, 'act-badge') === null);

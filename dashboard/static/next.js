@@ -40,9 +40,12 @@
     });
   }
 
-  function chip(text) {
+  // A chip: the ground it sits on says what kind of fact it is. The kinds are
+  // the ones the mock uses: a team, a length of time, a certificate, and a
+  // plain fact with no colour of its own.
+  function chip(text, kind) {
     var span = document.createElement('span');
-    span.className = 'next-chip';
+    span.className = 'next-chip' + (kind ? ' next-chip-' + kind : '');
     span.textContent = text;
     return span;
   }
@@ -273,10 +276,10 @@
 
       var meta = document.createElement('div');
       meta.className = 'next-meta';
-      if (task.team) meta.appendChild(chip(task.team));
-      (task.tags || []).forEach(function (tag) { meta.appendChild(chip(tag)); });
-      meta.appendChild(chip(minutes(task.minutes)));
-      if (task.counts_toward_certificate) meta.appendChild(chip('Counts toward your certificate'));
+      if (task.team) meta.appendChild(chip(task.team, 'team'));
+      (task.tags || []).forEach(function (tag) { meta.appendChild(chip(tag, 'tag')); });
+      meta.appendChild(chip(minutes(task.minutes), 'time'));
+      if (task.counts_toward_certificate) meta.appendChild(chip('Counts toward your certificate', 'certificate'));
       li.appendChild(meta);
 
       li.appendChild(this.actions(task));
@@ -356,7 +359,7 @@
       } else {
         var claim = document.createElement('button');
         claim.type = 'button';
-        claim.className = 'btn';
+        claim.className = 'btn next-claim';
         claim.textContent = 'Claim this task';
         claim.addEventListener('click', function () { host.claim(task); });
         row.appendChild(claim);

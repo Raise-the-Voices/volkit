@@ -166,38 +166,49 @@ def test_the_staleness_colours_come_from_the_theme():
     """A case that needs attention says so in colour, and the colours are the
     theme's."""
     css = (STATIC / "dashboard.css").read_text()
-    for name, token in ((".cases-stale-warn", "--theme-warn"),
-                        (".cases-stale-urgent", "--theme-bad")):
+    for name, token in ((".cases-stale-warn", "--theme-cases-warn"),
+                        (".cases-stale-urgent", "--theme-cases-urgent")):
         decls = [d for s, d in rules(css) if s == name]
         assert decls, "%s has no rule" % name
         assert "var(%s)" % token in decls[0], "%s does not name %s" % (name, token)
 
 
 def test_the_row_of_a_case_has_room_between_its_parts():
-    """There is room between the name, the status and the days."""
+    """There is room between the name, the status and the days. Each part has
+    its own place on the line, so the status and the days never run into one
+    another."""
     css = (STATIC / "dashboard.css").read_text()
     decls = [d for s, d in rules(css) if s == ".cases-row"]
     assert decls
-    assert "gap:var(--theme-space-10)" in decls[0].replace(" ", "")
+    row = decls[0].replace(" ", "")
+    assert "display:flex" in row
+    assert "flex-wrap:wrap" in row
+    assert "column-gap:var(--theme-space-16)" in row
+    # The status has a width of its own, the mock's own.
+    why = [d for s, d in rules(css) if s == ".cases-why"][0].replace(" ", "")
+    assert "flex:01var(--theme-width-cases-why)" in why
 
 
 def test_the_row_of_a_case_wraps_on_a_phone():
-    """On a narrow screen the row breaks where it must: the actions go on a
-    line of their own, and nothing runs off the side.
+    """On a narrow screen the row breaks where it must: the status, the days
+    and the actions go on lines of their own under the name, and nothing runs
+    off the side.
 
-    On a wide screen the actions sit at the far end of the case's own line, so
-    the line of their own is for the phone."""
+    On a wide screen the parts sit on the one line, and the actions stand at
+    the far end of it."""
     css = (STATIC / "dashboard.css").read_text()
     row = [d for s, d in rules(css) if s == ".cases-row"][0]
     actions = [d for s, d in rules(css) if s == ".cases-actions"][0]
     assert "flex-wrap:wrap" in row.replace(" ", "")
     assert "margin-left:auto" in actions.replace(" ", ""), \
         "the actions do not sit at the end of the case's line"
-    # The phone's own rule: the actions take a line of their own.
-    phone = re.search(r"@media \(max-width: 620px\) \{(.*?)\}", css, flags=re.S)
+    # The phone's own rule: the parts go under the name.
+    phone = re.search(r"@media \(max-width: 620px\) \{(.*?)\n\}", css, flags=re.S)
     assert phone, "there is no rule for the phone"
-    assert re.search(r"flex:\s*1 0 100%", phone.group(1)), \
-        "the actions do not take a line of their own on the phone"
+    block = phone.group(1).replace(" ", "")
+    for part in (".cases-why", ".cases-stale", ".cases-actions"):
+        assert f"{part}{{flex:11100%;" in block, \
+            f"{part} does not go under the name on the phone"
 
 
 def test_no_size_or_colour_of_the_section_is_written_outside_the_theme():
