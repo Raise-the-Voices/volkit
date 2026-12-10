@@ -12,6 +12,10 @@ volkit_ghost_content_key: ""
 volkit_ghost_admin_key: ""
 volkit_cases_url: https://cases.raisethevoices.org
 volkit_task_board_url: https://tasks.raisethevoices.org
+# Where the task board's own pages are: the address a browser follows, which is not
+# the API's address. A task's link points there, so the volunteer lands on the task.
+# Unset: the link is built from the API's address above.
+volkit_task_board_web_url: ""
 # The project on that board whose tasks are shown in "Do this next": its id or its slug.
 # Unset: the board's tasks are not read, and only this app's own list is shown.
 volkit_task_board_project: ""
