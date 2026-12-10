@@ -397,6 +397,16 @@ button is not there.
   (`git merge origin/main`) before you open the pull request.
 - **One task per branch, one pull request per branch.** The pull request holds this task's
   commits and files, and nothing else.
+- **Split the work into one commit per change.** Every commit holds one feature, one component
+  or one logical change, and nothing else. This holds for every task, small or large: a change
+  that touches several features becomes several commits, and a change that touches one feature
+  in several files stays one commit. Never bundle unrelated features, a large feature with its
+  neighbours, or a whole redesign into one commit. A commit a reviewer cannot read on its own
+  is too big: split it before it is committed.
+- **Split before the pull request, not after.** When a branch holds work that spans several
+  features, split it into focused commits before the pull request is opened or updated.
+  Rewriting a published branch is done with `git push --force-with-lease`, so the pull request
+  updates in place.
 - **One commit per logical step**, atomic, Conventional Commits.
 - **Authorship is the user's alone.** No `Co-Authored-By:` trailer, no AI attribution of any
   kind, in commit messages or PR descriptions.
