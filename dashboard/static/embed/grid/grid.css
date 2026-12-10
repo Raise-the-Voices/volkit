@@ -24,7 +24,7 @@ dashboard-grid .bg-tabs button[aria-selected="true"] { color: var(--theme-ink, #
 dashboard-grid .grid-stack-item .bg-handle { cursor: grab; }
 dashboard-grid.bg-static .grid-stack-item .bg-handle { cursor: auto; }
 dashboard-grid .grid-stack-item.ui-draggable-dragging .bg-handle { cursor: grabbing; }
-dashboard-grid .bg-hide { font: inherit; font-size: var(--theme-size-card-title, 15px); line-height: 1; color: var(--theme-muted, #6d6459); background: none; border: 0; padding: 0 2px; margin-left: 8px; cursor: pointer; opacity: 0; }
+dashboard-grid .bg-hide { font: inherit; font-size: var(--theme-size-card-title, 16.5px); line-height: 1; color: var(--theme-muted, #6d6459); background: none; border: 0; padding: 0 2px; margin-left: 8px; cursor: pointer; opacity: 0; }
 dashboard-grid .grid-stack-item:hover .bg-hide, dashboard-grid .bg-hide:focus-visible { opacity: 1; }
 dashboard-grid.bg-static .bg-hide { display: none; }
 dashboard-grid .bg-out { display: none; }
