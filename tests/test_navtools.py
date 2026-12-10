@@ -7,8 +7,6 @@ already shows is not said twice.
 
 from pathlib import Path
 
-import re
-
 import pytest
 from django.test import override_settings
 
@@ -144,13 +142,15 @@ def test_the_bar_carries_the_name_of_the_site_and_nothing_more():
     assert "bn-tagline" not in js
 
 
-def test_the_places_are_pills_with_a_mark_of_their_own():
-    """A row of pills, each with a disc of its own colour in front of it: the
-    place is told apart from the others at a glance."""
+def test_the_places_are_pills_that_say_what_they_are():
+    """A place is a pill that says its name and where it goes. Nothing else is
+    drawn in front of it: a shape that says nothing but "this is a place" is
+    clutter."""
     js = (STATIC / "embed" / "nav.js").read_text()
     assert "'bn-tool'" in js
-    assert "'bn-mark " in js
-    assert "aria-hidden" in js, "the mark is read out as a word"
+    assert "'bn-mark" not in js, "a shape is drawn in front of the place"
+    assert "markOf" not in js, "a place is given a shape of its own"
+    assert "aria-hidden" in js, "something in the bar is read out as a word"
 
 
 def test_the_places_go_behind_a_button_on_a_narrow_screen():
@@ -191,31 +191,6 @@ def test_the_row_keeps_the_place_an_address_had():
                            VOLKIT_CASES_URL="", VOLKIT_TEAM_CHAT_URL="", VOLKIT_HELP_NAME=""):
         got = row([{"label": "Tasks", "url": "https://tasks.example/"}])
     assert [t["label"] for t in got] == ["Tasks", "Onboarding guide"]
-
-
-def test_every_mark_has_a_shape():
-    """A mark is a shape, not a coloured empty disc: each one is drawn."""
-    js = (STATIC / "embed" / "nav.js").read_text()
-    for kind in ("b", "c", "o", "t"):
-        assert f".bn-mark-{kind}::after" in js, f"the mark {kind} has no shape"
-
-
-def test_the_marks_are_pale_grounds_of_their_own():
-    """One mark is never a filled disc among pale ones: that would read as the
-    one that is picked."""
-    js = (STATIC / "embed" / "nav.js").read_text()
-    for kind in ("b", "c", "o", "t"):
-        line = [ln for ln in js.splitlines() if f".bn-mark-{kind} {{ background:" in ln][0]
-        assert "theme-chip-" in line, f"the mark {kind} is not on a pale ground"
-        assert "theme-on-accent" not in line, f"the mark {kind} is a filled disc"
-
-
-def test_a_place_the_bar_does_not_know_has_no_mark():
-    """No disc at all for a place the bar does not know: the row would be
-    saying something about it that nobody has said."""
-    js = (STATIC / "embed" / "nav.js").read_text()
-    assert "return '';" in js, "an unknown place is given a mark"
-    assert "if (kind) {" in js, "the mark is drawn even when there is none"
 
 
 def test_a_place_on_another_site_says_so():
@@ -306,34 +281,6 @@ def test_the_styles_are_in_named_sections():
     """The styles are one array of rules. The sections say what each group of
     rules is for, so the file can be read without counting rules."""
     js = (STATIC / "embed" / "nav.js").read_text()
-    for heading in ("the bar:", "the places:", "the marks:", "the account:",
+    for heading in ("the bar:", "the places:", "the account:",
                     "the button that opens the places", "the narrow screen:"):
         assert f"// --- {heading}" in js, f"the section {heading} is not marked"
-
-
-def test_a_place_has_its_mark_under_every_name_it_goes_by():
-    """The places are named by whoever named them last: the settings say "Task
-    board" and an admin says "Tasks", and both are the task board. The mark
-    follows the place, not the one name of it.
-
-    The names are the ones the seed's own places go by."""
-    js = (STATIC / "embed" / "nav.js").read_text()
-    table = re.search(r"var MARKS = \[(.*?)\];", js, re.S).group(1)
-    pairs = re.findall(r"\[(.*?), '(bn-mark-[a-z])'\]", table)
-
-    def mark_of(label):
-        for pattern, mark in pairs:
-            # The patterns are written as /.../i, the way a JavaScript regex is
-            # written; read them as Python's own.
-            body, flags = pattern[1:].rsplit("/", 1)
-            if flags == "i":
-                if re.search(body, label, re.I):
-                    return mark
-            elif re.search(body, label):
-                return mark
-        return ""
-
-    for label, mark in (("Task board", "bn-mark-b"), ("Tasks", "bn-mark-b"),
-                        ("Cases", "bn-mark-c"), ("Handbook", "bn-mark-o"),
-                        ("Onboarding guide", "bn-mark-o"), ("Team chat", "bn-mark-t")):
-        assert mark_of(label) == mark, f"{label} has no mark of its own"

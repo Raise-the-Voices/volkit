@@ -22,33 +22,6 @@
   // one page each need an id the button can name.
   var SEQ = 0;
 
-  // The mark of each tool: a shape of its own colour, so a place in the row is
-  // told apart from the others at a glance. A tool this bar does not know
-  // gets no mark at all, rather than one that means nothing.
-  //
-  // The mark is found by the name of the place, so a place renamed by an admin
-  // loses its mark until its new name is added here. The server could say
-  // what kind of place this is instead; it does not yet.
-  // A place is named by whoever named it last: the settings say "Task board"
-  // and an admin says "Tasks", and both are the task board. So each mark
-  // answers to every name that place goes by.
-  var MARKS = [
-    [/^(task board|tasks?)$/i, 'bn-mark-b'],
-    [/^cases?$/i, 'bn-mark-c'],
-    [/^(onboarding guide|handbook)$/i, 'bn-mark-o'],
-    [/^team chat$/i, 'bn-mark-t'],
-  ];
-
-  function markOf(label) {
-    var name = (label || '').trim();
-    for (var i = 0; i < MARKS.length; i++) {
-      if (MARKS[i][0].test(name)) return MARKS[i][1];
-    }
-    // A place this bar does not know is a plain link: no disc, no shape. The
-    // row would be saying something about it that nobody has said.
-    return '';
-  }
-
   // The letters of a person's name, for the round mark beside their own.
   function initials(name) {
     var parts = (name || '').trim().split(/\s+/).filter(Boolean);
@@ -80,11 +53,15 @@
       'site-nav a:hover { color: var(--theme-ink, #1f1a16); }',
       'site-nav a[aria-current="page"] { color: var(--theme-accent-deep, #5b2d91); font-weight: var(--theme-weight-bold, 700); }',
 
-      // --- the places: a row of pills, each with a mark of its own ---
+      // --- the places: a row of pills, each naming where it goes ---
       // The row does not wrap: the bar is one row, and below 1100px the places
       // go behind the button that opens them.
+      // A pill says what it is; the page you are on has a ground of its own,
+      // and a place on another site has an arrow. Nothing else is needed to
+      // tell them apart, and a shape that says nothing but "this is a place"
+      // is clutter.
       'site-nav .bn-tools { display: flex; flex-wrap: nowrap; align-items: center; gap: var(--theme-space-8, 8px); }',
-      'site-nav .bn-tool { display: inline-flex; align-items: center; gap: var(--theme-space-8, 8px); color: var(--theme-ink-2, #4a423a); text-decoration: none; font: var(--theme-weight-medium, 600) var(--theme-size-nav, 13px)/1 var(--theme-font-body, system-ui, sans-serif); padding: var(--theme-space-4, 4px) var(--theme-space-12, 12px) var(--theme-space-4, 4px) var(--theme-space-4, 4px); border: var(--theme-hairline, 1px) solid var(--theme-border, rgba(31, 26, 22, 0.12)); border-radius: var(--theme-radius-pill, 999px); background: var(--theme-surface, #ffffff); white-space: nowrap; transition: border-color var(--theme-duration-quick, 150ms) var(--theme-ease, cubic-bezier(0.2, 0, 0, 1)), background-color var(--theme-duration-quick, 150ms) var(--theme-ease, cubic-bezier(0.2, 0, 0, 1)); }',
+      'site-nav .bn-tool { display: inline-flex; align-items: center; gap: var(--theme-space-8, 8px); color: var(--theme-ink-2, #4a423a); text-decoration: none; font: var(--theme-weight-medium, 600) var(--theme-size-nav, 13px)/1 var(--theme-font-body, system-ui, sans-serif); padding: var(--theme-space-4, 4px) var(--theme-space-12, 12px); border: var(--theme-hairline, 1px) solid var(--theme-border, rgba(31, 26, 22, 0.12)); border-radius: var(--theme-radius-pill, 999px); background: var(--theme-surface, #ffffff); white-space: nowrap; transition: border-color var(--theme-duration-quick, 150ms) var(--theme-ease, cubic-bezier(0.2, 0, 0, 1)), background-color var(--theme-duration-quick, 150ms) var(--theme-ease, cubic-bezier(0.2, 0, 0, 1)); }',
       'site-nav .bn-tool:hover { color: var(--theme-ink, #1f1a16); background: var(--theme-neutral-soft, #f2ede4); border-color: var(--theme-rail, #cdb891); }',
       // The page you are on: the pill says so, with a ground of its own and
       // the accent for its words.
@@ -93,25 +70,6 @@
       // A place on another site: a small arrow, so a volunteer sees that the
       // link leaves this app before they follow it.
       'site-nav .bn-tool-out { display: inline-block; width: var(--theme-space-8, 8px); height: var(--theme-space-8, 8px); border-top: var(--theme-hairline, 1px) solid currentColor; border-right: var(--theme-hairline, 1px) solid currentColor; transform: rotate(45deg) translateY(-2px); opacity: 0.55; }',
-
-      // --- the marks: a pale disc with the shape of the place on it ---
-      // The shape is drawn in CSS: no image is fetched. Every disc is a pale
-      // ground, so one of them is never read as the one that is picked.
-      'site-nav .bn-mark { flex: none; display: inline-flex; align-items: center; justify-content: center; width: var(--theme-shape-mark, 20px); height: var(--theme-shape-mark, 20px); border-radius: 50%; background: var(--theme-chip-sand, #f3eee5); color: var(--theme-mark-amber, #8a5b00); }',
-      'site-nav .bn-mark-b { background: var(--theme-chip-lilac, #efedf0); color: var(--theme-mark-purple, #5b2d91); }',
-      'site-nav .bn-mark-c { background: var(--theme-chip-sand, #f3eee5); color: var(--theme-mark-amber, #8a5b00); }',
-      'site-nav .bn-mark-o { background: var(--theme-chip-moss, #edf1ec); color: var(--theme-mark-green, #4f7440); }',
-      'site-nav .bn-mark-t { background: var(--theme-chip-lilac, #efedf0); color: var(--theme-mark-plum, #624c70); }',
-      // The marks themselves. Each is a small shape, drawn with the borders
-      // and the shadows of the box model: no picture, no font.
-      // The board: a list of rows.
-      'site-nav .bn-mark-b::after { content: ""; width: var(--theme-space-10, 10px); height: var(--theme-space-8, 8px); border: 2px solid currentColor; border-radius: 2px; box-shadow: inset 0 3px 0 -1px currentColor, inset 0 7px 0 -1px currentColor; }',
-      // The cases: a folder, its tab cut out of the top.
-      'site-nav .bn-mark-c::after { content: ""; width: var(--theme-space-10, 10px); height: var(--theme-space-8, 8px); border: 2px solid currentColor; border-radius: 2px; border-top-width: 2px; }',
-      // The guide: a page, its spine down the left.
-      'site-nav .bn-mark-o::after { content: ""; width: var(--theme-space-8, 8px); height: var(--theme-space-10, 10px); border: 2px solid currentColor; border-radius: 2px; border-left-width: 4px; }',
-      // The team chat: a bubble with its tail.
-      'site-nav .bn-mark-t::after { content: ""; width: var(--theme-space-10, 10px); height: var(--theme-space-8, 8px); border: 2px solid currentColor; border-radius: 3px; transform: translateY(-1px); }',
 
       // --- the account: the person's initials, and the menu under them ---
       // It sits at the far right of the bar.
@@ -312,16 +270,7 @@
       var a = document.createElement('a');
       a.className = 'bn-tool';
       a.href = t.url;
-      var kind = markOf(t.label);
       var at = where(t.url);
-      if (kind) {
-        var mark = document.createElement('span');
-        mark.className = 'bn-mark ' + kind;
-        // The mark is a picture of the tool, not a word of it: it is quiet to
-        // a screen reader, which reads the name beside it.
-        mark.setAttribute('aria-hidden', 'true');
-        a.appendChild(mark);
-      }
       a.appendChild(document.createTextNode(t.label || ''));
       if (at.outside) {
         // The place is on another site. The arrow says so, and the words of it
