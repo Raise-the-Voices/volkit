@@ -25,6 +25,10 @@
   // The mark of each tool: a shape of its own colour, so a place in the row is
   // told apart from the others at a glance. A tool this bar does not know
   // gets no mark at all, rather than one that means nothing.
+  //
+  // The mark is found by the name of the place, so a place renamed by an admin
+  // loses its mark until its new name is added here. The server could say
+  // what kind of place this is instead; it does not yet.
   var MARKS = [
     [/^task board$/i, 'bn-mark-b'],
     [/^cases?$/i, 'bn-mark-c'],
