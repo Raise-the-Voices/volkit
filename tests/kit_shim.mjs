@@ -75,6 +75,9 @@ class Node {
   constructor(tag) {
     this.tagName = tag.toUpperCase();
     this.children = [];
+    // The nodes under this one, text nodes included. The browser's name for
+    // the same thing; a component that asks for it gets the same answer here.
+    this.childNodes = [];
     this.parentNode = null;
     this.attributes = {};
     this.dataset = {};
@@ -105,15 +108,18 @@ class Node {
     if (child.tagName === '#FRAGMENT') {
       for (const node of [...child.children]) this.appendChild(node);
       child.children = [];
+      child.childNodes = [];
       return child;
     }
     child.parentNode = this;
     this.children.push(child);
+    this.childNodes.push(child);
     return child;
   }
 
   replaceChildren(...nodes) {
     this.children = [];
+    this.childNodes = [];
     for (const node of nodes) this.appendChild(node);
   }
 
@@ -121,6 +127,7 @@ class Node {
     if (!this.parentNode) return;
     const mine = raw(this);
     this.parentNode.children = this.parentNode.children.filter((c) => c !== mine && raw(c) !== mine);
+    this.parentNode.childNodes = this.parentNode.childNodes.filter((c) => c !== mine && raw(c) !== mine);
     this.parentNode = null;
   }
 
@@ -139,6 +146,13 @@ class Node {
 
   addEventListener(name, fn) { (this.listeners[name] = this.listeners[name] || []).push(fn); }
   click() { for (const fn of this.listeners.click || []) fn({}); }
+
+  // A tick of a box: the box's own state changes, then the page is told.
+  // This is what a person's click on a checkbox does in the browser.
+  tick() {
+    this.checked = !this.checked;
+    for (const fn of this.listeners.change || []) fn({ target: this });
+  }
 
   // The nearest element up the tree that carries the class or the id.
   closest(selector) {

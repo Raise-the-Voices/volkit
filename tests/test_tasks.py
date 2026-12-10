@@ -89,6 +89,8 @@ def a_board_task(**over):
         "story_subject": "Create cal event",
         "project_slug": "sudan",
         "modified_date": "2026-05-17T20:50:08.929Z",
+        "description": "",
+        "url": "https://tasks.example/project/sudan/task/4",
     }
     task.update(over)
     return task
@@ -115,7 +117,10 @@ def test_the_two_sources_are_kept_apart(client, person):
 
 def test_the_board_s_task_is_read_only_here(client, person):
     """A task from the board is read here and acted on there: there is no
-    claim, no completion and no page of this app's own."""
+    claim, no completion and no page of this app's own.
+
+    What it says is the board's own: its description and the address of its
+    page there, so the work is done where the task lives."""
     client.force_login(person)
     with with_the_board([a_board_task()]):
         got = client.get(LIST).json()
@@ -124,7 +129,25 @@ def test_the_board_s_task_is_read_only_here(client, person):
     assert "page_url" not in row
     assert "claimed" not in row
     assert "completed" not in row
-    assert "description" not in row
+    assert row["url"] == "https://tasks.example/project/sudan/task/4"
+
+
+def test_the_board_s_task_carries_its_own_description(client, person):
+    """The card shows what the board says the task is: its description, as the
+    board's own words."""
+    client.force_login(person)
+    with with_the_board([a_board_task(description="Ask the team what is needed.")]):
+        got = client.get(LIST).json()
+    assert got["board_tasks"][0]["description"] == "Ask the team what is needed."
+
+
+def test_a_board_task_with_no_description_says_nothing(client, person):
+    """A task with nothing written about it is still shown; it just says
+    less."""
+    client.force_login(person)
+    with with_the_board([a_board_task(description="")]):
+        got = client.get(LIST).json()
+    assert got["board_tasks"][0]["description"] == ""
 
 
 def test_the_two_sources_have_ids_of_their_own(client, person):
@@ -833,10 +856,10 @@ def test_the_section_is_a_card_of_its_own(client, person):
 
 
 def test_every_task_is_in_the_list(client, person):
-    """Every task is in the list: the first few to begin with, the rest one
-    click away. Nothing is behind a picker."""
+    """Every task is in the list: the first of each kind to begin with, the rest
+    one click away. Nothing is behind a picker."""
     js = (STATIC / "next.js").read_text()
-    assert "tasks.slice(0, isBoard ? tasks.length : VISIBLE)" in js, \
+    assert "tasks.slice(0, VISIBLE)" in js, \
         "the list is not built from the tasks"
     assert "tasks.slice(VISIBLE)" in js, "the rest of the tasks are not in the list"
     assert "this.expanded" in js, "the list never opens"
@@ -844,15 +867,18 @@ def test_every_task_is_in_the_list(client, person):
     assert "next-edit-row" not in js, "the tasks are in a row of their own again"
 
 
-def test_the_list_shows_three_tasks_to_begin_with():
-    """A long list stretches the page down, so the list shows three to begin
-    with and the rest is one click away."""
+def test_the_list_shows_one_of_each_kind_to_begin_with():
+    """A long list stretches the page down, so the list shows one of each kind
+    to begin with and the rest is one click away. The two kinds are the
+    board's tasks and this app's own, and each is a list of its own."""
     js = (STATIC / "next.js").read_text()
     assert re.search(r"var VISIBLE = \d+;", js), "the list has no cap"
     cap = int(re.search(r"var VISIBLE = (\d+);", js).group(1))
-    assert cap == 3, "the list shows %d tasks to begin with" % cap
-    assert "this.tasks.length > VISIBLE" in js, "the button shows even with nothing to open"
-    assert "Read all (" in js, "the button does not say how many are waiting"
+    assert cap == 1, "the list shows %d tasks of each kind to begin with" % cap
+    assert "From the task board" in js, "the board's tasks have no list of their own"
+    assert "Added here" in js, "this app's own tasks have no list of their own"
+    assert "tasks.length > VISIBLE" in js, "the button shows even with nothing to open"
+    assert "Read more (" in js, "the button does not say how many are waiting"
 
 
 def test_the_button_that_opens_the_list_is_accessible():

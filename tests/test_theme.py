@@ -206,16 +206,17 @@ def test_the_type_scale_is_a_ladder():
     assert sizes == sorted(sizes, reverse=True), f"the scale is not a ladder: {sizes}"
 
 
-def test_a_task_s_title_is_not_bigger_than_the_card_it_is_in():
-    """The card's heading is the biggest thing in the card: a task in the list
-    is under it, not over it."""
+def test_a_task_s_title_is_its_own_card_s_heading():
+    """A task is a card of its own, so its title is that card's heading: the
+    same size as any other card's heading, and under the section's heading
+    above it."""
     tokens = theme_tokens()
 
     def size(name):
         return float(tokens[name].replace("px", ""))
 
     assert size("--theme-size-task-title") <= size("--theme-size-section")
-    assert size("--theme-size-task-title") <= size("--theme-size-card-title")
+    assert size("--theme-size-task-title") == size("--theme-size-card-title")
 
 
 def test_the_form_s_title_is_bigger_than_a_field_s_label():
