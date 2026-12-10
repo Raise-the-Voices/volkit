@@ -81,19 +81,24 @@ def test_a_place_with_no_name_is_left_out():
     assert [t["label"] for t in got] == ["Onboarding guide"]
 
 
-def test_the_component_holds_the_places_in_one_row():
-    """The bar is one row: the name, the places, the account."""
+def test_the_component_holds_the_places_in_their_own_row():
+    """The bar is two rows: the name and the account on the first, the places
+    on the second, under a rule."""
     js = (STATIC / "embed" / "nav.js").read_text()
     assert "'bn-bar'" in js
+    assert "'bn-top'" in js
     assert "'bn-tools'" in js
-    assert "bar.appendChild(tools)" in js
+    assert "bar.appendChild(tools)" in js, "the places are not under the name"
+    assert "top.appendChild(this.wordmark" in js, "the name is not in the top row"
 
 
-def test_the_places_are_links_and_not_badges():
-    """A row of links: no box around them, and no letter badge in front of them."""
+def test_the_places_are_pills_with_a_mark_of_their_own():
+    """A row of pills, each with a disc of its own colour in front of it: the
+    place is told apart from the others at a glance."""
     js = (STATIC / "embed" / "nav.js").read_text()
     assert "'bn-tool'" in js
-    assert "bn-ic" not in js
+    assert "'bn-mark " in js
+    assert "aria-hidden" in js, "the mark is read out as a word"
 
 
 def test_the_places_go_behind_a_button_on_a_narrow_screen():

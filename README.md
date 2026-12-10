@@ -262,12 +262,12 @@ has gone stale.
 
 ## Nav
 
-The bar is one row: the site's name on the left, the places a volunteer goes to in the
-middle, and the person who is signed in on the right. The name of the person opens a menu
-with what is known of them and Sign out.
+The bar is two rows: the site's name on the left of the first row and the person who is
+signed in on the right of it, and the places a volunteer goes to on the second, under a
+rule. The name of the person opens a menu with what is known of them and Sign out.
 
-On a narrow screen the places would not fit in that row with the name and the account, so
-they go behind a "Menu" button and open under the bar. The bar stays one row.
+On a narrow screen the places would not fit in one row with the name and the account, so
+they go behind a "Menu" button and open under the bar. The row stays one row.
 
 Places are rows under Nav places in the admin: a label and a URL, which may be this app,
 another app, or an existing system (Taiga, the CRM).
