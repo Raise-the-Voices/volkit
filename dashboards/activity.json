@@ -1,0 +1,7 @@
+{
+  "title": "What happened",
+  "cards": [
+    {"id": "activity-all", "w": 12, "x": 0, "y": 0, "title": "What happened", "section": "dashboard/activity_all.html"},
+    {"id": "cases_activity", "in_section": true, "tag": "rtv-activity", "app": "cases", "attrs": {"data-merge": "1"}}
+  ]
+}

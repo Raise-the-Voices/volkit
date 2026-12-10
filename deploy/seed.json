@@ -1,0 +1,14 @@
+{
+  "apps": [
+    {"slug": "cases", "name": "Cases",
+     "app_url": "https://cases.raisethevoices.org/",
+     "api_url": "https://cases.raisethevoices.org/",
+     "embed_url": "https://cases.raisethevoices.org/embed/activity.js"}
+  ],
+  "nav": [
+    {"label": "Handbook", "url": "https://help.raisethevoices.org/onboarding/"},
+    {"label": "Tasks", "url": "https://tasks.raisethevoices.org/"},
+    {"label": "Cases", "url": "https://cases.raisethevoices.org/"},
+    {"label": "RTV site", "url": "https://raisethevoices.org/"}
+  ]
+}

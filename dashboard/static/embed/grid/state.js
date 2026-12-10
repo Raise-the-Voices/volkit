@@ -1,0 +1,227 @@
+// The arrangement: what the person saved, and where each card sits.
+//
+// Bookkeeping only: it knows nothing about the DOM and nothing about the network.
+
+// The grid is twelve columns wide.
+export var COLS = 12;
+
+// Default positions: the cards that say where they go sit there, in the column
+// and the row the page gives them. The rest are packed left to right in page
+// order, below them, 12 columns a row. y is only an ordering key; heights come
+// from content and the grid packs up.
+export function defaults(cards) {
+  var out = {}, x = 0, row = 0;
+  cards.forEach(function (c) {
+    if (c.x === undefined) return;
+    out[c.id] = { x: c.x, y: c.y, w: c.w };
+    if (c.y + 1 > row) row = c.y + 1;
+  });
+  cards.forEach(function (c) {
+    if (c.x !== undefined) return;
+    if (x + c.w > COLS) { x = 0; row += 1; }
+    out[c.id] = { x: x, y: row, w: c.w };
+    x += c.w;
+  });
+  return out;
+}
+
+// The cards of a row, by the row they are in. A row is what the page puts
+// together, and what the person saved: the cards that share a row are the ones
+// that are read across.
+//
+// The height of a row is the height of its tallest card, so the row has one
+// bottom and the row under it starts under that. The heights are the cards'
+// own, in the cells the grid counts in.
+//
+// The top of a row is where the row starts: the top of the card that is
+// highest, and every card of the row is put there. A card that is missing
+// from the row leaves a hole beside the ones that are there, and the grid
+// would otherwise let the card below the hole slide up into it. Putting the
+// row's cards at one top keeps the row a row, hole or no hole.
+export function rows(cards, heights) {
+  var groups = {};
+  cards.forEach(function (c) {
+    var row = c.row;
+    if (!groups[row]) groups[row] = { cards: [], height: 0, top: null };
+    groups[row].cards.push(c.id);
+    var h = heights[c.id] || 0;
+    if (h > groups[row].height) groups[row].height = h;
+    var y = c.y;
+    if (typeof y === 'number' && (groups[row].top === null || y < groups[row].top)) {
+      groups[row].top = y;
+    }
+  });
+  return groups;
+}
+
+// Where each row starts, from the top down.
+//
+// A row starts under the row above it: the row above has one bottom, and this
+// row begins there. A row with nothing above it starts at the top of the
+// grid. The heights are the rows' own, in the cells the grid counts in.
+export function rowTops(groups) {
+  var tops = {};
+  var keys = Object.keys(groups).map(Number).sort(function (a, b) { return a - b; });
+  var bottom = 0;
+  keys.forEach(function (key) {
+    var group = groups[key];
+    var top = group.top === null ? bottom : group.top;
+    // A row that starts above the row above it would overlap it: it starts
+    // under that row's bottom instead.
+    if (top < bottom) top = bottom;
+    tops[key] = top;
+    bottom = top + group.height;
+  });
+  return tops;
+}
+
+// The cards of a row that are not on the grid, and so leave a hole beside the
+// ones that are.
+//
+// The grid packs each column on its own: a card slides up until it meets the
+// card above it in its own column. A card that is missing leaves a hole, and
+// the card below the hole slides up into it: the row under that one is then
+// beside the wrong card. Holding the hole keeps the rows where the page put
+// them.
+//
+// The holes are named by the card they stand for, so a card that comes back
+// takes its own place again.
+export function holes(cards, present) {
+  var groups = {};
+  cards.forEach(function (c) {
+    var row = c.row;
+    if (!groups[row]) groups[row] = [];
+    groups[row].push(c);
+  });
+  var out = {};
+  Object.keys(groups).forEach(function (row) {
+    groups[row].forEach(function (c) {
+      if (present.indexOf(c.id) !== -1) return;
+      out[c.id] = { id: c.id, row: Number(row), x: c.x, w: c.w };
+    });
+  });
+  return out;
+}
+
+// Where a hole stands: under the rows above it that are in the same column.
+//
+// The rows of a column stand on one another, so a hole is where the row above
+// it ends. A row that has no card in the hole's column is passed over: the
+// hole stands on the last row above it that has one.
+//
+// The rows are counted in the cells the grid counts in, and each row is as
+// high as its tallest card.
+export function holeTops(holes, cards, heights) {
+  var rows = Object.keys(heights).map(Number).sort(function (a, b) { return a - b; });
+
+  // The cards of a row, and the column each of them takes.
+  function inColumn(row, x, w) {
+    return cards.some(function (c) {
+      return c.row === row && c.x < x + w && x < c.x + c.w;
+    });
+  }
+
+  // Where each row stands: on the rows above it that are in the same column.
+  var rowTops = {};
+  rows.forEach(function (row) {
+    var top = 0;
+    for (var i = 0; i < rows.length && rows[i] < row; i++) {
+      var above = rows[i];
+      if (!inColumn(above, 0, COLS)) continue;
+      top = rowTops[above] + (heights[above] || 0);
+    }
+    rowTops[row] = top;
+  });
+
+  Object.keys(holes).forEach(function (id) {
+    var hole = holes[id];
+    // The last row above the hole that has a card in the hole's column.
+    var top = 0;
+    for (var i = 0; i < rows.length && rows[i] < hole.row; i++) {
+      var row = rows[i];
+      if (!inColumn(row, hole.x, hole.w)) continue;
+      top = rowTops[row] + (heights[row] || 0);
+    }
+    hole.top = top;
+  });
+  return holes;
+}
+
+export class LayoutState {
+  constructor(cards) {
+    this.cards = cards;
+    this.defaultPos = defaults(cards);
+    this.saved = { items: {}, hidden: [], view: 'grid', current: '' };
+    this.canSave = false;
+  }
+
+  // Where a card was put on a wide screen: what the person saved, else the default.
+  // A card the person has not placed yet goes after everything they arranged.
+  intended(id) {
+    if (this.saved.items[id]) return this.saved.items[id];
+    var d = this.defaultPos[id];
+    if (!Object.keys(this.saved.items).length) return d;
+    return { x: d.x, y: 100000 + d.y, w: d.w };
+  }
+
+  // Cards on the grid in reading order.
+  //
+  // On a wide screen the grid's own rows are the rows, so the order is the
+  // columns in turn, each from the top: the left column reads down, then the
+  // one beside it.
+  //
+  // On a narrow screen the grid's rows are distorted by tall content, so the
+  // order comes from where the cards were put on a wide one. There the rows are
+  // read as pairs: the two cards of a row are read across, one after the other,
+  // and the row under them after that. So a person reads "Do this next" then
+  // "Your certificates" then "Cases that need a voice" then "Your team", which
+  // is how the wide screen reads too.
+  //
+  // A card that spans the whole width is a band under the columns, so it reads
+  // after them: it is in no column of its own.
+  order(nodes, narrow) {
+    var self = this;
+    var placed = (nodes || []).filter(function (n) { return n.id; }).map(function (n) {
+      var p = narrow ? self.intended(n.id) : n;
+      return { id: n.id, x: p.x, y: p.y, w: p.w || n.w };
+    });
+    placed.sort(function (a, b) {
+      var aBand = a.w >= COLS, bBand = b.w >= COLS;
+      if (aBand !== bBand) return aBand ? 1 : -1;
+      if (narrow) return a.y - b.y || a.x - b.x;
+      return a.x - b.x || a.y - b.y;
+    });
+    return placed.map(function (n) { return n.id; });
+  }
+
+  // Positions of what is on the grid now, merged over what was saved, so a card
+  // that is absent today keeps its place for the day it comes back.
+  merge(nodes) {
+    var items = Object.assign({}, this.saved.items);
+    (nodes || []).forEach(function (n) {
+      if (n.id) items[n.id] = { x: n.x, y: n.y, w: n.w };
+    });
+    return items;
+  }
+
+  // The arrangement as it is now: to save, or to undo a reset with.
+  snapshot(nodes) {
+    return {
+      items: this.merge(nodes),
+      hidden: this.saved.hidden.slice(),
+      view: this.saved.view,
+      current: this.saved.current,
+    };
+  }
+
+  // Take an arrangement as it was saved, or as it was handed over.
+  apply(layout) {
+    this.saved = {
+      items: layout.items || {},
+      hidden: layout.hidden || [],
+      view: layout.view || 'grid',
+      current: layout.current || '',
+    };
+    this.defaultPos = defaults(this.cards);
+  }
+}

@@ -1,0 +1,41 @@
+# Copy to /opt/volkit/vars.yml on the server, fill in, chmod 600. Never commit it. Addresses below are
+# Raise the Voices' as of 2026-09-26.
+volkit_host: ""                 # dash.raisethevoices.org
+volkit_database_url: ""         # postgres://volkit_user:<pw>@10.0.0.100:5432/volkit
+volkit_database_url_owner: ""   # postgres://volkit_owner:<pw>@10.0.0.100:5432/volkit, runs the migrations
+volkit_secret_key: ""
+volkit_oidc_client_id: ""
+volkit_oidc_client_secret: ""
+volkit_site_name: Raise the Voices
+volkit_ghost_url: https://raisethevoices.org
+volkit_ghost_content_key: ""
+volkit_ghost_admin_key: ""
+volkit_cases_url: https://cases.raisethevoices.org
+volkit_task_board_url: https://tasks.raisethevoices.org
+# The project on that board whose tasks are shown in "Do this next": its id or its slug.
+# Unset: the board's tasks are not read, and only this app's own list is shown.
+volkit_task_board_project: ""
+# The shared cache, e.g. redis://127.0.0.1:6379/1. Two workers share it, so the board
+# is read once and not once per worker. Unset: the cache is each worker's own memory.
+volkit_redis_url: ""
+# Who a volunteer asks for help with a task (e.g. amebo), and the team chat. Unset: no help line.
+volkit_help_name: ""
+volkit_team_chat_url: ""
+# The origins of the other apps' pages that mount this app's nav and cards.
+volkit_embed_origins: ""
+# Adding people (/people/). Each place empty = skipped.
+# Admins here (comma separated): they can add people from /people/.
+volkit_admin_emails: ""
+# The CRM Elm reads: Odoo on VM 200, database rtv, an API user that may add users.
+volkit_crm_url: ""              # http://10.0.0.200:8069
+volkit_crm_db: ""               # rtv
+volkit_crm_user: ""             # volkit-rtv
+volkit_crm_key: ""
+# The task board's Authorization header for a project admin: "Bearer <token>" or "Application <token>".
+volkit_task_board_auth: ""
+volkit_task_board_role: ""      # the role new members get; empty = the project's first
+# The shared secret this app and the task board were given, for putting a person on a team
+# from the "Your team" card. Empty: nobody may be added to a team.
+volkit_task_board_token: ""
+# Empty = deploy/seed.json in the repo (the nav places). Set it to override them.
+volkit_seed: {}

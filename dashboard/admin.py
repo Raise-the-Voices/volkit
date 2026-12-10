@@ -1,0 +1,61 @@
+from django.contrib import admin
+
+from .models import (App, CompanyAsk, CompanyAskDraft, DashLayout, Identity,
+                     NavPlace, OnboardingState, PostShare, ShareablePost, Task,
+                     TaskClaim)
+
+
+@admin.register(App)
+class AppAdmin(admin.ModelAdmin):
+    list_display = ("name", "slug", "app_url", "api_url", "embed_url")
+
+
+@admin.register(NavPlace)
+class NavPlaceAdmin(admin.ModelAdmin):
+    list_display = ("label", "url", "order")
+    list_editable = ("order",)
+
+
+admin.site.register(Identity)
+admin.site.register(DashLayout)
+
+
+@admin.register(OnboardingState)
+class OnboardingStateAdmin(admin.ModelAdmin):
+    list_display = ("user", "updated_at")
+
+
+@admin.register(Task)
+class TaskAdmin(admin.ModelAdmin):
+    list_display = ("title", "team", "minutes", "order", "active")
+    list_editable = ("order", "active")
+    search_fields = ("title", "description", "team")
+
+
+@admin.register(TaskClaim)
+class TaskClaimAdmin(admin.ModelAdmin):
+    list_display = ("user", "task", "created_at", "completed_at")
+
+
+@admin.register(ShareablePost)
+class ShareablePostAdmin(admin.ModelAdmin):
+    list_display = ("author", "summary", "active", "created_at")
+    list_editable = ("active",)
+    search_fields = ("author", "handle", "summary")
+
+
+@admin.register(PostShare)
+class PostShareAdmin(admin.ModelAdmin):
+    list_display = ("user", "post", "created_at")
+
+
+@admin.register(CompanyAsk)
+class CompanyAskAdmin(admin.ModelAdmin):
+    list_display = ("company", "active", "order", "updated_at")
+    list_editable = ("active", "order")
+    search_fields = ("company", "quote")
+
+
+@admin.register(CompanyAskDraft)
+class CompanyAskDraftAdmin(admin.ModelAdmin):
+    list_display = ("user", "ask", "updated_at")

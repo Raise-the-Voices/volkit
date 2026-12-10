@@ -1,0 +1,121 @@
+/* VolKit's own cards: <volkit-team-articles>, <volkit-my-articles> and
+   <volkit-getting-started>. A page that loads embed/volkit.js gets this
+   stylesheet with it, so a card looks the same wherever it is mounted.
+
+   Colours and the type come from embed/theme.css. The values here are the
+   theme's own, for a page that loads no theme.css. */
+
+volkit-team-articles ul, volkit-my-articles ul { list-style: none; margin: 0; padding: 0; }
+volkit-team-articles li, volkit-my-articles li { display: flex; align-items: baseline; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--theme-border-strong, #e8e1d6); }
+volkit-team-articles li:last-child, volkit-my-articles li:last-child { border-bottom: none; }
+volkit-team-articles li a, volkit-my-articles li a { color: var(--theme-ink, #1f1a16); text-decoration: none; }
+volkit-team-articles li a:hover, volkit-my-articles li a:hover { text-decoration: underline; }
+/* the time, the status: the same row, pushed to the right */
+volkit-team-articles li > :last-child, volkit-my-articles li > :last-child { margin-left: auto; }
+volkit-team-articles li time, volkit-my-articles li time { flex: none; font-size: var(--theme-size-meta, 12px); color: var(--theme-muted, #6d6459); font-variant-numeric: tabular-nums; }
+volkit-my-articles .badge { flex: none; font-size: var(--theme-size-badge, 11px); font-weight: var(--theme-weight-bold, 700); border-radius: var(--theme-radius-pill, 999px); padding: 2px 9px; background: var(--theme-neutral-soft, #f2ede4); color: var(--theme-accent-deep, #5b2d91); white-space: nowrap; }
+
+/* The getting-started card: the mock's index column. Its title is the mock's
+   label, an eyebrow, and the count sits beside it in the card's heading. */
+volkit-getting-started .gs-list { list-style: none; margin: 0; padding: 0; }
+volkit-getting-started .gs-list li { display: flex; align-items: center; gap: 10px; padding: 8px; border-bottom: none; }
+volkit-getting-started .gs-list li > :last-child { margin-left: 0; }
+volkit-getting-started .gs-step:hover { background: var(--theme-neutral-soft, #f2ede4); }
+volkit-getting-started .gs-text { flex: 1; font-size: var(--theme-size-row, 13.5px); }
+/* The count of the step's own parts, at the far end of its row: 1/1 once it is
+   ticked, 0/1 before. */
+volkit-getting-started .gs-count-step { margin-left: auto; font-size: var(--theme-size-meta, 12px); color: var(--theme-muted, #6d6459); font-variant-numeric: tabular-nums; }
+volkit-getting-started .gs-text a { color: var(--theme-ink, #1f1a16); text-decoration: none; }
+volkit-getting-started .gs-text a:hover { text-decoration: underline; }
+volkit-getting-started .gs-box { appearance: none; -webkit-appearance: none; flex: none; width: 16px; height: 16px; margin: 0; border: 1.5px solid var(--theme-muted, #6d6459); border-radius: 4px; background: var(--theme-surface, #ffffff); position: relative; cursor: pointer; }
+volkit-getting-started .gs-box:checked { background: var(--theme-ok, #1d7a16); border-color: var(--theme-ok, #1d7a16); }
+volkit-getting-started .gs-box:checked + .gs-text { color: var(--theme-ink-2, #4a423a); }
+volkit-getting-started .gs-box:focus-visible { outline: 2px solid var(--theme-accent, #6b3fa0); outline-offset: 2px; }
+/* the checkmark, the way the mock draws it */
+volkit-getting-started .gs-box:checked::after, volkit-getting-started .gs-seal.gs-done::after { content: ""; position: absolute; left: 4.5px; top: 1.5px; width: 4px; height: 8px; border: solid var(--theme-on-accent, #ffffff); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+volkit-getting-started .gs-cert { display: flex; align-items: center; gap: 10px; border-top: 1px solid var(--theme-border-strong, #e8e1d6); margin-top: 10px; padding: 12px 8px 0; }
+volkit-getting-started .gs-seal { flex: none; width: 16px; height: 16px; border: 1.5px solid var(--theme-muted, #6d6459); border-radius: 4px; background: var(--theme-surface, #ffffff); position: relative; }
+volkit-getting-started .gs-seal.gs-done { background: var(--theme-ok, #1d7a16); border-color: var(--theme-ok, #1d7a16); }
+volkit-getting-started .gs-cert-title { font-weight: var(--theme-weight-bold, 700); }
+volkit-getting-started .gs-hint { font-size: var(--theme-size-meta, 12px); color: var(--theme-muted, #6d6459); margin: 2px 0 0; padding: 0 8px; }
+volkit-getting-started .gs-guide { display: block; margin-top: 12px; padding: 8px; font-size: var(--theme-size-control, 12.5px); color: var(--theme-accent-deep, #5b2d91); text-decoration: none; }
+volkit-getting-started .gs-guide:hover { text-decoration: underline; }
+
+/* The count of steps done, in the card's heading: the host page's row of the
+   title and the count, so the count sits at the far end of it. */
+.gs-count { margin-left: auto; font-size: var(--theme-size-meta, 12px); color: var(--theme-muted, #6d6459); font-variant-numeric: tabular-nums; }
+
+/* The tree: the steps of the list as a growing thing. A branch for every step,
+   a leaf on the branch of a step that is done, and a bud on the branch of one
+   that is not.
+   It says the same as the count in the card's heading, in a shape the eye
+   takes in at a glance. It carries no words of its own and no meaning of its
+   own: the list below it is the structure, and this is a quiet echo of it. */
+volkit-getting-started .gs-tree { padding: var(--theme-space-4, 4px) var(--theme-space-8, 8px) var(--theme-space-4, 4px); }
+/* The trunk: the line the branches grow from, across the foot of the tree. */
+volkit-getting-started .gs-tree-slots { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; align-items: end; padding-bottom: var(--theme-space-8, 8px); border-bottom: var(--theme-shape-trunk, 2px) solid var(--theme-muted, #6d6459); }
+/* One step's branch: the stem it grows on, and the leaf that sits at its end. */
+volkit-getting-started .gs-tree-slot { display: flex; flex-direction: column; align-items: center; gap: var(--theme-space-4, 4px); }
+volkit-getting-started .gs-tree-branch { display: block; width: var(--theme-shape-stem, 2px); height: var(--theme-shape-branch, 12px); background: var(--theme-muted, #6d6459); border-radius: var(--theme-radius-pill, 999px); }
+/* The leaf. It is a bud until the step is done, and it opens when it is.
+   A bud is a small solid point at the end of its branch, and the branch is
+   always there: the tree reads as a tree whether it has grown or not. A tree
+   that looked dead until it was finished would make a new volunteer feel bad
+   about their first day. */
+volkit-getting-started .gs-tree-leaf { display: block; width: var(--theme-shape-leaf, 18px); height: var(--theme-shape-leaf, 18px); border-radius: 50%; background: var(--theme-neutral-soft, #f2ede4); border: var(--theme-hairline, 1px) solid var(--theme-border-strong, #e8e1d6); transform: scale(0.34); transition: background-color var(--theme-duration-grow, 400ms) var(--theme-ease, cubic-bezier(0.2, 0, 0, 1)), border-radius var(--theme-duration-grow, 400ms) var(--theme-ease, cubic-bezier(0.2, 0, 0, 1)), transform var(--theme-duration-grow, 400ms) var(--theme-ease, cubic-bezier(0.2, 0, 0, 1)); }
+volkit-getting-started .gs-tree-slot-done .gs-tree-leaf { background: var(--theme-ok, #1d7a16); border-color: var(--theme-ok, #1d7a16); border-radius: 100% 0 100% 0; transform: scale(1); }
+volkit-getting-started .gs-tree-slot-done .gs-tree-branch { background: var(--theme-ok, #1d7a16); }
+/* The motion off: the tree still says what it says, it just does not grow. */
+@media (prefers-reduced-motion: reduce) {
+  volkit-getting-started .gs-tree-leaf { transition: none; }
+}
+
+/* The button that opens the checklist on a narrow screen. It sits in the card's
+   heading, beside the count. There the card stands above everything else, and
+   an open list pushes the rest of the page down. On a wide screen the list is
+   beside the other cards and stays open, and the button is not there. */
+.gs-toggle { display: none; font: var(--theme-weight-medium, 600) var(--theme-size-control, 12.5px)/1 var(--theme-font-body, system-ui, sans-serif); color: var(--theme-accent-deep, #5b2d91); background: none; border: 0; padding: var(--theme-space-4, 4px) 0; cursor: pointer; }
+.gs-toggle:hover { text-decoration: underline; }
+.gs-toggle:focus-visible { outline: var(--theme-focus-ring, 2px) solid var(--theme-accent, #6b3fa0); outline-offset: var(--theme-focus-ring, 2px); }
+@media (max-width: 760px) {
+  .gs-toggle { display: inline-block; }
+  volkit-getting-started:not(.gs-open) > * { display: none; }
+}
+
+/* The placeholder for a list that is still coming: a bar of grey in the place
+   of a line of text, so the page holds its shape while the answer is on its
+   way. The bars carry no words of their own.
+   The width of a bar is a share of the row, not a size: a bar of unknown width
+   is not a shape, and the theme's scale is about sizes. */
+.gs-skeleton { display: grid; gap: var(--theme-space-8, 8px); }
+.gs-skeleton-row { display: grid; gap: var(--theme-space-8, 8px); align-content: start; padding: var(--theme-space-10, 10px) 0; border-top: var(--theme-hairline, 1px) solid var(--theme-border, rgba(31, 26, 22, 0.12)); }
+.gs-skeleton-row:first-child { padding-top: 0; border-top: 0; }
+.gs-bar { display: block; height: var(--theme-space-10, 10px); border-radius: var(--theme-radius, 7px); background: var(--theme-neutral-soft, #f2ede4); }
+.gs-bars { display: grid; gap: var(--theme-space-4, 4px); }
+.gs-bars .gs-bar:last-child { width: 60%; }
+/* The placeholder breathes, so a card that is waiting says so. */
+.gs-skeleton-row, .gs-bar { animation: gs-skeleton-pulse var(--theme-skeleton-pulse, 1.6s) ease-in-out infinite; }
+@keyframes gs-skeleton-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
+/* The motion off: the placeholder still holds its shape, it just does not move. */
+@media (prefers-reduced-motion: reduce) { .gs-skeleton-row, .gs-bar { animation: none; } }
+
+/* The motion: a change of state is a movement, not a jump. The same short
+   time for every control, so the card moves at one pace. */
+volkit-getting-started .gs-step,
+volkit-getting-started .gs-box,
+volkit-getting-started .gs-guide,
+.gs-toggle,
+volkit-team-articles li a,
+volkit-my-articles li a {
+  transition: background-color var(--theme-duration-quick, 150ms) var(--theme-ease, cubic-bezier(0.2, 0, 0, 1)),
+              border-color var(--theme-duration-quick, 150ms) var(--theme-ease, cubic-bezier(0.2, 0, 0, 1)),
+              color var(--theme-duration-quick, 150ms) var(--theme-ease, cubic-bezier(0.2, 0, 0, 1));
+}
+@media (prefers-reduced-motion: reduce) {
+  volkit-getting-started .gs-step,
+  volkit-getting-started .gs-box,
+  volkit-getting-started .gs-guide,
+  .gs-toggle,
+  volkit-team-articles li a,
+  volkit-my-articles li a { transition: none; }
+}

@@ -1,0 +1,153 @@
+// Helpers for this app's web components. The generator copied this file in; it is not
+// shared with any other app. The web components file loads it from the same directory
+// and finds it at window.embedKits[<this file's URL>], so two apps' kits on one
+// dashboard never replace each other.
+//
+// Every call takes the card element (`host`) and reads its data-up.
+//
+// The kit is made with a slug and a prefix: the prefix names the classes the
+// placeholder is built with, so a published component styles only its own.
+
+(function () {
+  'use strict';
+
+  var HERE = document.currentScript.src;
+
+  function embedKit(slug, prefix) {
+    prefix = prefix || 'vk';
+
+    function up(host) {
+      var base = (host.dataset.up || '').replace(/\/+$/, '');
+      if (!base) throw new Error(host.tagName.toLowerCase() + ' has no data-up');
+      return base;
+    }
+
+    // Any request to this app's API, with the viewer's own session. A write
+    // carries X-Embed, so the server knows where it came from. The answer is
+    // the status and what the server said; when the server refuses, the error
+    // carries both, so the caller can say what went wrong.
+    function request(host, method, path, body) {
+      return Promise.resolve()
+        .then(function () {
+          var options = { method: method, credentials: 'include', headers: {} };
+          if (method !== 'GET' && method !== 'HEAD') {
+            options.headers['Content-Type'] = 'application/json';
+            options.headers['X-Embed'] = '1';
+            options.body = JSON.stringify(body === undefined ? {} : body);
+          }
+          return fetch(up(host) + path, options);
+        })
+        .then(function (response) {
+          return response.text().then(function (text) {
+            var data = null;
+            if (text) {
+              try { data = JSON.parse(text); } catch (error) { data = null; }
+            }
+            if (!response.ok) {
+              var failure = new Error('http ' + response.status);
+              failure.status = response.status;
+              failure.data = data;
+              throw failure;
+            }
+            return { status: response.status, data: data };
+          });
+        });
+    }
+
+    // GET JSON with the viewer's own session. Rejects on anything but a 200.
+    function getJSON(host, path) {
+      return request(host, 'GET', path).then(function (answer) {
+        if (answer.status !== 200) throw new Error('http ' + answer.status);
+        return answer.data;
+      });
+    }
+
+    function post(host, path, body) {
+      return request(host, 'POST', path, body).then(function (answer) {
+        return answer.status === 204 ? null : answer.data;
+      });
+    }
+
+    // Nothing to show: the element and the card it is in leave the page. A card
+    // that is not there is not waiting for anything, so it is not busy.
+    function hide(host) {
+      host.replaceChildren();
+      host.hidden = true;
+      busy(host, false);
+    }
+
+    // A placeholder for a thing that is still coming.
+    //
+    // It is built here, once, so every card's placeholder is the same shape and
+    // the rules for it live in one place. A bar of grey in the place of a line of
+    // text: the page holds its shape while the answer is on its way, so nothing
+    // jumps when it lands.
+    //
+    // The placeholder carries no words of its own — it is hidden from a screen
+    // reader, and the host says it is busy while the answer is coming.
+    //
+    // The class names carry a prefix, because a published component styles only
+    // its own classes: the page's cards use `vk-`, the published ones `gs-`.
+    //
+    // The elements are made in the host's own document, so the placeholder
+    // belongs to the page that holds the card.
+    function doc(host) {
+      return (host && host.ownerDocument) || document;
+    }
+
+    function bar(host, width) {
+      var el = doc(host).createElement('span');
+      el.className = prefix + '-bar';
+      if (width) el.style.width = width;
+      el.setAttribute('aria-hidden', 'true');
+      return el;
+    }
+
+    // One placeholder row: the shape of the row it stands in for.
+    function skeletonRow(host, lines) {
+      var row = doc(host).createElement('div');
+      row.className = prefix + '-skeleton-row';
+      row.setAttribute('aria-hidden', 'true');
+      (lines || []).forEach(function (line) {
+        if (typeof line === 'string') {
+          row.appendChild(bar(host, line));
+          return;
+        }
+        // A line with more than one bar in it: a name and a time, say.
+        var group = doc(host).createElement('div');
+        group.className = prefix + '-bars';
+        (line.bars || []).forEach(function (each) { group.appendChild(bar(host, each)); });
+        row.appendChild(group);
+      });
+      return row;
+    }
+
+    // The placeholder for a whole list: `rows` rows of the shape given. Each
+    // row is a list of lines, and a line is either a width or a group of widths.
+    function skeleton(host, rows) {
+      var block = doc(host).createElement('div');
+      block.className = prefix + '-skeleton';
+      block.setAttribute('aria-hidden', 'true');
+      (rows || []).forEach(function (lines) { block.appendChild(skeletonRow(host, lines)); });
+      return block;
+    }
+
+    // The host says it is busy while it waits, so a screen reader knows the
+    // card is not empty, it is still coming.
+    function busy(host, on) {
+      if (on) host.setAttribute('aria-busy', 'true');
+      else host.removeAttribute('aria-busy');
+    }
+
+    function changed(type, id) {
+      document.dispatchEvent(new CustomEvent(slug + ':changed', { detail: { type: type, id: id } }));
+    }
+
+    return {
+      getJSON: getJSON, post: post, request: request, hide: hide, changed: changed,
+      bar: bar, skeletonRow: skeletonRow, skeleton: skeleton, busy: busy,
+    };
+  }
+
+  (window.embedKits = window.embedKits || {})[HERE] = embedKit;
+})();

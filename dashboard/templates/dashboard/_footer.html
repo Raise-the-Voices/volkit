@@ -1,0 +1,20 @@
+{% comment %}
+The page's footer: what this page is, and the places it goes to.
+
+It is on every page, under the page's own chrome. The places come from the nav
+places: the rows an admin writes down, each a label and an address. A place
+with no address is left out.
+{% endcomment %}
+<footer class="site-footer page">
+  <div class="footer-row">
+    <div class="footer-about">
+      <p class="footer-name"><span class="footer-leaf" aria-hidden="true"></span>Raise the Voices · Volunteer Workspace</p>
+      <p class="footer-note">Live workspace composed from published cases, tasks, and updates across RTV tools. Private case details are never displayed here.</p>
+    </div>
+    {% if footer_places %}
+    <nav class="footer-places" aria-label="Raise the Voices tools">
+      {% for p in footer_places %}<a class="footer-place" href="{{ p.url }}">{{ p.label }}</a>{% endfor %}
+    </nav>
+    {% endif %}
+  </div>
+</footer>

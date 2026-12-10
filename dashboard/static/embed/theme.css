@@ -1,0 +1,147 @@
+/* The dashboard app's look, as CSS custom properties only (CONTRACT.md section 7).
+   The palette is Raise the Voices' own: a warm, light page and pure white
+   cards; dark brown ink; a purple accent for the headings and the primary
+   actions; the logo's other colours held back for small marks. The type is
+   the RTV volunteer dashboard mock's (demos.linkedtrust.us/i/rtv-volunteer-dash/,
+   Taiga #1): PT Sans for the text, PT Serif for the headings.
+   The names here are published: only their values change. */
+:root {
+  color-scheme: light;
+  /* The page: a warm beige, close to white. The cards are white on it. */
+  --theme-bg: #faf7f2;
+  --theme-surface: #ffffff;
+  --theme-ink: #1f1a16;
+  --theme-ink-2: #4a423a;
+  /* The grey of the 12px meta text. WCAG 2.2 AA asks 4.5:1: 5.4:1 on the
+     page, 5.8:1 on a card. */
+  --theme-muted: #6d6459;
+  --theme-border: rgba(31, 26, 22, 0.12);
+  --theme-border-strong: #e8e1d6;
+  --theme-neutral-soft: #f2ede4;
+  /* The accent: purple. The fill of a button, and the colour of a link:
+     7.4:1 on white. The deep one is the same purple for words: 9.4:1. */
+  --theme-accent: #6b3fa0;
+  --theme-accent-deep: #5b2d91;
+  /* A soft accent: a mark that says something is there, without shouting.
+     The mock's --accent-soft. */
+  --theme-accent-soft: #efe6f7;
+  --theme-on-accent: #ffffff;
+  /* The kind of thing an entry was: the colours of the logo's leaves — blue,
+     coral, green, plum, amber, teal. They mark a row, and every one of them
+     is named beside the row too, so they are a mark and not the whole of the
+     meaning. One hue family each, and all six set at the same weight on the
+     card — 5.0:1 — so none of them shouts over the others. */
+  --theme-cat-0: #3f759e; --theme-cat-1: #ad5362; --theme-cat-2: #407a53;
+  --theme-cat-3: #9e529c; --theme-cat-4: #ab5b1f; --theme-cat-5: #387a72;
+  /* The state of a thing: done, stale, wrong. These are words, not marks, so
+     they sit a step lighter than the dots and each has its own hue: 5.4:1 on
+     the card, 4.6:1 on a soft chip. */
+  --theme-ok: #1d7a16; --theme-warn: #80690d; --theme-bad: #bf3c2e;
+  --theme-font-body: "PT Sans", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --theme-font-head: "PT Serif", Charter, "Bitstream Charter", "Iowan Old Style", Georgia, Cambria, serif;
+  --theme-font-mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  /* The type scale, from the mock's sizes: one step per job, so a rule says what
+     the text is, not how big it is. */
+  --theme-size-page: 20px;        /* a page's own heading */
+  --theme-size-wordmark: 17px;    /* the site name in the nav bar */
+  --theme-size-dialog-title: 17px;/* the editor form's own title */
+  --theme-size-section: 16.5px;   /* the dashboard's title, a section's heading */
+  --theme-size-card-title: 15px;  /* a card's title */
+  --theme-size-task-title: 15px;  /* the title of a task, in the list */
+  --theme-size-body: 14.5px;      /* the page's text */
+  --theme-size-row: 13.5px;       /* a row's text */
+  --theme-size-nav: 13px;         /* the nav bar, the grid's tabs */
+  --theme-size-control: 12.5px;   /* a control's label, a small chip */
+  --theme-size-meta: 12px;        /* dates, counts, hints */
+  --theme-size-label: 11.5px;     /* an eyebrow, a small caption */
+  --theme-size-badge: 11px;       /* a badge */
+  --theme-weight-bold: 700;
+  --theme-weight-regular: 400;
+  --theme-weight-medium: 600;
+  --theme-track-tight: -0.01em;
+  --theme-track-eyebrow: 0.06em;
+  --theme-leading: 1.45;
+  --theme-leading-tight: 1.3;
+  /* The size of the things a row holds, where the text size is not enough:
+     the dot that marks an entry's kind. */
+  --theme-size-dot: 8px;
+  /* The height of a meter: how much of a certificate is done. */
+  --theme-size-meter: 8px;
+  /* The shapes of the tree marks: the onboarding strip's leaf and the branch
+     it sits on, and the branch that holds a leaf. These are sizes of shapes,
+     not steps of the type scale, so they are not named as one. */
+  --theme-shape-leaf: 18px;         /* the leaf's own height */
+  --theme-shape-stem: 2px;          /* the stem a leaf sits on */
+  --theme-shape-branch: 12px;       /* the branch that holds a leaf */
+  --theme-shape-trunk: 2px;         /* the trunk the branches grow from */
+  /* The spacing scale: the room between things and inside them. The same step
+     means the same room wherever it is used. */
+  --theme-space-2: 2px;
+  --theme-space-4: 4px;
+  --theme-space-8: 8px;
+  --theme-space-10: 10px;
+  --theme-space-12: 12px;
+  --theme-space-16: 16px;
+  --theme-space-20: 20px;
+  --theme-space-24: 24px;
+  --theme-space-32: 32px;
+  --theme-space-48: 48px;
+  /* The widths of the things the page holds. */
+  --theme-width-page: 1400px;     /* the page itself */
+  --theme-width-side: 250px;      /* the sidebar's column, the mock's width */
+  --theme-width-dialog: 520px;    /* the editor's form */
+  --theme-width-post: 640px;      /* the post's own page: a column to read in */
+  --theme-width-field: 130px;     /* the short field beside a long one */
+  --theme-width-act-date: 46px;   /* the date column of an activity row */
+  --theme-width-fact: 100px;      /* the label column of a task's facts */
+  --theme-height-bar: 48px;       /* the nav bar's height */
+  --theme-control-box: 28px;      /* a square control, like the form's close */
+  --theme-control-check: 16px;    /* a checkbox in the form */
+  --theme-control-avatar: 26px;   /* the badge on a post: an author's initials */
+  --theme-control-seal: 46px;     /* the round mark beside a certificate's name */
+  --theme-hairline: 1px;          /* a border between things */
+  --theme-hairline-strong: 1.5px; /* an emphasised border, on the section's card */
+  --theme-focus-ring: 2px;        /* the ring around the thing being used */
+  --theme-duration-mark: 2.6s;    /* how long a task that was just saved shows */
+  --theme-duration-grow: 400ms;    /* how long a leaf takes to open */
+  /* The motion: how long a change takes, and how it moves. */
+  --theme-duration-quick: 150ms;   /* a press, a hover */
+  --theme-duration: 200ms;         /* a state change, a list opening */
+  --theme-ease: cubic-bezier(0.2, 0, 0, 1);
+  --theme-skeleton-pulse: 1.6s;    /* the placeholder's own breathing */
+  --theme-radius: 7px;
+  --theme-radius-card: 10px;
+  --theme-radius-pill: 999px;
+  --theme-shadow: 0 1px 3px rgba(31, 26, 22, 0.09);
+  --theme-shadow-menu: 0 6px 20px rgba(31, 26, 22, 0.10);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    /* The same palette, read the other way round: a warm dark page, a card a
+       shade lighter than it, warm off-white ink. */
+    --theme-bg: #151210;
+    --theme-surface: #211d19;
+    --theme-ink: #f3efe9;
+    --theme-ink-2: #c8c1b6;
+    --theme-muted: #a49b8d;
+    --theme-border: rgba(243, 239, 233, 0.12);
+    --theme-border-strong: #322c26;
+    --theme-neutral-soft: #2a2521;
+    /* The purple, turned for the dark: the fill is the light one now, and the
+       deep one is lighter still, because a dark purple on a dark page cannot
+       be read. */
+    --theme-accent: #b18ae0;
+    --theme-accent-deep: #cbb0ef;
+    --theme-accent-soft: #2c2338;
+    --theme-on-accent: #151210;
+    /* The same hue families as the light page, lightened to hold their shape
+       on a dark card. */
+    --theme-cat-0: #5399cf; --theme-cat-1: #e66e82; --theme-cat-2: #55a36f;
+    --theme-cat-3: #d46ed0; --theme-cat-4: #e07828; --theme-cat-5: #4aa195;
+    --theme-ok: #2cba22; --theme-warn: #bf9d13; --theme-bad: #fc7147;
+    --theme-shadow: none;
+    --theme-shadow-menu: none;
+  }
+}

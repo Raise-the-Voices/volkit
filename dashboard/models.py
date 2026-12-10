@@ -1,0 +1,307 @@
+"""The dashboard app's data: sign-in ids, which apps' web components it shows, the nav, how
+each person arranged each dashboard, and the tasks a volunteer can pick up. Nothing else
+lives here (CONTRACT.md section 8).
+Who may see what is decided by each app's own backend, never here."""
+
+from django.conf import settings
+from django.core.exceptions import ValidationError
+from django.core.validators import MaxValueValidator, MinValueValidator
+from django.db import models
+
+# The limits a task has. They are written down once here, and the browser's form
+# holds to the same numbers (dashboard/static/next/schema.mjs): a test holds the
+# two together.
+TITLE_MAX = 120
+DESCRIPTION_MAX = 1000
+TEAM_MAX = 60
+TAG_MAX = 24
+TAGS_MAX = 5
+MINUTES_MIN = 1
+MINUTES_MAX = 480
+
+# The limits a post has. They are written down once here, and the browser's form
+# holds to the same numbers (dashboard/static/amplify/schema.mjs): a test holds the
+# two together.
+AUTHOR_MAX = 80
+INITIALS_MAX = 4
+HANDLE_MAX = 60
+SUMMARY_MAX = 300
+FACT_MAX = 60
+FACTS_MAX = 5
+URL_MAX = 200
+
+# The limits an ask has. They are written down once here, and the browser's form
+# holds to the same numbers (dashboard/static/ask/schema.mjs): a test holds the
+# two together.
+COMPANY_MAX = 120
+ASK_FACT_MAX = 60
+ASK_FACTS_MAX = 6
+QUOTE_MAX = 1200
+ASK_URL_MAX = 200
+DRAFT_MAX = 1200
+
+
+def https_only(value):
+    """A link a volunteer follows: https, nothing else."""
+    if value and not value.startswith("https://"):
+        raise ValidationError("Use a link that starts with https://.")
+
+
+def tags_are_small(value):
+    """The tags of a task: a few short labels."""
+    if not isinstance(value, list) or len(value) > TAGS_MAX:
+        raise ValidationError(f"{TAGS_MAX} tags at most.")
+    for tag in value:
+        if not isinstance(tag, str) or not tag.strip() or len(tag) > TAG_MAX:
+            raise ValidationError(f"A tag is one to {TAG_MAX} characters.")
+
+
+def facts_are_small(value):
+    """The facts of a post: a few short labels."""
+    if not isinstance(value, list) or len(value) > FACTS_MAX:
+        raise ValidationError(f"{FACTS_MAX} facts at most.")
+    for fact in value:
+        if not isinstance(fact, str) or not fact.strip() or len(fact) > FACT_MAX:
+            raise ValidationError(f"A fact is one to {FACT_MAX} characters.")
+
+
+def ask_facts_are_small(value):
+    """The facts of an ask: a few short labels."""
+    if not isinstance(value, list) or len(value) > ASK_FACTS_MAX:
+        raise ValidationError(f"{ASK_FACTS_MAX} facts at most.")
+    for fact in value:
+        if not isinstance(fact, str) or not fact.strip() or len(fact) > ASK_FACT_MAX:
+            raise ValidationError(f"A fact is one to {ASK_FACT_MAX} characters.")
+
+
+class Identity(models.Model):
+    """The sign-in provider's stable id for a person (the OIDC `sub`)."""
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="identities")
+    issuer = models.URLField()
+    sub = models.CharField(max_length=255)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["issuer", "sub"], name="uniq_identity")]
+
+    def __str__(self):
+        return f"{self.user} @ {self.issuer}"
+
+
+class App(models.Model):
+    """An app whose web components this dashboard shows. Its embed_url is the only script
+    source a dashboard loads besides this app's own (CONTRACT.md section 5)."""
+
+    slug = models.SlugField(unique=True)
+    name = models.CharField(max_length=200)
+    app_url = models.URLField(help_text="Where the Apps card and a web component's link go.")
+    api_url = models.URLField(help_text="Handed to its web components as data-up.")
+    embed_url = models.URLField(blank=True, help_text="Its web components file, e.g. https://crm.example/embed/crm.js")
+
+    def __str__(self):
+        return self.name
+
+
+class NavPlace(models.Model):
+    """One place in the nav bar: this dashboard, another app, an existing system."""
+
+    label = models.CharField(max_length=60)
+    url = models.CharField(max_length=500, help_text="Absolute, or a path on this dashboard app.")
+    order = models.PositiveSmallIntegerField(default=0)
+
+    class Meta:
+        ordering = ["order", "id"]
+
+    def __str__(self):
+        return self.label
+
+
+class DashLayout(models.Model):
+    """How one person arranged one dashboard. Only they change it."""
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="dash_layouts")
+    dashboard = models.SlugField(max_length=64)
+    layout = models.JSONField(default=dict)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["user", "dashboard"], name="uniq_dash_layout")]
+
+
+class OnboardingState(models.Model):
+    """What the signed-in person has done of VolKit's own onboarding list. The list
+    itself is `dashboard/onboarding.json`; this holds the steps they ticked."""
+
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="onboarding")
+    done = models.JSONField(default=list, help_text="The ids of the steps this person ticked.")
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return f"onboarding for {self.user}"
+
+
+class Task(models.Model):
+    """A task a volunteer can pick up: what to do, what it takes, what it earns.
+
+    This app's own list of what a volunteer can do next. It is not another
+    system's tasks: those live where that system keeps them."""
+
+    title = models.CharField(max_length=TITLE_MAX, help_text="What the task is.")
+    description = models.TextField(max_length=DESCRIPTION_MAX, help_text="What the volunteer is to do.")
+    team = models.CharField(max_length=TEAM_MAX, blank=True, help_text="The team or scope it belongs to.")
+    tags = models.JSONField(default=list, validators=[tags_are_small], help_text="Short labels: what kind of work it is.")
+    minutes = models.PositiveSmallIntegerField(
+        default=30,
+        validators=[MinValueValidator(MINUTES_MIN), MaxValueValidator(MINUTES_MAX)],
+        help_text="How long it takes, in minutes.")
+    counts_toward_certificate = models.BooleanField(default=True, help_text="Whether it counts toward the volunteer's certificate.")
+    url = models.URLField(blank=True, validators=[https_only], help_text="Where the work is done.")
+    order = models.PositiveSmallIntegerField(default=0, help_text="The order the tasks are offered in.")
+    active = models.BooleanField(default=True, help_text="Whether it is offered at all.")
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        # The order the editor gives a task comes first; the newest of the rest
+        # comes next, so a task that was just written is the one on offer.
+        ordering = ["order", "-id"]
+
+    def __str__(self):
+        return self.title
+
+
+class TaskClaim(models.Model):
+    """That one person took a task on, and whether it is done.
+
+    A task is held by one person at a time: the task is unique across claims, so
+    two volunteers cannot work on the same task. The holder's name is shown to
+    the others, so nobody duplicates the work.
+
+    A claim that has been finished carries the time it was finished at. That is
+    what the staff read: who did what, and when."""
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="task_claims")
+    task = models.ForeignKey(Task, on_delete=models.CASCADE, related_name="claims")
+    created_at = models.DateTimeField(auto_now_add=True)
+    completed_at = models.DateTimeField(null=True, blank=True, default=None,
+                                        help_text="When the holder marked the task as done.")
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["user", "task"], name="uniq_task_claim"),
+            models.UniqueConstraint(fields=["task"], name="uniq_task_claim_task"),
+        ]
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"{self.user} claimed {self.task}"
+
+
+class ShareablePost(models.Model):
+    """A post a volunteer can share: who it is from, what it is about, the facts
+    it holds, and where it points.
+
+    This app's own list of what there is to amplify. A post carries the facts and
+    the words are the volunteer's; nothing here is written for them to post. The
+    link a volunteer shares is this app's own page for the post: the post has one,
+    and it is public, because a post is made to be shared."""
+
+    author = models.CharField(max_length=AUTHOR_MAX, help_text="Who the post is from.")
+    initials = models.CharField(max_length=INITIALS_MAX, blank=True,
+                                 help_text="The letters on the badge. Left empty, they are worked out from the author.")
+    handle = models.CharField(max_length=HANDLE_MAX, blank=True,
+                              help_text="The account's handle, if it has one.")
+    summary = models.TextField(max_length=SUMMARY_MAX,
+                               help_text="What the post is about: the facts, not words to post.")
+    facts = models.JSONField(default=list, validators=[facts_are_small],
+                             help_text="The facts it holds: short labels.")
+    source_url = models.URLField(max_length=URL_MAX, blank=True, validators=[https_only],
+                                  help_text="Where the post points: the case or the source. Optional.")
+    active = models.BooleanField(default=True, help_text="Whether it is offered at all.")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        # The newest post is the one on offer: it is what is new to share.
+        ordering = ["-created_at", "-id"]
+
+    def __str__(self):
+        return self.summary[:60]
+
+    @property
+    def badge(self):
+        """The letters on the badge: the ones written down, or the first letter of
+        each of the first three words of the author's name."""
+        if self.initials.strip():
+            return self.initials.strip()
+        return "".join(word[0] for word in self.author.split()[:3] if word).upper()
+
+
+class PostShare(models.Model):
+    """That one person shared a post. It is nobody else's business.
+
+    A share is one person's: nobody else sees it, and nobody else can take it
+    away. It is kept so the card can say the post has been shared."""
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="post_shares")
+    post = models.ForeignKey(ShareablePost, on_delete=models.CASCADE, related_name="shares")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["user", "post"], name="uniq_post_share")]
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"{self.user} shared {self.post}"
+
+
+class CompanyAsk(models.Model):
+    """An ask a volunteer can put to a company: who the company is, the facts,
+    and the quote that is a starting point for their own words.
+
+    This app's own list of what there is to ask for. The editor — the staff of
+    this app — writes it; a volunteer reads it, puts it in their own words and
+    asks. The quote here is a starting point, never words to paste."""
+
+    company = models.CharField(max_length=COMPANY_MAX,
+                               help_text="The company the ask is put to.")
+    facts = models.JSONField(default=list, validators=[ask_facts_are_small],
+                             help_text="The facts it holds: short labels.")
+    quote = models.TextField(max_length=QUOTE_MAX,
+                             help_text="The starting point for the volunteer's own words.")
+    link = models.URLField(max_length=ASK_URL_MAX, blank=True, validators=[https_only],
+                           help_text="Where the facts came from. Optional.")
+    active = models.BooleanField(default=True, help_text="Whether it is offered at all.")
+    order = models.PositiveSmallIntegerField(default=0,
+                                             help_text="The order the asks are offered in.")
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        # The order the editor gives an ask comes first; the newest of the rest
+        # comes next, so an ask that was just written is the one on offer.
+        ordering = ["order", "-id"]
+
+    def __str__(self):
+        return self.company
+
+
+class CompanyAskDraft(models.Model):
+    """That one person wrote the ask in their own words. It is nobody else's
+    business.
+
+    A draft is one person's: nobody else sees it, and nobody else can take it
+    away. It never changes the shared ask."""
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
+                             related_name="company_ask_drafts")
+    ask = models.ForeignKey(CompanyAsk, on_delete=models.CASCADE, related_name="drafts")
+    text = models.TextField(max_length=DRAFT_MAX,
+                            help_text="The volunteer's own words for this ask.")
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["user", "ask"],
+                                                name="uniq_company_ask_draft")]
+        ordering = ["-updated_at"]
+
+    def __str__(self):
+        return f"{self.user} drafted {self.ask}"

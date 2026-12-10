@@ -1,0 +1,213 @@
+"""The dashboard app's pages: the landing page, the dashboards, a task's own page,
+and the staff's list of what has been done.
+
+The cards of a dashboard, and the rules for them, are in cards.py."""
+
+from django.conf import settings
+from django.contrib.auth import get_user_model
+from django.contrib.auth.views import redirect_to_login
+from django.core.exceptions import PermissionDenied
+from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
+
+from ghost import client as ghost_client
+
+from .cards import cards_for, load_dashboard
+from .certificates import case_advocate_progress
+from .models import (App, CompanyAsk, OnboardingState, PostShare, ShareablePost,
+                     Task, TaskClaim)
+from .net import url_host, url_origin
+from .people import add_person, board_on, crm_on, parse_emails
+from .session import name_of
+from . import tasks as task_views
+from .tasks import board_url
+
+
+def site_has_posts():
+    """Whether the site's own posts are there to read.
+
+    Ghost unset, or down, means there are none: the section then shows only
+    what this person has done. A Ghost that cannot be reached is not an error
+    on the page."""
+    try:
+        return bool(ghost_client.team_posts(4))
+    except (OSError, ValueError, KeyError):
+        return False
+
+
+def has_news_source(app_cards):
+    """Whether there is any news to show at all.
+
+    Two sources: this app's own site posts, and the other apps' own
+    components. The other apps' components decide for themselves what they
+    have — this app does not ask them, and does not call their backends — so
+    the column is mounted when one of them is there, and it hides itself if
+    nothing comes."""
+    return site_has_posts() or bool(app_cards)
+
+
+def home(request):
+    if not request.user.is_authenticated:
+        return render(request, "dashboard/landing.html")
+    return dashboard(request)
+
+
+def dashboard(request, dashboard="home"):
+    if not request.user.is_authenticated:
+        return redirect_to_login(request.get_full_path(), "/auth/login/")
+    spec = load_dashboard(dashboard)
+    apps = {a.slug: a for a in App.objects.order_by("name")}
+    allowed = {url_origin(a.embed_url) for a in apps.values() if a.embed_url}
+    side, cards, app_cards, scripts = cards_for(spec, dashboard, apps, allowed)
+    # The whole feed is a page of its own: it shows the news column whether or
+    # not there is anything in it yet. On the dashboard, the news column is one
+    # card among many, so it is there only when there is a source to read.
+    feed = dashboard == "activity"
+    return render(request, "dashboard/dashboard.html", {
+        "dashboard": dashboard, "title": spec.get("title", dashboard),
+        "cards": cards, "side_cards": side, "scripts": scripts,
+        # The apps' own components that sit inside a section, each one found by
+        # its id: the section renders them, with the app's own backend and page
+        # on them.
+        "app_cards": app_cards,
+        # The "Do this next" section: an editor sees it even with no tasks yet, so
+        # they can add one; a volunteer sees it only when there is something to do.
+        # "Something to do" is either list: the board's tasks or this app's own.
+        "can_edit_tasks": request.user.is_staff,
+        "has_tasks": Task.objects.filter(active=True).exists() or bool(task_views.board_tasks()),
+        # The Amplify section: the same shape, with the posts there are to share.
+        "can_edit_posts": request.user.is_staff,
+        "post_count": ShareablePost.objects.filter(active=True).count(),
+        # The "Ask a company to help" card inside the Amplify section: it is
+        # there only when there is an ask to put to a company.
+        "ask_count": CompanyAsk.objects.filter(active=True).count(),
+        # The "What happened" section: it is there when there is something to
+        # read — the site's own posts, the other apps' own components, or
+        # something this person has done.
+        "has_news": feed or has_news_source(app_cards),
+        "has_activity": feed
+        or TaskClaim.objects.filter(user=request.user).exists()
+        or PostShare.objects.filter(user=request.user).exists()
+        or OnboardingState.objects.filter(user=request.user).exists(),
+    })
+
+
+def amplify_post(request, pk):
+    """The post's own page: the one a volunteer shares.
+
+    It is public, because a post is made to be shared: the link has to work for
+    whoever it is sent to, signed in or not. What it holds is the post's own
+    facts and where the post points, and nothing of anybody else."""
+    post = get_object_or_404(ShareablePost, pk=pk, active=True)
+    page_url = request.build_absolute_uri(reverse("amplify-post", args=[post.id]))
+    return render(request, "dashboard/amplify_post.html", {
+        "post": post,
+        "page_url": page_url,
+        "source_host": url_host(post.source_url),
+        "og_description": " · ".join(post.facts) or f"A post from {post.author}.",
+        "shared": (request.user.is_authenticated
+                   and PostShare.objects.filter(user=request.user, post=post).exists()),
+    })
+
+
+def task_status(claim, holder_name, is_holder):
+    """What the page says about the task's state, in one line.
+
+    The holder's name is shown when it is known. A holder with no name at all
+    is "another volunteer": a name is never made up."""
+    if claim is None:
+        return "Free. Nobody has taken this task on."
+    if is_holder:
+        return "You finished this task." if claim.completed_at else "You have this task."
+    if holder_name:
+        return f"Taken by {holder_name}."
+    return "Taken by another volunteer."
+
+
+def task_page(request, pk):
+    """The task's own page: what the volunteer is to do, and what they can do with it.
+
+    It is not public, like a post's page is: the page says who holds the task
+    and whether it is done, and that is other people's business too. A visitor
+    who is not signed in is sent to the sign-in page."""
+    if not request.user.is_authenticated:
+        return redirect_to_login(request.get_full_path(), "/auth/login/")
+    task = get_object_or_404(Task, pk=pk)
+    claim = TaskClaim.objects.filter(task=task).select_related("user").first()
+    holder = claim.user if claim else None
+    holder_name = name_of(holder) if holder else ""
+    is_holder = bool(claim and claim.user_id == request.user.id)
+    return render(request, "dashboard/task.html", {
+        "task": task,
+        "holder_name": holder_name,
+        "is_holder": is_holder,
+        "is_held": claim is not None,
+        "is_done": bool(claim and claim.completed_at),
+        "status": task_status(claim, holder_name, is_holder),
+        "board_host": url_host(task.url),
+        "board_url": board_url(),
+        # The volunteer's own progress: how many of the certificate's tasks
+        # they have done. Nobody else's progress is shown.
+        "progress": (case_advocate_progress(request.user)
+                     if task.counts_toward_certificate else None),
+    })
+
+
+def completions_page(request):
+    """What the staff can see: the tasks that have been done, and who did them.
+
+    The staff of this app are the ones who may change the tasks, so the check
+    is the same one they have everywhere else: `is_staff` on this host's own
+    account. A volunteer who finds this address gets nothing."""
+    if not request.user.is_authenticated:
+        return redirect_to_login(request.get_full_path(), "/auth/login/")
+    if not request.user.is_staff:
+        raise PermissionDenied
+    claims = (TaskClaim.objects.filter(completed_at__isnull=False)
+              .select_related("user", "task")
+              .order_by("-completed_at"))
+    # The name of the person who did each task, as this app calls a person.
+    rows = [{"claim": claim, "who": name_of(claim.user)} for claim in claims]
+    return render(request, "dashboard/completions.html", {
+        "rows": rows,
+    })
+
+
+def completion_delete(request, pk):
+    """Take a task off the board: the staff's own way of removing a done task.
+
+    The task goes, and the claim with it. A form posts here; the page it comes
+    from is the staff's list of what has been done."""
+    if not request.user.is_authenticated:
+        return redirect_to_login(request.get_full_path(), "/auth/login/")
+    if not request.user.is_staff:
+        raise PermissionDenied
+    claim = get_object_or_404(TaskClaim, pk=pk)
+    claim.task.delete()
+    return redirect("task-completions")
+
+
+def people_page(request):
+    """Where an admin adds people: emails in, and each one can start everywhere.
+
+    The staff of this app are its admins. What happened in each place is shown
+    per person, and the one link to send them, so nobody has to ask."""
+    if not request.user.is_authenticated:
+        return redirect_to_login(request.get_full_path(), "/auth/login/")
+    if not request.user.is_staff:
+        raise PermissionDenied
+    results, rejected, typed = [], [], ""
+    if request.method == "POST":
+        typed = request.POST.get("emails", "")
+        admin = request.POST.get("admin") == "on"
+        emails, rejected = parse_emails(typed)
+        results = [{"email": e, "steps": add_person(e, admin=admin)} for e in emails]
+        if not rejected:
+            typed = ""
+    start = settings.VOLKIT_PUBLIC_URL or request.build_absolute_uri("/").rstrip("/")
+    return render(request, "dashboard/people.html", {
+        "results": results, "rejected": rejected, "typed": typed,
+        "start_url": start + "/",
+        "places": [p for p, on in (("CRM (Elm)", crm_on()), ("Task board", board_on())) if on],
+        "admins": get_user_model().objects.filter(is_staff=True).order_by("email"),
+    })

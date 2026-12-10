@@ -1,0 +1,107 @@
+# Deploys VolKit. This file is the record of how it is deployed; it is run on
+# the server itself:
+#   sudo ansible-playbook -i deploy/ansible/inventory.ini deploy/ansible/playbook.yml -e @/opt/volkit/vars.yml
+# vars.yml: copy example-vars.yml, fill in, chmod 600, never commit it.
+# Before the first run: the Postgres database exists (cobox setup-new-app-vm.md,
+# create-app-db.sh), the OIDC client is registered at the issuer with redirect
+# https://<volkit_host>/auth/linkedtrust/callback, and the host routes volkit_host here.
+- hosts: volkit
+  become: true
+  vars:
+    volkit_repo: https://github.com/Raise-the-Voices/volkit.git
+    # The commit to deploy. "main" is the branch's tip, which moves while the
+    # deploy runs; a SHA is the commit CI tested, so what is deployed is what
+    # was checked. The update script passes the SHA the CI run was for.
+    volkit_version: main
+    volkit_dir: /opt/volkit
+    volkit_user: volkit
+    volkit_port: 8010
+    # Required, no defaults: volkit_host, volkit_database_url, volkit_database_url_owner,
+    # volkit_secret_key, volkit_oidc_client_id, volkit_oidc_client_secret.
+    # Optional, empty = that card is off:
+    volkit_site_name: Raise the Voices
+    volkit_ghost_url: ""
+    volkit_ghost_content_key: ""
+    volkit_ghost_admin_key: ""
+    volkit_cases_url: ""
+    volkit_task_board_url: ""
+    volkit_task_board_project: ""
+    volkit_redis_url: ""
+    volkit_help_name: ""
+    volkit_team_chat_url: ""
+    volkit_embed_origins: ""
+    # Adding people (/people/): empty = that place is skipped.
+    volkit_admin_emails: ""
+    volkit_crm_url: ""
+    volkit_crm_db: ""
+    volkit_crm_user: ""
+    volkit_crm_key: ""
+    volkit_task_board_auth: ""
+    volkit_task_board_role: ""
+    # First-deploy data (apps, nav). Existing rows are never changed.
+    # Empty = deploy/seed.json in the repo. Set it in vars.yml to override.
+    volkit_seed: {}
+  tasks:
+    - name: Packages
+      apt: {name: [git, python3-venv, nginx, redis-server], state: present}
+
+    - name: Service user
+      user: {name: "{{ volkit_user }}", system: true, home: "{{ volkit_dir }}", shell: /usr/sbin/nologin}
+
+    - name: Code
+      git: {repo: "{{ volkit_repo }}", dest: "{{ volkit_dir }}/app", version: "{{ volkit_version }}"}
+      become_user: "{{ volkit_user }}"
+      notify: restart volkit
+
+    - name: Python environment
+      pip: {requirements: "{{ volkit_dir }}/app/requirements.txt", virtualenv: "{{ volkit_dir }}/venv", virtualenv_command: python3 -m venv}
+      become_user: "{{ volkit_user }}"
+      notify: restart volkit
+
+    - name: Settings
+      template: {src: env.j2, dest: "{{ volkit_dir }}/app/.env", owner: "{{ volkit_user }}", mode: "0600"}
+      notify: restart volkit
+
+    - name: Seed file
+      copy:
+        content: "{{ (volkit_seed if volkit_seed else lookup('file', volkit_dir + '/app/deploy/seed.json') | from_json) | to_nice_json }}"
+        dest: "{{ volkit_dir }}/seed.json"
+        owner: "{{ volkit_user }}"
+        mode: "0600"
+
+    # The app role can read and write rows but not create tables; the owner role runs
+    # the migrations (cobox create-app-db.sh). Its URL never goes into .env.
+    - name: Migrate
+      command: "{{ volkit_dir }}/venv/bin/python manage.py migrate --noinput"
+      args: {chdir: "{{ volkit_dir }}/app"}
+      become_user: "{{ volkit_user }}"
+      environment: {DATABASE_URL: "{{ volkit_database_url_owner }}"}
+      changed_when: false
+
+    - name: Collect static, seed
+      command: "{{ volkit_dir }}/venv/bin/python manage.py {{ item }}"
+      args: {chdir: "{{ volkit_dir }}/app"}
+      become_user: "{{ volkit_user }}"
+      loop: ["collectstatic --noinput", "seed_places {{ volkit_dir }}/seed.json"]
+      changed_when: false
+
+    - name: systemd unit
+      template: {src: volkit.service.j2, dest: /etc/systemd/system/volkit.service}
+      notify: restart volkit
+
+    - name: nginx site
+      template: {src: nginx.conf.j2, dest: /etc/nginx/sites-available/volkit}
+      notify: reload nginx
+
+    - name: nginx site enabled
+      file: {src: /etc/nginx/sites-available/volkit, dest: /etc/nginx/sites-enabled/volkit, state: link}
+      notify: reload nginx
+
+    - name: Running
+      systemd: {name: volkit, enabled: true, state: started, daemon_reload: true}
+
+  handlers:
+    - name: restart volkit
+      systemd: {name: volkit, state: restarted, daemon_reload: true}
+    - name: reload nginx
+      systemd: {name: nginx, state: reloaded}

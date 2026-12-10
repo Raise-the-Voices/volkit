@@ -1,0 +1,61 @@
+{% extends "dashboard/base.html" %}
+{% load static %}
+{% comment %}
+The task's own page: what the volunteer is to do, and what they can do with it.
+
+Everything a volunteer needs to actually do the work is here: what it is, how
+long it takes, what it earns, who holds it, and the way to the board where the
+work is done. The actions are the volunteer's own: claim it, let it go, or mark
+it done.
+{% endcomment %}
+{% block title %}{{ task.title }} · {{ site_name }}{% endblock %}
+{% block content %}
+<article class="card task-page">
+  <span class="eyebrow">Task</span>
+  <h1 class="task-title">{{ task.title }}</h1>
+
+  <p class="task-desc">{{ task.description }}</p>
+
+  <dl class="task-facts">
+    {% if task.team %}
+    <div class="task-fact">
+      <dt class="task-fact-label">Team</dt>
+      <dd class="task-fact-value">{{ task.team }}</dd>
+    </div>
+    {% endif %}
+    {% if task.tags %}
+    <div class="task-fact">
+      <dt class="task-fact-label">Tags</dt>
+      <dd class="task-fact-value">{% for tag in task.tags %}<span class="next-chip">{{ tag }}</span>{% endfor %}</dd>
+    </div>
+    {% endif %}
+    <div class="task-fact">
+      <dt class="task-fact-label">Time</dt>
+      <dd class="task-fact-value">About {{ task.minutes }} minute{% if task.minutes != 1 %}s{% endif %}</dd>
+    </div>
+    {% if task.counts_toward_certificate %}
+    <div class="task-fact">
+      <dt class="task-fact-label">Certificate</dt>
+      <dd class="task-fact-value">Counts toward your Case Advocate certificate{% if progress %} — {{ progress.done }} of {{ progress.target }} done{% endif %}</dd>
+    </div>
+    {% endif %}
+  </dl>
+
+  <p class="task-status">{{ status }}</p>
+
+  <volkit-task-actions
+    data-up="{{ app_origin }}"
+    data-task-id="{{ task.id }}"
+    data-claimed="{% if is_holder %}1{% else %}0{% endif %}"
+    data-held="{% if is_held %}1{% else %}0{% endif %}"
+    data-completed="{% if is_done %}1{% else %}0{% endif %}"
+    data-holder="{{ holder_name }}"></volkit-task-actions>
+
+  {% if task.url %}
+  <p class="amp-source"><span class="amp-source-label">Board</span> <a class="amp-source-link" href="{{ task.url }}" target="_blank" rel="noopener noreferrer">{{ board_host }}</a></p>
+  {% endif %}
+</article>
+{% endblock %}
+{% block scripts %}
+<script src="{% static 'task.js' %}" defer></script>
+{% endblock %}

@@ -1,0 +1,184 @@
+"""Settings for VolKit, a dashboard app. Every value comes from the environment;
+.env.example lists them. Names shared across pieces are in CONTRACT.md section 10."""
+
+import os
+from pathlib import Path
+
+import environ
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+env = environ.Env()
+if not os.environ.get("RUNNING_TESTS"):
+    environ.Env.read_env(BASE_DIR / ".env")  # tests never read a developer's .env
+
+SITE_NAME = env("SITE_NAME", default="VolKit").strip() or "VolKit"
+SECRET_KEY = env("SECRET_KEY")
+DEBUG = env.bool("DEBUG", default=False)
+ALLOWED_HOSTS = env.list("ALLOWED_HOSTS", default=["localhost", "127.0.0.1"])
+CSRF_TRUSTED_ORIGINS = env.list("CSRF_TRUSTED_ORIGINS", default=[])
+
+INSTALLED_APPS = [
+    "django.contrib.admin",
+    "django.contrib.auth",
+    "django.contrib.contenttypes",
+    "django.contrib.sessions",
+    "django.contrib.messages",
+    "django.contrib.staticfiles",
+    "corsheaders",
+    "rest_framework",
+    "linkedtrust_auth",
+    "dashboard",
+    "ghost",
+]
+
+MIDDLEWARE = [
+    "django.middleware.security.SecurityMiddleware",
+    "whitenoise.middleware.WhiteNoiseMiddleware",
+    "corsheaders.middleware.CorsMiddleware",
+    "django.contrib.sessions.middleware.SessionMiddleware",
+    "django.middleware.common.CommonMiddleware",
+    "django.middleware.csrf.CsrfViewMiddleware",
+    "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "django.contrib.messages.middleware.MessageMiddleware",
+    "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    "dashboard.security.ScriptPolicyMiddleware",
+]
+
+ROOT_URLCONF = "config.urls"
+WSGI_APPLICATION = "config.wsgi.application"
+
+TEMPLATES = [
+    {
+        "BACKEND": "django.template.backends.django.DjangoTemplates",
+        "DIRS": [],
+        "APP_DIRS": True,
+        "OPTIONS": {
+            "context_processors": [
+                "django.template.context_processors.request",
+                "django.contrib.auth.context_processors.auth",
+                "django.contrib.messages.context_processors.messages",
+                "dashboard.context.volkit",
+            ],
+        },
+    },
+]
+
+DATABASES = {"default": env.db("DATABASE_URL")}
+
+AUTH_PASSWORD_VALIDATORS = []
+LANGUAGE_CODE = "en-us"
+TIME_ZONE = "UTC"
+USE_I18N = True
+USE_TZ = True
+
+STATIC_URL = "static/"
+STATIC_ROOT = BASE_DIR / "staticfiles"
+STORAGES = {
+    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    "staticfiles": {"BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage"},
+}
+# In development the stylesheet a browser holds must not outlive the file it
+# came from: Django's own static handler sends no cache headers, so a browser
+# keeps the copy it has and a changed file shows up minutes later, or not at
+# all. WhiteNoise serves the files from the app's own directories and asks the
+# browser to check again on every reload. The development server runs with
+# --nostatic, or Django's handler answers first.
+WHITENOISE_USE_FINDERS = DEBUG
+DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+
+# --- The cache ---
+# The board is read over the network and its answer is kept for a minute, so
+# the cache is shared: gunicorn runs two workers, and a cache that lives in one
+# worker's memory leaves the other worker reading the board for itself. Redis
+# is that shared place.
+# Unset: the cache is this process's own memory. Fine for one process and for
+# the tests; two workers would each keep their own copy.
+VOLKIT_REDIS_URL = env("VOLKIT_REDIS_URL", default="").strip()
+if VOLKIT_REDIS_URL:
+    CACHES = {
+        "default": {
+            "BACKEND": "django_redis.cache.RedisCache",
+            "LOCATION": VOLKIT_REDIS_URL,
+            "OPTIONS": {"CLIENT_CLASS": "django_redis.client.DefaultClient"},
+            "KEY_PREFIX": "volkit",
+        }
+    }
+else:
+    CACHES = {
+        "default": {
+            "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
+            "LOCATION": "volkit",
+        }
+    }
+
+# Sessions: host-only, HttpOnly, Lax (CONTRACT.md section 5).
+SESSION_COOKIE_SECURE = not DEBUG
+CSRF_COOKIE_SECURE = not DEBUG
+SESSION_COOKIE_SAMESITE = "Lax"
+# Named per app, so pieces on one host (localhost ports in development) keep separate sessions.
+SESSION_COOKIE_NAME = "volkit_session"
+CSRF_COOKIE_NAME = "volkit_csrftoken"
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+
+# --- Sign-in (CONTRACT.md section 1) ---
+OIDC_ISSUER = env("OIDC_ISSUER", default="https://live.linkedtrust.us").rstrip("/")
+AUTH_PROVIDERS = env.list("AUTH_PROVIDERS", default=["linkedtrust"])
+LINKEDTRUST_URL = OIDC_ISSUER
+LINKEDTRUST_CLIENT_ID = env("OIDC_CLIENT_ID")
+LINKEDTRUST_CLIENT_SECRET = env("OIDC_CLIENT_SECRET")
+LINKEDTRUST_SCOPES = "openid email profile trust"
+LOGIN_URL = "/auth/login/"
+
+# --- Pieces that embed this dashboard app's cards or read its API (CONTRACT.md section 5) ---
+EMBED_ORIGINS = env.list("EMBED_ORIGINS", default=[])
+CORS_ALLOWED_ORIGINS = EMBED_ORIGINS
+CORS_ALLOW_CREDENTIALS = True
+CORS_URLS_REGEX = r"^/api/"
+from corsheaders.defaults import default_headers  # noqa: E402
+
+CORS_ALLOW_HEADERS = [*default_headers, "x-embed"]
+
+REST_FRAMEWORK = {
+    "DEFAULT_AUTHENTICATION_CLASSES": ["dashboard.security.EmbedSessionAuthentication"],
+    "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],
+    "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
+}
+
+# --- VolKit's own settings. Unset: that card is off. ---
+# The Ghost site (raisethevoices.org). Content key: published posts. Admin key
+# ("id:secret"): each person's own drafts, matched by their email.
+VOLKIT_GHOST_URL = env("VOLKIT_GHOST_URL", default="").rstrip("/")
+VOLKIT_GHOST_CONTENT_KEY = env("VOLKIT_GHOST_CONTENT_KEY", default="")
+VOLKIT_GHOST_ADMIN_KEY = env("VOLKIT_GHOST_ADMIN_KEY", default="")
+# The task board: the app that holds the tasks a volunteer is given, and the
+# project they are a member of: it holds the team and their roles. Unset: the
+# "Your team" card is off, and the board is not in the nav.
+VOLKIT_TASK_BOARD_URL = env("VOLKIT_TASK_BOARD_URL", default="").strip()
+# The project on the task board whose tasks this app mirrors: its id, or its
+# slug. The board holds the tasks; this app reads them and shows what they say.
+# Unset: no board tasks are read, and the "Do this next" card shows only this
+# app's own list.
+VOLKIT_TASK_BOARD_PROJECT = env("VOLKIT_TASK_BOARD_PROJECT", default="").strip()
+# The cases app. Its own sign-in; the card is a link until it signs in with LinkedTrust.
+VOLKIT_CASES_URL = env("VOLKIT_CASES_URL", default="").rstrip("/")
+# Who a volunteer asks for help with a task, and the team chat where they can.
+# Unset: the "Do this next" section shows no help line.
+VOLKIT_HELP_NAME = env("VOLKIT_HELP_NAME", default="").strip()
+VOLKIT_TEAM_CHAT_URL = env("VOLKIT_TEAM_CHAT_URL", default="").strip()
+# --- Adding people (dashboard/people.py). Each place unset: that place is skipped. ---
+# Emails made admins (staff here) when they sign in, e.g. the coordinators.
+VOLKIT_ADMIN_EMAILS = [e.strip().lower() for e in env.list("VOLKIT_ADMIN_EMAILS", default=[]) if e.strip()]
+# The CRM (Odoo, read by Elm): its address, database, and an API user that may add users.
+VOLKIT_CRM_URL = env("VOLKIT_CRM_URL", default="").rstrip("/")
+VOLKIT_CRM_DB = env("VOLKIT_CRM_DB", default="").strip()
+VOLKIT_CRM_USER = env("VOLKIT_CRM_USER", default="").strip()
+VOLKIT_CRM_KEY = env("VOLKIT_CRM_KEY", default="").strip()
+# The task board's Authorization header for a project admin ("Bearer <token>" or
+# "Application <token>"), and the role a new member gets (unset: the project's first role).
+VOLKIT_TASK_BOARD_AUTH = env("VOLKIT_TASK_BOARD_AUTH", default="").strip()
+VOLKIT_TASK_BOARD_ROLE = env("VOLKIT_TASK_BOARD_ROLE", default="").strip()
+# The shared secret this app and the task board were given, for putting a person
+# on the team. Unset: nobody may be added to a team, and the board is only read.
+VOLKIT_TASK_BOARD_TOKEN = env("VOLKIT_TASK_BOARD_TOKEN", default="").strip()
+# This app's public address, for the link an admin sends a new person. Unset: this request's own.
+VOLKIT_PUBLIC_URL = env("VOLKIT_PUBLIC_URL", default="").rstrip("/")

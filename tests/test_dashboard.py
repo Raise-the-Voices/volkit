@@ -1,0 +1,269 @@
+"""The pages: the landing page, the dashboards, and the cards on them."""
+
+import json
+import re
+from pathlib import Path
+
+from dashboard import cards
+from dashboard.models import App
+
+LIB = "https://demos.linkedtrust.us/baobab/components/"
+STATIC = Path(__file__).resolve().parents[1] / "dashboard" / "static"
+
+
+def _rules(css):
+    """The rules of a stylesheet: (selector, declarations), the first of each."""
+    css = re.sub(r"/\*.*?\*/", "", css, flags=re.S)
+    found = {}
+    for selector, body in re.findall(r"([^{}]+)\{([^{}]*)\}", css):
+        for name in selector.split(","):
+            found.setdefault(name.strip(), dict(re.findall(r"([-\w]+)\s*:\s*([^;]+);", body)))
+    return found
+
+
+def test_signed_out_lands_on_the_sign_in_page(client, db):
+    assert "/auth/login/" in client.get("/").content.decode()
+    assert client.get("/d/home/")["Location"].startswith("/auth/login/")
+
+
+def test_signed_in_lands_on_the_home_dashboard(client, person):
+    client.force_login(person)
+    body = client.get("/").content.decode()
+    assert '<h1 class="dash-title">Volunteer Dashboard</h1>' in body
+    assert "<site-nav" in body
+
+
+def test_dashboard_loads_scripts_only_from_apps(client, person):
+    App.objects.create(slug="crm", name="CRM", app_url="https://crm.example/",
+                       api_url="https://crm.example", embed_url="https://crm.example/embed/crm.js")
+    client.force_login(person)
+    assert client.get("/")["Content-Security-Policy"] == "script-src 'self' https://crm.example"
+
+
+def test_cards_from_apps_own_scripts_and_requires(client, person, settings, tmp_path, monkeypatch):
+    App.objects.create(slug="crm", name="CRM", app_url="https://crm.example/",
+                       api_url="https://crm.example", embed_url="https://crm.example/embed/crm.js")
+    (tmp_path / "home.json").write_text(json.dumps({"title": "Volunteer Dashboard", "cards": [
+        {"id": "people", "w": 6, "title": "People", "app": "crm", "tag": "crm-people"},
+        {"id": "mine", "w": 6, "title": "Mine", "tag": "acme-mine", "script": "embed/acme.js"},
+        {"id": "cases", "w": 6, "title": "Cases", "template": "dashboard/cards/plain.html", "requires": "CASES_URL"},
+    ]}))
+    monkeypatch.setattr(cards, "DASHBOARDS", tmp_path)
+    client.force_login(person)
+    body = client.get("/").content.decode()
+    assert '<h1 class="dash-title">Volunteer Dashboard</h1>' in body
+    assert '<crm-people data-app="https://crm.example/" data-up="https://crm.example"></crm-people>' in body
+    assert '<acme-mine data-up="http://testserver"></acme-mine>' in body
+    assert "/static/embed/acme.js" in body and "https://crm.example/embed/crm.js" in body
+    assert 'data-card="cases"' not in body
+    settings.CASES_URL = "https://cases.example"
+    assert 'data-card="cases"' in client.get("/").content.decode()
+
+
+def test_library_cards_only_from_an_app_origin(client, person, tmp_path, monkeypatch, caplog):
+    (tmp_path / "home.json").write_text(json.dumps({"title": "Home", "cards": [
+        {"id": "claims", "tag": "lt-claims", "script": LIB + "lt-claims.js",
+         "attrs": {"data-up": "https://live.linkedtrust.us", "data-query": "elmwood"}},
+        {"id": "bad", "tag": "evil-card", "script": "https://evil.example/x.js"},
+    ]}))
+    monkeypatch.setattr(cards, "DASHBOARDS", tmp_path)
+    client.force_login(person)
+    assert 'data-card="claims"' not in client.get("/").content.decode()
+    assert "not an app's origin" in caplog.text
+    App.objects.create(slug="lib", name="Components", app_url=LIB, api_url=LIB, embed_url=LIB + "lt-claims.js")
+    body = client.get("/").content.decode()
+    assert '<lt-claims data-query="elmwood" data-up="https://live.linkedtrust.us"></lt-claims>' in body
+    assert "evil" not in body
+
+
+def test_a_cards_title_level_reaches_the_page(client, person, tmp_path, monkeypatch):
+    """A card's own file says whether its title is a heading or an eyebrow."""
+    (tmp_path / "home.json").write_text(json.dumps({"title": "Home", "cards": [
+        {"id": "index", "w": 3, "title": "Getting started", "title_level": "eyebrow",
+         "template": "dashboard/cards/plain.html"},
+        {"id": "cases", "w": 6, "title": "Cases", "template": "dashboard/cards/plain.html"},
+    ]}))
+    monkeypatch.setattr(cards, "DASHBOARDS", tmp_path)
+    client.force_login(person)
+    body = client.get("/").content.decode()
+    assert '<span class="card-title eyebrow">Getting started</span>' in body
+    assert '<span class="card-title">Cases</span>' in body
+
+
+def test_a_title_level_we_do_not_know_is_logged(client, person, tmp_path, monkeypatch, caplog):
+    """The card still shows; its title stays a heading."""
+    (tmp_path / "home.json").write_text(json.dumps({"title": "Home", "cards": [
+        {"id": "cases", "w": 6, "title": "Cases", "title_level": "shouty",
+         "template": "dashboard/cards/plain.html"},
+    ]}))
+    monkeypatch.setattr(cards, "DASHBOARDS", tmp_path)
+    client.force_login(person)
+    assert '<span class="card-title">Cases</span>' in client.get("/").content.decode()
+    assert "title_level" in caplog.text
+
+
+def test_a_card_whose_setting_does_not_exist_is_logged(client, person, tmp_path, monkeypatch, caplog):
+    """A name that is not a setting is a mistake, not a card that is off."""
+    (tmp_path / "home.json").write_text(json.dumps({"title": "Home", "cards": [
+        {"id": "typo", "w": 6, "title": "Typo", "template": "dashboard/cards/plain.html",
+         "requires": "CASES_URL"},
+    ]}))
+    monkeypatch.setattr(cards, "DASHBOARDS", tmp_path)
+    client.force_login(person)
+    assert 'data-card="typo"' not in client.get("/").content.decode()
+    assert "CASES_URL" in caplog.text
+
+
+def test_a_card_whose_setting_is_unset_is_off_and_says_nothing(client, person, tmp_path, monkeypatch, caplog):
+    """A setting that is unset means the card is off. That is not worth a warning."""
+    (tmp_path / "home.json").write_text(json.dumps({"title": "Home", "cards": [
+        {"id": "cases", "w": 6, "title": "Cases", "template": "dashboard/cards/plain.html",
+         "requires": "VOLKIT_CASES_URL"},
+    ]}))
+    monkeypatch.setattr(cards, "DASHBOARDS", tmp_path)
+    client.force_login(person)
+    assert 'data-card="cases"' not in client.get("/").content.decode()
+    assert "VOLKIT_CASES_URL" not in caplog.text
+
+
+# --- The page's columns: the sidebar, and the grid beside it. ---
+
+def test_the_sidebar_stays_in_view_while_the_page_scrolls():
+    """The sidebar is the page's own column beside the grid, and it sticks to
+    the top of it: Getting started is in view wherever the page is scrolled to."""
+    rules = _rules((STATIC / "dashboard.css").read_text())
+    side = rules.get(".dash-side", {})
+    assert side.get("position") == "sticky", "the sidebar does not stick"
+    assert side.get("top"), "the sidebar has no top to stick to"
+    cols = rules.get(".dash-cols", {})
+    assert cols.get("align-items") == "start", "the sidebar is stretched, so it cannot travel"
+
+
+def test_nothing_between_the_sidebar_and_the_page_clips_it():
+    """A sticky column travels only while nothing above it clips it."""
+    rules = _rules((STATIC / "dashboard.css").read_text())
+    for selector in ("body", ".page", ".dash-cols", ".dash-side"):
+        overflow = rules.get(selector, {}).get("overflow")
+        assert not overflow, f"{selector} clips the sidebar: overflow {overflow}"
+
+
+def test_a_sidebar_card_with_nothing_to_show_hides():
+    """There is no grid in the sidebar to take an empty card off, so the card
+    hides itself."""
+    css = (STATIC / "dashboard.css").read_text()
+    assert ":has(" in css, "an empty card in the sidebar would still show"
+    rule = [line for line in css.splitlines() if ".dash-side .card" in line and ":has(" in line]
+    assert rule, "the sidebar has no rule for a card with nothing to show"
+
+
+def test_the_sidebar_card_is_not_a_card_of_the_grid(client, person):
+    """It is the page's own column: the person cannot drag it about, and it
+    stays in view while the page scrolls."""
+    client.force_login(person)
+    page = client.get("/").content.decode()
+    grid = page.index("<dashboard-grid")
+    end = page.index("</dashboard-grid>")
+    tag = re.search(r'<section class="card"[^>]*data-card="getting-started"[^>]*>', page)
+    assert tag, "Getting started is not a card"
+    assert not grid < page.index(tag.group(0)) < end, "Getting started is a card of the grid"
+    assert "data-w=" not in tag.group(0), "the sidebar card has a width of its own"
+
+
+def test_a_cards_place_reaches_the_grid(client, person):
+    """The width the file gives a card reaches the grid, so the grid can put
+    it there."""
+    client.force_login(person)
+    page = client.get("/").content.decode()
+    assert 'data-card="my-articles" data-w="6"' in page
+
+
+def test_the_name_and_the_controls_share_a_row(client, person):
+    """The page's name on the left, the grid's controls on the right. On a
+    narrow screen the controls wrap to a row of their own, still at the right."""
+    rules = _rules((STATIC / "dashboard.css").read_text())
+    head = rules.get(".dash-head", {})
+    assert head.get("display") == "flex"
+    assert head.get("justify-content") == "space-between"
+    assert head.get("flex-wrap") == "wrap", "the row does not wrap on a narrow screen"
+    client.force_login(person)
+    page = client.get("/").content.decode()
+    assert '<div class="dash-head">' in page
+    assert "data-grid-tools" in page, "the page gives the controls no place of their own"
+
+
+# --- A card inside a section: an app's own component, in a section's body. ---
+
+def test_an_in_section_card_is_not_a_card_of_the_grid(client, person, tmp_path, monkeypatch):
+    """A card inside a section has no place on the grid: the person cannot drag
+    it about, and the section's own heading is above it."""
+    App.objects.create(slug="cases", name="Cases", app_url="https://cases.example/",
+                       api_url="https://cases.example", embed_url="https://cases.example/embed/activity.js")
+    (tmp_path / "home.json").write_text(json.dumps({"title": "Home", "cards": [
+        {"id": "feed", "w": 12, "x": 0, "y": 0, "section": "dashboard/activity_all.html"},
+        {"id": "cases_activity", "in_section": True, "tag": "rtv-activity", "app": "cases"},
+    ]}))
+    monkeypatch.setattr(cards, "DASHBOARDS", tmp_path)
+    client.force_login(person)
+    page = client.get("/").content.decode()
+    assert 'data-card="cases_activity"' not in page
+    # It is inside the section, which is the card of the grid.
+    section = page.index('data-card="feed"')
+    assert section < page.index("<rtv-activity")
+
+
+def test_an_in_section_card_carries_the_apps_own_backend_and_page(client, person, tmp_path, monkeypatch):
+    """The component reads its own backend, given as data-up: this app's
+    backend is not called by another app's backend."""
+    App.objects.create(slug="cases", name="Cases", app_url="https://cases.example/",
+                       api_url="https://cases.example", embed_url="https://cases.example/embed/activity.js")
+    (tmp_path / "home.json").write_text(json.dumps({"title": "Home", "cards": [
+        {"id": "feed", "w": 12, "x": 0, "y": 0, "section": "dashboard/activity_all.html"},
+        {"id": "cases_activity", "in_section": True, "tag": "rtv-activity", "app": "cases"},
+    ]}))
+    monkeypatch.setattr(cards, "DASHBOARDS", tmp_path)
+    client.force_login(person)
+    page = client.get("/").content.decode()
+    assert '<rtv-activity data-app="https://cases.example/" data-up="https://cases.example"></rtv-activity>' in page
+
+
+def test_the_apps_own_file_is_loaded_for_an_in_section_card(client, person, tmp_path, monkeypatch):
+    """The component's own file has to be on the page, or the element is empty."""
+    App.objects.create(slug="cases", name="Cases", app_url="https://cases.example/",
+                       api_url="https://cases.example", embed_url="https://cases.example/embed/activity.js")
+    (tmp_path / "home.json").write_text(json.dumps({"title": "Home", "cards": [
+        {"id": "feed", "w": 12, "x": 0, "y": 0, "section": "dashboard/activity_all.html"},
+        {"id": "cases_activity", "in_section": True, "tag": "rtv-activity", "app": "cases"},
+    ]}))
+    monkeypatch.setattr(cards, "DASHBOARDS", tmp_path)
+    client.force_login(person)
+    page = client.get("/").content.decode()
+    assert "https://cases.example/embed/activity.js" in page
+
+
+def test_an_in_section_card_whose_app_is_not_there_is_left_out(client, person, tmp_path, monkeypatch, caplog):
+    """The app was never added under Apps: the page is not broken by it, and
+    the reason is said."""
+    (tmp_path / "home.json").write_text(json.dumps({"title": "Home", "cards": [
+        {"id": "feed", "w": 12, "x": 0, "y": 0, "section": "dashboard/activity_all.html"},
+        {"id": "cases_activity", "in_section": True, "tag": "rtv-activity", "app": "cases"},
+    ]}))
+    monkeypatch.setattr(cards, "DASHBOARDS", tmp_path)
+    client.force_login(person)
+    page = client.get("/").content.decode()
+    assert "<rtv-activity" not in page
+    assert "no app 'cases'" in caplog.text
+
+
+def test_an_in_section_card_takes_its_own_attributes(client, person, tmp_path, monkeypatch):
+    """The file says what the element needs on it, over and above the app's own."""
+    App.objects.create(slug="cases", name="Cases", app_url="https://cases.example/",
+                       api_url="https://cases.example", embed_url="https://cases.example/embed/activity.js")
+    (tmp_path / "home.json").write_text(json.dumps({"title": "Home", "cards": [
+        {"id": "feed", "w": 12, "x": 0, "y": 0, "section": "dashboard/activity_all.html"},
+        {"id": "cases_activity", "in_section": True, "tag": "rtv-activity", "app": "cases",
+         "attrs": {"data-merge": "1"}},
+    ]}))
+    monkeypatch.setattr(cards, "DASHBOARDS", tmp_path)
+    client.force_login(person)
+    page = client.get("/").content.decode()
+    assert '<rtv-activity data-app="https://cases.example/" data-merge="1" data-up="https://cases.example"></rtv-activity>' in page

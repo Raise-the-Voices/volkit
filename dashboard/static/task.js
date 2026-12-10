@@ -1,0 +1,160 @@
+// The task's own page: what the volunteer can do with the task they are reading.
+//
+// Claim it, let it go, or mark it done. The facts on the page are the server's
+// job; this is the row of buttons under them.
+//
+// It talks to this app's own backend, given as data-up, and holds no hostname of
+// its own. Vanilla JS, no framework, no build step, no shadow DOM.
+
+(function () {
+  'use strict';
+
+  var HERE = document.currentScript.src;
+  var KIT = new URL('embed/kit.js', HERE).href;
+  var SLUG = 'volkit-task';
+
+  function loadKit() {
+    return new Promise(function (resolve, reject) {
+      if (window.embedKits && window.embedKits[KIT]) return resolve(window.embedKits[KIT](SLUG));
+      var script = document.createElement('script');
+      script.src = KIT;
+      script.onload = function () { resolve(window.embedKits[KIT](SLUG)); };
+      script.onerror = reject;
+      document.head.appendChild(script);
+    });
+  }
+
+  // A quiet text button: the same look as the card's own quiet links.
+  function quietButton(text, onClick) {
+    var button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'next-alt';
+    button.textContent = text;
+    button.addEventListener('click', onClick);
+    return button;
+  }
+
+  customElements.define('volkit-task-actions', class extends HTMLElement {
+    connectedCallback() {
+      var host = this;
+      this.id = this.dataset.taskId;
+      this.claimed = this.dataset.claimed === '1';
+      this.completed = this.dataset.completed === '1';
+      this.holder = this.dataset.holder || '';
+      // Whether anybody holds the task. It is not the same as the name: a
+      // holder with no name is still a holder.
+      this.held = this.dataset.held === '1';
+      this.status = document.createElement('p');
+      this.status.className = 'task-status-line';
+      this.status.setAttribute('role', 'status');
+      this.row = document.createElement('div');
+      this.row.className = 'task-actions';
+      this.replaceChildren(this.row, this.status);
+      this.paint();
+      loadKit().then(function (kit) {
+        host.kit = kit;
+      });
+    }
+
+    // The row of buttons: what the volunteer can do with the task right now.
+    paint() {
+      var host = this;
+      this.row.replaceChildren();
+
+      if (this.claimed) {
+        if (!this.completed) {
+          var done = document.createElement('button');
+          done.type = 'button';
+          done.className = 'btn next-done';
+          done.textContent = 'Mark as done';
+          done.addEventListener('click', function () { host.complete(); });
+          this.row.appendChild(done);
+        } else {
+          var finished = document.createElement('span');
+          finished.className = 'next-done-note';
+          finished.textContent = 'Done';
+          this.row.appendChild(finished);
+        }
+        var release = quietButton('release it', function () { host.release(); });
+        release.classList.add('task-release');
+        this.row.appendChild(release);
+        return;
+      }
+
+      if (this.held) {
+        // Somebody else has it: there is nothing to press. A holder with no
+        // name is still a holder, so the button does not come back.
+        var taken = document.createElement('span');
+        taken.className = 'next-taken';
+        taken.textContent = 'Taken by ' + (this.holder || 'another volunteer');
+        this.row.appendChild(taken);
+        return;
+      }
+
+      var claim = document.createElement('button');
+      claim.type = 'button';
+      claim.className = 'btn';
+      claim.textContent = 'Claim this task';
+      claim.addEventListener('click', function () { host.claim(); });
+      this.row.appendChild(claim);
+    }
+
+    claim() {
+      var host = this;
+      this.say('Claiming the task…');
+      this.kit.request(this, 'POST', '/api/tasks/' + this.id + '/claim/', {})
+        .then(function () {
+          host.claimed = true;
+          host.held = true;
+          host.say('The task is yours.');
+          host.paint();
+        })
+        .catch(function (error) {
+          // Somebody else got there first: the server says who holds it.
+          if (error.status === 409 && error.data && error.data.claimed_by) {
+            host.held = true;
+            host.holder = error.data.claimed_by.name || '';
+            host.say('Taken by ' + (host.holder || 'another volunteer') + '.', true);
+          } else {
+            host.say('The task was not claimed.', true);
+          }
+          host.paint();
+        });
+    }
+
+    release() {
+      var host = this;
+      this.say('Letting the task go…');
+      this.kit.request(this, 'DELETE', '/api/tasks/' + this.id + '/claim/', {})
+        .then(function () {
+          host.claimed = false;
+          host.held = false;
+          host.holder = '';
+          host.say('The task is free again.');
+          host.paint();
+        })
+        .catch(function () {
+          host.say('The task was not let go.', true);
+        });
+    }
+
+    complete() {
+      var host = this;
+      this.say('Marking the task as done…');
+      this.kit.request(this, 'POST', '/api/tasks/' + this.id + '/complete/', {})
+        .then(function () {
+          host.completed = true;
+          host.say('The task is done.');
+          host.paint();
+        })
+        .catch(function () {
+          host.say('The task was not marked as done.', true);
+        });
+    }
+
+    say(text, isError) {
+      this.status.textContent = text;
+      this.status.classList.toggle('task-status-line-error', !!isError);
+    }
+  });
+})();

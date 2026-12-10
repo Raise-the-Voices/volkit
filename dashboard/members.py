@@ -1,0 +1,162 @@
+"""Putting a person on the team: one email address, and a name and a role if
+the coordinator has them.
+
+The task board holds the membership — the project, the people on it, and the
+role each one has. This app does not keep a copy: it asks the board to write
+the membership, and then shows the roster the board answers with. Taiga stays
+the one owner of that record.
+
+A write is for the editors of this app. A volunteer reads the team and does
+not change it.
+
+The board is the one that may be down, slow, or answering something we cannot
+read. Then nobody was added, and the page says so: an add that half-happened
+is worse than one that did not happen.
+"""
+
+import json
+import logging
+import urllib.error
+import urllib.request
+
+from django.conf import settings
+from django.urls import path
+from rest_framework import serializers, status
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
+from .security import IsEditor
+from .team import forget, team_for
+
+log = logging.getLogger(__name__)
+
+TIMEOUT = 10
+MEMBERS_PATH = "/api/v1/team/members"
+
+# The limits of the three fields. They are the task board's own: an email
+# address is 255 characters there, a name 256, a role's name 200. The email
+# address is held a little shorter, the way an address is held everywhere else
+# in this app.
+MEMBER_EMAIL_MAX = 254
+MEMBER_NAME_MAX = 256
+MEMBER_ROLE_MAX = 200
+
+
+class MemberAddSerializer(serializers.Serializer):
+    """The three fields of an add: the address is needed, the other two are
+    not. There is no model: the board keeps the record."""
+
+    email = serializers.EmailField(max_length=MEMBER_EMAIL_MAX, allow_blank=False,
+                                   trim_whitespace=True)
+    name = serializers.CharField(max_length=MEMBER_NAME_MAX, required=False,
+                                 allow_blank=True, default="", trim_whitespace=True)
+    role = serializers.CharField(max_length=MEMBER_ROLE_MAX, required=False,
+                                 allow_blank=True, default="", trim_whitespace=True)
+
+
+def _base():
+    """The task board's address, without a trailing slash."""
+    return settings.VOLKIT_TASK_BOARD_URL.rstrip("/")
+
+
+def _post(payload):
+    """The board's answer to the write, as JSON.
+
+    Raises when the board is unreachable, answers something we cannot read, or
+    answers a shape we did not expect."""
+    body = json.dumps(payload).encode()
+    headers = {"Content-Type": "application/json", "Accept": "application/json"}
+    if settings.VOLKIT_TASK_BOARD_TOKEN:
+        headers["X-Volkit-Token"] = settings.VOLKIT_TASK_BOARD_TOKEN
+    req = urllib.request.Request(f"{_base()}{MEMBERS_PATH}", body, method="POST",
+                                 headers=headers)
+    with urllib.request.urlopen(req, timeout=TIMEOUT) as r:
+        return json.load(r)
+
+
+def _said(error):
+    """What the board said, in one line, for the page.
+
+    The board's own message is the useful one: it says which role was not
+    found, or that the person is already on the team."""
+    if isinstance(error, urllib.error.HTTPError):
+        try:
+            answer = json.loads(error.read().decode(errors="replace"))
+        except (ValueError, OSError):
+            answer = {}
+        if isinstance(answer, dict) and answer.get("error"):
+            return str(answer["error"])
+        return f"The task board answered {error.code}."
+    return str(error)[:200] or error.__class__.__name__
+
+
+def _status_of(error, fallback):
+    """The status to answer the page with, given the board's own answer.
+
+    A board that refuses — 400, 409 — is the board's answer, and the card
+    shows its message: the add did not happen, and the reason is known. A
+    board that is down, slow, or answering something unreadable is not an
+    answer at all, and the page says the board could not be reached."""
+    if isinstance(error, urllib.error.HTTPError) and 400 <= error.code < 500:
+        return error.code
+    return fallback
+
+
+class MemberAddView(APIView):
+    """Put a person on the team. A write is for the editors."""
+
+    permission_classes = [IsAuthenticated]
+
+    def get_permissions(self):
+        if self.request.method == "POST":
+            return [IsAuthenticated(), IsEditor()]
+        return super().get_permissions()
+
+    def post(self, request):
+        serializer = MemberAddSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        values = serializer.validated_data
+        email = values["email"].strip().lower()
+
+        if not settings.VOLKIT_TASK_BOARD_URL or not settings.VOLKIT_TASK_BOARD_TOKEN:
+            # Unset: the write is closed, and the card hides its button.
+            return Response({"error": "Nobody may be added to the team yet."},
+                            status=status.HTTP_503_SERVICE_UNAVAILABLE)
+
+        payload = {"email": email}
+        if values.get("name"):
+            payload["name"] = values["name"]
+        if values.get("role"):
+            payload["role"] = values["role"]
+
+        try:
+            answer = _post(payload)
+        except (OSError, ValueError, KeyError) as error:
+            log.warning("team add failed: %s", error)
+            return Response({"error": _said(error)},
+                            status=_status_of(error,
+                                              status.HTTP_503_SERVICE_UNAVAILABLE))
+
+        team = answer.get("team") if isinstance(answer, dict) else None
+        added = answer.get("added") if isinstance(answer, dict) else None
+        if not isinstance(team, dict):
+            return Response({"error": "The task board answered something we cannot read."},
+                            status=status.HTTP_503_SERVICE_UNAVAILABLE)
+
+        # The roster this app holds for that person is the old one: the write
+        # changed it, so it is let go and read again.
+        forget(email)
+        return Response({
+            "team": team,
+            "added": added if isinstance(added, dict) else {},
+            # The roster as this app shows it, so the card repaints from the
+            # answer and does not ask a second time.
+            "members": [one for one in team.get("members", [])
+                        if isinstance(one, dict) and one.get("name")],
+        }, status=status.HTTP_201_CREATED)
+
+
+urls = [
+    path("members/", MemberAddView.as_view()),
+]

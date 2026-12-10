@@ -1,0 +1,153 @@
+"""What the signed-in person has done, and what is new in the apps this dashboard
+shows.
+
+Two lists, and they are kept apart on purpose:
+
+  * `/api/activity/mine/` is this app's own record of the person's own doings:
+    the tasks they took on, the posts they shared, the onboarding steps they
+    ticked. It is read from this app's tables and from nowhere else. A person's
+    own doings are nobody else's business.
+
+  * `/api/news/` is what is new: this app's own site posts (from Ghost) and
+    whatever an app's own component says. Each app's component talks to its own
+    backend, given as `data-up`, so the browser merges the lists. This app's
+    backend never calls another app's backend.
+
+There is no certificate here and no counter of points: the certificate is issued
+through LinkedTrust, and until those endpoints are wired in there is nothing
+real to show.
+
+Every entry is dated by when the row was written, so the feed reads "2h", "Tue",
+"24 Jul" — the time a thing happened to the dashboard, not the time it happened
+in the world.
+
+Every entry carries a label: the kind of thing it was, in words ("Claimed a
+task"). The card's badge shows that, so the card holds no words of its own, and
+another app's entries bring their own.
+"""
+
+from django.urls import path
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
+from .models import OnboardingState, PostShare, ShareablePost, TaskClaim
+from .onboarding import onboarding_list
+
+# The kinds of thing that can be in the feed. The kind says what the entry is,
+# so the card can style it without reading the text.
+KIND_CLAIMED = "claimed"
+KIND_SHARED = "shared"
+KIND_ONBOARDING = "onboarding"
+
+# What each kind is, in words. The card's badge says this, so the card needs no
+# vocabulary of its own. Another app's entries bring their own words.
+KIND_LABELS = {
+    KIND_CLAIMED: "Claimed a task",
+    KIND_SHARED: "Shared a post",
+    KIND_ONBOARDING: "Completed a step",
+}
+
+# The most entries one list holds. A long list is not a page.
+DEFAULT_LIMIT = 20
+MAX_LIMIT = 100
+
+
+def entry(kind, entry_id, title, detail, url, occurred_at):
+    """One entry, in the shape the list is sent in.
+
+    The label is the kind of thing it was, in words: the card's badge shows it,
+    so the card holds no words of its own. A kind with no words has no badge."""
+    return {
+        "kind": kind,
+        "id": entry_id,
+        "title": title,
+        "detail": detail,
+        "url": url,
+        "occurred_at": occurred_at,
+        "label": KIND_LABELS.get(kind, ""),
+    }
+
+
+def limit_of(request, default=DEFAULT_LIMIT, most=MAX_LIMIT):
+    """How many entries to give: what was asked for, held to the limits."""
+    try:
+        return max(1, min(int(request.GET.get("limit", default)), most))
+    except ValueError:
+        return default
+
+
+def entries_of(user, limit):
+    """What this person has done, newest first.
+
+    Only this app's own tables are read: a claim, a share, a ticked onboarding
+    step. Nothing is copied in from another system, and nothing is invented."""
+    entries = []
+
+    for claim in (TaskClaim.objects.filter(user=user)
+                  .select_related("task")
+                  .order_by("-created_at")[:limit]):
+        entries.append(entry(
+            KIND_CLAIMED,
+            f"claim-{claim.id}",
+            claim.task.title,
+            claim.task.team,
+            claim.task.url,
+            claim.created_at.isoformat(),
+        ))
+
+    for share in (PostShare.objects.filter(user=user)
+                  .select_related("post")
+                  .order_by("-created_at")[:limit]):
+        entries.append(entry(
+            KIND_SHARED,
+            f"share-{share.id}",
+            share.post.summary,
+            share.post.author,
+            share.post.source_url,
+            share.created_at.isoformat(),
+        ))
+
+    entries.extend(onboarding_entries(user, limit))
+
+    entries.sort(key=lambda e: e["occurred_at"], reverse=True)
+    return entries[:limit]
+
+
+def onboarding_entries(user, limit):
+    """The onboarding steps this person ticked, newest first.
+
+    The steps are ticked one at a time and the row holds no time of its own
+    beyond the last change, so every step shares the row's timestamp. The
+    person's last change is when the list they show was true."""
+    state = OnboardingState.objects.filter(user=user).first()
+    if not state or not isinstance(state.done, list):
+        return []
+    labels = {s["id"]: s["label"] for s in onboarding_list()[0]}
+    ticked = [s for s in state.done if isinstance(s, str)]
+    if not ticked:
+        return []
+    when = state.updated_at.isoformat()
+    return [entry(
+        KIND_ONBOARDING,
+        f"onboarding-{step}",
+        labels.get(step, step),
+        "",
+        "",
+        when,
+    ) for step in ticked[:limit]]
+
+
+class MyActivityView(APIView):
+    """The signed-in person's own doings: the tasks they took, the posts they
+    shared, the onboarding steps they ticked. Only they see it."""
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        return Response({"entries": entries_of(request.user, limit_of(request))})
+
+
+urls = [
+    path("activity/mine/", MyActivityView.as_view()),
+]

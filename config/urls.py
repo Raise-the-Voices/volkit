@@ -1,0 +1,35 @@
+from django.contrib import admin
+from django.urls import include, path
+
+from linkedtrust_auth.views import RedirectView
+
+from dashboard import (activity, amplify, asks, auth, cases, certificates, layouts,
+                      members, nav, news, onboarding, tasks, team, views)
+from ghost import views as ghost_views
+
+urlpatterns = [
+    path("admin/", admin.site.urls),
+    path("auth/login/", auth.login_page, name="login"),
+    path("auth/linkedtrust/redirect", RedirectView.as_view(), name="linkedtrust_start"),
+    path("auth/linkedtrust/callback", auth.Callback.as_view(), name="linkedtrust_callback"),
+    path("api/", include(layouts.urls)),
+    path("api/", include(nav.urls)),
+    path("api/", include(onboarding.urls)),
+    path("api/", include(certificates.urls)),
+    path("api/", include(tasks.urls)),
+    path("api/", include(amplify.urls)),
+    path("api/", include(asks.urls)),
+    path("api/", include(cases.urls)),
+    path("api/", include(team.urls)),
+    path("api/", include(members.urls)),
+    path("api/", include(activity.urls)),
+    path("api/", include(news.urls)),
+    path("api/", include(ghost_views.urls)),
+    path("", views.home, name="home"),
+    path("d/<slug:dashboard>/", views.dashboard, name="dashboard"),
+    path("amplify/<int:pk>/", views.amplify_post, name="amplify-post"),
+    path("tasks/completions/", views.completions_page, name="task-completions"),
+    path("tasks/completions/<int:pk>/delete/", views.completion_delete, name="task-completion-delete"),
+    path("tasks/<int:pk>/", views.task_page, name="task-page"),
+    path("people/", views.people_page, name="people"),
+]

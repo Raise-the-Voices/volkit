@@ -1,0 +1,462 @@
+# VolKit — working rules
+
+Read [AGENTS.md](AGENTS.md) first: this app's rules, and
+[baobab's AGENTS.md](https://github.com/Cooperation-org/baobab/blob/main/AGENTS.md), its checks
+on a diff. This file adds the engineering workflow and the quality standards below.
+
+## What this is
+
+VolKit is the Raise the Voices volunteer dashboard: one page, what is next for me. A dashboard
+app: sign-in, a nav bar, and dashboards of web components from other apps, each person
+arranging their own. It holds no permissions and no list of members: each app's backend
+decides what the viewer sees. It grows by cards, not by pages, and copies no data: a record
+another system owns is shown there and linked to by URL.
+
+## Where things are
+
+| Path | What |
+|---|---|
+| `config/settings.py`, `config/settings_test.py` | Every value from the environment (django-environ); `.env` is read at startup, except under tests, where the values are fixed: SQLite in memory, no Postgres |
+| `dashboard/models.py` | The only tables: `Identity`, `App`, `NavPlace`, `DashLayout`, `OnboardingState`, `Task`, `TaskClaim`, `ShareablePost`, `PostShare`, `CompanyAsk`, `CompanyAskDraft` |
+| `dashboard/cards.py` | The rules for a card: what a dashboard file says, what shows, what is left out |
+| `dashboard/views.py`, `dashboard/templatetags/` | The pages: `/`, `/d/<dashboard>/` and `/amplify/<id>/`; `element_card` renders a custom element with its `data-*` attributes |
+| `dashboard/layouts.py`, `dashboard/nav.py`, `dashboard/onboarding.py`, `dashboard/tasks.py`, `dashboard/amplify.py` | The endpoints: `/api/me/layouts/<dashboard>/`, `/api/nav/`, `/api/logout/`, `/api/me/onboarding/`, `/api/tasks/`, `/api/tasks/<id>/`, `/api/tasks/<id>/claim/`, `/api/amplify/`, `/api/amplify/<id>/`, `/api/amplify/<id>/share/` |
+| `dashboard/asks.py` | The "Ask a company to help" endpoints: `/api/asks/`, `/api/asks/<id>/`, `/api/asks/<id>/draft/` |
+| `dashboard/activity.py`, `dashboard/news.py` | The "What happened" endpoints: `/api/activity/mine/` (this app's own record of the person's doings) and `/api/news/` (this app's own site posts, from Ghost) |
+| `dashboard/people.py`, `/people/`, `manage.py add_people` | Adding people: one email makes an account here, an internal user in the CRM Elm reads (Odoo JSON-RPC) and a member of the task board project (Taiga). Admins (`is_staff`) only; each place off when its settings are unset |
+| `dashboard/board.py` | The task board's tasks, read from Taiga: the read, the strict projection, and the cache. No copy is kept here |
+| `dashboard/navtools.py` | The places in the nav bar: the tools, each from a setting or from the onboarding guide's own URL |
+| `dashboard/footer.py` | The places in the page's footer: the nav places, each with an address a browser follows |
+| `dashboard/auth.py`, `dashboard/session.py`, `dashboard/security.py` | LinkedTrust sign-in, linking an account only by a verified, unique email; what the sign-in leaves in the session; `EmbedSessionAuthentication` (X-Embed, Origin), `ScriptPolicyMiddleware` (CSP) |
+| `dashboard/context.py`, `dashboard/net.py` | The page's own facts (its name, its own origin, the cases URL); the origins, written once |
+| `dashboard/static/embed/` | `kit.js` (the shared kit), `nav.js` (`<site-nav>`), `grid.js` (the `<dashboard-grid>` door), `volkit.js` and `volkit.css` (the cards, and their own styles), `theme.css` (`--theme-*`); `grid/` (the grid's parts, ES modules, and `grid.css` beside them, see The grid); `vendor/` (GridStack, third party. Do not edit) |
+| `dashboard/static/next.js`, `dashboard/static/next/schema.mjs` | The "Do this next" element, and the rules of its form (Zod); `dashboard/static/vendor/zod.mjs` (third party. Do not edit) |
+| `dashboard/static/amplify.js`, `dashboard/static/amplify/schema.mjs` | The Amplify element (`<volkit-amplify>`, `<volkit-share>`), and the rules of its form (Zod) |
+| `dashboard/static/cases.js` | The "Cases that need a voice" element (`<volkit-cases>`) |
+| `dashboard/static/asks.js`, `dashboard/static/ask/schema.mjs` | The "Ask a company to help" element (`<volkit-company-ask>`), and the rules of its form (Zod) |
+| `dashboard/static/activity.js` | The "What happened" elements (`<volkit-news>`, `<volkit-my-activity>`): the groups, the times, and the merge with the other apps' components |
+| `dashboard/templates/dashboard/` | `base.html`, `landing.html`, `login.html`, `dashboard.html`, `next.html`, `cases.html`, `amplify.html`, `amplify_post.html`, `activity.html`, `activity_all.html`, `cards/` |
+| `dashboard/templates/dashboard/_footer.html` | The page's footer: what the page is, and the places it goes to |
+| `dashboards/home.json` | The cards of the home dashboard, in default order |
+| `dashboards/activity.json` | The cards of the "What happened" page (`/d/activity/`) |
+| `ghost/` | Ghost Content API (team posts) and Admin API (the person's own drafts); `/api/articles/team/`, `/api/articles/mine/` |
+| `deploy/` | The ansible deploy, run on the server itself (`example-vars.yml` is the template for `vars.yml`, never committed); `seed.json` holds the apps and nav places a fresh deploy gets. Rows that exist are never changed |
+
+## Run it
+
+```
+uv venv && uv pip install -r requirements.txt
+cp .env.example .env          # fill in DATABASE_URL and the OIDC client
+.venv/bin/python manage.py migrate
+.venv/bin/python manage.py createsuperuser
+.venv/bin/python manage.py runserver 8000
+.venv/bin/pytest
+```
+
+Production: `gunicorn config.wsgi:application`, after `manage.py collectstatic`. Locally
+without an OIDC client: sign in at `/admin/` as the superuser, then open `/`. The Ghost keys
+and the cases URL are optional: unset means that card is off, not an error.
+
+## Product rules that hold here
+
+From baobab, as checks on a diff:
+
+- **One home per fact.** Name the system that owns the fact (contacts: the CRM; tasks: Taiga).
+  If it is another system, link to it by URL; do not copy it here. The task board's tasks are
+  read, never copied: the row says what the board says, and the board's own address is on
+  the row, so the work is done where the task lives.
+- **Backends do not call each other.** No client for another backend in a backend. One
+  exception, the project owner's call: adding people (`dashboard/people.py`) makes the person
+  a user in the CRM and a member on the task board, so one email lets them start everywhere. VolKit reads
+  Ghost and Taiga, both outside the dashboard family, and copies nothing: a title, a link, a
+  status.
+- **Access comes from the sign-in**, checked by this backend on its own data, every request.
+  Never grant access from a mapping of accounts between systems. `data-*` attributes are
+  never a permission.
+- **A web component talks only to its own backend**, given as `data-up`. No hostname in the
+  file.
+- **No shared code between pieces.** `embed/kit.js` is copied, not imported.
+- **Unset setting means off**, never an error.
+- **Sign-in** with `django-linkedtrust-auth`. No password path, no token where page JavaScript
+  can read it. Link to an existing account by email only when verified and unique.
+- **A card with nothing to show hides.** No "Loading…", no "Sign in to see this", no sample
+  data. No sensitive record in a component: the cases app keeps the records, VolKit shows
+  counts.
+- **A person's layout is theirs.** Code never rewrites it.
+- **Published links never change.** The URL shapes are listed in the README under "Links".
+
+## Django and DRF
+
+- Run things through the project virtualenv: `.venv/bin/python`, `.venv/bin/pytest`.
+- PEP 8: four spaces, `snake_case` for functions and variables, `PascalCase` for classes. Type
+  hints on new functions where they help.
+- Validate everything that comes in: DRF serializers, or explicit checks where there is no
+  serializer. Watch for N+1 queries: `select_related`, `prefetch_related`.
+- A model change ships with a migration and a test. A view module ends with its own `urls`
+  list; `config/urls.py` includes it, so an app's API surface stays inside the app.
+  `dashboard/models.py` is the only file with tables.
+- Pages are Django templates; there is no build step for CSS or JS: `dashboard.css` and
+  `embed/theme.css` are served as they are.
+
+## The external systems
+
+Ghost holds the articles; VolKit reads them and copies nothing.
+
+- `ghost/client.py` is the only place that talks to Ghost. It stays out of the views.
+- Team posts: the Content API, the newest four, cached five minutes. Own posts: the Admin API,
+  matched by email, never cached, and only when the sign-in said the email is verified.
+- Ghost unset, or Ghost down: `/api/articles/...` answers `404` and the card hides. A request
+  to Ghost times out after five seconds; the Admin key is `id:secret`, its token HS256, five
+  minutes. The cases app has its own sign-in; its card is a link until VolKit knows its URL.
+
+## The frontend components
+
+- `dashboard/static/embed/*.js` is vanilla JavaScript: no framework, no build step, no shadow
+  DOM. A component takes its styling from the page, by tag name, and a published one brings its
+  own stylesheet with it: `volkit.js` loads `volkit.css`, so a card looks the same anywhere.
+- A component is a custom element. It gets `data-up` (its backend), `data-app` (the app's
+  page), and whatever `attrs` the dashboard file adds. The grid is the one with parts, in
+  `dashboard/static/embed/grid/` (see The grid).
+- Build the DOM with `textContent` and `document.createElement`, never `innerHTML`.
+- `kit.js` holds the shared kit: `getJSON`, `post`, `request`, `hide`, `changed`; `kit.hide(host)` hides a card.
+- Look and feel lives in `theme.css` as `--theme-*` variables: the RTV volunteer dashboard
+  mock's palette and type (Taiga `#1`). PT Sans for the text, PT Serif for the headings, a
+  teal accent `#25646a`, hairlines, a soft shadow under a card, dark mode with the reader's
+  system.
+- **Colours and type come from `theme.css`.** Every colour, surface, border, text, state and
+  accent is a `--theme-*` variable there, and so is every size, weight, tracking and leading:
+  the scale is the theme's. `dashboard.css` and a component's styles name the variable,
+  never a hex, an rgba or a size.
+  The type scale is `--theme-size-*`, one step per job, and it is a ladder: the steps go
+  down. The spacing scale is `--theme-space-*`; the widths, the hairlines, the focus ring
+  and the durations have their own names. A test holds `dashboard.css` to that: it writes
+  no size of its own (a media query takes no `var()`, so it is the one exception).
+- **One rule, one place.** A value two files need is written once and read from there; a file
+  does one thing. Nothing is copied to keep a file self-contained, except a published
+  component's fallbacks: `nav.js`, `grid.css` and `volkit.css` carry the theme's values for a
+  page that loads no `theme.css`, and a test holds those fallbacks to it.
+- `dashboards/home.json` is the card list: `template`, `section`, or `tag` with `app` or
+  `script`. A `section` is a card that brings its own heading and body. `w` is
+  the width out of 12. The grid packs the cards left to right in the file's order, twelve
+  columns a row, so a card of width 12 is a band under the columns and reads after them.
+  `sidebar` puts the card in the page's own column beside the grid, where it
+  stays in view while the page scrolls. `in_section` puts the card inside a section, where
+  the section's own heading is: it is not a card of the grid, it has no place on it, and
+  the section renders it. `requires` names a setting; the card shows only
+  while it is set. `title_level` is the level of the card's title: a heading, or `eyebrow`.
+- One slot per topic, one implementation per slot: a link now, an app's component later. The
+  change is that card's `template` becoming `app` and `tag`. Slots sit in the order a person
+  reads them, and that order is a coordinator's call.
+- The link a card points at is the one the system that owns the record uses. Keep its shape.
+- A card that cannot be shown is left out and the reason logged. Never show it broken.
+
+## The "Do this next" section
+
+A card of the grid, in the middle of the top row beside Getting started: it says what a
+volunteer can do next. It brings its own section (`"section"` in the dashboard file), so it
+has a heading of its own and the editor's button in the same row. The section holds two
+lists, and they are kept apart.
+
+**"From the task board"** holds the tasks a volunteer is given. The task board is Taiga:
+it holds the record, and this app reads it and shows what it says. It is a read and
+nothing else — this app never writes to the board, and keeps no copy of its own. A task
+from the board is read-only here: there is no claim, no completion and no page of this
+app's, because those belong to the board, and the row says where the work is done.
+`dashboard/board.py` is the read: `GET {VOLKIT_TASK_BOARD_URL}/api/v1/tasks?project=…`,
+following `X-Pagination-Next`, with a strict projection (a field that was not expected is
+dropped, not passed on), kept for a minute in the cache, and never raising: the board
+unset, down, slow or unreadable means no board tasks, not an error. Which project is read
+is `VOLKIT_TASK_BOARD_PROJECT`; unset, nothing is read. The board's tasks are all on show.
+
+**"Added here"** holds this app's own list: the extra, urgent task the board does not
+carry. An editor (the staff of this app, `is_staff`) writes it; a volunteer reads it,
+claims a task, marks it done and lets it go. A task is held by one person at a time: the
+others see who holds it by name, so nobody works on the same task twice, and only the
+holder can let it go. The list shows three to begin with, so a long list does not stretch
+the page, and "Read all (N)" opens the rest.
+
+A row's id says where it came from: `local:<n>` for this app's own, `board:<slug>:<ref>`
+for the board's. Only the number after the colon addresses a task of this app's own, so
+one can never be taken for the other.
+`dashboard/static/next/schema.mjs` holds the rules of the form and exports `LIMITS`, which a
+test holds to the model's own limits; the vendored Zod checks the form before it is sent,
+and the server checks it again.
+
+## A task's own page
+
+`/tasks/<id>/`: what a volunteer is to do, and what they can do with it. It is not a public
+page like a post's: it says who holds the task and whether it is done, so it needs a sign-in.
+The facts are the server's — the full description, the team, the tags, how long it takes, what
+it earns — and the actions are the volunteer's own: claim it, let it go, or mark it done.
+`dashboard/static/task.js` is the row of buttons under them.
+
+A task that has been marked as done counts toward the certificate: the certificate is for
+work that was finished, not for work that was taken on. The staff see what has been done on
+`/tasks/completions/`, and can take a task off the board from there.
+
+## The Amplify section
+
+A card of the grid, on a row of its own under the top row: the posts a volunteer can share. It brings its own
+section (`"section"` in the dashboard file), so it has a heading of its own and the
+editor's button in the same row. A post says who it is from, the facts it holds and where
+it points. It holds the link and the facts, never words to post: the words are the
+volunteer's, and nothing here is written for them to copy and paste. The list is this
+app's own; an editor (the staff of this app, `is_staff`) writes it in the page or in the
+admin, a volunteer reads it. A post that is not offered is not on the board. With no post
+to share, the section is not there for a volunteer; an editor still sees it, to add one.
+Two posts are on show to begin with; "Read more (N more)" opens the rest, as in "Do this
+next". `dashboard/static/amplify/schema.mjs` holds the rules of the form and exports
+`LIMITS`, which a test holds to the model's own limits; the vendored Zod checks the form
+before it is sent, and the server checks it again.
+
+Every post has a page of its own, `/amplify/<id>/`, and that is the link the share buttons
+(Share…, Bluesky, X, WhatsApp, Copy link) carry: a real page, with the facts on it and
+where the post points, and the Open Graph tags a link preview needs. The page is public,
+because a post is made to be shared; the address is built from the request, so it is right
+on whatever host this app is answered on. A share is written down per person (`PostShare`),
+and the card says "Shared" beside a post this person has shared; nobody else sees it.
+
+## The "Ask a company to help" card
+
+A card inside the Amplify section, under the posts: the asks a volunteer can put to a
+company. It is not a card of the grid and not a row in the dashboard file — it is a block of
+markup in `dashboard/templates/dashboard/amplify.html`, because every row of the dashboard
+file has to fill twelve columns.
+
+An ask holds the company, the facts and a quote that is a **starting point**. This is the
+one place in this app where the editor writes words for the volunteer: the volunteer is
+meant to change them. The quote says so on the page, and the note under it says whether it
+is the editor's starting point or the volunteer's own words.
+
+The volunteer's words are theirs alone: `CompanyAskDraft` holds a copy of the text, unique
+on (user, ask), the same shape as `TaskClaim` and `PostShare`. Nobody else sees them, and
+nothing the volunteer writes ever changes the shared ask. The two share buttons carry the
+volunteer's own words once they have written some, and the editor's quote otherwise.
+
+"Edit the draft" opens the editor in the place of the quote, in the card: a box to write
+in, with Save and Cancel under it. No modal, no jump. `dashboard/static/ask/schema.mjs`
+holds the rules of the form and exports `LIMITS`, which a test holds to the model's own
+limits.
+
+The list is this app's own, and an editor (the staff of this app, `is_staff`) writes the
+asks in the admin — there is no button to add one on the page. An ask that is not offered
+is not on the board, and with no ask at all the card is not on the page.
+
+## The "Cases that need a voice" section
+
+A card of the grid, in the top row beside "Do this next": the cases that are
+waiting for a report, and what a volunteer can do about each one. It brings its own
+section (`"section"` in the dashboard file), so it has a heading of its own, a short
+line under it, and a note under the list. The rows come from the cases app, which
+keeps the records and decides what may be shown: a partial name, a disclosed
+location, no location where the case withholds one. VolKit copies nothing and
+decides nothing about what may be seen.
+
+Each row says the name, the status and where the case is, how long ago it was last
+reported on, and three things a volunteer can do: "Search for news", "Share case"
+and "Draft a question". The name and "Share case" go to the case's own page in the
+cases app. The other two go to the volunteer guide, whose address this app's own
+backend holds. The list shows three to begin with, so a long list does not stretch
+the page, and "Read more (N more)" opens the rest. The card hides when there is
+nothing to show: a card with nothing to show is not on the page.
+
+The staleness steps (a case that has gone 30 days without a report is stale, 90 is
+urgent) are the cases app's own, so the card and the app that holds the case say
+the same thing about it.
+
+## The "What happened" section
+
+A card of the grid, under both columns: what is new, and what the signed-in person has
+done. It brings its own section (`"section"` in the dashboard file), so it has a heading of
+its own. Two columns in it: **News** and **Your activity**. Each hides itself when it has
+nothing to show — the heading, the list and the link under it go away with it. The whole
+section is gone when neither has anything.
+
+The two lists are kept apart on purpose:
+
+- `/api/activity/mine/` is this app's own record of the person's doings, read from this
+  app's tables only: the tasks they claimed, the posts they shared, the onboarding steps
+  they ticked. Their own, and nobody else's.
+- `/api/news/` is what is new: this app's own site posts, from Ghost.
+
+The other apps' own components are the third source. Each reads its own backend and says
+what it found on an event on the page (`rtv:activity`); the browser puts the lists
+together. No app's backend calls another's: VolKit never asks the cases app what it has,
+and the cases app never asks VolKit. An app's component is mounted inside a section by a
+card marked `"in_section": true` in the dashboard file — that card is not a card of the
+grid, it has no place on it, and the section renders it with the app's own backend and
+page on it (`data-up`, `data-app`). The card's id is its name in the section template, so
+it holds no dash: `app_cards.cases_activity`.
+
+An entry says what it is and when it was, and points at where it is. The times come from
+`created_at` and `published_at` — the datetime the row was written — so the feed reads
+"2h", "today". The cases card's staleness is a different thing and uses `Report.date_start`,
+a date, and reads "94 days".
+
+The two columns draw their rows differently, and each row builder is its own:
+
+- A news row is the dot that says what it is, what it says, and the time at the end.
+- A row of the person's own list is the date on the left, what they did in the middle, and
+  the kind of thing it was on the right. The dates line up down the column, so the row is a
+  grid with a fixed date column. There is no dot here: the badge says what kind of thing
+  it was, so the kind would be marked twice.
+
+The kind of thing is a fact about the kind, so the server sends it: every entry carries a
+`label` ("Claimed a task"), and the card shows it as quiet grey text. A kind with no label
+draws no badge and leaves no gap. Another app's entries bring their own labels, so the card
+holds no vocabulary of its own.
+
+The whole feed has a page of its own, `/d/activity/`, and "See everything →" points at it.
+
+## The nav bar
+
+`dashboard/static/embed/nav.js` is `<site-nav>`, mounted on this app's pages and on any
+other app that loads the file, so every place looks like one. The bar is one row: the
+site's name on the left, the places a volunteer goes to in the middle, and the person who
+is signed in on the right. The name opens a menu with what is known of them and Sign out.
+Below 900px the places would not fit in that row, so they go behind a "Menu" button and
+open under the bar; the row stays one row.
+Its facts come from `GET /api/nav/`: `site`, `places`, `me`, `login_url`, `tools`.
+`dashboard/nav.py` holds who is signed in; `dashboard/navtools.py` holds the places,
+each one from a setting or from the onboarding guide's own URL. A tool with no URL is left
+out, and a place whose URL the bar already shows is left out of it, so one URL is one link.
+The menu names only what is really known: the month the person joined. A team is not there:
+no team is known yet, and a badge that named one would be made up. Counts are not there
+either: the apps that hold them are not read by this app.
+
+## The page's footer
+
+`dashboard/templates/dashboard/_footer.html` is under every page, in `base.html`, so the
+footer is the app's own chrome: what the page is, and the places it goes to. It says what
+the workspace is composed from — published cases, tasks and updates — and that private case
+details are never shown there.
+
+Its links are the nav places, the rows the nav bar shows: `dashboard/footer.py` reads them
+and gives each an address a browser follows, so a path on this app becomes an address on
+this app's own host. The shared post's page is read from other hosts, so the links there
+are absolute. A place with no address is left out: an unset place means off, never an error.
+
+## The grid
+
+`dashboard/static/embed/grid.js` stays one file and one plain script: another app mounts the
+grid with one script tag, and that URL is a published shape. It loads the parts in `grid/`,
+ES modules reached only through it; a part is not a published link.
+One part, one job: the element (`element.js`), the arrangement (`state.js`), the server
+(`api.js`), the controls (`toolbar.js`, `add-menu.js`, `tabs.js`), the card's heading
+(`card.js`), the watching (`watchers.js`), the DOM (`dom.js`), the styles (`styles.js`).
+A part that does two jobs is two parts. The door's comment lists them and is kept true.
+`grid/grid.css` sits beside the parts; the page links it. `styles.js` keeps a copy of the
+layout rules for a page that loads only the script; a test holds the copy to the stylesheet.
+The grid reads a person's arrangement and saves what the person did. It never rewrites it.
+
+## The page's columns
+
+The dashboard page has two areas: the sidebar on the left, and the grid of cards beside
+it. The sidebar is the page's own column (`dashboard.css`: `.dash-cols` and `.dash-side`),
+not the grid's: a card the dashboard file marks `sidebar` goes there, it sticks to the top
+of the column and stays in view while the page scrolls, and it is not a card of the grid —
+the person cannot drag it about, and a card with nothing to show hides itself. Below the
+width where the grid needs the whole page to hold its twelve columns, the sidebar sits
+above the grid. The grid's own cards are placed by their width: the cards of the file are
+packed left to right in the order they are written, twelve columns a row, and a person's
+saved arrangement overrides that. A card may also say where it sits with `x` and `y`, and
+then that is where it goes. On a narrow screen the grid is one column, and the cards come
+in the order of the columns: the column on the left from the top, then the one beside it.
+
+Above the two areas is the page's heading row (`dashboard.css`: `.dash-head`): the
+dashboard's name on the left and the grid's own controls on the right, in one row, and on
+a narrow screen the controls wrap to a row of their own, still at the right. The page
+marks the place for them with `data-grid-tools`, and the grid puts its row of controls
+there when it finds one; without a place they stay at the top of the grid.
+
+Getting started folds away on a narrow screen (`volkit.js` and `volkit.css`: the
+`gs-toggle` button and `gs-open`): there the card stands above everything else, and an
+open list pushes the rest of the page down. On a wide screen the list stays open and the
+button is not there.
+
+## Security and data safety
+
+- **Zero XSS.** Dynamic data reaches the page through `textContent` and
+  `document.createElement`, never `innerHTML` or `insertAdjacentHTML`.
+- **No secrets in the code.** API keys, hostnames and credentials come from the environment
+  through `config/settings.py`; every new setting is added to `.env.example`.
+- **Keep the checks between pieces.** CSRF protection; `credentials: 'include'` on cross-origin
+  fetches; an explicit permission class on every `/api/` endpoint (`IsAuthenticated` unless the
+  endpoint is public). A write from another origin needs `X-Embed: 1` and an `Origin` in
+  `EMBED_ORIGINS`; refusals are logged.
+- **The apps list is the trust boundary.** The CSP allows scripts from this app and from the
+  apps' web components files only. A script on a dashboard runs as the viewer.
+
+## Git and GitHub
+
+- **Never commit to `main`.** Every task gets its own branch.
+- **Start every branch from an up-to-date `main`, never from another feature branch.**
+  `git fetch origin && git checkout -b feat/<task> origin/main`. A branch cut from an unmerged
+  feature branch carries that branch's commits and files into your pull request, so the reviewer
+  reads work this task never touched. If `main` moved while you worked, merge it in
+  (`git merge origin/main`) before you open the pull request.
+- **One task per branch, one pull request per branch.** The pull request holds this task's
+  commits and files, and nothing else.
+- **Split the work into one commit per change.** Every commit holds one feature, one component
+  or one logical change, and nothing else. This holds for every task, small or large: a change
+  that touches several features becomes several commits, and a change that touches one feature
+  in several files stays one commit. Never bundle unrelated features, a large feature with its
+  neighbours, or a whole redesign into one commit. A commit a reviewer cannot read on its own
+  is too big: split it before it is committed.
+- **Split before the pull request, not after.** When a branch holds work that spans several
+  features, split it into focused commits before the pull request is opened or updated.
+  Rewriting a published branch is done with `git push --force-with-lease`, so the pull request
+  updates in place.
+- **One commit per logical step**, atomic, Conventional Commits.
+- **Authorship is the user's alone.** No `Co-Authored-By:` trailer, no AI attribution of any
+  kind, in commit messages or PR descriptions.
+- **One PR per finished feature**, opened when the whole feature works and is verified.
+  Description: Summary, Changes, Testing. Never for half-finished work.
+- **Merge with a merge commit** once the tests and the CI checks pass. Never squash, never
+  rebase-merge.
+
+Branch prefixes: `feat/` new behaviour for a person, `fix/` a bug, `refactor/` code changed,
+behaviour not, `docs/` docs only, `chore/` tooling, dependencies, CI, deploy. The name is the
+prefix, then the task in the imperative, lowercase, with dashes: `feat/ghost-admin-key`.
+One task per branch.
+
+Commit message: `<type>: <subject>`, imperative, under 72 characters. Types: `feat`, `fix`,
+`refactor`, `test`, `docs`, `chore`, `build`, `ci`. The body says why, not what the diff says.
+
+PR title: the same subject. PR body: Summary, Changes, Testing. Merge: a merge commit, so the
+branch's commits stay readable: `git merge --no-ff <branch>` on `main`.
+
+## Verification gate
+
+Before a task or a PR is called done:
+
+1. `.venv/bin/pytest` — the whole suite, passing (`pytest.ini` names the settings).
+2. The components parse. Every script under `dashboard/static/` that is not vendored:
+   the plain ones with `node --check`, the ES modules (the grid's parts and the
+   forms' schemas) with `node --check --input-type=module`. The CI workflow finds
+   them with `find`, not with a list, so a new component is checked the day it lands.
+3. `node --test tests/*.test.mjs` — the component tests pass.
+4. `git status` — clean: no stray files, no half-done edits. If `.github/workflows/` holds a
+   workflow, it passes on the branch.
+
+Then look at it as a person would: open the page, click every card, check the phone width. A
+service that starts is not a test.
+
+## This machine
+
+The repo: `/home/aya/volkit`. Dev server: `.venv/bin/python manage.py runserver 8099`; 8000 is
+Taiga on this host, another app with its own repo and deploy; VolKit does not read it. Sign in
+at `/admin/` as the superuser: VolKit's LinkedTrust client is not registered yet. The deployed
+copy is `/opt/volkit` behind nginx: it is not edited by hand, a change reaches it through
+`deploy/ansible/` and a pull request. `volkit-dev.sqlite3` and `.claude/` stay out of git.
+
+## Stop and ask
+
+- A new shared setting name, or a change to a published link shape.
+- A new table holding data about people or work; a new repo, database or service; anything that
+  copies another system's data.
+- Anything that makes one piece require another to be running; an endpoint on another app's
+  backend that does not exist yet, or a shape not agreed with that app's people.
+- A change to LinkedTrust, to GovKit, or to the deploy.
+
+Write what did not fit in the repo's own notes; do not work around it.

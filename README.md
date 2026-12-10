@@ -1,0 +1,383 @@
+# VolKit
+
+The Raise the Voices volunteer dashboard: one page, what is next for me.
+
+| Card | Reads | Off when |
+|---|---|---|
+| Getting started | the person's own onboarding list (`dashboard/onboarding.json`), their ticks, the certificate's state | never |
+| Do this next | the task board's tasks, read from Taiga, and this app's own tasks; the two lists are kept apart | the board's list is empty when `VOLKIT_TASK_BOARD_PROJECT` is unset |
+| From the team: a little help? | newest 4 published posts, Ghost Content API | `VOLKIT_GHOST_URL` or `VOLKIT_GHOST_CONTENT_KEY` unset |
+| My articles | the person's own posts incl. drafts, Ghost Admin API, matched by email; only when the sign-in said the email is verified | `VOLKIT_GHOST_ADMIN_KEY` unset |
+| Cases that need a voice | the cases waiting for a report, from the cases app's masked attention endpoint; a partial name, a disclosed location, the case's own page | `VOLKIT_CASES_URL` unset |
+| Posts you can share | this app's own posts: who they are from, the facts they hold, where they point, and the page each one has of its own | never (the card is empty when there is no post to share) |
+
+Not built yet: Upcoming events (Mobilize and Google Calendar, push and pull), Learning,
+My impact (no source of record chosen).
+
+Deploy: `deploy/ansible/` (see the playbook header and `example-vars.yml`).
+
+How it grows, and what is ready to build: [docs/evolving-volkit.md](docs/evolving-volkit.md). Brief for helping volunteers reach their goals: [docs/volunteer-goals-brief.md](docs/volunteer-goals-brief.md).
+
+A dashboard app: where people land. Sign-in, a nav bar, and dashboards of web components
+from other apps, each person arranging their own. Made from [Cooperation-org/baobab](https://github.com/Cooperation-org/baobab); its rules are
+[CONTRACT.md](https://github.com/Cooperation-org/baobab/blob/main/CONTRACT.md).
+
+## Run it
+
+```
+uv venv && uv pip install -r requirements.txt
+cp .env.example .env          # then fill in DATABASE_URL and the OIDC client
+.venv/bin/python manage.py migrate
+.venv/bin/python manage.py createsuperuser
+.venv/bin/python manage.py runserver 8000
+.venv/bin/pytest
+```
+
+Production: `gunicorn config.wsgi:application`, after `manage.py collectstatic`.
+Locally without an OIDC client: sign in at `/admin/` as the superuser, then open `/`.
+
+The cache is the process's own memory by default, which is fine for one process and for
+the tests. `VOLKIT_REDIS_URL` points it at Redis instead: two workers then share one
+cache, so the task board is read once and not once per worker. Unset: each worker keeps
+its own.
+
+## Sign-in (LinkedTrust)
+
+1. Register a client, one per app. The LinkedTrust admin runs, in `trust_claim_backend`:
+   ```
+   npx ts-node scripts/register-oidc-client.ts --name "VolKit" \
+     --redirect https://<this app's host>/auth/linkedtrust/callback
+   ```
+   Add a second `--redirect` for `http://localhost:8000/auth/linkedtrust/callback` to sign in locally.
+2. Put the printed `client_id` and `client_secret` (shown once) in `.env` as
+   `OIDC_CLIENT_ID` and `OIDC_CLIENT_SECRET`.
+
+Endpoints, scopes and the flow: `trust_claim_backend/docs/sso-integration.md`.
+
+## What it serves
+
+| Path | What |
+|---|---|
+| `/` | Signed out: sign in. Signed in: the `home` dashboard |
+| `/d/<dashboard>/` | Another dashboard |
+| `/amplify/<id>/` | One post's own page: public, and the link a volunteer shares |
+| `/auth/login/?next=` | Sign in; `next` may be a path here or a URL on an origin in `EMBED_ORIGINS` |
+| `/static/embed/nav.js` | `<site-nav data-up="<this app>">`: the nav bar, for any other app to mount so everything looks like one place |
+| `/static/embed/theme.css` | The `--theme-*` variables |
+| `/static/embed/grid.js` | `<dashboard-grid>`, the arrangeable dashboard |
+| `/api/nav/` | The nav bar's facts: `site`, `places`, `me`, `login_url`, `tools` |
+| `/api/logout/` | POST with `X-Embed: 1`: sign out, from the nav on any page |
+| `/api/me/layouts/<dashboard>/` | GET, PUT, DELETE the person's arrangement |
+| `/api/me/onboarding/` | GET, POST the person's own onboarding: the list, their ticks, the certificate's state |
+| `/api/articles/team/`, `/api/articles/mine/` | The Ghost cards' data, for anyone signed in |
+| `/api/tasks/` | GET the tasks on offer; POST a new one (an editor only) |
+| `/api/members/` | POST a person onto the task board's team by email (an editor only) |
+| `/api/tasks/<id>/` | GET, PUT, DELETE one task (an editor writes) |
+| `/api/tasks/<id>/claim/` | POST that this person took the task on; DELETE that they let it go |
+| `/api/amplify/` | GET the posts to share; POST a new one (an editor only) |
+| `/api/amplify/<id>/` | GET, PUT, DELETE one post (an editor writes) |
+| `/api/amplify/<id>/share/` | POST that this person shared the post |
+| `/api/asks/` | GET the asks to put to a company; POST a new one (an editor only) |
+| `/api/asks/<id>/` | GET, PUT, DELETE one ask (an editor writes) |
+| `/api/asks/<id>/draft/` | GET, POST, DELETE this person's own words for the ask |
+| `/static/embed/volkit.js` | `<volkit-team-articles>`, `<volkit-my-articles>`, `<volkit-getting-started>` |
+| `/static/embed/volkit.css` | The styles of those cards; `volkit.js` brings them with it |
+
+## Do this next
+
+A card of the grid, at the left of the top row beside the sidebar with Getting started,
+says what a volunteer can do next. It holds two lists, and they are kept apart.
+
+**"From the task board"** is the tasks a volunteer is given. The task board is Taiga: it
+holds the record, and VolKit reads it and shows what it says. The read is a read and
+nothing else — VolKit never writes to the board and keeps no copy of its own. A task from
+the board is read-only here: there is no claim, no completion and no page of VolKit's,
+because those belong to the board, and each row links to the board where the work is done.
+The board's tasks are all on show.
+
+The read is `GET {VOLKIT_TASK_BOARD_URL}/api/v1/tasks?project=…` (Taiga's own endpoint,
+readable without a token for a public project), following `X-Pagination-Next`. Only the
+fields the card shows are kept, a field that was not expected is dropped, and the answer
+is cached for a minute. The board unset, down, slow or answering something unreadable
+means no board tasks — the card then shows only VolKit's own list. Which project is read
+is `VOLKIT_TASK_BOARD_PROJECT` (an id or a slug); unset, nothing is read.
+
+**"Added here"** is VolKit's own list: the extra, urgent task the board does not carry.
+An editor (the staff of this app) writes it in the page itself; a volunteer reads it,
+claims a task and lets it go. A claim is one person's: nobody else sees it. The newest task
+is first, unless the editor has given an order.
+
+The list shows three tasks to begin with, so a long list does not stretch the page down.
+"Read all (N)" opens the rest and "Show fewer" closes it again.
+
+The card brings its own section (`"section": "dashboard/next.html"` in the dashboard file),
+so it can have a heading of its own and the editor's button in the same row.
+
+The help line at the bottom names who to ask and links the team chat:
+`VOLKIT_HELP_NAME` and `VOLKIT_TEAM_CHAT_URL`. Unset: no help line.
+
+## Amplify
+
+A card of the grid, on a row of its own: the posts a volunteer can share. It shows who a post is
+from, the facts it holds and where it points — and nothing else. The words are the
+volunteer's: no post here is written for them to copy and paste. The footer says so:
+"You get the link and the facts. The words are yours — nothing here is written for you to
+post."
+
+Each post has the share buttons a person wants: Share… (the phone's own share sheet, and
+the clipboard where there is none), Bluesky, X, WhatsApp and Copy link. The buttons carry
+the post's own page — `/amplify/<id>/` — and not words. That page is public, and it is a
+real one: the facts, where the post points, and the Open Graph tags a link preview needs,
+so a post sent on WhatsApp or Bluesky arrives with a proper preview. The address is worked
+out from the request, so it is right on whatever host the app is answered on.
+
+Sharing is written down, one person at a time: a post this person has shared says "Shared"
+beside it. Nobody else sees that, and nobody else can take it away.
+
+Two posts are on show to begin with, so a long list does not stretch the page down.
+"Read more (N more)" opens the rest and "Show fewer" closes it again.
+
+The list is this app's own. An editor (the staff of this app) writes the posts, in the page
+itself or in the admin; a volunteer reads them. A post that is not offered is not on the
+board. The newest post is first. The count beside the card's title says how many are
+waiting.
+
+The card brings its own section (`"section": "dashboard/amplify.html"` in the dashboard
+file), so it has a heading of its own and the editor's button in the same row.
+
+## Ask a company to help
+
+A card inside the Amplify section, under the posts: the asks a volunteer can put to a
+company. An ask holds the company, the facts, and a quote that is a starting point.
+
+The quote is a starting point, not words to paste. The volunteer changes it in their own
+words, and the two buttons — "Post to Bluesky" and "Post to X" — carry what they wrote.
+Before they have written anything, they carry the editor's quote.
+
+"Edit the draft" opens the editor in the place of the quote, in the card: a box to write
+in, with Save and Cancel under it. What the volunteer writes is theirs alone: it is kept
+for them, nobody else sees it, and it never changes the ask other volunteers read. It
+survives a reload.
+
+The list is this app's own, and the editor (the staff of this app) writes the asks in the
+admin. A volunteer reads them. There is no button to add an ask on the page. An ask that
+is not offered is not on the board, and with no ask at all the card is not on the page.
+
+## Cases that need a voice
+
+A card of the grid, in the top row beside "Do this next": the cases that are waiting for
+a report, and what a volunteer can do about each one. It shows the name, the status and
+where the case is, how long ago it was last reported on, and three things a volunteer can
+do: "Search for news", "Share case" and "Draft a question". The name and "Share case" go
+to the case's own page in the cases app; the other two go to the volunteer guide, whose
+address this app's own backend holds.
+
+The rows come from the cases app, which keeps the records and decides what may be shown:
+a partial name, a disclosed location, no location where the case withholds one. VolKit
+copies nothing and masks nothing twice — the row is built key by key, so a field the cases
+app sends that is not one of the seven is dropped. The read is `GET /api/persons/attention/`
+on the cases app, named by `VOLKIT_CASES_URL`; unset, unreachable, slow or answering
+something unreadable, the list is empty and the card hides. A card with nothing to show is
+not on the page.
+
+The list shows three to begin with, so a long list does not stretch the page down.
+"Read more (N more)" opens the rest and "Show fewer" closes it again.
+
+The staleness steps — 30 days without a report is stale, 90 is urgent — are the cases
+app's own, so the card and the app that holds the case say the same thing about it.
+
+The card brings its own section (`"section": "dashboard/cases.html"` in the dashboard
+file), so it has a heading of its own, a line under it and a note under the list.
+
+## What happened
+
+A card of the grid, under both columns: what is new, and what the signed-in person has
+done. Two columns in it — **News** and **Your activity** — and each hides itself when it
+has nothing to show, heading and all. The whole card is gone when neither has anything.
+
+The entries are grouped by when they happened: Today, Yesterday, This week, Earlier, with
+the time a person reads best ("2h", "5h", "Tue", "24 Jul"). The newest is first.
+
+"Your activity" is this app's own record of what this person has done: the tasks they
+claimed, the posts they shared, the onboarding steps they ticked. Their own, and nobody
+else's.
+
+The two columns draw their rows differently. A news row is the dot that says what it is,
+what it says, and the time at the end. A row of the person's own list is the date on the
+left, what they did in the middle, and the kind of thing it was on the right ("Claimed a
+task", "Shared a post"). The dates line up down the column.
+
+The kind of thing is a fact about the kind, so the server sends it: every entry carries a
+`label`, and the row shows it as quiet grey text. A kind with no label draws no badge and
+leaves no gap. Another app's entries bring their own labels.
+
+"News" is what is new: this app's own site posts, from Ghost, and the other apps' own
+components. Each of those components reads its own backend and says what it found on an
+event on the page; the browser puts the lists together. No app's backend calls another's:
+VolKit never asks the cases app what it has, and the cases app never asks VolKit.
+
+Ghost unset or down means no news: the column goes away, and the card with it if there is
+nothing else to show.
+
+The whole feed has a page of its own, `/d/activity/`, and "See everything →" points at it.
+
+## Add people (admins)
+
+An admin opens **Add people** in the nav (`/people/`), types emails (one per line), ticks
+**Admins** for people who should add others too, and presses **Add**. Each email then gets:
+
+- **VolKit**: an account; an admin is staff here.
+- **CRM (Elm)**: an internal user in the Odoo database Elm reads, who sees every lead. An admin can add users there too.
+- **Task board (Taiga)**: a member of the project; an admin is a project admin.
+
+The page says what happened in each place, per person, and the link to send them. They open
+it, sign in with LinkedTrust using that email, and start. A place whose settings are unset is
+skipped; a place that is down is named on the page and the others still happen. Adding the
+same email again changes nothing that is already right.
+
+Emails in `VOLKIT_ADMIN_EMAILS` are admins here from their first sign-in. From a shell on the
+server: `manage.py add_people a@example.org --admin`.
+
+## Add a member to the team (editors)
+
+An editor on the **Your team** card presses **Add a member**, types an email address — and a
+name and a role if they have them — and presses **Add them**. The person is on the team at
+once: the card repaints from the board's own answer.
+
+The board is Taiga, and it keeps the record: this app asks the board to write the
+membership and shows the roster the board answers with. Nothing is copied here.
+
+The write is `POST {VOLKIT_TASK_BOARD_URL}/api/v1/team/members` with the body
+`{email, name?, role?}`, and the shared secret in the `X-Volkit-Token` header. The secret
+is `VOLKIT_TASK_BOARD_TOKEN` here, and `TAIGA_TEAM_WRITE_TOKEN` on Taiga's side; the two
+must be the same string. Unset, nobody may be added and the card's button does not appear.
+
+A role left blank gets the project's own admin role — onboard by trust, and the answer says
+which role was given, so the editor sees it. A role the project does not have is refused by
+the board, and the board's own message is shown.
+
+The board down, slow, or answering something unreadable means nobody was added, and the
+card says so. The board's answer is the fresh roster, so the card never shows a list that
+has gone stale.
+
+## Nav
+
+The bar is one row: the site's name on the left, the places a volunteer goes to in the
+middle, and the person who is signed in on the right. The name of the person opens a menu
+with what is known of them and Sign out.
+
+On a narrow screen the places would not fit in that row with the name and the account, so
+they go behind a "Menu" button and open under the bar. The bar stays one row.
+
+Places are rows under Nav places in the admin: a label and a URL, which may be this app,
+another app, or an existing system (Taiga, the CRM).
+
+A fresh deploy gets its places from `deploy/seed.json`. Rows that exist are never changed.
+A place whose URL the bar already shows is left out of it, so one URL is one link.
+
+`GET /api/nav/` gives the bar its facts: `site`, `places`, `me`, `login_url` and `tools`.
+`me` holds the person's name and, for a volunteer, the month they joined.
+
+The places come from settings, so nothing is written down twice:
+
+| Tool | From | Left out when |
+|---|---|---|
+| Task board | `VOLKIT_TASK_BOARD_URL` | unset |
+| Cases | `VOLKIT_CASES_URL` | unset |
+| Onboarding guide | the guide's own URL, in `dashboard/onboarding.json` | never |
+| Team chat | `VOLKIT_TEAM_CHAT_URL` | unset |
+| Who to ask, e.g. amebo | `VOLKIT_HELP_NAME`, and the team chat's URL | the name or the URL is unset |
+
+Not in the bar yet, because nothing here holds them: the team a volunteer is on, and the
+counts (open tasks, cases needing attention). The apps that hold them are not read by this
+app.
+
+## Footer
+
+Under every page: what the workspace is, and the places it goes to. It says what the page
+is composed from — published cases, tasks and updates — and that private case details are
+never shown there.
+
+Its links are the nav places, the rows the nav bar shows, so the two name the same tools.
+`dashboard/footer.py` gives each one an address a browser follows: the shared post's page
+is read from other hosts, so a path on this app becomes an address on this app's own host.
+A place with no address is left out.
+
+## Dashboards
+
+A dashboard is a file, `dashboards/<name>.json`, its cards in default order. The order in the
+file is the order a person reads them.
+
+```json
+{
+  "title": "Home",
+  "cards": [
+    {"id": "index", "sidebar": true, "title_level": "eyebrow", "title": "Getting started",
+     "tag": "volkit-getting-started", "script": "embed/volkit.js"},
+    {"id": "people", "w": 8, "title": "People", "app": "crm", "tag": "crm-people"},
+    {"id": "mine", "w": 4, "title": "Mine", "tag": "volkit-mine", "script": "embed/volkit.js"},
+    {"id": "cases", "w": 8, "title": "Cases that need a voice", "section": "dashboard/cases.html", "requires": "VOLKIT_CASES_URL"},
+    {"id": "claims", "w": 4, "title": "Claims", "tag": "lt-claims",
+     "script": "https://demos.linkedtrust.us/baobab/components/lt-claims.js",
+     "attrs": {"data-up": "https://live.linkedtrust.us", "data-query": "our-group"}}
+  ]
+}
+```
+
+A card is one of:
+
+- `template`: a template in this app.
+- `section`: a template in this app that brings the whole card, heading and body, when the
+  card's shape is not the usual one.
+- `tag` + `app`: an app's web component, from its web components file. It gets `data-up` =
+  the app's API and `data-app` = the app's URL.
+- `tag` + `script`: this app's own web component, from its static files (start from
+  `static/embed/kit.js`), with `data-up` = this app.
+- `tag` + `script` as a full URL: a component from a library. Its origin must be an app's
+  (add the library under Apps), because a script on the page runs as the viewer.
+
+`attrs` adds `data-*` attributes to the element, on top of the `data-up` and `data-app` it
+gets from the card's kind. `requires`: shown only while that setting is set. `w`: width out
+of 12. The grid packs the cards left to right in the file's order, twelve columns a row,
+so a card of width 12 is a band under the columns and reads after them. `sidebar`:
+the card goes in the page's own column beside the grid, where it stays in view while the
+page scrolls. `in_section`: the card sits inside a section, where the section's own heading
+is — it is not a card of the grid, it has no place on it, and the section renders it.
+`title_level`: `eyebrow` for a card whose title is the mock's small uppercase
+label instead of a heading. A card that cannot be shown is left out and the reason logged.
+Each person's arrangement is theirs.
+
+The page has three areas: the sidebar on the left, the grid in the middle, and the narrow
+column on the right. The sidebar is the page's own column, not the grid's: a card there is
+not arranged, and it does not move. On a narrow screen the grid is one column, and the
+cards come in the order of the columns: the middle column from the top, then the narrow
+column beside it.
+
+Above them the page's name and the grid's own controls (All cards, One at a time, Reset)
+share one row: the name on the left, the controls on the right. On a narrow screen the
+controls wrap to a row of their own, still at the right. The page marks the place for
+them with `data-grid-tools`, and the grid puts its row of controls there.
+
+Getting started folds away on a narrow screen. There the card stands above everything
+else, and an open list pushes the rest of the page down, so the card's heading carries a
+"Show" button that opens it. On a wide screen the list is beside the other cards, stays
+open, and the button is not there.
+
+`sidebar`: the card sits in the page's own column, beside the grid, and stays in view while
+the page scrolls. It has no `w`: the page gives it its width. A card of the grid cannot do
+this: the grid holds a card in a cell, and a card cannot travel out of its cell.
+
+An app (its URL, API and web components file) is a row under Apps in the admin. Each app's
+backend decides what the viewer may see; this app holds no permissions.
+
+## Links
+
+`/`, `/d/<dashboard>/`, `/amplify/<id>/`, `/tasks/<id>/`, `/api/articles/team/`,
+`/api/articles/mine/`, `/api/amplify/`, `/api/amplify/<id>/`,
+`/api/amplify/<id>/share/`, `/api/cases/`, `/api/asks/`, `/api/asks/<id>/`,
+`/api/asks/<id>/draft/`, `/api/activity/mine/`, `/api/news/`,
+`/static/embed/volkit.js`, `/static/embed/volkit.css`, `/static/embed/grid.js`,
+`/static/amplify.js`, `/static/amplify/schema.mjs`, `/static/cases.js`,
+`/static/activity.js`, `/static/asks.js`, `/static/ask/schema.mjs`,
+`/static/task.js`.
+Published link shapes never change (CONTRACT.md section 4).

@@ -1,0 +1,51 @@
+{% extends "dashboard/base.html" %}
+{% load static %}
+{% comment %}
+The post's own page: the one a volunteer shares. It is public, because a post is
+made to be shared — the link has to work for whoever it is sent to. The facts
+are on it, and where the post points. The row of buttons shares this page, so
+the link a person sends on is this one.
+{% endcomment %}
+{% block title %}{{ post.summary|truncatechars:70 }} · {{ site_name }}{% endblock %}
+{% block head %}
+<meta property="og:type" content="article">
+<meta property="og:title" content="{{ post.summary }}">
+<meta property="og:description" content="{{ og_description }}">
+<meta property="og:url" content="{{ page_url }}">
+<meta property="og:site_name" content="{{ site_name }}">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="{{ post.summary }}">
+<meta name="twitter:description" content="{{ og_description }}">
+{% endblock %}
+{% block content %}
+<article class="card amp-page">
+  <div class="amp-post-head">
+    <span class="amp-badge" aria-hidden="true">{{ post.badge }}</span>
+    <span class="amp-name">{{ post.author }}</span>
+    {% if post.handle %}<span class="amp-handle">{{ post.handle }}</span>{% endif %}
+    <span class="amp-spacer"></span>
+    <time class="amp-when" datetime="{{ post.created_at|date:'c' }}">{{ post.created_at|date:'j M Y' }}</time>
+  </div>
+
+  <h1 class="amp-page-title">{{ post.summary }}</h1>
+
+  {% if post.facts %}
+  <div class="amp-facts">
+    {% for fact in post.facts %}<span class="amp-fact">{{ fact }}</span>{% endfor %}
+  </div>
+  {% endif %}
+
+  {% if post.source_url %}
+  <p class="amp-source"><span class="amp-source-label">Source</span> <a class="amp-source-link" href="{{ post.source_url }}" target="_blank" rel="noopener noreferrer">{{ source_host }}</a></p>
+  {% endif %}
+
+  <div class="amp-share">
+    <volkit-share data-up="{{ app_origin }}" data-url="{{ page_url }}" data-title="{{ post.summary }}" data-post-id="{{ post.id }}"></volkit-share>
+  </div>
+
+  {% if shared %}<p class="amp-shared-note">You shared this.</p>{% endif %}
+</article>
+{% endblock %}
+{% block scripts %}
+<script src="{% static 'amplify.js' %}" defer></script>
+{% endblock %}

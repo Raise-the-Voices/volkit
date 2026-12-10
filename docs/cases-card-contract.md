@@ -1,0 +1,170 @@
+# The "Cases that need a voice" card: the contract, and the four things it waits for
+
+Written 2026-12-06, for Golda's sign-off. Nothing here is implemented: this is the shape of the
+card, and the four decisions that have to come first.
+
+Every endpoint, field name and setting below was read in the source of the two apps:
+
+- the cases app: `/home/aya/testimonies-world/backend` (`cases/views.py`, `cases/serializers.py`,
+  `cases/card/serializers.py`, `cases/permissions.py`, `testimonies/settings.py`) and its frontend
+  (`frontend/src/routes/`);
+- VolKit: `/home/aya/volkit` (`dashboard/cards.py`, `dashboard/templatetags/dashboard_tags.py`,
+  `CLAUDE.md`).
+
+The live app was not called for this document.
+
+## What the mock shows
+
+`https://demos.linkedtrust.us/i/rtv-volunteer-dash/`, the card "Cases that need a voice" —
+"from the cases database, and who works them with you":
+
+| Row | Name | Status | Location | Last report | Action |
+|---|---|---|---|---|---|
+| 1 | Khalid M. | detained | Port Sudan | 94 days since last report | search for news |
+| 2 | Leyla A. | disappeared | Khartoum | 41 days since last report | share her case |
+| 3 | Yousif T. | detained | El Fasher | 33 days since last report | draft a question |
+
+Beside it, "Your team" — "Sudan": four people with their role (team lead, research, social media,
+research) and the line "Team call Thursday 6pm UTC".
+
+## What a VolKit card may hold
+
+VolKit's rule (`CLAUDE.md`): "No sensitive record in a component: the cases app keeps the records,
+VolKit shows counts." A card of the dashboard never carries a case record, and a card with nothing
+to show hides.
+
+So the card has two parts, and they are not the same part:
+
+- **counts** — how many cases need attention, how many are stale. A count is not a record.
+- **links** — to the case's own page in the cases app, `https://cases.raisethevoices.org/persons/<id>`,
+  where the record is.
+
+The rows in the mock are the cases app's business: they are what the cases app already publishes
+in its masked projection (`/api/persons/<id>/card/`, `cases/card/serializers.py`): a partial name
+("Ahmed Al-Hassan" → "Ahmed A."), the location at the level the case allows
+(`public_location_level`: country / district / city / withheld), the status, and what was withheld
+(`withheld`). The mock's "Khalid M." is that partial name; "Port Sudan" is a disclosed location.
+
+## The contract
+
+**Who ships the component: the cases app.** A web component talks only to its own backend, given
+as `data-up`, and a VolKit component has no business calling the cases app's API. So the cases app
+publishes one file:
+
+```
+https://cases.raisethevoices.org/embed/cases.js
+```
+
+**The element:** `<cases-watchdog>` — one element, one job: the cases that need a voice.
+
+**The attributes** come from the App row VolKit holds in its admin (slug `cases`):
+
+| Attribute | Value | Why |
+|---|---|---|
+| `data-up` | `https://cases.raisethevoices.org` | the app's API — the component's own backend |
+| `data-app` | `https://cases.raisethevoices.org` | the app's page — the component builds links from it |
+
+No hostname is written in the file. The component reads both from the attributes.
+
+**What it calls:** `GET <data-up>/api/persons/watchdog/card/` with `credentials: 'include'`, so the
+viewer sees what the cases app lets that viewer see, and nothing else. That endpoint does not exist
+yet — see blocker 1. The shape it should have, one entry per case that needs a voice:
+
+```json
+{
+  "id": 12,
+  "display_name": "Khalid M.",
+  "status": "detained",
+  "status_label": "Detained",
+  "location": { "country": "Sudan", "display": "Port Sudan" },
+  "days_since_last_report": 94
+}
+```
+
+`location` is **absent** when the case withholds it (the rule the card payload already follows).
+The component does not build the link from a hostname in the payload: it links to
+`<data-app>/persons/<id>`.
+
+**What it renders:** the count in the card's heading (the mock's "3 need attention"), and one row
+per case: the masked name as the link, the status, the location, and "N days since last report".
+Nothing else: no id on the page, no internal field, no free text from the record, no photo.
+
+**What it never does:** write; call anything but its own backend; show a case the cases app did not
+give it; show anything when the list is empty (the card hides, the way every VolKit card hides).
+
+**VolKit's side**, when the component exists:
+
+- `dashboards/home.json`: the card becomes
+  `{"id": "cases", "title": "Cases that need a voice", "app": "cases", "tag": "cases-watchdog",
+  "requires": "VOLKIT_CASES_URL"}` — replacing today's link card
+  (`dashboard/templates/dashboard/cards/cases.html`, one `<a>` to the cases app).
+- The App row (admin → Apps): slug `cases`, name "Cases", app_url and api_url
+  `https://cases.raisethevoices.org`, embed_url `https://cases.raisethevoices.org/embed/cases.js`.
+  Its origin goes into the Content-Security-Policy (`dashboard/security.py`), which is what lets
+  the browser load the file.
+- `VOLKIT_CASES_URL` stays the switch: unset means the card is off, not an error.
+
+## The four blockers
+
+### 1. The cases app has no masked list, and no component file
+
+The mock's row is the masked projection: partial name, disclosed location, status, days since the
+last report. Today the masked projection exists for **one case at a time**
+(`GET /api/persons/<id>/card/`), and the list of the cases that need a voice
+(`GET /api/persons/watchdog/`) answers with `PersonListSerializer` — the advocate's own record:
+the full name, the aliases, the date of birth, `rough_location`, everything except
+`medical_notes` and `precise_location`. That is not what may go on a dashboard.
+
+So the cases app has to add the masked list the mock needs (`GET /api/persons/watchdog/card/`),
+and publish `embed/cases.js`. Until both exist there is nothing for VolKit to mount.
+
+### 2. Two sign-ins, and no way for VolKit's backend to ask
+
+The cases app signs in with Google only: allauth, `SOCIALACCOUNT_PROVIDERS = {'google': ...}`
+(`testimonies/settings.py`). Its API takes a session cookie and nothing else:
+`DEFAULT_AUTHENTICATION_CLASSES = ['rest_framework.authentication.SessionAuthentication']` — no
+token, no client credentials. VolKit signs in with LinkedTrust (`django-linkedtrust-auth`).
+
+Consequences: a VolKit viewer's identity means nothing to the cases app, so the component can
+only show what an anonymous visitor sees (published cases) or what a separately signed-in Google
+user sees; VolKit's backend cannot fetch the counts itself; and for the browser to call the cases
+API from the VolKit page, the VolKit host has to be in the cases app's `CORS_ALLOWED_ORIGINS`
+(it already sets `CORS_ALLOW_CREDENTIALS = True`).
+
+Decision: does the cases app take a LinkedTrust sign-in, or does the card stay with what the public
+catalog shows?
+
+### 3. The rule against a record, against the mock
+
+VolKit's rule: no sensitive record on a VolKit card. The mock puts four fields of a case on the
+dashboard. A masked projection is still a record — the cases app decides what it publishes, but
+VolKit's own rule says the record stays in the cases app.
+
+The mock's row actions ("search for news", "draft a question") are a second half of this: as
+VolKit tasks, their titles would carry the case's name, and VolKit's `Task` table would then hold
+a copy of another system's record. VolKit's existing task ("Search the news for a case and add a
+report") says no name; the mock's say "Khalid M.".
+
+Decision, three parts:
+
+- does the card show counts and a link to the cases app only, or masked rows?
+- if masked rows: who owns the masking, and is that VolKit's rule bent for one card?
+- do the task titles keep names out?
+
+### 4. "Your team" has no source
+
+Nothing here holds a team. VolKit holds no list of members (and a new table about people needs the
+project owner's OK). The cases app's groups are roles — Volunteer, Advocate — not teams, and its
+`CaseworkRecord` says who did a piece of work, not who is on a team. Taiga holds the project
+members, and VolKit never reads Taiga's API: it links to a story by URL. The team call time is in
+the team chat, which no app here can read.
+
+Decision: where does a team come from — Taiga (so the card is shipped by the tasks app), a
+membership table in VolKit, or nowhere for now?
+
+## The order, if it is approved
+
+1. The cases app: the masked list endpoint and `embed/cases.js`, plus the CORS origin.
+2. The sign-in decision (blocker 2) — if LinkedTrust is added, both apps change.
+3. VolKit: the App row, the dashboard file, and the card template.
+4. The "Your team" card, after its source is decided.

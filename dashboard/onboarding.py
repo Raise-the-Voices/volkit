@@ -1,0 +1,96 @@
+"""VolKit's own onboarding list: the steps, and what the signed-in person has done
+of them. The list is `dashboard/onboarding.json`; the ticks are one row per person.
+
+The guide itself, and the certificate it promises, live at
+help.raisethevoices.org. The guide keeps its own checkboxes in the browser; this
+list is VolKit's own record of what the person says they have done."""
+
+import json
+import logging
+from pathlib import Path
+
+from django.urls import path
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
+from .models import OnboardingState
+
+log = logging.getLogger(__name__)
+LIST_FILE = Path(__file__).resolve().parent / "onboarding.json"
+
+
+def web_url(url):
+    """A link the card may follow: https, nothing else."""
+    return url if isinstance(url, str) and url.startswith("https://") else ""
+
+
+def onboarding_list():
+    """The steps and the guide, as the file holds them. A file that cannot be read
+    is an empty list: the card then has nothing to show and hides."""
+    try:
+        spec = json.loads(LIST_FILE.read_text())
+    except (OSError, ValueError):
+        log.warning("the onboarding list %s could not be read", LIST_FILE)
+        return [], ""
+    if not isinstance(spec, dict):
+        log.warning("the onboarding list %s is not an object", LIST_FILE)
+        return [], ""
+    steps = [s for s in spec.get("steps", [])
+             if isinstance(s, dict) and isinstance(s.get("id"), str) and isinstance(s.get("label"), str)]
+    return steps, web_url(spec.get("guide_url", ""))
+
+
+def ticks_of(user):
+    """The step ids this person has ticked."""
+    row = OnboardingState.objects.filter(user=user).first()
+    done = row.done if row else []
+    return {s for s in done if isinstance(s, str)} if isinstance(done, list) else set()
+
+
+def onboarding(user):
+    """The list, the person's ticks, and the certificate's state."""
+    steps, guide = onboarding_list()
+    done = ticks_of(user)
+    count = sum(1 for s in steps if s["id"] in done)
+    total = len(steps)
+    return {
+        "steps": [{"id": s["id"], "label": s["label"], "url": web_url(s.get("url", "")), "done": s["id"] in done}
+                  for s in steps],
+        "done": count,
+        "total": total,
+        "certificate": {"ready": total > 0 and count == total, "remaining": total - count},
+        "guide_url": guide,
+    }
+
+
+class OnboardingView(APIView):
+    """The person's own onboarding: the list, what they have done of it, and the
+    certificate's state. Only they change it."""
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        return Response(onboarding(request.user))
+
+    def post(self, request):
+        body = request.data if isinstance(request.data, dict) else {}
+        step = body.get("step")
+        done = body.get("done")
+        if not isinstance(step, str) or not isinstance(done, bool):
+            return Response({"detail": "step and done are needed"}, status=400)
+        steps, _ = onboarding_list()
+        if step not in {s["id"] for s in steps}:
+            return Response({"detail": "unknown step"}, status=400)
+        state, _ = OnboardingState.objects.get_or_create(user=request.user)
+        ticked = [s for s in state.done if isinstance(s, str) and s != step] if isinstance(state.done, list) else []
+        if done:
+            ticked.append(step)
+        state.done = ticked
+        state.save(update_fields=["done", "updated_at"])
+        return Response(onboarding(request.user))
+
+
+urls = [
+    path("me/onboarding/", OnboardingView.as_view()),
+]

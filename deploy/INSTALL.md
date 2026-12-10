@@ -1,0 +1,60 @@
+# Install on the RTV server (VM 513)
+
+```
+sudo git clone https://github.com/Raise-the-Voices/volkit /opt/volkit-src
+sudo mkdir -p /opt/volkit && sudo cp /opt/volkit-src/deploy/ansible/example-vars.yml /opt/volkit/vars.yml && sudo chmod 600 /opt/volkit/vars.yml
+sudo nano /opt/volkit/vars.yml
+cd /opt/volkit-src && sudo ansible-playbook -i deploy/ansible/inventory.ini deploy/ansible/playbook.yml -e @/opt/volkit/vars.yml
+systemctl status volkit
+```
+
+## The deploy from GitHub
+
+`deploy/update-volkit.sh` is the script the deploy runs. It is installed at
+`/usr/local/sbin/update-volkit`, and the `deployer` user's key is forced to run
+that and nothing else:
+
+```
+sudo install -m 0755 /opt/volkit-src/deploy/update-volkit.sh /usr/local/sbin/update-volkit
+```
+
+Each run puts the repo's copy back over the installed one, so the script on the
+server and the script in the repo are the same script.
+
+The script deploys the commit it is given:
+
+```
+sudo /usr/local/sbin/update-volkit            # main's tip
+sudo /usr/local/sbin/update-volkit <sha>      # that commit
+```
+
+The workflow passes the commit the CI run was for, so what goes on the server is
+what was checked. `main`'s tip is not used: it moves while the deploy runs, and a
+deploy can then ship a commit nobody tested.
+
+## Prompt for a Claude session on the server
+
+```
+CONSTRAINT: do NOT point to demo in anything. No demos.linkedtrust.us or any demo host in config, nav, links, docs or code.
+CONSTRAINT: the Ansible playbook in the repo is the record of the deploy. Run it on this server; any step done by hand goes back into the playbook, pushed.
+
+You are on the RTV server (VM 513, 10.0.0.163). It runs Taiga (tasks.), Marten (help.) and Ghost (raisethevoices.org). Do not change or restart them.
+Goal: deploy VolKit, the RTV volunteer dashboard: https://github.com/Raise-the-Voices/volkit. Read README.md and deploy/ansible/.
+
+Check and report first: free memory/disk; python3 --version (needs 3.10+); port 8010 free (Taiga uses 8000, 8003, 8888); ansible installed (ask before installing); git push access to GitHub (Raise-the-Voices, Cooperation-org); nginx gets its own vhost only.
+
+Ask the project owner, one line each:
+- Hostname under raisethevoices.org (DNS and Caddy are set on the Proxmox host).
+- DB: ask the project owner to run on the Proxmox host: sudo ~/cobox/scripts/create-app-db.sh volkit. Never local Postgres, never SSH to VM 100.
+- LinkedTrust OIDC client, redirect https://<host>/auth/linkedtrust/callback.
+- Ghost Content key (+ Admin key for drafts). Unset = card off, fine to ship.
+
+Then:
+1. Clone; copy example-vars.yml to /opt/volkit/vars.yml (chmod 600, never committed); fill in.
+2. sudo ansible-playbook -i deploy/ansible/inventory.ini deploy/ansible/playbook.yml -e @/opt/volkit/vars.yml
+3. Use it as a volunteer: sign in, click every top link and card link, check phone width. Fix in the repo, push to main.
+4. Registry: clone github.com/Cooperation-org/cobox, add VolKit to the VM 513 row in app-registry.md, push.
+
+Not yours: "To do next" (Taiga) waits on baobab; cases stays a link. Framework problems: github.com/Cooperation-org/baobab, SCRATCH.md (format at its top).
+Done: a volunteer signs in at the hostname, registry pushed, URL on its own line in your last reply.
+```

@@ -1,0 +1,381 @@
+// The "Do this next" card, exercised as a person would use it.
+//
+// The component is a custom element that builds its own DOM, so the tests drive
+// the real file: a small DOM stands in for the browser, the component is put on
+// the page, and what it puts there is read back.
+//
+// Run it with: node --test tests/next_component.test.mjs
+
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
+import { makePage } from './kit_shim.mjs';
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
+const SOURCE = readFileSync(join(ROOT, 'dashboard/static/next.js'), 'utf8');
+
+// --- the kit the component calls ------------------------------------------
+//
+// The kit writes down what the component sent, so a test can say what the
+// server answered.
+function makeKit(answer) {
+  const written = [];
+  return {
+    written,
+    getJSON(host, path) {
+      if (path !== '/api/tasks/') {
+        throw new Error('the component asked for something else: ' + path);
+      }
+      if (typeof answer === 'function') return Promise.resolve(answer(path));
+      if (answer instanceof Error) return Promise.reject(answer);
+      return Promise.resolve(answer);
+    },
+    request(host, method, path, body) {
+      written.push({ method, path, body });
+      return Promise.resolve({ status: 200, data: body });
+    },
+  };
+}
+
+// Mount the card and let it finish its work.
+async function mount({ answer, canEdit = false } = {}) {
+  const kit = makeKit(answer);
+  const page = makePage({ source: SOURCE, name: 'next', kit });
+  const Element = page.defined['volkit-do-this-next'];
+  const host = new Element();
+  host.dataset.up = 'http://testserver';
+
+  // The section the card sits in, and the editor's dialog inside it. The
+  // component looks for both.
+  const section = page.document.createElement('section');
+  section.className = 'next-section';
+  const dialog = page.document.createElement('dialog');
+  dialog.setAttribute('id', 'next-dialog');
+  section.appendChild(dialog);
+  section.appendChild(host);
+  host.connectedCallback();
+
+  // Let the promises settle.
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  return { host, kit, section };
+}
+
+// The rows of the list.
+function rows(host) {
+  return host.querySelectorAll('.next-item');
+}
+
+function rowOf(host, id) {
+  return rows(host).find((r) => r.getAttribute('data-task') === String(id)) || null;
+}
+
+function buttonNamed(node, text) {
+  return node.querySelectorAll('button').find((b) => b.textContent === text) || null;
+}
+
+function links(node) {
+  return node.querySelectorAll('a');
+}
+
+function linkNamed(node, text) {
+  return links(node).find((a) => a.textContent === text) || null;
+}
+
+async function settle() {
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  await new Promise((resolve) => setTimeout(resolve, 0));
+}
+
+// --- the tasks the server sends -------------------------------------------
+
+function aTask(over) {
+  return Object.assign({
+    id: 'local:7',
+    title: 'Write the report',
+    description: 'His case has had no update since April.',
+    team: 'Sudan team',
+    tags: ['research'],
+    minutes: 30,
+    counts_toward_certificate: true,
+    url: 'https://board.example/tasks/7',
+    order: 1,
+    active: true,
+    claimed: false,
+    claimed_by: null,
+    completed: false,
+    completed_by: null,
+    page_url: 'http://testserver/tasks/7/',
+  }, over);
+}
+
+// A task from the board: read here, acted on there.
+function aBoardTask(over) {
+  return Object.assign({
+    id: 'board:sudan:4',
+    source: 'board',
+    title: 'confirm with Jihad',
+    status: 'New',
+    is_closed: false,
+    finished_date: '',
+    assignee: { name: '', initials: '' },
+    tags: [],
+    story_ref: 1,
+    story_subject: 'Create cal event',
+    project_slug: 'sudan',
+    modified_date: '2026-05-17T20:50:08.929Z',
+  }, over);
+}
+
+function anAnswer(tasks, over) {
+  return Object.assign({
+    tasks,
+    board_tasks: [],
+    can_edit: false,
+    help: null,
+    board_url: '',
+  }, over);
+}
+
+// --- the tests ------------------------------------------------------------
+
+test('the card shows the tasks it is given', async () => {
+  const { host } = await mount({ answer: anAnswer([aTask()]) });
+  assert.equal(rows(host).length, 1);
+  assert.equal(host.querySelector('.next-task-title').textContent, 'Write the report');
+});
+
+test('the task row links to the task`s own page', async () => {
+  const { host } = await mount({ answer: anAnswer([aTask()]) });
+  const open = linkNamed(host, 'open the task');
+  assert.ok(open, 'there is no link to the task');
+  assert.equal(open.href, 'http://testserver/tasks/7/');
+});
+
+test('a task with no page of its own has no link to open', async () => {
+  const { host } = await mount({ answer: anAnswer([aTask({ page_url: '' })]) });
+  assert.equal(linkNamed(host, 'open the task'), null, 'there is a link to the task');
+});
+
+test('a free task offers the claim button', async () => {
+  const { host } = await mount({ answer: anAnswer([aTask()]) });
+  const claim = buttonNamed(host, 'Claim this task');
+  assert.ok(claim, 'there is no claim button');
+});
+
+test('claiming the task asks the server', async () => {
+  const { host, kit } = await mount({ answer: anAnswer([aTask()]) });
+  buttonNamed(host, 'Claim this task').click();
+  await settle();
+  assert.equal(kit.written.length, 1);
+  assert.equal(kit.written[0].method, 'POST');
+  assert.equal(kit.written[0].path, '/api/tasks/7/claim/');
+});
+
+test('a task somebody else holds says who has it, with nothing to press', async () => {
+  const { host } = await mount({
+    answer: anAnswer([aTask({ claimed_by: { name: 'Sam Lee', is_you: false } })]),
+  });
+  assert.equal(buttonNamed(host, 'Claim this task'), null, 'there is a claim button');
+  const taken = host.querySelector('.next-taken');
+  assert.ok(taken, 'the row does not say who has the task');
+  assert.equal(taken.textContent, 'Taken by Sam Lee');
+});
+
+test('a task held by somebody with no name says another volunteer', async () => {
+  const { host } = await mount({
+    answer: anAnswer([aTask({ claimed_by: { name: '', is_you: false } })]),
+  });
+  const taken = host.querySelector('.next-taken');
+  assert.ok(taken, 'the row does not say who has the task');
+  assert.equal(taken.textContent, 'Taken by another volunteer');
+  assert.equal(buttonNamed(host, 'Claim this task'), null, 'there is a claim button');
+});
+
+test('the holder of a task can mark it as done', async () => {
+  const { host } = await mount({ answer: anAnswer([aTask({ claimed: true })]) });
+  const done = buttonNamed(host, 'Mark as done');
+  assert.ok(done, 'there is no done button');
+});
+
+test('marking the task as done asks the server', async () => {
+  const { host, kit } = await mount({ answer: anAnswer([aTask({ claimed: true })]) });
+  buttonNamed(host, 'Mark as done').click();
+  await settle();
+  assert.equal(kit.written.length, 1);
+  assert.equal(kit.written[0].method, 'POST');
+  assert.equal(kit.written[0].path, '/api/tasks/7/complete/');
+});
+
+test('a task that is done says so, with nothing more to press', async () => {
+  const { host } = await mount({
+    answer: anAnswer([aTask({ claimed: true, completed: true })]),
+  });
+  assert.equal(buttonNamed(host, 'Mark as done'), null, 'there is a done button');
+  const note = host.querySelector('.next-done-note');
+  assert.ok(note, 'the row does not say the task is done');
+  assert.equal(note.textContent, 'Done');
+});
+
+test('the holder of a task can let it go', async () => {
+  const { host, kit } = await mount({ answer: anAnswer([aTask({ claimed: true })]) });
+  const release = buttonNamed(host, 'release it');
+  assert.ok(release, 'there is no release button');
+  release.click();
+  await settle();
+  assert.equal(kit.written.length, 1);
+  assert.equal(kit.written[0].method, 'DELETE');
+  assert.equal(kit.written[0].path, '/api/tasks/7/claim/');
+});
+
+test('a task that is taken says so after the server refuses the claim', async () => {
+  const { host, kit } = await mount({ answer: anAnswer([aTask()]) });
+  // The server refuses: somebody else got there first.
+  kit.request = (h, method, path, body) => Promise.reject({
+    status: 409,
+    data: { claimed_by: { name: 'Sam Lee', is_you: false } },
+  });
+  buttonNamed(host, 'Claim this task').click();
+  await settle();
+  const taken = host.querySelector('.next-taken');
+  assert.ok(taken, 'the row does not say who has the task');
+  assert.equal(taken.textContent, 'Taken by Sam Lee');
+  assert.equal(buttonNamed(host, 'Claim this task'), null, 'the claim button is still there');
+});
+
+test('the title of a task is written as text, never as markup', async () => {
+  const { host } = await mount({
+    answer: anAnswer([aTask({ title: '<img src=x onerror=alert(1)>' })]),
+  });
+  const title = host.querySelector('.next-task-title');
+  assert.equal(title.textContent, '<img src=x onerror=alert(1)>');
+  assert.equal(title.children.length, 0, 'the title was built as markup');
+});
+
+test('the file names no host of its own', () => {
+  assert.ok(!SOURCE.includes('http://'), 'the file names a host');
+  assert.ok(!SOURCE.includes('https://'), 'the file names a host');
+});
+
+test('the file writes no markup', () => {
+  assert.ok(!SOURCE.includes('innerHTML'), 'the file writes markup');
+  assert.ok(!SOURCE.includes('insertAdjacentHTML'), 'the file writes markup');
+});
+
+// --- the two lists ---------------------------------------------------------
+
+test('the two lists are under headings of their own', async () => {
+  const { host } = await mount({
+    answer: anAnswer([aTask()], { board_tasks: [aBoardTask()] }),
+  });
+  const headings = host.querySelectorAll('.next-group-label');
+  assert.equal(headings.length, 2, 'the two lists are not under headings of their own');
+  assert.equal(headings[0].textContent, 'From the task board');
+  assert.equal(headings[1].textContent, 'Added here');
+});
+
+test('the board`s tasks are the first list, and this app`s own the second', async () => {
+  const { host } = await mount({
+    answer: anAnswer([aTask()], { board_tasks: [aBoardTask()] }),
+  });
+  const groups = host.querySelectorAll('.next-group');
+  assert.ok(groups[0].classList.contains('next-group-board'), 'the board`s tasks are not first');
+  assert.ok(groups[1].classList.contains('next-group-local'), 'this app`s own are not second');
+  assert.equal(groups[0].querySelector('.next-task-title').textContent, 'confirm with Jihad');
+  assert.equal(groups[1].querySelector('.next-task-title').textContent, 'Write the report');
+});
+
+test('a task from the board has nothing to press', async () => {
+  const { host } = await mount({
+    answer: anAnswer([], { board_tasks: [aBoardTask()] }),
+  });
+  assert.equal(buttonNamed(host, 'Claim this task'), null, 'there is a claim button');
+  assert.equal(buttonNamed(host, 'Mark as done'), null, 'there is a done button');
+  assert.equal(buttonNamed(host, 'Edit this task'), null, 'there is an edit button');
+  assert.equal(linkNamed(host, 'open the task'), null, 'there is a link to a task of this app`s own');
+});
+
+test('a task from the board says what the board says', async () => {
+  const { host } = await mount({
+    answer: anAnswer([], {
+      board_tasks: [aBoardTask({
+        status: 'In progress',
+        assignee: { name: 'Aya Ahmad', initials: 'AA' },
+        tags: ['writing'],
+        story_subject: 'Create cal event',
+      })],
+    }),
+  });
+  const facts = host.querySelector('.next-board-facts');
+  assert.ok(facts, 'the row does not say what the board says');
+  const chips = facts.querySelectorAll('.next-chip').map((c) => c.textContent);
+  assert.ok(chips.includes('In progress'), 'the status is not shown');
+  assert.ok(chips.includes('With Aya Ahmad'), 'the holder is not shown');
+  assert.ok(chips.includes('writing'), 'the tags are not shown');
+  assert.ok(chips.includes('Part of: Create cal event'), 'the story is not shown');
+});
+
+test('a task nobody has yet says so', async () => {
+  const { host } = await mount({
+    answer: anAnswer([], { board_tasks: [aBoardTask()] }),
+  });
+  const chips = host.querySelectorAll('.next-chip').map((c) => c.textContent);
+  assert.ok(chips.includes('Nobody yet'), 'the row does not say that nobody has it');
+});
+
+test('a task from the board opens on the board', async () => {
+  const { host } = await mount({
+    answer: anAnswer([], { board_tasks: [aBoardTask()], board_url: 'https://tasks.example' }),
+  });
+  const open = linkNamed(host, 'Open it on the task board');
+  assert.ok(open, 'there is no link to the board');
+  assert.equal(open.href, 'https://tasks.example');
+});
+
+test('a task from the board has no link when the board has no address', async () => {
+  const { host } = await mount({
+    answer: anAnswer([], { board_tasks: [aBoardTask()], board_url: '' }),
+  });
+  assert.equal(linkNamed(host, 'Open it on the task board'), null, 'there is a link to the board');
+});
+
+test('a task of this app`s own is still claimed here', async () => {
+  const { host, kit } = await mount({
+    answer: anAnswer([aTask()], { board_tasks: [aBoardTask()] }),
+  });
+  buttonNamed(host, 'Claim this task').click();
+  await settle();
+  assert.equal(kit.written.length, 1);
+  assert.equal(kit.written[0].method, 'POST');
+  assert.equal(kit.written[0].path, '/api/tasks/7/claim/');
+});
+
+test('the board`s tasks are not on the board of this app`s own', async () => {
+  const { host } = await mount({
+    answer: anAnswer([aTask()], { board_tasks: [aBoardTask()] }),
+  });
+  const local = host.querySelector('.next-group-local');
+  assert.equal(local.querySelectorAll('.next-item').length, 1, 'the board`s task is in this app`s own list');
+  assert.equal(local.querySelector('.next-item').getAttribute('data-task'), 'local:7');
+});
+
+test('the board`s tasks are all on show', async () => {
+  const many = [];
+  for (let i = 0; i < 7; i += 1) many.push(aBoardTask({ id: 'board:sudan:' + i, title: 'Task ' + i }));
+  const { host } = await mount({ answer: anAnswer([], { board_tasks: many }) });
+  const group = host.querySelector('.next-group-board');
+  assert.equal(group.querySelectorAll('.next-item').length, 7);
+});
+
+test('this app`s own tasks are three to begin with', async () => {
+  const many = [];
+  for (let i = 0; i < 7; i += 1) many.push(aTask({ id: 'local:' + i, title: 'Task ' + i }));
+  const { host } = await mount({ answer: anAnswer(many) });
+  const group = host.querySelector('.next-group-local');
+  assert.equal(group.querySelectorAll('.next-item').length, 7);
+  const more = buttonNamed(host, 'Read all (7)');
+  assert.ok(more, 'there is no button that opens the rest');
+});
