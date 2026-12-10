@@ -11,6 +11,10 @@ export function cardTitle(card) {
 }
 
 export function decorateHead(card, onHide) {
+  // A band heading is the name of the band of cards under it. It is part of the
+  // page's frame, not a card the person arranges: there is nothing to drag it
+  // by and nothing to hide it behind.
+  if (card.node.hasAttribute('data-band-heading')) return;
   var head = card.node.querySelector('.card-head, .card-header, h2');
   if (!head) return;
   head.classList.add('bg-handle');

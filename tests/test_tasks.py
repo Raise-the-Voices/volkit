@@ -19,13 +19,6 @@ STATIC = ROOT / "dashboard" / "static"
 HOME = ROOT / "dashboards" / "home.json"
 
 
-@pytest.fixture
-def editor(db):
-    """Someone who may change the tasks."""
-    return get_user_model().objects.create_user(
-        username="e@example.com", email="e@example.com", is_staff=True)
-
-
 def body(**over):
     """A task as the form sends it."""
     task = {
@@ -709,14 +702,15 @@ def _on_the_button(css, state):
 
 
 def test_the_add_button_sits_in_the_head_row(client, editor):
-    """The section's heading row holds the button, not a row of its own above."""
+    """The section's heading row holds the button, not a row of its own above.
+    The row holds nothing else: the band's name is on the rail above the card."""
     client.force_login(editor)
     page = client.get("/").content.decode()
     assert "next-add-row" not in page
     head = re.search(r'<div class="next-head">(.*?)</div>\s*<volkit-do-this-next', page, re.S)
     assert head, "the head row is not there"
-    assert 'id="next-heading"' in head.group(1)
     assert "data-next-add" in head.group(1), "the add button is not in the head row"
+    assert 'id="next-heading"' not in head.group(1), "the card says the band's name again"
 
 
 def test_the_form_has_a_way_out(client, editor):

@@ -142,6 +142,61 @@ def test_the_grid_puts_a_card_where_the_file_says():
     assert got["d"] == {"x": 0, "y": 2, "w": 4}, "a card that says nothing is not packed after the rest"
 
 
+def test_a_band_heading_stands_above_the_cards_it_heads():
+    """A band heading is a row of its own, above the cards of the band.
+
+    The heading takes the row of the band's own first card, and it is put half
+    a row above it, so it sorts before the cards of the band. It is the band's
+    first card and not its last: a band whose cards take two rows would
+    otherwise put its heading on the row of the cards it heads."""
+    script = (
+        "import { defaults } from './dashboard/static/embed/grid/state.js';\n"
+        "console.log(JSON.stringify(defaults([\n"
+        "  { id: 'band-one', w: 12, band: true, bandId: 'band-one' },\n"
+        "  { id: 'a', w: 7, bandId: 'band-one' },\n"
+        "  { id: 'b', w: 5, bandId: 'band-one' },\n"
+        "  { id: 'c', w: 6, bandId: 'band-one' },\n"
+        "  { id: 'd', w: 6, bandId: 'band-one' },\n"
+        "])));\n"
+    )
+    out = subprocess.run(["node", "--input-type=module", "-e", script], cwd=ROOT,
+                         capture_output=True, text=True)
+    assert out.returncode == 0, out.stderr
+    got = json.loads(out.stdout)
+    # The band heading is packed in a row of its own, and the cards of the band
+    # come under it.
+    assert got["band-one"]["y"] == got["a"]["y"], \
+        "the heading does not stand in the row of the band's first card"
+    assert got["a"]["y"] < got["c"]["y"], "the band's second row of cards is not under the first"
+
+
+def test_a_band_heading_is_not_on_the_row_of_the_cards_it_heads():
+    """The heading is a row of its own: it does not share a row with the cards
+    it heads, or the grid would stack the one on the other."""
+    script = (
+        "import { LayoutState } from './dashboard/static/embed/grid/state.js';\n"
+        "const s = new LayoutState([\n"
+        "  { id: 'band-one', w: 12, band: true, bandId: 'band-one' },\n"
+        "  { id: 'a', w: 7, bandId: 'band-one' },\n"
+        "  { id: 'b', w: 5, bandId: 'band-one' },\n"
+        "  { id: 'c', w: 6, bandId: 'band-one' },\n"
+        "  { id: 'd', w: 6, bandId: 'band-one' },\n"
+        "]);\n"
+        "console.log(JSON.stringify([\n"
+        "  s.intended('band-one'),\n"
+        "  s.intended('a'),\n"
+        "  s.intended('c'),\n"
+        "]));\n"
+    )
+    out = subprocess.run(["node", "--input-type=module", "-e", script], cwd=ROOT,
+                         capture_output=True, text=True)
+    assert out.returncode == 0, out.stderr
+    head, first, second = json.loads(out.stdout)
+    assert head["y"] < first["y"], "the heading is not above the cards it heads"
+    assert first["y"] < second["y"], "the band's second row of cards is not under the first"
+    assert head["w"] == 12 and head["x"] == 0, "the heading does not keep the whole width"
+
+
 def test_the_cards_of_a_row_are_the_same_height():
     """The cards of a row are read across, so they are one band: each is as
     high as the tallest card of its row, and the row under it starts under
@@ -265,3 +320,35 @@ def test_a_wide_screen_reads_the_columns_in_turn():
     assert out.returncode == 0, out.stderr
     assert json.loads(out.stdout) == ["tasks", "cases", "articles"], \
         "a wide screen does not read the columns in turn"
+
+
+def test_a_narrow_screen_reads_each_band_under_its_own_name():
+    """On a phone the band is a stack: the name of the band comes first, then
+    the cards under it, and the next band follows. The names of all the bands
+    do not gather at the top of the page, away from the cards they head."""
+    script = (
+        "import { LayoutState } from './dashboard/static/embed/grid/state.js';\n"
+        "const s = new LayoutState([\n"
+        "  { id: 'band-one', w: 12, band: true, bandId: 'band-one' },\n"
+        "  { id: 'a', w: 7, bandId: 'band-one' },\n"
+        "  { id: 'b', w: 5, bandId: 'band-one' },\n"
+        "  { id: 'band-two', w: 12, band: true, bandId: 'band-two' },\n"
+        "  { id: 'c', w: 7, bandId: 'band-two' },\n"
+        "  { id: 'd', w: 5, bandId: 'band-two' },\n"
+        "]);\n"
+        "const nodes = [\n"
+        "  { id: 'band-one', x: 0, y: 0, w: 12 },\n"
+        "  { id: 'a', x: 0, y: 0, w: 7 },\n"
+        "  { id: 'b', x: 7, y: 0, w: 5 },\n"
+        "  { id: 'band-two', x: 0, y: 0, w: 12 },\n"
+        "  { id: 'c', x: 0, y: 0, w: 7 },\n"
+        "  { id: 'd', x: 7, y: 0, w: 5 },\n"
+        "];\n"
+        "console.log(JSON.stringify(s.order(nodes, true)));\n"
+    )
+    out = subprocess.run(["node", "--input-type=module", "-e", script], cwd=ROOT,
+                         capture_output=True, text=True)
+    assert out.returncode == 0, out.stderr
+    assert json.loads(out.stdout) == [
+        "band-one", "a", "b", "band-two", "c", "d",
+    ], "a phone does not read each band under its own name"

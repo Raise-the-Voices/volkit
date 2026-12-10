@@ -70,7 +70,11 @@ class DashboardGrid extends HTMLElement {
       return n.dataset && n.dataset.card;
     }).map(function (n) {
       var w = parseInt(n.dataset.w, 10);
-      var card = { id: n.dataset.card, node: n, w: w > 0 && w <= COLS ? w : 4 };
+      // A band heading is the name of the band of cards under it. It spans the
+      // whole width of the grid, so it is a row of its own and the cards of the
+      // band come under it.
+      var band = n.hasAttribute('data-band-heading');
+      var card = { id: n.dataset.card, node: n, w: band ? COLS : (w > 0 && w <= COLS ? w : 4), band: band };
       // Where the card sits by default: the column and the row the page gives
       // it. A card without them is packed into the row after the ones that do.
       var x = parseInt(n.dataset.x, 10);
@@ -80,6 +84,13 @@ class DashboardGrid extends HTMLElement {
     });
     this.byId = {};
     this.cards.forEach(function (c) { self.byId[c.id] = c; });
+    // Which band each card is in, and which card heads it. A band heading
+    // heads the cards that come after it, up to the next heading.
+    var head = null;
+    this.cards.forEach(function (c) {
+      if (c.band) { head = c.id; c.bandId = c.id; return; }
+      c.bandId = head;
+    });
     this.state = new LayoutState(this.cards);
     this.api = new LayoutApi(this.up, this.dashboard);
     this.buildFrame();
@@ -161,7 +172,9 @@ class DashboardGrid extends HTMLElement {
     this.grid = GS.init({
       column: COLS,
       cellHeight: 8,
-      margin: 8,
+      // The room between the cards: the mock's own space between two cards
+      // in a row.
+      margin: 10,
       float: false,
       animate: true,
       sizeToContent: true,
@@ -198,6 +211,11 @@ class DashboardGrid extends HTMLElement {
   // A card is on the grid when it is still in the page, not hidden by itself, and
   // not hidden by the person.
   shouldShow(c) {
+    // A band heading is always there: it is the name of the band, and a band
+    // whose name is gone is a band of nothing.
+    if (c.band) {
+      return c.node.isConnected && c.node.parentNode === c.content && !c.node.hidden;
+    }
     return c.node.isConnected && c.node.parentNode === c.content && !c.node.hidden
       && this.state.saved.hidden.indexOf(c.id) === -1 && !this.empty(c);
   }
@@ -253,9 +271,18 @@ class DashboardGrid extends HTMLElement {
       var p = self.state.intended(c.id);
       c.item.classList.remove('bg-out');
       c.item.classList.add('grid-stack-item');
-      self.grid.makeWidget(c.item, {
+      // A band heading is a row of its own and keeps its width: it is the name
+      // of the band, not a card the person can make narrower.
+      var opts = {
         id: c.id, x: p.x, y: rows.indexOf(p.y) * 1000, w: p.w || c.w, sizeToContent: true,
-      });
+      };
+      if (c.band) {
+        opts.w = COLS;
+        opts.x = 0;
+        opts.resizable = false;
+        opts.disableDrag = true;
+      }
+      self.grid.makeWidget(c.item, opts);
       self.present[c.id] = true;
     });
     this.grid.batchUpdate(false);
@@ -440,8 +467,12 @@ class DashboardGrid extends HTMLElement {
   }
 
   // Positions of what is on the grid now, merged over what was saved.
+  // A band heading is not saved: it is the name of a band, and it goes
+  // wherever the band goes.
   collect() {
-    return this.state.merge(this.nodes());
+    var self = this;
+    var nodes = this.nodes().filter(function (n) { return !self.byId[n.id].band; });
+    return this.state.merge(nodes);
   }
 
   save() {
@@ -525,7 +556,9 @@ class DashboardGrid extends HTMLElement {
   renderTabs() {
     var self = this;
     if (this.state.saved.view !== 'one' || !this.grid) return;
-    var order = this.inOrder();
+    // The tabs are the cards a person can look at one at a time. A band
+    // heading is not one of them: it is the name of the band.
+    var order = this.inOrder().filter(function (id) { return !self.byId[id].band; });
     if (order.indexOf(this.state.saved.current) === -1) this.state.saved.current = order[0] || '';
     this.tabs.render(order.map(function (id) {
       return { id: id, title: cardTitle(self.byId[id]) };

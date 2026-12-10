@@ -9,6 +9,9 @@ export var COLS = 12;
 // and the row the page gives them. The rest are packed left to right in page
 // order, below them, 12 columns a row. y is only an ordering key; heights come
 // from content and the grid packs up.
+//
+// A band heading is a row of its own, and it heads the cards that come after
+// it. It takes the row above the band it heads, so it is read before them.
 export function defaults(cards) {
   var out = {}, x = 0, row = 0;
   cards.forEach(function (c) {
@@ -21,6 +24,23 @@ export function defaults(cards) {
     if (x + c.w > COLS) { x = 0; row += 1; }
     out[c.id] = { x: x, y: row, w: c.w };
     x += c.w;
+  });
+  // The heading of a band stands in the row of the band's own first card. The
+  // heading is a row of its own, above the cards of the band, and it is put
+  // half a row above that row, so it sorts before the cards of the band and
+  // after the row above them.
+  //
+  // It is the band's first card and not its last: a band whose cards take two
+  // rows would otherwise put its heading under the second of them, and the
+  // heading would land on the row of the cards it heads.
+  var headed = {};
+  cards.forEach(function (c) {
+    if (c.band) return;
+    var head = out[c.bandId];
+    if (!head) return;
+    if (headed[c.bandId]) return;
+    headed[c.bandId] = true;
+    head.y = out[c.id].y;
   });
   return out;
 }
@@ -157,11 +177,30 @@ export class LayoutState {
 
   // Where a card was put on a wide screen: what the person saved, else the default.
   // A card the person has not placed yet goes after everything they arranged.
+  //
+  // A band heading is not the person's to place: it heads the band of cards
+  // under it, so it goes wherever the band went. The heading is not saved
+  // either: what is saved is the arrangement of the cards themselves.
   intended(id) {
+    var card = this.cards.filter(function (c) { return c.id === id; })[0];
+    if (card && card.band) {
+      var band = this.bandOf(card);
+      if (band) return { x: 0, y: band.y - 0.5, w: COLS };
+    }
     if (this.saved.items[id]) return this.saved.items[id];
     var d = this.defaultPos[id];
     if (!Object.keys(this.saved.items).length) return d;
     return { x: d.x, y: 100000 + d.y, w: d.w };
+  }
+
+  // Where the band a heading heads sits: the place of the first card of the
+  // band that the person has put, else the place the page gave it.
+  bandOf(head) {
+    var members = this.cards.filter(function (c) { return !c.band && c.bandId === head.id; });
+    for (var i = 0; i < members.length; i++) {
+      if (this.saved.items[members[i].id]) return this.saved.items[members[i].id];
+    }
+    return this.defaultPos[head.id];
   }
 
   // Cards on the grid in reading order.
@@ -177,20 +216,62 @@ export class LayoutState {
   // "Your certificates" then "Cases that need a voice" then "Your team", which
   // is how the wide screen reads too.
   //
-  // A card that spans the whole width is a band under the columns, so it reads
-  // after them: it is in no column of its own.
+  // A band is a band on both screens: the name of it comes first, then the
+  // cards under it. On a wide screen the band is a row under the columns, so it
+  // reads after them. On a narrow screen it is a stack, so its name comes
+  // before the cards it heads and the band itself is read where it sits.
   order(nodes, narrow) {
     var self = this;
     var placed = (nodes || []).filter(function (n) { return n.id; }).map(function (n) {
       var p = narrow ? self.intended(n.id) : n;
-      return { id: n.id, x: p.x, y: p.y, w: p.w || n.w };
+      var card = self.cards.filter(function (c) { return c.id === n.id; })[0];
+      return {
+        id: n.id, x: p.x, y: p.y, w: p.w || n.w,
+        band: !!(card && card.band), bandId: card && card.bandId,
+      };
     });
-    placed.sort(function (a, b) {
-      var aBand = a.w >= COLS, bBand = b.w >= COLS;
-      if (aBand !== bBand) return aBand ? 1 : -1;
-      if (narrow) return a.y - b.y || a.x - b.x;
-      return a.x - b.x || a.y - b.y;
-    });
+    if (narrow) {
+      // On a phone the band is a stack: its name comes first, then the cards
+      // under it, and the band is read where its own cards are. A card that
+      // heads no band is read on its own, where it was put.
+      //
+      // The place of a band is the place of the first card under it, so the
+      // band is read where the cards it heads are read.
+      var bandAt = {};
+      placed.forEach(function (n) {
+        if (n.band || !n.bandId) return;
+        if (bandAt[n.bandId] === undefined) bandAt[n.bandId] = { y: n.y, x: n.x };
+      });
+      placed.forEach(function (n) {
+        if (n.band) {
+          var at = bandAt[n.id] || { y: n.y, x: n.x };
+          n.bandY = at.y;
+          n.bandX = at.x;
+        } else if (n.bandId) {
+          var at2 = bandAt[n.bandId] || { y: n.y, x: n.x };
+          n.bandY = at2.y;
+          n.bandX = at2.x;
+        }
+      });
+      placed.sort(function (a, b) {
+        var aBand = a.bandY !== undefined, bBand = b.bandY !== undefined;
+        if (aBand !== bBand) return aBand ? -1 : 1;
+        // The band is read where its own cards are, and the name of it comes
+        // before them.
+        var band = a.bandY - b.bandY;
+        if (band) return band;
+        if (a.band !== b.band) return a.band ? -1 : 1;
+        return a.y - b.y || a.x - b.x;
+      });
+    } else {
+      // On a wide screen the band is a row of its own, under the columns, and
+      // the name of it comes before the cards it heads.
+      placed.sort(function (a, b) {
+        var aBand = a.w >= COLS, bBand = b.w >= COLS;
+        if (aBand !== bBand) return aBand ? 1 : -1;
+        return a.x - b.x || a.y - b.y;
+      });
+    }
     return placed.map(function (n) { return n.id; });
   }
 

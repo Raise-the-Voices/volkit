@@ -30,3 +30,10 @@ def person(db):
 def other(db):
     """Another person, for the checks that one person's data is not another's."""
     return get_user_model().objects.create_user(username="s@example.com", email="s@example.com")
+
+
+@pytest.fixture
+def editor(db):
+    """Someone who may change the tasks and the posts."""
+    return get_user_model().objects.create_user(
+        username="e@example.com", email="e@example.com", is_staff=True)

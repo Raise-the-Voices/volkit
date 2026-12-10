@@ -1,9 +1,16 @@
 {% comment %}
 One card of a dashboard: its heading, and what is in it. A card on the grid is
 arranged by the person; a card in the sidebar stays where the page puts it.
+A band heading is a card too: it spans the whole width of the grid and holds
+the name of the band of cards under it.
 {% endcomment %}
 {% load dashboard_tags %}
-{% if card.section %}{% include card.section with card=card %}
+{% if card.band %}
+<section class="dash-band{% if card.band_first %} dash-band-first{% endif %}" data-card="{{ card.id }}" data-w="{{ card.w }}" data-band-heading>
+  <h2 class="dash-band-title" id="{{ card.id }}-title">{{ card.band_title }}</h2>
+  {% if card.band_sub %}<span class="dash-band-sub">{{ card.band_sub }}</span>{% endif %}
+</section>
+{% elif card.section %}{% include card.section with card=card %}
 {% else %}<section class="card" data-card="{{ card.id }}"{% if card.w %} data-w="{{ card.w }}"{% endif %} data-autohide>
   <div class="card-header">
     <span class="card-title{% if card.title_level == 'eyebrow' %} eyebrow{% endif %}">{{ card.title }}</span>
