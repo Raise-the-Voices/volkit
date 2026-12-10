@@ -95,15 +95,17 @@
       // right of the bar: the two controls a volunteer reaches for. The button
       // takes the room that is left, so the person's own initials sit right
       // beside it rather than at the far edge.
+      // The gap between the two belongs to the narrow screen, where the button
+      // is there to sit beside. On a wide screen the button is not there, and
+      // the person is at the far right of the row on their own.
       'site-nav .bn-bar > .bn-burger { margin-left: auto; }',
-      'site-nav .bn-bar > .bn-burger + .bn-account { margin-left: var(--theme-space-8, 8px); }',
 
       // --- the narrow screen: the places open under the bar ---
       // Below this width the places do not fit in one row with the name and the
       // account: they go behind a button, and open under the bar. This is the
       // width at which the page itself drops its sidebar, so the bar and the
       // page change over together.
-      '@media (max-width: 1100px) { site-nav .bn-inner { padding: 0 var(--theme-space-12, 12px); } site-nav .bn-bar { position: relative; flex-wrap: nowrap; gap: var(--theme-space-10, 10px); } site-nav .bn-tools { display: none; position: absolute; top: 100%; left: 0; right: 0; z-index: 40; flex-direction: column; align-items: flex-start; gap: var(--theme-space-8, 8px); padding: var(--theme-space-12, 12px) 0 var(--theme-space-16, 16px); background: var(--theme-surface, #ffffff); border-bottom: var(--theme-hairline, 1px) solid var(--theme-tan-hairline, #e6ddd0); box-shadow: var(--theme-shadow-menu, 0 6px 20px rgba(31, 26, 22, 0.10)); } site-nav .bn-bar.bn-open .bn-tools { display: flex; } site-nav .bn-burger { display: inline-flex; } site-nav .bn-account { flex: 0 1 auto; width: auto; min-width: 0; margin-left: var(--theme-space-8, 8px); } site-nav .bn-since { display: none; } }',
+      '@media (max-width: 1100px) { site-nav .bn-inner { padding: 0 var(--theme-space-12, 12px); } site-nav .bn-bar { position: relative; flex-wrap: nowrap; gap: var(--theme-space-10, 10px); } site-nav .bn-tools { display: none; position: absolute; top: 100%; left: 0; right: 0; z-index: 40; flex-direction: column; align-items: flex-start; gap: var(--theme-space-8, 8px); padding: var(--theme-space-12, 12px) 0 var(--theme-space-16, 16px); background: var(--theme-surface, #ffffff); border-bottom: var(--theme-hairline, 1px) solid var(--theme-tan-hairline, #e6ddd0); box-shadow: var(--theme-shadow-menu, 0 6px 20px rgba(31, 26, 22, 0.10)); } site-nav .bn-bar.bn-open .bn-tools { display: flex; } site-nav .bn-burger { display: inline-flex; } site-nav .bn-account { flex: 0 1 auto; width: auto; min-width: 0; margin-left: var(--theme-space-8, 8px); } site-nav .bn-bar > .bn-burger + .bn-account { margin-left: var(--theme-space-8, 8px); } site-nav .bn-since { display: none; } }',
       // In the panel the places are a list: each one is a row of its own, the
       // width of the panel, so a thumb can follow them down.
       'site-nav .bn-tools .bn-tool { width: 100%; padding: var(--theme-space-10, 10px) var(--theme-space-12, 12px); border-radius: var(--theme-radius, 7px); }',

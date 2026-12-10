@@ -248,8 +248,8 @@ def test_the_places_take_the_focus_and_the_button_takes_it_back():
 def test_the_button_that_opens_the_places_sits_beside_the_person():
     """The two controls a volunteer reaches for are together at the right of
     the row: the button that opens the places, and the person's own initials.
-    The button is put in the bar before the account, and the account follows it
-    with a small gap, so the two are side by side."""
+    The button is put in the bar before the account, and where the button is
+    shown the account follows it with a small gap, so the two are side by side."""
     js = (STATIC / "embed" / "nav.js").read_text()
     assert "if (burger) bar.appendChild(burger);" in js
     assert js.index("if (burger) bar.appendChild(burger);") < js.index("bar.appendChild(this.account("), \
@@ -258,6 +258,29 @@ def test_the_button_that_opens_the_places_sits_beside_the_person():
         "the person is not beside the button"
     assert "site-nav .bn-bar > .bn-account { margin-left: auto; }" not in js, \
         "the room is asked for twice"
+
+
+def test_the_person_who_is_signed_in_is_at_the_right_of_the_row():
+    """The row reads left to right: the name of the site, the places, and the
+    person who is signed in at the right of it.
+
+    The room that pushes them there is asked for once, on the account. The gap
+    that puts the two controls side by side belongs to the narrow screen, where
+    the button is there to sit beside; on a wide screen the button is not
+    there, and the account is at the far right on its own.
+
+    The gap is asked for in one place only. The rule that gives it outranks the
+    account's own room, so a second copy of it on the wide screen would take
+    the account's place away from it."""
+    js = (STATIC / "embed" / "nav.js").read_text()
+    account = [ln for ln in js.splitlines() if "site-nav .bn-account {" in ln][0]
+    assert "margin-left: auto" in account, "the person is not pushed to the right"
+    gap = "site-nav .bn-bar > .bn-burger + .bn-account"
+    narrow = [ln for ln in js.splitlines() if "@media (max-width: 1100px)" in ln][0]
+    assert gap in narrow, \
+        "the gap between the button and the person is not asked for on the narrow screen"
+    assert js.count(gap) == 1, \
+        "the gap between the button and the person is asked for on the wide screen too"
 
 
 def test_the_places_do_not_wrap_onto_a_second_line():
