@@ -312,11 +312,13 @@ file is the order a person reads them.
 {
   "title": "Home",
   "cards": [
-    {"id": "index", "sidebar": true, "title_level": "eyebrow", "title": "Getting started",
+    {"id": "index", "sidebar": true, "title": "Getting started",
      "tag": "volkit-getting-started", "script": "embed/volkit.js"},
     {"id": "people", "w": 8, "title": "People", "app": "crm", "tag": "crm-people"},
     {"id": "mine", "w": 4, "title": "Mine", "tag": "volkit-mine", "script": "embed/volkit.js"},
-    {"id": "cases", "w": 8, "title": "Cases that need a voice", "section": "dashboard/cases.html", "requires": "VOLKIT_CASES_URL"},
+    {"id": "cases", "w": 8, "band": "cases", "band_title": "Cases that need a voice",
+     "band_sub": "from the cases database", "title": "Cases that need a voice",
+     "section": "dashboard/cases.html", "requires": "VOLKIT_CASES_URL"},
     {"id": "claims", "w": 4, "title": "Claims", "tag": "lt-claims",
      "script": "https://demos.linkedtrust.us/baobab/components/lt-claims.js",
      "attrs": {"data-up": "https://live.linkedtrust.us", "data-query": "our-group"}}
@@ -347,11 +349,19 @@ is — it is not a card of the grid, it has no place on it, and the section rend
 label instead of a heading. A card that cannot be shown is left out and the reason logged.
 Each person's arrangement is theirs.
 
-The page has three areas: the sidebar on the left, the grid in the middle, and the narrow
-column on the right. The sidebar is the page's own column, not the grid's: a card there is
-not arranged, and it does not move. On a narrow screen the grid is one column, and the
-cards come in the order of the columns: the middle column from the top, then the narrow
-column beside it.
+`band` groups cards under one name. The name of a band is said once, on the rail down
+the left of the content column, and the cards of the band sit to the right of it. The
+first card of a band carries the band's own name (`band_title`) and the line under it
+(`band_sub`); that card's own heading is left out, so the name is not said twice. The
+band is a card of the grid too — one that spans the whole width — so the grid packs it
+as a row of its own and the cards of the band come under it. On a narrow screen the
+band is a stack: its name comes first, then the cards under it.
+
+The page has three areas: the sidebar on the left, the rail down the middle, and the
+narrow column on the right. The sidebar is the page's own column, not the grid's: a card
+there is not arranged, and it does not move. On a narrow screen the grid is one column,
+and the cards come in the order of the columns: the middle column from the top, then the
+narrow column beside it.
 
 Above them the page's name and the grid's own controls (All cards, One at a time, Reset)
 share one row: the name on the left, the controls on the right. On a narrow screen the
