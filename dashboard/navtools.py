@@ -1,4 +1,4 @@
-"""The nav bar's second row: the places a volunteer goes to.
+"""The nav bar's row of places: the tools a volunteer goes to.
 
 One tool is one place and where it is. The places come from the settings and
 from the guide the onboarding list names. A place that is not set is left out,
@@ -6,7 +6,12 @@ the way a card with nothing to show is left out: an unset setting means off,
 never an error.
 
 The row carries no counts. The task board and the cases app own their counts,
-and neither has published one for this bar, so none is written here."""
+and neither has published one for this bar, so none is written here.
+
+One address is one link. The settings give the default places, and the places
+an admin has written down say the same ones again, so each address is kept
+once: a place an admin has written down wins over the setting that names the
+same address, because the admin's own words are the ones shown."""
 
 from django.conf import settings
 
@@ -37,8 +42,6 @@ def tools():
     add(row, "Cases", settings.VOLKIT_CASES_URL)
     add(row, "Onboarding guide", guide_url())
     add(row, "Team chat", settings.VOLKIT_TEAM_CHAT_URL)
-    # The one to ask: they are in the team chat, so their tool goes there too.
-    add(row, settings.VOLKIT_HELP_NAME, settings.VOLKIT_TEAM_CHAT_URL)
     return row
 
 
@@ -52,17 +55,31 @@ def add(row, label, url):
 
 
 def row(places):
-    """The second row: the tools, and the places the row does not show already.
+    """The row of places: the tools, then the places an admin has written down.
 
-    A place whose address the row already carries is not said twice: the row
-    holds one link to each place, whether or not the address carries a slash."""
-    row = tools()
-    shown = {t["url"].rstrip("/") for t in row}
+    An address is one link, however many times it is named. The tools come
+    first and the admin's own places after them, and every address is kept
+    once: where an address is named more than once, the name an admin has
+    written down is the one shown, and the place the address had in the row is
+    the place it keeps. The admin's words are the ones shown, the row still
+    reads in the order it did, and no address is a link twice."""
+    named = []
+    for tool in tools():
+        named.append([tool["label"], tool["url"]])
     for p in places:
         label = (p.get("label") or "").strip()
         url = place_url(p.get("url"))
-        if not label or not url or url.rstrip("/") in shown:
+        if not label or not url:
             continue
-        row.append({"label": label, "url": url})
-        shown.add(url.rstrip("/"))
+        named.append([label, url])
+
+    row = []
+    for label, url in named:
+        for t in row:
+            if t["url"].rstrip("/") == url.rstrip("/"):
+                # The name an admin gave wins; the place in the row is kept.
+                t["label"] = label
+                break
+        else:
+            row.append({"label": label, "url": url})
     return row

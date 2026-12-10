@@ -21,7 +21,7 @@ def me_of(user):
 
     The join date is the day the account was made, which is the day they signed
     in for the first time. The staff of this app are not volunteers, so they
-    are given no badge."""
+    are given no badge of one — but they are named like anyone else."""
     me = {"name": name_of(user)}
     if not (user.is_staff or user.is_superuser):
         me["since"] = user.date_joined.date().isoformat()

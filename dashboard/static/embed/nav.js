@@ -305,18 +305,21 @@
       var menu = document.createElement('div');
       menu.className = 'bn-menu';
       menu.hidden = true;
+      // Who the person is: their name, always. A team is not here: no team is
+      // known yet, and a badge that named one would be made up.
+      var note = document.createElement('div');
+      note.className = 'bn-menu-note';
+      note.textContent = me.since
+        ? me.name + ' — volunteer since ' + monthYear(me.since)
+        : me.name;
+      menu.appendChild(note);
       if (me.since) {
-        // What is known of the person, beside their initials. A team is not
-        // here: no team is known yet, and a badge that named one would be
-        // made up.
+        // Beside their initials: the month they joined, which is what is
+        // known of them.
         var since = document.createElement('span');
         since.className = 'bn-since';
         since.textContent = 'Volunteer since ' + monthYear(me.since);
         wrap.appendChild(since);
-        var note = document.createElement('div');
-        note.className = 'bn-menu-note';
-        note.textContent = me.name + ' — volunteer since ' + monthYear(me.since);
-        menu.appendChild(note);
       }
       var out = document.createElement('button');
       out.type = 'button';
