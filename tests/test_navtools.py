@@ -7,6 +7,8 @@ already shows is not said twice.
 
 from pathlib import Path
 
+import re
+
 import pytest
 from django.test import override_settings
 
@@ -307,3 +309,31 @@ def test_the_styles_are_in_named_sections():
     for heading in ("the bar:", "the places:", "the marks:", "the account:",
                     "the button that opens the places", "the narrow screen:"):
         assert f"// --- {heading}" in js, f"the section {heading} is not marked"
+
+
+def test_a_place_has_its_mark_under_every_name_it_goes_by():
+    """The places are named by whoever named them last: the settings say "Task
+    board" and an admin says "Tasks", and both are the task board. The mark
+    follows the place, not the one name of it.
+
+    The names are the ones the seed's own places go by."""
+    js = (STATIC / "embed" / "nav.js").read_text()
+    table = re.search(r"var MARKS = \[(.*?)\];", js, re.S).group(1)
+    pairs = re.findall(r"\[(.*?), '(bn-mark-[a-z])'\]", table)
+
+    def mark_of(label):
+        for pattern, mark in pairs:
+            # The patterns are written as /.../i, the way a JavaScript regex is
+            # written; read them as Python's own.
+            body, flags = pattern[1:].rsplit("/", 1)
+            if flags == "i":
+                if re.search(body, label, re.I):
+                    return mark
+            elif re.search(body, label):
+                return mark
+        return ""
+
+    for label, mark in (("Task board", "bn-mark-b"), ("Tasks", "bn-mark-b"),
+                        ("Cases", "bn-mark-c"), ("Handbook", "bn-mark-o"),
+                        ("Onboarding guide", "bn-mark-o"), ("Team chat", "bn-mark-t")):
+        assert mark_of(label) == mark, f"{label} has no mark of its own"

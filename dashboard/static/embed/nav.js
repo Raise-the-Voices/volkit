@@ -29,8 +29,11 @@
   // The mark is found by the name of the place, so a place renamed by an admin
   // loses its mark until its new name is added here. The server could say
   // what kind of place this is instead; it does not yet.
+  // A place is named by whoever named it last: the settings say "Task board"
+  // and an admin says "Tasks", and both are the task board. So each mark
+  // answers to every name that place goes by.
   var MARKS = [
-    [/^task board$/i, 'bn-mark-b'],
+    [/^(task board|tasks?)$/i, 'bn-mark-b'],
     [/^cases?$/i, 'bn-mark-c'],
     [/^(onboarding guide|handbook)$/i, 'bn-mark-o'],
     [/^team chat$/i, 'bn-mark-t'],
