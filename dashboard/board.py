@@ -16,8 +16,10 @@ board's own address. This app's own list is for the extra, urgent task that
 the board does not carry.
 """
 
+import html
 import json
 import logging
+import re
 import urllib.parse
 import urllib.request
 
@@ -31,10 +33,40 @@ CACHE_SECONDS = 60  # a task changes now and then; a minute is soon enough
 TASKS_PATH = "/api/v1/tasks"
 PAGE_SIZE = 100
 
+# The board's description is HTML: a paragraph or two, with the odd link in it.
+# The card shows the words, not the markup, so the tags come off and the
+# entities are read as the characters they stand for.
+_BLOCKS = re.compile(r"</\s*(?:p|div|li|h[1-6])\s*>", re.IGNORECASE)
+_BREAKS = re.compile(r"<\s*br\s*/?\s*>", re.IGNORECASE)
+_TAGS = re.compile(r"<[^>]+>")
+
 
 def _base():
     """The task board's address, without a trailing slash."""
     return settings.VOLKIT_TASK_BOARD_URL.rstrip("/")
+
+
+def _web_base():
+    """Where the board's own pages are: the address a browser follows.
+
+    The board's API and its pages are two addresses. The setting for the pages
+    is the one that is right; without it, the API's address is the best there
+    is, so a task still has a link."""
+    web = settings.VOLKIT_TASK_BOARD_WEB_URL.strip().rstrip("/")
+    return web or _base()
+
+
+def task_url(task):
+    """Where the board's own page for a task is.
+
+    The board holds the task, so the row points there: the work is done where
+    the task lives. A task without a project or a number has no page, and the
+    row says nothing rather than pointing at the board's front door."""
+    slug = task.get("project_slug") or ""
+    ref = task.get("ref")
+    if not slug or not isinstance(ref, int):
+        return ""
+    return f"{_web_base()}/project/{slug}/task/{ref}"
 
 
 def _project():
@@ -75,6 +107,22 @@ def _tags(tags):
 def _text(value):
     """A field as text: a string, or the empty string."""
     return value.strip() if isinstance(value, str) else ""
+
+
+def _plain(value):
+    """The board's description as words.
+
+    The board writes it as HTML. The card shows it as text, so the markup comes
+    off, the paragraphs become line breaks, and the entities are read as the
+    characters they stand for."""
+    if not isinstance(value, str):
+        return ""
+    text = _BREAKS.sub("\n", value)
+    text = _BLOCKS.sub("\n", text)
+    text = _TAGS.sub(" ", text)
+    text = html.unescape(text)
+    lines = [line.strip() for line in text.splitlines()]
+    return "\n".join(line for line in lines if line).strip()
 
 
 def _task(raw):
@@ -123,6 +171,26 @@ def _page(url):
     return data, (next_url or "").strip()
 
 
+def _detail(task_id):
+    """One task as the board describes it, or nothing.
+
+    The list of a project's tasks carries no description: the board keeps that
+    on the task itself. This reads it there. A board that cannot be reached, or
+    answers something we cannot read, leaves the description empty — the card
+    shows the board's own facts instead, and never breaks."""
+    if not isinstance(task_id, int):
+        return {}
+    try:
+        req = urllib.request.Request(
+            f"{_base()}{TASKS_PATH}/{task_id}", headers={"Accept": "application/json"})
+        with urllib.request.urlopen(req, timeout=TIMEOUT) as r:
+            data = json.load(r)
+    except (OSError, ValueError, KeyError) as error:
+        log.warning("board task detail read failed: %s", error)
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
 def _read(project):
     """Every task of the project, read from the board.
 
@@ -139,8 +207,20 @@ def _read(project):
         seen.add(url)
         data, url = _page(url)
         for raw in data:
-            rows.append(_task(raw))
-    return _one_of_each(rows)
+            row = _task(raw)
+            # The board's own id is not shown, but it is where the task's own
+            # page is read from, so it rides along until it has been read.
+            row["_id"] = raw.get("id") if isinstance(raw.get("id"), int) else None
+            rows.append(row)
+    rows = _one_of_each(rows)
+    # The list of a project's tasks carries no description: the board keeps
+    # that on the task itself, so each one is read there. A task whose
+    # description cannot be read is still shown; it just says less.
+    for row in rows:
+        detail = _detail(row.pop("_id", None))
+        row["description"] = _plain(detail.get("description") or detail.get("description_html"))
+        row["url"] = task_url(row)
+    return rows
 
 
 def _one_of_each(rows):
