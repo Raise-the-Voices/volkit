@@ -81,15 +81,27 @@ class FakeResponse:
         return False
 
 
-def answering(pages):
-    """The board's answer: a list of (body, headers) per page read."""
+def answering(pages, detail=None):
+    """The board's answer: a list of (body, headers) per page read.
+
+    The list of a project's tasks and the task itself are two reads, so the
+    calls are counted apart: `calls` holds the list reads, and `details` the
+    reads of a task's own page. `detail` is what a task's own page answers
+    with; it is empty by default, the way a task with no description answers."""
     calls = []
+    details = []
 
     def _open(req, timeout=None):
-        calls.append(req.full_url)
+        url = req.full_url
+        if "/api/v1/tasks/" in url:
+            details.append(url)
+            return FakeResponse(json.dumps(detail or {"description": ""}).encode(), {})
+        calls.append(url)
         body, headers = pages[min(len(calls) - 1, len(pages) - 1)]
         return FakeResponse(json.dumps(body).encode(), headers)
 
+    _open.calls = calls
+    _open.details = details
     return _open, calls
 
 
@@ -162,6 +174,7 @@ def test_only_the_fields_the_card_shows_are_kept():
     assert set(row) == {
         "ref", "title", "status", "is_closed", "finished_date", "assignee",
         "tags", "story_ref", "story_subject", "project_slug", "modified_date",
+        "description", "url",
     }
     assert "email" not in str(row)
     assert "owner" not in row
@@ -211,6 +224,139 @@ def test_a_finished_task_says_when_it_was_finished():
         row = board.board_tasks()[0]
     assert row["is_closed"] is True
     assert row["finished_date"] == "2026-06-01T10:00:00.000Z"
+
+
+# --- the description ---------------------------------------------------------
+
+@override_settings(VOLKIT_TASK_BOARD_URL=BOARD_URL, VOLKIT_TASK_BOARD_PROJECT="6")
+def test_the_description_is_read_from_the_task_itself():
+    """The list of a project's tasks carries no description: the board keeps
+    that on the task. It is read there, so the card can show the task's own
+    words."""
+    opener, calls = answering([([a_task()], {})], detail={
+        "description": "Ask the team what is needed, and write it down.",
+    })
+    with mock.patch.object(board.urllib.request, "urlopen", opener):
+        row = board.board_tasks()[0]
+    assert row["description"] == "Ask the team what is needed, and write it down."
+
+
+@override_settings(VOLKIT_TASK_BOARD_URL=BOARD_URL, VOLKIT_TASK_BOARD_PROJECT="6")
+def test_the_task_itself_is_read_once_per_task():
+    opener, calls = answering([([a_task(ref=4), a_task(ref=5)], {})])
+    with mock.patch.object(board.urllib.request, "urlopen", opener):
+        rows = board.board_tasks()
+    assert len(rows) == 2
+    assert len(opener.details) == 2
+    assert opener.details[0].endswith("/api/v1/tasks/8")
+
+
+@override_settings(VOLKIT_TASK_BOARD_URL=BOARD_URL, VOLKIT_TASK_BOARD_PROJECT="6")
+def test_a_task_with_no_description_shows_the_board_s_own_facts():
+    """A task with nothing written about it is still shown; it just says
+    less."""
+    opener, _ = answering([([a_task()], {})], detail={"description": ""})
+    with mock.patch.object(board.urllib.request, "urlopen", opener):
+        row = board.board_tasks()[0]
+    assert row["description"] == ""
+    assert row["title"] == "confirm with Jihad"
+
+
+@override_settings(VOLKIT_TASK_BOARD_URL=BOARD_URL, VOLKIT_TASK_BOARD_PROJECT="6")
+def test_a_task_that_cannot_be_read_is_still_shown():
+    """The board is read twice: once for the list, once for the task. A board
+    that answers the second read badly leaves the description empty; the card
+    is not broken."""
+    calls = []
+
+    def _open(req, timeout=None):
+        url = req.full_url
+        if "/api/v1/tasks/" in url:
+            raise OSError("no route to host")
+        calls.append(url)
+        return FakeResponse(json.dumps([a_task()]).encode(), {})
+
+    with mock.patch.object(board.urllib.request, "urlopen", _open):
+        row = board.board_tasks()[0]
+    assert row["description"] == ""
+    assert row["title"] == "confirm with Jihad"
+
+
+# --- the description as words ------------------------------------------------
+
+def test_the_markup_is_read_as_words():
+    """The board writes its description as HTML. The card shows words."""
+    assert board._plain("<p>Find out what is known.</p>") == "Find out what is known."
+
+
+def test_the_paragraphs_become_line_breaks():
+    assert board._plain("<p>One.</p><p>Two.</p>") == "One.\nTwo."
+
+
+def test_a_line_break_becomes_a_line_break():
+    assert board._plain("One<br>Two") == "One\nTwo"
+
+
+def test_the_entities_are_read_as_the_characters_they_stand_for():
+    assert board._plain("<p>Khalid &amp; Amina &mdash; in Sudan</p>") == \
+        "Khalid & Amina — in Sudan"
+
+
+def test_a_list_becomes_lines():
+    assert board._plain("<ul><li>One</li><li>Two</li></ul>") == "One\nTwo"
+
+
+def test_a_description_that_is_nothing_is_nothing():
+    assert board._plain("") == ""
+    assert board._plain(None) == ""
+    assert board._plain(42) == ""
+
+
+def test_the_lines_are_trimmed_and_the_empty_ones_left_out():
+    assert board._plain("<p>  One.  </p>\n\n<p>  </p>\n<p>Two.</p>") == "One.\nTwo."
+
+
+# --- the task's own page ------------------------------------------------------
+
+@override_settings(VOLKIT_TASK_BOARD_URL=BOARD_URL, VOLKIT_TASK_BOARD_WEB_URL="",
+                   VOLKIT_TASK_BOARD_PROJECT="6")
+def test_without_the_pages_address_the_api_s_address_is_used():
+    """The board's API and its pages are two addresses. Without the setting
+    for the pages, the API's address is the best there is, so a task still has
+    a link."""
+    opener, _ = answering([([a_task()], {})])
+    with mock.patch.object(board.urllib.request, "urlopen", opener):
+        row = board.board_tasks()[0]
+    assert row["url"] == f"{BOARD_URL}/project/sudan/task/4"
+
+
+@override_settings(VOLKIT_TASK_BOARD_URL=BOARD_URL,
+                   VOLKIT_TASK_BOARD_WEB_URL="https://tasks.example",
+                   VOLKIT_TASK_BOARD_PROJECT="6")
+def test_the_task_points_at_the_board_s_own_page():
+    """The board holds the task, so the row points there: the work is done
+    where the task lives."""
+    opener, _ = answering([([a_task()], {})])
+    with mock.patch.object(board.urllib.request, "urlopen", opener):
+        row = board.board_tasks()[0]
+    assert row["url"] == "https://tasks.example/project/sudan/task/4"
+
+
+@override_settings(VOLKIT_TASK_BOARD_URL=BOARD_URL,
+                   VOLKIT_TASK_BOARD_WEB_URL="https://tasks.example/",
+                   VOLKIT_TASK_BOARD_PROJECT="6")
+def test_a_trailing_slash_does_not_double_up():
+    opener, _ = answering([([a_task()], {})])
+    with mock.patch.object(board.urllib.request, "urlopen", opener):
+        row = board.board_tasks()[0]
+    assert row["url"] == "https://tasks.example/project/sudan/task/4"
+
+
+def test_a_task_without_a_project_or_a_number_has_no_page():
+    """A row with nowhere to point says nothing rather than pointing at the
+    board's front door."""
+    assert board.task_url({"project_slug": "sudan", "ref": None}) == ""
+    assert board.task_url({"project_slug": "", "ref": 4}) == ""
 
 
 # --- the cache --------------------------------------------------------------

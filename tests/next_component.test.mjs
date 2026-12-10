@@ -118,6 +118,7 @@ function aBoardTask(over) {
     id: 'board:sudan:4',
     source: 'board',
     title: 'confirm with Jihad',
+    description: '',
     status: 'New',
     is_closed: false,
     finished_date: '',
@@ -127,6 +128,7 @@ function aBoardTask(over) {
     story_subject: 'Create cal event',
     project_slug: 'sudan',
     modified_date: '2026-05-17T20:50:08.929Z',
+    url: 'https://tasks.example/project/sudan/task/4',
   }, over);
 }
 
@@ -309,7 +311,7 @@ test('a task from the board says what the board says', async () => {
       })],
     }),
   });
-  const facts = host.querySelector('.next-board-facts');
+  const facts = host.querySelector('.next-meta');
   assert.ok(facts, 'the row does not say what the board says');
   const chips = facts.querySelectorAll('.next-chip').map((c) => c.textContent);
   assert.ok(chips.includes('In progress'), 'the status is not shown');
@@ -332,12 +334,53 @@ test('a task from the board opens on the board', async () => {
   });
   const open = linkNamed(host, 'Open it on the task board');
   assert.ok(open, 'there is no link to the board');
+  assert.equal(open.href, 'https://tasks.example/project/sudan/task/4');
+});
+
+test('a task from the board opens at its own page on the board', async () => {
+  // The board holds the task, so the row points there: the work is done where
+  // the task lives.
+  const { host } = await mount({
+    answer: anAnswer([], { board_tasks: [aBoardTask()] }),
+  });
+  const open = linkNamed(host, 'Open it on the task board');
+  assert.ok(open, 'there is no link to the board');
+  assert.equal(open.href, 'https://tasks.example/project/sudan/task/4');
+});
+
+test('a task from the board with no page of its own opens the board', async () => {
+  const { host } = await mount({
+    answer: anAnswer([], {
+      board_tasks: [aBoardTask({ url: '' })],
+      board_url: 'https://tasks.example',
+    }),
+  });
+  const open = linkNamed(host, 'Open it on the task board');
+  assert.ok(open, 'there is no link to the board');
   assert.equal(open.href, 'https://tasks.example');
 });
 
-test('a task from the board has no link when the board has no address', async () => {
+test('a task from the board shows what the board says it is', async () => {
   const { host } = await mount({
-    answer: anAnswer([], { board_tasks: [aBoardTask()], board_url: '' }),
+    answer: anAnswer([], {
+      board_tasks: [aBoardTask({ description: 'Ask the team what is needed.' })],
+    }),
+  });
+  const why = host.querySelector('.next-task-why');
+  assert.ok(why, 'the row does not say what the task is');
+  assert.equal(why.textContent, 'Ask the team what is needed.');
+});
+
+test('a task from the board with nothing written about it says nothing', async () => {
+  const { host } = await mount({
+    answer: anAnswer([], { board_tasks: [aBoardTask({ description: '' })] }),
+  });
+  assert.equal(host.querySelector('.next-task-why'), null, 'the row says something');
+});
+
+test('a task from the board has no link when neither it nor the board has an address', async () => {
+  const { host } = await mount({
+    answer: anAnswer([], { board_tasks: [aBoardTask({ url: '' })], board_url: '' }),
   });
   assert.equal(linkNamed(host, 'Open it on the task board'), null, 'there is a link to the board');
 });
@@ -362,20 +405,87 @@ test('the board`s tasks are not on the board of this app`s own', async () => {
   assert.equal(local.querySelector('.next-item').getAttribute('data-task'), 'local:7');
 });
 
-test('the board`s tasks are all on show', async () => {
+test('the board`s tasks are one to begin with, the rest one click away', async () => {
   const many = [];
   for (let i = 0; i < 7; i += 1) many.push(aBoardTask({ id: 'board:sudan:' + i, title: 'Task ' + i }));
   const { host } = await mount({ answer: anAnswer([], { board_tasks: many }) });
   const group = host.querySelector('.next-group-board');
   assert.equal(group.querySelectorAll('.next-item').length, 7);
+  const more = buttonNamed(host, 'Read more (6 more)');
+  assert.ok(more, 'there is no button that opens the rest');
 });
 
-test('this app`s own tasks are three to begin with', async () => {
+test('this app`s own tasks are one to begin with, the rest one click away', async () => {
   const many = [];
   for (let i = 0; i < 7; i += 1) many.push(aTask({ id: 'local:' + i, title: 'Task ' + i }));
   const { host } = await mount({ answer: anAnswer(many) });
   const group = host.querySelector('.next-group-local');
   assert.equal(group.querySelectorAll('.next-item').length, 7);
-  const more = buttonNamed(host, 'Read all (7)');
+  const more = buttonNamed(host, 'Read more (6 more)');
   assert.ok(more, 'there is no button that opens the rest');
+});
+
+test('one of each source is on show, and the rest is one click away', async () => {
+  const board = [];
+  for (let i = 0; i < 3; i += 1) board.push(aBoardTask({ id: 'board:sudan:' + i, title: 'Board ' + i }));
+  const local = [];
+  for (let i = 0; i < 3; i += 1) local.push(aTask({ id: 'local:' + i, title: 'Local ' + i }));
+  const { host } = await mount({ answer: anAnswer(local, { board_tasks: board }) });
+  // Two on show: one of the board's and one of this app's own. The rows that
+  // are behind the button are in the rest of the list, not on show.
+  const onShow = host.querySelectorAll('.vk-list-rows');
+  let shown = 0;
+  for (const block of onShow) {
+    if (block.parentNode && block.parentNode.className === 'vk-list-rest') continue;
+    shown += block.querySelectorAll('.next-item').length;
+  }
+  assert.equal(shown, 2, 'the number of tasks on show is wrong');
+  const more = buttonNamed(host, 'Read more (4 more)');
+  assert.ok(more, 'there is no button that opens the rest');
+});
+
+test('the rest is behind the button, and the button says how many are waiting', async () => {
+  const many = [];
+  for (let i = 0; i < 4; i += 1) many.push(aTask({ id: 'local:' + i, title: 'Task ' + i }));
+  const { host } = await mount({ answer: anAnswer(many) });
+  const more = buttonNamed(host, 'Read more (3 more)');
+  assert.ok(more, 'there is no button that opens the rest');
+  assert.equal(more.getAttribute('aria-expanded'), 'false');
+  more.click();
+  await settle();
+  assert.equal(more.textContent, 'Show fewer');
+  assert.equal(more.getAttribute('aria-expanded'), 'true');
+});
+
+test('there is no button when there is nothing behind it', async () => {
+  const { host } = await mount({ answer: anAnswer([aTask()]) });
+  assert.equal(buttonNamed(host, 'Read more (0 more)'), null, 'there is a button with nothing behind it');
+  assert.equal(host.querySelector('.next-more'), null, 'there is a button with nothing behind it');
+});
+
+test('the claim button sits beside the way to the board', async () => {
+  const { host } = await mount({
+    answer: anAnswer([aTask()], { board_url: 'https://tasks.example' }),
+  });
+  const claim = buttonNamed(host, 'Claim this task');
+  assert.ok(claim, 'there is no claim button');
+  const other = linkNamed(host, 'or pick another from the board');
+  assert.ok(other, 'there is no way to the board');
+  assert.equal(other.href, 'https://tasks.example');
+  // The two sit on the same row: the button and the link beside it.
+  assert.equal(claim.parentNode, other.parentNode, 'the link is not beside the button');
+});
+
+test('with no board there is no way to the board', async () => {
+  const { host } = await mount({ answer: anAnswer([aTask()], { board_url: '' }) });
+  assert.equal(linkNamed(host, 'or pick another from the board'), null, 'there is a link to the board');
+});
+
+test('the editor`s own controls are on a row of their own', async () => {
+  const { host } = await mount({
+    answer: anAnswer([aTask()], { can_edit: true }),
+  });
+  const edit = host.querySelector('.next-item-edit');
+  assert.ok(edit, 'there are no editor`s controls');
+  assert.equal(edit.parentNode.className, 'next-actions');
 });
