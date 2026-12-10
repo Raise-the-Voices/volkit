@@ -57,6 +57,7 @@
     var s = document.createElement('style');
     s.id = 'site-nav-styles';
     s.textContent = [
+      // --- the bar: the name of the site, the places, the person ---
       'site-nav { display: block; background: var(--theme-bg, #faf7f2); font: var(--theme-size-nav, 13px)/1 var(--theme-font-body, system-ui, sans-serif); }',
       'site-nav .bn-inner { max-width: var(--theme-width-page, 1400px); margin: 0 auto; padding: 0 var(--theme-width-gutter, 30px); }',
       // The bar is one row: the name of the site on the left, the places a
@@ -67,9 +68,13 @@
       // what this place is.
       'site-nav .bn-site { display: flex; align-items: baseline; gap: var(--theme-space-8, 8px); font-weight: var(--theme-weight-bold, 700); font-size: var(--theme-size-wordmark, 17px); letter-spacing: var(--theme-track-tight, -0.01em); color: var(--theme-accent-deep, #5b2d91); padding: 0; white-space: nowrap; flex: none; }',
       'site-nav .bn-site:hover { color: var(--theme-accent-deep, #5b2d91); background: none; }',
-      // The places: a row of pills in the middle of the bar, each one with a
-      // mark of its own colour in front of it. The row does not wrap: the bar
-      // is one row, and below 1100px the places go behind the button.
+      'site-nav a { color: var(--theme-ink-2, #4a423a); text-decoration: none; transition: color var(--theme-duration-quick, 150ms) var(--theme-ease, cubic-bezier(0.2, 0, 0, 1)); }',
+      'site-nav a:hover { color: var(--theme-ink, #1f1a16); }',
+      'site-nav a[aria-current="page"] { color: var(--theme-accent-deep, #5b2d91); font-weight: var(--theme-weight-bold, 700); }',
+
+      // --- the places: a row of pills, each with a mark of its own ---
+      // The row does not wrap: the bar is one row, and below 1100px the places
+      // go behind the button that opens them.
       'site-nav .bn-tools { display: flex; flex-wrap: nowrap; align-items: center; gap: var(--theme-space-8, 8px); }',
       'site-nav .bn-tool { display: inline-flex; align-items: center; gap: var(--theme-space-8, 8px); color: var(--theme-ink-2, #4a423a); text-decoration: none; font: var(--theme-weight-medium, 600) var(--theme-size-nav, 13px)/1 var(--theme-font-body, system-ui, sans-serif); padding: var(--theme-space-4, 4px) var(--theme-space-12, 12px) var(--theme-space-4, 4px) var(--theme-space-4, 4px); border: var(--theme-hairline, 1px) solid var(--theme-border, rgba(31, 26, 22, 0.12)); border-radius: var(--theme-radius-pill, 999px); background: var(--theme-surface, #ffffff); white-space: nowrap; transition: border-color var(--theme-duration-quick, 150ms) var(--theme-ease, cubic-bezier(0.2, 0, 0, 1)), background-color var(--theme-duration-quick, 150ms) var(--theme-ease, cubic-bezier(0.2, 0, 0, 1)); }',
       'site-nav .bn-tool:hover { color: var(--theme-ink, #1f1a16); background: var(--theme-neutral-soft, #f2ede4); border-color: var(--theme-rail, #cdb891); }',
@@ -80,9 +85,9 @@
       // A place on another site: a small arrow, so a volunteer sees that the
       // link leaves this app before they follow it.
       'site-nav .bn-tool-out { display: inline-block; width: var(--theme-space-8, 8px); height: var(--theme-space-8, 8px); border-top: var(--theme-hairline, 1px) solid currentColor; border-right: var(--theme-hairline, 1px) solid currentColor; transform: rotate(45deg) translateY(-2px); opacity: 0.55; }',
-      // The mark of a tool: a disc of a pale ground, with the shape of the
-      // tool on it. The shape is drawn in CSS: no image is fetched, and the
-      // disc keeps the colour of the tool it stands for. Every disc is a pale
+
+      // --- the marks: a pale disc with the shape of the place on it ---
+      // The shape is drawn in CSS: no image is fetched. Every disc is a pale
       // ground, so one of them is never read as the one that is picked.
       'site-nav .bn-mark { flex: none; display: inline-flex; align-items: center; justify-content: center; width: var(--theme-shape-mark, 20px); height: var(--theme-shape-mark, 20px); border-radius: 50%; background: var(--theme-chip-sand, #f3eee5); color: var(--theme-mark-amber, #8a5b00); }',
       'site-nav .bn-mark-b { background: var(--theme-chip-lilac, #efedf0); color: var(--theme-mark-purple, #5b2d91); }',
@@ -99,8 +104,9 @@
       'site-nav .bn-mark-o::after { content: ""; width: var(--theme-space-8, 8px); height: var(--theme-space-10, 10px); border: 2px solid currentColor; border-radius: 2px; border-left-width: 4px; }',
       // The team chat: a bubble with its tail.
       'site-nav .bn-mark-t::after { content: ""; width: var(--theme-space-10, 10px); height: var(--theme-space-8, 8px); border: 2px solid currentColor; border-radius: 3px; transform: translateY(-1px); }',
-      // The account: the person's initials, and the menu under them. It sits at
-      // the far right of the top row, where the places were.
+
+      // --- the account: the person's initials, and the menu under them ---
+      // It sits at the far right of the bar.
       'site-nav .bn-account { position: relative; flex: none; width: max-content; display: flex; align-items: center; gap: var(--theme-space-8, 8px); margin-left: auto; }',
       'site-nav .bn-since { order: -1; padding: var(--theme-space-4, 4px) var(--theme-space-12, 12px); border-radius: var(--theme-radius-pill, 999px); background: var(--theme-chip-ground, #f1e8dc); color: var(--theme-ink-2, #4a423a); font: var(--theme-weight-regular, 400) var(--theme-size-nav, 13px)/1 var(--theme-font-body, system-ui, sans-serif); white-space: nowrap; }',
       'site-nav .bn-me { display: inline-flex; align-items: center; justify-content: center; width: var(--theme-shape-badge, 26px); height: var(--theme-shape-badge, 26px); flex: none; font-family: var(--theme-font-body, system-ui, sans-serif); font-size: var(--theme-size-label, 11.5px); font-weight: var(--theme-weight-bold, 700); color: var(--theme-accent-deep, #5b2d91); background: var(--theme-surface, #ffffff); border: var(--theme-hairline-strong, 1.5px) solid var(--theme-accent, #6b3fa0); border-radius: 50%; padding: 0; cursor: pointer; white-space: nowrap; transition: background-color var(--theme-duration-quick, 150ms) var(--theme-ease, cubic-bezier(0.2, 0, 0, 1)); }',
@@ -111,17 +117,22 @@
       'site-nav .bn-menu-note { padding: var(--theme-space-8, 8px) var(--theme-space-12, 12px); font: var(--theme-size-meta, 12px)/1.4 var(--theme-font-body, system-ui, sans-serif); color: var(--theme-muted, #6d6459); border-bottom: var(--theme-hairline, 1px) solid var(--theme-border, rgba(31, 26, 22, 0.12)); }',
       'site-nav .bn-menu button { display: block; width: 100%; text-align: left; font-family: inherit; font-size: inherit; font-weight: inherit; color: var(--theme-ink, #1f1a16); background: none; border: 0; padding: var(--theme-space-8, 8px) var(--theme-space-12, 12px); cursor: pointer; }',
       'site-nav .bn-menu button:hover { background: var(--theme-neutral-soft, #f2ede4); }',
-      'site-nav a { color: var(--theme-ink-2, #4a423a); text-decoration: none; transition: color var(--theme-duration-quick, 150ms) var(--theme-ease, cubic-bezier(0.2, 0, 0, 1)); }',
-      'site-nav a:hover { color: var(--theme-ink, #1f1a16); }',
-      'site-nav a[aria-current="page"] { color: var(--theme-accent-deep, #5b2d91); font-weight: var(--theme-weight-bold, 700); }',
       'site-nav .bn-signin { margin-left: auto; }',
-      // The button that opens the places on a narrow screen: the bar is one
-      // row, and the places would not fit in it.
+
+      // --- the button that opens the places on a narrow screen ---
       'site-nav .bn-burger { display: none; align-items: center; gap: var(--theme-space-8, 8px); flex: none; font: var(--theme-weight-medium, 600) var(--theme-size-nav, 13px)/1 var(--theme-font-body, system-ui, sans-serif); color: var(--theme-ink-2, #4a423a); background: none; border: 0; padding: var(--theme-space-8, 8px) var(--theme-space-10, 10px); border-radius: var(--theme-radius-pill, 999px); cursor: pointer; white-space: nowrap; }',
       'site-nav .bn-burger:hover { color: var(--theme-ink, #1f1a16); background: var(--theme-neutral-soft, #f2ede4); }',
       'site-nav .bn-burger:focus-visible { outline: var(--theme-focus-ring, 2px) solid var(--theme-accent, #6b3fa0); outline-offset: var(--theme-focus-ring, 2px); }',
       'site-nav .bn-burger-bars { display: grid; gap: var(--theme-space-4, 4px); width: var(--theme-space-12, 12px); }',
       'site-nav .bn-burger-bars span { display: block; height: var(--theme-space-2, 2px); background: currentColor; border-radius: var(--theme-radius-pill, 999px); }',
+      // The button that opens the places and the person are together at the
+      // right of the bar: the two controls a volunteer reaches for. The button
+      // takes the room that is left, so the person's own initials sit right
+      // beside it rather than at the far edge.
+      'site-nav .bn-bar > .bn-burger { margin-left: auto; }',
+      'site-nav .bn-bar > .bn-burger + .bn-account { margin-left: var(--theme-space-8, 8px); }',
+
+      // --- the narrow screen: the places open under the bar ---
       // Below this width the places do not fit in one row with the name and the
       // account: they go behind a button, and open under the bar. This is the
       // width at which the page itself drops its sidebar, so the bar and the
@@ -131,14 +142,8 @@
       // width of the panel, so a thumb can follow them down.
       'site-nav .bn-tools .bn-tool { width: 100%; padding: var(--theme-space-10, 10px) var(--theme-space-12, 12px); border-radius: var(--theme-radius, 7px); }',
       'site-nav .bn-tools .bn-tool:hover { background: var(--theme-neutral-soft, #f2ede4); }',
-      // The person and the button that opens the places are together at the
-      // right of the bar: the two controls a volunteer reaches for. The
-      // account carries the room, so the button that opens the places sits
-      // right beside it.
-      'site-nav .bn-bar > .bn-account { margin-left: auto; }',
-      'site-nav .bn-bar > .bn-burger { margin-left: auto; }',
-      'site-nav .bn-bar > .bn-burger + .bn-account { margin-left: var(--theme-space-8, 8px); }',
-      // The motion off: the bar still does everything, it just does not move.
+
+      // --- the motion off: the bar still does everything, it just does not move ---
       '@media (prefers-reduced-motion: reduce) { site-nav .bn-tool, site-nav .bn-me, site-nav a { transition: none; } }',
     ].join('\n');
     document.head.appendChild(s);

@@ -279,6 +279,8 @@ def test_the_button_that_opens_the_places_sits_beside_the_person():
         "the button is not in front of the person"
     assert "site-nav .bn-bar > .bn-burger + .bn-account { margin-left: var(--theme-space-8, 8px); }" in js, \
         "the person is not beside the button"
+    assert "site-nav .bn-bar > .bn-account { margin-left: auto; }" not in js, \
+        "the room is asked for twice"
 
 
 def test_the_places_do_not_wrap_onto_a_second_line():
@@ -296,3 +298,12 @@ def test_a_place_carries_no_note():
     js = (STATIC / "embed" / "nav.js").read_text()
     assert "bn-tool-note" not in js, "the bar draws a note that is never sent"
     assert "t.note" not in js, "the bar reads a note that is never sent"
+
+
+def test_the_styles_are_in_named_sections():
+    """The styles are one array of rules. The sections say what each group of
+    rules is for, so the file can be read without counting rules."""
+    js = (STATIC / "embed" / "nav.js").read_text()
+    for heading in ("the bar:", "the places:", "the marks:", "the account:",
+                    "the button that opens the places", "the narrow screen:"):
+        assert f"// --- {heading}" in js, f"the section {heading} is not marked"
