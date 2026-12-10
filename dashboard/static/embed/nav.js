@@ -127,7 +127,15 @@
       'site-nav .bn-burger-bars span { display: block; height: var(--theme-space-2, 2px); background: currentColor; border-radius: var(--theme-radius-pill, 999px); }',
       // Below this width the places do not fit in one row with the name and the
       // account: they go behind a button, and open under the bar.
-      '@media (max-width: 900px) { site-nav .bn-inner { padding: 0 var(--theme-space-12, 12px); } site-nav .bn-bar { position: relative; flex-wrap: nowrap; gap: var(--theme-space-10, 10px); } site-nav .bn-tools { display: none; position: absolute; top: 100%; left: 0; right: 0; z-index: 40; flex-direction: column; align-items: flex-start; gap: var(--theme-space-8, 8px); padding: var(--theme-space-8, 8px) 0; background: var(--theme-surface, #ffffff); border-bottom: var(--theme-hairline, 1px) solid var(--theme-tan-hairline, #e6ddd0); box-shadow: var(--theme-shadow-menu, 0 6px 20px rgba(31, 26, 22, 0.10)); } site-nav .bn-bar.bn-open .bn-tools { display: flex; } site-nav .bn-burger { display: inline-flex; } site-nav .bn-account { flex: 0 1 auto; width: auto; min-width: 0; margin-left: auto; } site-nav .bn-since { display: none; } }',
+      '@media (max-width: 900px) { site-nav .bn-inner { padding: 0 var(--theme-space-12, 12px); } site-nav .bn-bar { position: relative; flex-wrap: nowrap; gap: var(--theme-space-10, 10px); } site-nav .bn-tools { display: none; position: absolute; top: 100%; left: 0; right: 0; z-index: 40; flex-direction: column; align-items: flex-start; gap: var(--theme-space-8, 8px); padding: var(--theme-space-12, 12px) 0 var(--theme-space-16, 16px); background: var(--theme-surface, #ffffff); border-bottom: var(--theme-hairline, 1px) solid var(--theme-tan-hairline, #e6ddd0); box-shadow: var(--theme-shadow-menu, 0 6px 20px rgba(31, 26, 22, 0.10)); } site-nav .bn-bar.bn-open .bn-tools { display: flex; } site-nav .bn-burger { display: inline-flex; } site-nav .bn-account { flex: 0 1 auto; width: auto; min-width: 0; margin-left: auto; } site-nav .bn-since { display: none; } }',
+      // In the panel the places are a list: each one is a row of its own, the
+      // width of the panel, so a thumb can follow them down.
+      'site-nav .bn-tools .bn-tool { width: 100%; padding: var(--theme-space-10, 10px) var(--theme-space-12, 12px); border-radius: var(--theme-radius, 7px); }',
+      'site-nav .bn-tools .bn-tool:hover { background: var(--theme-neutral-soft, #f2ede4); }',
+      // The person and the button that opens the places are together at the
+      // right of the bar: the two controls a volunteer reaches for.
+      'site-nav .bn-bar > .bn-account { margin-left: auto; }',
+      'site-nav .bn-bar > .bn-burger { margin-left: 0; }',
       // The motion off: the bar still does everything, it just does not move.
       '@media (prefers-reduced-motion: reduce) { site-nav .bn-tool, site-nav .bn-me, site-nav a { transition: none; } }',
     ].join('\n');
@@ -167,7 +175,10 @@
 
   class SiteNav extends HTMLElement {
     connectedCallback() {
-      if (this._started) return;
+      // The things to undo when this bar goes: the listeners it put on the
+      // document. They are taken off with the bar, so a bar that is taken off
+      // the page takes nothing of its own with it.
+      this.cleanups = [];
       this._started = true;
       ensureStyles();
       var up = this.up = (this.dataset.up || ORIGIN).replace(/\/$/, '');
@@ -177,6 +188,11 @@
         .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
         .then(function (nav) { self.render(nav); })
         .catch(function () {});
+    }
+
+    disconnectedCallback() {
+      (this.cleanups || []).forEach(function (undo) { undo(); });
+      this.cleanups = [];
     }
 
     render(nav) {
@@ -227,10 +243,14 @@
       var row = document.createElement('div');
       row.className = 'bn-tools';
       row.id = 'bn-tools-' + (++SEQ);
+      row.setAttribute('role', 'group');
+      row.setAttribute('aria-label', 'Places to go');
       tools.forEach(function (t) { row.appendChild(this.tool(t)); }, this);
       return row;
     }
 
+    // The button that opens the places when the bar is too narrow for them. On a
+    // wide screen it is hidden and the places sit in the bar itself.
     // The button that opens the places when the bar is too narrow for them. On a
     // wide screen it is hidden and the places sit in the bar itself.
     burger(bar, tools) {
@@ -246,20 +266,37 @@
       for (var i = 0; i < 3; i++) bars.appendChild(document.createElement('span'));
       button.appendChild(bars);
       button.appendChild(document.createTextNode('Menu'));
-      function close() {
+
+      var self = this;
+      function close(returnFocus) {
+        if (!bar.classList.contains('bn-open')) return;
         bar.classList.remove('bn-open');
         button.setAttribute('aria-expanded', 'false');
+        if (returnFocus) button.focus();
       }
       button.addEventListener('click', function (e) {
         e.stopPropagation();
         var open = !bar.classList.contains('bn-open');
         bar.classList.toggle('bn-open', open);
         button.setAttribute('aria-expanded', String(open));
+        // The place that opened is the first place: the keyboard follows it
+        // there, so the places are read without reaching for the mouse.
+        if (open) {
+          var first = tools.querySelector('a');
+          if (first) first.focus();
+        }
       });
       // A click anywhere else, or the Escape key, closes the places again.
-      document.addEventListener('click', close);
-      document.addEventListener('keydown', function (e) {
-        if (e.key === 'Escape') close();
+      this.onDocumentClick = function () { close(false); };
+      this.onDocumentKey = function (e) {
+        if (e.key === 'Escape') close(true);
+      };
+      document.addEventListener('click', this.onDocumentClick);
+      document.addEventListener('keydown', this.onDocumentKey);
+      // The bar may go away with the page: the listeners go with it.
+      this.cleanups.push(function () {
+        document.removeEventListener('click', self.onDocumentClick);
+        document.removeEventListener('keydown', self.onDocumentKey);
       });
       return button;
     }
@@ -347,9 +384,15 @@
         menu.hidden = !menu.hidden;
         toggle.setAttribute('aria-expanded', String(!menu.hidden));
       });
-      document.addEventListener('click', function () {
+      var self = this;
+      this.onAccountClick = function () {
         menu.hidden = true;
         toggle.setAttribute('aria-expanded', 'false');
+      };
+      document.addEventListener('click', this.onAccountClick);
+      // The bar may go away with the page: the listener goes with it.
+      this.cleanups.push(function () {
+        document.removeEventListener('click', self.onAccountClick);
       });
       wrap.append(toggle, menu);
       return wrap;

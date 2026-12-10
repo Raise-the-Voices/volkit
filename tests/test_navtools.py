@@ -229,3 +229,34 @@ def test_the_page_you_are_on_has_a_ground_of_its_own():
     js = (STATIC / "embed" / "nav.js").read_text()
     line = [ln for ln in js.splitlines() if 'bn-tool[aria-current="page"]' in ln][0]
     assert "background" in line, "the current page has no ground of its own"
+
+
+def test_the_button_that_opens_the_places_takes_the_focus_with_it():
+    """The keyboard follows the places: the one that opened is the first place."""
+    js = (STATIC / "embed" / "nav.js").read_text()
+    assert "if (open) {" in js, "the places do not take the focus"
+    assert "first.focus()" in js, "the first place is not the one that is read"
+    assert "if (returnFocus) button.focus();" in js, "Escape does not go back to the button"
+
+
+def test_the_listeners_of_the_bar_go_with_the_bar():
+    """The bar puts listeners on the document. A bar that is taken off the page
+    takes them with it, or they close the places of a bar that is not there."""
+    js = (STATIC / "embed" / "nav.js").read_text()
+    assert "disconnectedCallback()" in js, "the bar does not clean up after itself"
+    assert "removeEventListener" in js, "a listener is left behind"
+    assert js.count("removeEventListener") >= 2, "not every listener is taken off"
+
+
+def test_the_places_are_a_group_with_a_name():
+    """The button says which places it opens, and the places say what they are."""
+    js = (STATIC / "embed" / "nav.js").read_text()
+    assert "row.setAttribute('role', 'group')" in js
+    assert "aria-label" in js
+
+
+def test_in_the_panel_the_places_are_a_list_of_their_own():
+    """On a narrow screen each place is a row of its own, the width of the
+    panel, so a thumb can follow them down."""
+    js = (STATIC / "embed" / "nav.js").read_text()
+    assert "site-nav .bn-tools .bn-tool { width: 100%;" in js
