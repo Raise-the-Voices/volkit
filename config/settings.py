@@ -154,6 +154,10 @@ VOLKIT_GHOST_ADMIN_KEY = env("VOLKIT_GHOST_ADMIN_KEY", default="")
 # project they are a member of: it holds the team and their roles. Unset: the
 # "Your team" card is off, and the board is not in the nav.
 VOLKIT_TASK_BOARD_URL = env("VOLKIT_TASK_BOARD_URL", default="").strip()
+# Where the task board's own pages are: the address a browser follows, which is
+# not the API's address. Unset: a task's link is built from the API's address,
+# so a task always has a link.
+VOLKIT_TASK_BOARD_WEB_URL = env("VOLKIT_TASK_BOARD_WEB_URL", default="").strip()
 # The project on the task board whose tasks this app mirrors: its id, or its
 # slug. The board holds the tasks; this app reads them and shows what they say.
 # Unset: no board tasks are read, and the "Do this next" card shows only this

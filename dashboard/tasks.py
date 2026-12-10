@@ -149,6 +149,7 @@ class BoardTaskSerializer(serializers.Serializer):
     id = serializers.SerializerMethodField()
     source = serializers.SerializerMethodField()
     title = serializers.CharField()
+    description = serializers.CharField()
     status = serializers.CharField()
     is_closed = serializers.BooleanField()
     finished_date = serializers.CharField()
@@ -158,6 +159,7 @@ class BoardTaskSerializer(serializers.Serializer):
     story_subject = serializers.CharField()
     project_slug = serializers.CharField()
     modified_date = serializers.CharField()
+    url = serializers.CharField()
 
     def get_id(self, task):
         """The id of the row, named for where it came from."""
