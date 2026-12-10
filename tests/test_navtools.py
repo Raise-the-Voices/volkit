@@ -158,7 +158,7 @@ def test_the_places_go_behind_a_button_on_a_narrow_screen():
     assert "'bn-burger'" in js
     assert "aria-controls" in js, "the button does not say which places it opens"
     assert "bn-open" in js, "the places do not open"
-    assert "max-width: 900px" in js, "the places do not go behind the button until they have to"
+    assert "max-width: 1100px" in js, "the places do not go behind the button until they have to"
 
 
 def test_one_address_is_one_link_though_the_tools_name_it_twice():
@@ -263,3 +263,25 @@ def test_the_places_take_the_focus_and_the_button_takes_it_back():
     assert "if (returnFocus) button.focus();" in js, "Escape does not go back to the button"
     assert "close(true);" in js, "Escape does not give the focus back"
     assert "close(false);" in js, "a click elsewhere takes the focus with it"
+
+
+def test_the_button_that_opens_the_places_sits_beside_the_person():
+    """The two controls a volunteer reaches for are together at the right of
+    the row: the button that opens the places, and the person's own initials.
+    The button is put in the bar before the account, and the account follows it
+    with a small gap, so the two are side by side."""
+    js = (STATIC / "embed" / "nav.js").read_text()
+    assert "if (burger) bar.appendChild(burger);" in js
+    assert js.index("if (burger) bar.appendChild(burger);") < js.index("bar.appendChild(this.account("), \
+        "the button is not in front of the person"
+    assert "site-nav .bn-bar > .bn-burger + .bn-account { margin-left: var(--theme-space-8, 8px); }" in js, \
+        "the person is not beside the button"
+
+
+def test_the_places_do_not_wrap_onto_a_second_line():
+    """The bar is one row at every width: the places do not wrap, and they go
+    behind the button at the width where they would not fit. The width is the
+    one where the page itself drops its sidebar, so the two change together."""
+    js = (STATIC / "embed" / "nav.js").read_text()
+    assert "site-nav .bn-tools { display: flex; flex-wrap: nowrap;" in js, \
+        "the places wrap onto a second line"

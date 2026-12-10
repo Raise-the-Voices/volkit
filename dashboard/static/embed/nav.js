@@ -69,8 +69,9 @@
       'site-nav .bn-site { display: flex; align-items: baseline; gap: var(--theme-space-8, 8px); font-weight: var(--theme-weight-bold, 700); font-size: var(--theme-size-wordmark, 17px); letter-spacing: var(--theme-track-tight, -0.01em); color: var(--theme-accent-deep, #5b2d91); padding: 0; white-space: nowrap; flex: none; }',
       'site-nav .bn-site:hover { color: var(--theme-accent-deep, #5b2d91); background: none; }',
       // The places: a row of pills in the middle of the bar, each one with a
-      // mark of its own colour in front of it.
-      'site-nav .bn-tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--theme-space-8, 8px); }',
+      // mark of its own colour in front of it. The row does not wrap: the bar
+      // is one row, and below 1100px the places go behind the button.
+      'site-nav .bn-tools { display: flex; flex-wrap: nowrap; align-items: center; gap: var(--theme-space-8, 8px); }',
       'site-nav .bn-tool { display: inline-flex; align-items: center; gap: var(--theme-space-8, 8px); color: var(--theme-ink-2, #4a423a); text-decoration: none; font: var(--theme-weight-medium, 600) var(--theme-size-nav, 13px)/1 var(--theme-font-body, system-ui, sans-serif); padding: var(--theme-space-4, 4px) var(--theme-space-12, 12px) var(--theme-space-4, 4px) var(--theme-space-4, 4px); border: var(--theme-hairline, 1px) solid var(--theme-border, rgba(31, 26, 22, 0.12)); border-radius: var(--theme-radius-pill, 999px); background: var(--theme-surface, #ffffff); white-space: nowrap; transition: border-color var(--theme-duration-quick, 150ms) var(--theme-ease, cubic-bezier(0.2, 0, 0, 1)), background-color var(--theme-duration-quick, 150ms) var(--theme-ease, cubic-bezier(0.2, 0, 0, 1)); }',
       'site-nav .bn-tool:hover { color: var(--theme-ink, #1f1a16); background: var(--theme-neutral-soft, #f2ede4); border-color: var(--theme-rail, #cdb891); }',
       // The page you are on: the pill says so, with a ground of its own and
@@ -126,16 +127,21 @@
       'site-nav .bn-burger-bars { display: grid; gap: var(--theme-space-4, 4px); width: var(--theme-space-12, 12px); }',
       'site-nav .bn-burger-bars span { display: block; height: var(--theme-space-2, 2px); background: currentColor; border-radius: var(--theme-radius-pill, 999px); }',
       // Below this width the places do not fit in one row with the name and the
-      // account: they go behind a button, and open under the bar.
-      '@media (max-width: 900px) { site-nav .bn-inner { padding: 0 var(--theme-space-12, 12px); } site-nav .bn-bar { position: relative; flex-wrap: nowrap; gap: var(--theme-space-10, 10px); } site-nav .bn-tools { display: none; position: absolute; top: 100%; left: 0; right: 0; z-index: 40; flex-direction: column; align-items: flex-start; gap: var(--theme-space-8, 8px); padding: var(--theme-space-12, 12px) 0 var(--theme-space-16, 16px); background: var(--theme-surface, #ffffff); border-bottom: var(--theme-hairline, 1px) solid var(--theme-tan-hairline, #e6ddd0); box-shadow: var(--theme-shadow-menu, 0 6px 20px rgba(31, 26, 22, 0.10)); } site-nav .bn-bar.bn-open .bn-tools { display: flex; } site-nav .bn-burger { display: inline-flex; } site-nav .bn-account { flex: 0 1 auto; width: auto; min-width: 0; margin-left: auto; } site-nav .bn-since { display: none; } }',
+      // account: they go behind a button, and open under the bar. This is the
+      // width at which the page itself drops its sidebar, so the bar and the
+      // page change over together.
+      '@media (max-width: 1100px) { site-nav .bn-inner { padding: 0 var(--theme-space-12, 12px); } site-nav .bn-bar { position: relative; flex-wrap: nowrap; gap: var(--theme-space-10, 10px); } site-nav .bn-tools { display: none; position: absolute; top: 100%; left: 0; right: 0; z-index: 40; flex-direction: column; align-items: flex-start; gap: var(--theme-space-8, 8px); padding: var(--theme-space-12, 12px) 0 var(--theme-space-16, 16px); background: var(--theme-surface, #ffffff); border-bottom: var(--theme-hairline, 1px) solid var(--theme-tan-hairline, #e6ddd0); box-shadow: var(--theme-shadow-menu, 0 6px 20px rgba(31, 26, 22, 0.10)); } site-nav .bn-bar.bn-open .bn-tools { display: flex; } site-nav .bn-burger { display: inline-flex; } site-nav .bn-account { flex: 0 1 auto; width: auto; min-width: 0; margin-left: var(--theme-space-8, 8px); } site-nav .bn-since { display: none; } }',
       // In the panel the places are a list: each one is a row of its own, the
       // width of the panel, so a thumb can follow them down.
       'site-nav .bn-tools .bn-tool { width: 100%; padding: var(--theme-space-10, 10px) var(--theme-space-12, 12px); border-radius: var(--theme-radius, 7px); }',
       'site-nav .bn-tools .bn-tool:hover { background: var(--theme-neutral-soft, #f2ede4); }',
       // The person and the button that opens the places are together at the
-      // right of the bar: the two controls a volunteer reaches for.
+      // right of the bar: the two controls a volunteer reaches for. The
+      // account carries the room, so the button that opens the places sits
+      // right beside it.
       'site-nav .bn-bar > .bn-account { margin-left: auto; }',
-      'site-nav .bn-bar > .bn-burger { margin-left: 0; }',
+      'site-nav .bn-bar > .bn-burger { margin-left: auto; }',
+      'site-nav .bn-bar > .bn-burger + .bn-account { margin-left: var(--theme-space-8, 8px); }',
       // The motion off: the bar still does everything, it just does not move.
       '@media (prefers-reduced-motion: reduce) { site-nav .bn-tool, site-nav .bn-me, site-nav a { transition: none; } }',
     ].join('\n');
@@ -203,8 +209,6 @@
       this.appendChild(inner);
     }
 
-    // The bar: the site's name and the account on the first row, the places a
-    // volunteer goes to on the second.
     // The bar: one row. The name of the site on the left, the places a
     // volunteer goes to in the middle, and the person who is signed in on the
     // right.
@@ -215,14 +219,18 @@
       bar.appendChild(this.wordmark(nav.site));
       var tools = this.tools(nav);
       if (tools) bar.appendChild(tools);
+      // The two controls a volunteer reaches for are together at the right of
+      // the row: the button that opens the places, and the person's own
+      // initials. On a wide screen the places are in the bar itself and the
+      // button is not there, so the initials stand alone at the right.
+      var burger = this.burger(bar, tools);
+      if (burger) bar.appendChild(burger);
       if (nav.me) {
         bar.appendChild(this.account(nav.me, nav.site.url));
       } else if (location.href !== nav.site.url) {
         // The dashboard app's front page carries its own Sign in; say it once.
         bar.appendChild(link(nav.login_url + '?next=' + encodeURIComponent(location.href), 'Sign in', 'bn-signin'));
       }
-      var burger = this.burger(bar, tools);
-      if (burger) bar.appendChild(burger);
       return bar;
     }
 
