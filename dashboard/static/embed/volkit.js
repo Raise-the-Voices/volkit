@@ -210,12 +210,16 @@
     foldIn(host);
   }
 
-  // The tree: a trunk with a branch for every step, and a leaf on the branch
-  // of a step that is done.
+  // The tree: a stem down the left of the steps, with a leaf on each step
+  // that is done and a sprout on the one that is not.
   //
   // It says the same thing as the count in the card's heading, in a shape the
   // eye takes in at a glance: a leaf opens for a step that is done, and the
-  // branch of a step that is not done keeps its bud.
+  // step that is not done has a sprout on it.
+  //
+  // It stands beside the steps rather than above them, so each leaf is on the
+  // row of the step it belongs to. The steps are in the list below, and the
+  // tree is drawn over the list's own left edge.
   //
   // It carries no words of its own, and it is hidden from a screen reader: the
   // list below it is the structure, and this is a quiet echo of it. A reader
