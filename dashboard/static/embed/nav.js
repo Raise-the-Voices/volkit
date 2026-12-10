@@ -28,11 +28,11 @@
 
   // The mark of each tool: a shape of its own colour, so a place in the row is
   // told apart from the others at a glance. A tool this bar does not know
-  // gets no mark, rather than one that means nothing.
+  // gets no mark at all, rather than one that means nothing.
   var MARKS = [
     [/^task board$/i, 'bn-mark-b'],
     [/^cases?$/i, 'bn-mark-c'],
-    [/^onboarding guide$/i, 'bn-mark-o'],
+    [/^(onboarding guide|handbook)$/i, 'bn-mark-o'],
     [/^team chat$/i, 'bn-mark-t'],
   ];
 
@@ -41,9 +41,9 @@
     for (var i = 0; i < MARKS.length; i++) {
       if (MARKS[i][0].test(name)) return MARKS[i][1];
     }
-    // The one to ask: the last tool of the row, the help of the team. It is
-    // the one that keeps a bell, so a volunteer knows someone is there.
-    return 'bn-mark-h';
+    // A place this bar does not know is a plain link: no disc, no shape. The
+    // row would be saying something about it that nobody has said.
+    return '';
   }
 
   // The letters of a person's name, for the round mark beside their own.
@@ -78,28 +78,37 @@
       // mark of its own colour in front of it. The row is under a rule: the
       // places are apart from the name and the person.
       'site-nav .bn-tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--theme-space-10, 10px); padding: var(--theme-space-12, 12px) 0 var(--theme-space-16, 16px); border-top: var(--theme-hairline, 1px) solid var(--theme-tan-hairline, #e6ddd0); }',
-      'site-nav .bn-tool { display: inline-flex; align-items: center; gap: var(--theme-space-8, 8px); color: var(--theme-ink, #1f1a16); text-decoration: none; font: var(--theme-weight-bold, 700) var(--theme-size-nav, 13px)/1 var(--theme-font-body, system-ui, sans-serif); padding: var(--theme-space-4, 4px) var(--theme-space-12, 12px) var(--theme-space-4, 4px) var(--theme-space-4, 4px); border: var(--theme-hairline, 1px) solid var(--theme-tan-hairline, #e6ddd0); border-radius: var(--theme-radius-pill, 999px); background: var(--theme-surface, #ffffff); white-space: nowrap; transition: border-color var(--theme-duration-quick, 150ms) var(--theme-ease, cubic-bezier(0.2, 0, 0, 1)), background-color var(--theme-duration-quick, 150ms) var(--theme-ease, cubic-bezier(0.2, 0, 0, 1)); }',
+      'site-nav .bn-tool { display: inline-flex; align-items: center; gap: var(--theme-space-8, 8px); color: var(--theme-ink-2, #4a423a); text-decoration: none; font: var(--theme-weight-medium, 600) var(--theme-size-nav, 13px)/1 var(--theme-font-body, system-ui, sans-serif); padding: var(--theme-space-4, 4px) var(--theme-space-12, 12px) var(--theme-space-4, 4px) var(--theme-space-4, 4px); border: var(--theme-hairline, 1px) solid var(--theme-border, rgba(31, 26, 22, 0.12)); border-radius: var(--theme-radius-pill, 999px); background: var(--theme-surface, #ffffff); white-space: nowrap; transition: border-color var(--theme-duration-quick, 150ms) var(--theme-ease, cubic-bezier(0.2, 0, 0, 1)), background-color var(--theme-duration-quick, 150ms) var(--theme-ease, cubic-bezier(0.2, 0, 0, 1)); }',
       'site-nav .bn-tool:hover { color: var(--theme-ink, #1f1a16); background: var(--theme-neutral-soft, #f2ede4); border-color: var(--theme-rail, #cdb891); }',
-      'site-nav .bn-tool[aria-current="page"] { color: var(--theme-accent-deep, #5b2d91); }',
+      // The page you are on: the pill says so, with a ground of its own and
+      // the accent for its words.
+      'site-nav .bn-tool[aria-current="page"] { color: var(--theme-accent-deep, #5b2d91); background: var(--theme-pill-active, #efe6f7); border-color: var(--theme-accent-line, #cdbfdd); }',
       // The note of a tool, beside its name: it says so quietly, so the name
       // is what the eye goes to.
       'site-nav .bn-tool-note { color: var(--theme-muted, #6d6459); font-weight: var(--theme-weight-regular, 400); font-size: var(--theme-size-meta, 12px); }',
       'site-nav .bn-tool:focus-visible { outline: var(--theme-focus-ring, 2px) solid var(--theme-accent, #6b3fa0); outline-offset: var(--theme-focus-ring, 2px); }',
-      // The mark of a tool: a disc of its own colour, with the shape of the
+      // A place on another site: a small arrow, so a volunteer sees that the
+      // link leaves this app before they follow it.
+      'site-nav .bn-tool-out { display: inline-block; width: var(--theme-space-8, 8px); height: var(--theme-space-8, 8px); border-top: var(--theme-hairline, 1px) solid currentColor; border-right: var(--theme-hairline, 1px) solid currentColor; transform: rotate(45deg) translateY(-2px); opacity: 0.55; }',
+      // The mark of a tool: a disc of a pale ground, with the shape of the
       // tool on it. The shape is drawn in CSS: no image is fetched, and the
-      // disc keeps the colour of the tool it stands for.
-      'site-nav .bn-mark { flex: none; display: inline-flex; align-items: center; justify-content: center; width: var(--theme-shape-badge, 26px); height: var(--theme-shape-badge, 26px); border-radius: 50%; background: var(--theme-chip-sand, #f3eee5); color: var(--theme-mark-amber, #8a5b00); }',
-      'site-nav .bn-mark-b { background: var(--theme-accent-deep, #5b2d91); color: var(--theme-on-accent, #ffffff); }',
+      // disc keeps the colour of the tool it stands for. Every disc is a pale
+      // ground, so one of them is never read as the one that is picked.
+      'site-nav .bn-mark { flex: none; display: inline-flex; align-items: center; justify-content: center; width: var(--theme-shape-mark, 20px); height: var(--theme-shape-mark, 20px); border-radius: 50%; background: var(--theme-chip-sand, #f3eee5); color: var(--theme-mark-amber, #8a5b00); }',
+      'site-nav .bn-mark-b { background: var(--theme-chip-lilac, #efedf0); color: var(--theme-mark-purple, #5b2d91); }',
       'site-nav .bn-mark-c { background: var(--theme-chip-sand, #f3eee5); color: var(--theme-mark-amber, #8a5b00); }',
       'site-nav .bn-mark-o { background: var(--theme-chip-moss, #edf1ec); color: var(--theme-mark-green, #4f7440); }',
       'site-nav .bn-mark-t { background: var(--theme-chip-lilac, #efedf0); color: var(--theme-mark-plum, #624c70); }',
-      'site-nav .bn-mark-h { background: var(--theme-chip-peach, #f6edea); color: var(--theme-mark-coral, #a84c2d); }',
       // The marks themselves. Each is a small shape, drawn with the borders
       // and the shadows of the box model: no picture, no font.
-      'site-nav .bn-mark-b::after { content: ""; width: var(--theme-space-8, 8px); height: var(--theme-space-4, 4px); border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg) translateY(-1px); }',
-      'site-nav .bn-mark-c::after { content: ""; width: var(--theme-space-8, 8px); height: var(--theme-space-8, 8px); border: 2px solid currentColor; border-radius: 50%; }',
-      'site-nav .bn-mark-o::after { content: ""; width: var(--theme-space-8, 8px); height: var(--theme-space-10, 10px); border: 2px solid currentColor; border-width: 2px 1px 2px 1px; border-radius: 2px; }',
-      'site-nav .bn-mark-h::after { content: ""; width: var(--theme-space-10, 10px); height: var(--theme-space-8, 8px); border: 2px solid currentColor; border-radius: 50% 50% 0 0; border-bottom: 0; }',
+      // The board: a list of rows.
+      'site-nav .bn-mark-b::after { content: ""; width: var(--theme-space-10, 10px); height: var(--theme-space-8, 8px); border: 2px solid currentColor; border-radius: 2px; box-shadow: inset 0 3px 0 -1px currentColor, inset 0 7px 0 -1px currentColor; }',
+      // The cases: a folder, its tab cut out of the top.
+      'site-nav .bn-mark-c::after { content: ""; width: var(--theme-space-10, 10px); height: var(--theme-space-8, 8px); border: 2px solid currentColor; border-radius: 2px; border-top-width: 2px; }',
+      // The guide: a page, its spine down the left.
+      'site-nav .bn-mark-o::after { content: ""; width: var(--theme-space-8, 8px); height: var(--theme-space-10, 10px); border: 2px solid currentColor; border-radius: 2px; border-left-width: 4px; }',
+      // The team chat: a bubble with its tail.
+      'site-nav .bn-mark-t::after { content: ""; width: var(--theme-space-10, 10px); height: var(--theme-space-8, 8px); border: 2px solid currentColor; border-radius: 3px; transform: translateY(-1px); }',
       // The account: the person's initials, and the menu under them. It sits at
       // the far right of the top row, where the places were.
       'site-nav .bn-account { position: relative; flex: none; width: max-content; display: flex; align-items: center; gap: var(--theme-space-8, 8px); margin-left: auto; }',
@@ -146,6 +155,13 @@
       var want = u.pathname.replace(/\/+$/, '');
       var here = location.pathname.replace(/\/+$/, '');
       return u.origin === location.origin && want !== '' && (here === want || here.indexOf(want + '/') === 0);
+    } catch (e) { return false; }
+  }
+
+  // Whether a place is on another site: the link leaves this app.
+  function isOutside(href) {
+    try {
+      return new URL(href, location.href).origin !== location.origin;
     } catch (e) { return false; }
   }
 
@@ -270,18 +286,30 @@
       var a = document.createElement('a');
       a.className = 'bn-tool';
       a.href = t.url;
-      var mark = document.createElement('span');
-      mark.className = 'bn-mark ' + markOf(t.label);
-      // The mark is a picture of the tool, not a word of it: it is quiet to
-      // a screen reader, which reads the name beside it.
-      mark.setAttribute('aria-hidden', 'true');
-      a.appendChild(mark);
+      var kind = markOf(t.label);
+      if (kind) {
+        var mark = document.createElement('span');
+        mark.className = 'bn-mark ' + kind;
+        // The mark is a picture of the tool, not a word of it: it is quiet to
+        // a screen reader, which reads the name beside it.
+        mark.setAttribute('aria-hidden', 'true');
+        a.appendChild(mark);
+      }
       a.appendChild(document.createTextNode(t.label || ''));
       if (t.note) {
         var note = document.createElement('span');
         note.className = 'bn-tool-note';
         note.textContent = t.note;
         a.appendChild(note);
+      }
+      if (isOutside(t.url)) {
+        // The place is on another site. The arrow says so, and the words of it
+        // say so too, for a screen reader that reads the link out.
+        var out = document.createElement('span');
+        out.className = 'bn-tool-out';
+        out.setAttribute('aria-hidden', 'true');
+        a.appendChild(out);
+        a.setAttribute('title', t.label + ' is on another site');
       }
       if (isHere(t.url)) a.setAttribute('aria-current', 'page');
       return a;

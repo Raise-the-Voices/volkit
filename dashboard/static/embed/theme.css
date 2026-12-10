@@ -68,6 +68,10 @@
   --theme-mark-green: #4f7440;
   --theme-mark-plum: #624c70;
   --theme-mark-coral: #a84c2d;
+  --theme-mark-purple: #5b2d91;
+  /* The ground of the nav bar's pill that stands for the page you are on.
+     It says which one it is, without shouting over the row. */
+  --theme-pill-active: #efe6f7;
   /* A chip: the ground it sits on, the colour of its words, and the hairline
      around it. The ground says what kind of fact the chip is. */
   --theme-chip-team-bg: #edf1ec;      /* a team */
@@ -141,6 +145,7 @@
   --theme-shape-tree-stem: 2px;     /* the stem the leaves sit on */
   --theme-shape-tree-sprout: 16px;  /* the sprout's own width */
   --theme-shape-badge: 26px;        /* the round badge of an author */
+  --theme-shape-mark: 20px;         /* the disc of a mark in the nav bar */
   --theme-shape-clock: 12px;        /* the clock on a case's row */
   --theme-shape-badge-post: 28px;   /* the round badge on a post */
   --theme-shape-badge-team: 30px;   /* the round badge on a team member */
@@ -214,6 +219,9 @@
     --theme-accent-deep: #cbb0ef;
     --theme-accent-soft: #2c2338;
     --theme-on-accent: #151210;
+    /* The ground of the nav bar's pill that stands for the page you are on:
+       the pale lavender, turned for the dark. */
+    --theme-pill-active: #2c2338;
     /* The same hue families as the light page, lightened to hold their shape
        on a dark card. */
     --theme-cat-0: #5399cf; --theme-cat-1: #e66e82; --theme-cat-2: #55a36f;

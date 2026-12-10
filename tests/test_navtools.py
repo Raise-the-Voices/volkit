@@ -180,3 +180,43 @@ def test_the_row_keeps_the_place_an_address_had():
                            VOLKIT_CASES_URL="", VOLKIT_TEAM_CHAT_URL="", VOLKIT_HELP_NAME=""):
         got = row([{"label": "Tasks", "url": "https://tasks.example/"}])
     assert [t["label"] for t in got] == ["Tasks", "Onboarding guide"]
+
+
+def test_every_mark_has_a_shape():
+    """A mark is a shape, not a coloured empty disc: each one is drawn."""
+    js = (STATIC / "embed" / "nav.js").read_text()
+    for kind in ("b", "c", "o", "t"):
+        assert f".bn-mark-{kind}::after" in js, f"the mark {kind} has no shape"
+
+
+def test_the_marks_are_pale_grounds_of_their_own():
+    """One mark is never a filled disc among pale ones: that would read as the
+    one that is picked."""
+    js = (STATIC / "embed" / "nav.js").read_text()
+    for kind in ("b", "c", "o", "t"):
+        line = [ln for ln in js.splitlines() if f".bn-mark-{kind} {{ background:" in ln][0]
+        assert "theme-chip-" in line, f"the mark {kind} is not on a pale ground"
+        assert "theme-on-accent" not in line, f"the mark {kind} is a filled disc"
+
+
+def test_a_place_the_bar_does_not_know_has_no_mark():
+    """No disc at all for a place the bar does not know: the row would be
+    saying something about it that nobody has said."""
+    js = (STATIC / "embed" / "nav.js").read_text()
+    assert "return '';" in js, "an unknown place is given a mark"
+    assert "if (kind) {" in js, "the mark is drawn even when there is none"
+
+
+def test_a_place_on_another_site_says_so():
+    """The link leaves this app, and the pill shows it."""
+    js = (STATIC / "embed" / "nav.js").read_text()
+    assert "function isOutside(href)" in js
+    assert "bn-tool-out" in js
+    assert "isOutside(t.url)" in js
+
+
+def test_the_page_you_are_on_has_a_ground_of_its_own():
+    """The current page is not told apart by a colour alone."""
+    js = (STATIC / "embed" / "nav.js").read_text()
+    line = [ln for ln in js.splitlines() if 'bn-tool[aria-current="page"]' in ln][0]
+    assert "background" in line, "the current page has no ground of its own"
