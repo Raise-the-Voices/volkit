@@ -231,14 +231,6 @@ def test_the_page_you_are_on_has_a_ground_of_its_own():
     assert "background" in line, "the current page has no ground of its own"
 
 
-def test_the_button_that_opens_the_places_takes_the_focus_with_it():
-    """The keyboard follows the places: the one that opened is the first place."""
-    js = (STATIC / "embed" / "nav.js").read_text()
-    assert "if (open) {" in js, "the places do not take the focus"
-    assert "first.focus()" in js, "the first place is not the one that is read"
-    assert "if (returnFocus) button.focus();" in js, "Escape does not go back to the button"
-
-
 def test_the_listeners_of_the_bar_go_with_the_bar():
     """The bar puts listeners on the document. A bar that is taken off the page
     takes them with it, or they close the places of a bar that is not there."""
@@ -260,3 +252,14 @@ def test_in_the_panel_the_places_are_a_list_of_their_own():
     panel, so a thumb can follow them down."""
     js = (STATIC / "embed" / "nav.js").read_text()
     assert "site-nav .bn-tools .bn-tool { width: 100%;" in js
+
+
+def test_the_places_take_the_focus_and_the_button_takes_it_back():
+    """The keyboard follows the places: the first place is the one that is read,
+    and Escape puts the focus back on the button that opened them."""
+    js = (STATIC / "embed" / "nav.js").read_text()
+    assert "var first = tools.querySelector('a');" in js, "the first place is not found"
+    assert "if (first) first.focus();" in js, "the first place is not the one that is read"
+    assert "if (returnFocus) button.focus();" in js, "Escape does not go back to the button"
+    assert "close(true);" in js, "Escape does not give the focus back"
+    assert "close(false);" in js, "a click elsewhere takes the focus with it"
