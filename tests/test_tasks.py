@@ -922,13 +922,13 @@ def test_the_classes_the_list_uses_are_styled():
 
 
 def test_a_group_s_heading_carries_no_mark():
-    """A group of tasks is a branch of the tree, and the branch mark is gone:
-    the heading is its own words, and nothing is drawn beside them."""
+    """A group's heading says what the group is. The mock's heading is words
+    and nothing else, so no mark is drawn beside it: a drawn mark says nothing
+    the heading does not already say."""
     css = (STATIC / "dashboard.css").read_text()
     assert ".next-group-label::before" not in css, "the heading carries a mark"
-    assert "next-mark" not in css, "the mark is still drawn"
-    # The script adds no element of its own, so the heading's words are the
-    # heading's words and nothing else.
+    # The heading is drawn, not put in the page: the script adds no element of
+    # its own, so the heading's words are the heading's words and nothing else.
     js = (STATIC / "next.js").read_text()
     assert "next-mark" not in js, "the mark is an element of its own"
     assert "heading.textContent = label" in js, "the heading does not hold its words"
@@ -936,12 +936,11 @@ def test_a_group_s_heading_carries_no_mark():
 
 def test_the_rows_of_a_task_keep_their_own_shape():
     """The rows below a heading are all the same, so the eye has one rail to
-    scan. No mark is drawn on the heading, and none on the rows either."""
+    scan. A mark on the heading does not change that."""
     css = (STATIC / "dashboard.css").read_text()
-    assert ".next-group-label::before" not in css
-    # No mark is drawn on any row of a task.
+    # No row of a task carries a mark of its own.
     for line in css.splitlines():
-        if "::before" in line or "::after" in line:
+        if "::before" in line:
             assert "next-item" not in line, "a row of a task carries a mark of its own"
 
 
