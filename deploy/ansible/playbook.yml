@@ -24,7 +24,12 @@
     volkit_ghost_content_key: ""
     volkit_ghost_admin_key: ""
     volkit_cases_url: ""
+    # The cases app's own front page. Unset: the address above is used.
+    volkit_cases_page: ""
     volkit_task_board_url: ""
+    # Where that board's own pages are. Unset: a task's link is built from
+    # the board's address above.
+    volkit_task_board_web_url: ""
     volkit_task_board_project: ""
     volkit_redis_url: ""
     volkit_help_name: ""
@@ -38,12 +43,24 @@
     volkit_crm_key: ""
     volkit_task_board_auth: ""
     volkit_task_board_role: ""
+    # The shared secret with the board, for putting a person on a team.
+    # Unset: nobody may be added to a team.
+    volkit_task_board_token: ""
     # First-deploy data (apps, nav). Existing rows are never changed.
     # Empty = deploy/seed.json in the repo. Set it in vars.yml to override.
     volkit_seed: {}
   tasks:
     - name: Packages
-      apt: {name: [git, python3-venv, nginx, redis-server], state: present}
+      # The cache is refreshed only when it is older than a day, and the refresh
+      # has its own timeout: apt-get update against a slow mirror otherwise
+      # hangs here with no output until the whole deploy times out.
+      apt:
+        name: [git, python3-venv, nginx, redis-server]
+        state: present
+        update_cache: true
+        cache_valid_time: 86400
+        lock_timeout: 120
+      timeout: 300
 
     - name: Service user
       user: {name: "{{ volkit_user }}", system: true, home: "{{ volkit_dir }}", shell: /usr/sbin/nologin}

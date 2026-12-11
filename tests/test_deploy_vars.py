@@ -1,0 +1,85 @@
+"""The deploy's variables: every one a template reads has a default in the playbook.
+
+The playbook's vars block is the default for every variable. A variable the
+template reads but the playbook does not name is undefined on a server whose
+vars.yml is older than the template, and Ansible stops the deploy there:
+
+    TASK [Settings] ***
+    fatal: [localhost]: FAILED! => AnsibleUndefinedVariable: 'volkit_x' is undefined
+
+So a new setting added to a template must come with a default in the playbook,
+or the deploy stops on every server that was deployed before it.
+
+These files are read as text, not as YAML: PyYAML is not a dependency of this
+project, and the shapes read here are simple enough to read without it.
+"""
+
+import re
+from pathlib import Path
+
+DEPLOY = Path(__file__).resolve().parent.parent / "deploy"
+ANSIBLE = DEPLOY / "ansible"
+PLAYBOOK = ANSIBLE / "playbook.yml"
+TEMPLATES = ANSIBLE / "templates"
+
+# The variables the playbook's comment says are required: the server's vars.yml
+# must carry them, so they have no default.
+REQUIRED = {
+    "volkit_host",
+    "volkit_database_url",
+    "volkit_database_url_owner",
+    "volkit_secret_key",
+    "volkit_oidc_client_id",
+    "volkit_oidc_client_secret",
+}
+
+
+def playbook_defaults():
+    """The variables the playbook's vars block gives a default."""
+    text = PLAYBOOK.read_text()
+    # The vars block is the indented "name: value" pairs before "tasks:".
+    block = text.split("  tasks:", 1)[0]
+    return set(re.findall(r"^    (\w+):", block, re.MULTILINE))
+
+
+def template_variables():
+    """The variables every template reads."""
+    found = set()
+    for path in sorted(TEMPLATES.glob("*.j2")):
+        found |= set(re.findall(r"\{\{\s*(\w+)\s*\}\}", path.read_text()))
+    return found
+
+
+def test_every_variable_a_template_reads_has_a_default():
+    """A variable a template reads and the playbook does not name stops the
+    deploy on any server deployed before that variable was added."""
+    missing = template_variables() - playbook_defaults() - REQUIRED
+    assert not missing, (
+        "these variables are read by a template but have no default in "
+        f"{PLAYBOOK.name}: {', '.join(sorted(missing))}"
+    )
+
+
+def test_the_required_variables_have_no_default():
+    """The playbook's comment lists the variables it does not default: the
+    server's vars.yml must carry them. If one of them grows a default, the
+    comment and the playbook disagree, and a server missing it would deploy
+    with the default instead of failing."""
+    named = playbook_defaults()
+    assert not (REQUIRED & named), (
+        f"these are said to be required but have a default: {sorted(REQUIRED & named)}"
+    )
+
+
+def test_the_example_vars_file_names_every_optional_variable():
+    """example-vars.yml is the template for the server's vars.yml. A variable
+    the playbook defaults is one the server need not carry, so it is not in the
+    example; every other one the templates read must be there."""
+    text = (ANSIBLE / "example-vars.yml").read_text()
+    example = set(re.findall(r"^(\w+):", text, re.MULTILINE))
+    expected = template_variables() - playbook_defaults() - REQUIRED
+    missing = expected - example
+    assert not missing, (
+        "these variables are in the templates but not in example-vars.yml: "
+        f"{', '.join(sorted(missing))}"
+    )
