@@ -163,3 +163,47 @@ def test_the_leaf_is_the_mocks_leaf():
     done = re.search(r"\.gs-tree-slot-done \.gs-tree-leaf\s*\{([^}]*)\}", css)
     assert done, "a grown leaf has no rule of its own"
     assert "clip-path" in done.group(1), "the leaf is not the mock's leaf"
+
+
+def test_the_plant_is_the_mocks_plant():
+    """The mock's plant is twelve wide and twelve tall, measured off its own
+    pixels: the ground is its bottom edge, the stem stands on the ground, and
+    the leaves open above the stem's top. Every part is inside that box."""
+    css = VOLKIT_CSS.read_text()
+    theme = (ROOT / "dashboard" / "static" / "embed" / "theme.css").read_text()
+
+    def token(name):
+        found = re.search(rf"{re.escape(name)}\s*:\s*([^;]+);", theme)
+        assert found, f"the theme has no {name}"
+        return float(found.group(1).strip().replace("px", ""))
+
+    sprout_w = token("--theme-shape-tree-sprout-w")
+    sprout_h = token("--theme-shape-tree-sprout-h")
+    stem_w = token("--theme-shape-tree-stem")
+    stem_h = token("--theme-shape-tree-sprout-stem-h")
+    ground_w = token("--theme-shape-tree-ground-w")
+    ground_h = token("--theme-shape-tree-ground-h")
+    leaf_h = token("--theme-shape-tree-sprout-leaf-h")
+
+    assert (sprout_w, sprout_h) == (12, 12), \
+        f"the plant is {sprout_w} by {sprout_h}, the mock's is 12 by 12"
+    assert ground_w == 12, f"the ground is {ground_w} wide, the mock's is 12"
+    assert ground_h == 2, f"the ground is {ground_h} tall, the mock's is 2"
+    assert stem_w == 2, f"the stem is {stem_w} wide, the mock's is 2"
+
+    # The stem stands on the ground: it fills the ground's height and the
+    # stem's own, at the bottom of the plant's box.
+    assert ground_h + stem_h <= sprout_h, "the stem runs below the plant's box"
+
+    # The leaves open above the stem's top, and stay inside the box.
+    leaf_bottom = ground_h + stem_h
+    assert leaf_bottom + leaf_h <= sprout_h, "the leaves run above the plant's box"
+
+    # And the leaves are drawn from that same height, so they sit on the stem.
+    leaf_rule = re.search(r"\.gs-sprout::before,\s*\n?.*?\.gs-sprout::after\s*\{([^}]*)\}", css)
+    assert leaf_rule, "the plant has no leaves"
+    placed = re.search(r"bottom:\s*(calc\(.*?\))\s*;", leaf_rule.group(1))
+    assert placed, "the leaves are not placed on the stem"
+    assert "--theme-shape-tree-sprout-stem-h" in placed.group(1) \
+        and "--theme-shape-tree-ground-h" in placed.group(1), \
+        "the leaves do not sit on the top of the stem"

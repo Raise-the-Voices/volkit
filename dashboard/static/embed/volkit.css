@@ -37,14 +37,14 @@ volkit-getting-started .gs-text a:hover { text-decoration: underline; }
    covered whole. It is the same size in both states, so it does not move under
    a person's finger when the step is ticked, and the rows are far enough apart
    that it cannot reach the step below. */
-volkit-getting-started .gs-box { appearance: none; -webkit-appearance: none; position: absolute; left: calc(var(--theme-space-24, 24px) - var(--theme-indent-step, 58px)); top: 50%; width: var(--theme-shape-tree-leaf-w, 17px); height: var(--theme-shape-tree-sprout-h, 14px); margin: 0; transform: translateY(-50%); border: 0; border-radius: 0; background: none; cursor: pointer; }
+volkit-getting-started .gs-box { appearance: none; -webkit-appearance: none; position: absolute; left: calc(var(--theme-space-24, 24px) - var(--theme-indent-step, 58px)); top: 50%; width: var(--theme-shape-tree-leaf-w, 17px); height: var(--theme-shape-tree-sprout-h, 12px); margin: 0; transform: translateY(-50%); border: 0; border-radius: 0; background: none; cursor: pointer; }
 volkit-getting-started .gs-box:checked + .gs-text { color: var(--theme-ink-2, #4a423a); }
 volkit-getting-started .gs-box:focus-visible { outline: 0; }
 /* The mark of the certificate that is not earned yet: the same plant the tree
    gives a step that is not done, drawn in the tree's own green, so the
    certificate is part of the same growing thing. It is drawn, not a
    character: the reader's own fonts may not have the mark. */
-volkit-getting-started .gs-seal { flex: none; position: relative; display: block; width: var(--theme-shape-tree-sprout-w, 12px); height: var(--theme-shape-tree-sprout-h, 14px); }
+volkit-getting-started .gs-seal { flex: none; position: relative; display: block; width: var(--theme-shape-tree-sprout-w, 12px); height: var(--theme-shape-tree-sprout-h, 12px); }
 /* The certificate's plant is the tree's own green. */
 volkit-getting-started .gs-seal.gs-sprout { color: var(--theme-tree-leaf, #4f7440); }
 /* The checkmark, the way the mock draws it: the seal is earned, so it is a
@@ -107,22 +107,25 @@ volkit-getting-started .gs-tree-slot-done .gs-tree-leaf {
    point, a stem, and the line of ground it stands on. Without the ground it
    reads as a globe; without the stem it reads as two crossed leaves.
    The ink of the plant travels on currentColor, so the same plant can be
-   drawn in the tree's own green where the mock draws it in green. */
+   drawn in the tree's own green where the mock draws it in green.
+   The mock's plant is twelve wide and twelve tall, and every part is inside
+   that box: the ground is its bottom edge, the stem stands on the ground, and
+   the leaves open above the stem's top. */
 volkit-getting-started .gs-sprout {
   display: block;
   position: relative;
   width: var(--theme-shape-tree-sprout-w, 12px);
-  height: var(--theme-shape-tree-sprout-h, 14px);
+  height: var(--theme-shape-tree-sprout-h, 12px);
   /* The stem it stands on, and the ground it stands on: two bars in the ink of
      the plant, both centred under it, and the ground thinned so it is a line of
      ground and not a second colour of its own. The stem stands on the ground,
      so it stops where the ground begins. */
   background:
     linear-gradient(currentColor, currentColor)
-      no-repeat center bottom / var(--theme-shape-tree-stem, 2px) var(--theme-shape-tree-sprout-stem-h, 3px),
+      no-repeat center bottom / var(--theme-shape-tree-stem, 2px) var(--theme-shape-tree-sprout-stem-h, 4px),
     linear-gradient(color-mix(in srgb, currentColor 62%, var(--theme-surface, #ffffff)),
                     color-mix(in srgb, currentColor 62%, var(--theme-surface, #ffffff)))
-      no-repeat center bottom / var(--theme-shape-tree-ground-w, 10px) var(--theme-shape-tree-ground-h, 2px);
+      no-repeat center bottom / var(--theme-shape-tree-ground-w, 12px) var(--theme-shape-tree-ground-h, 2px);
   background-position: center calc(var(--theme-shape-tree-ground-h, 2px)) bottom, center bottom;
   color: var(--theme-tree-sprout, #8a5b00);
 }
@@ -134,7 +137,7 @@ volkit-getting-started .gs-sprout::before,
 volkit-getting-started .gs-sprout::after {
   content: "";
   position: absolute;
-  bottom: calc(var(--theme-shape-tree-sprout-stem-h, 3px) + var(--theme-shape-tree-ground-h, 2px));
+  bottom: calc(var(--theme-shape-tree-sprout-stem-h, 4px) + var(--theme-shape-tree-ground-h, 2px));
   width: var(--theme-shape-tree-sprout-leaf-w, 6px);
   height: var(--theme-shape-tree-sprout-leaf-h, 3px);
   background: currentColor;
@@ -160,7 +163,7 @@ volkit-getting-started .gs-tree-slot:not(.gs-tree-slot-done) .gs-tree-leaf.gs-sp
   left: 50%;
   top: 50%;
   margin-left: calc(var(--theme-shape-tree-sprout-w, 12px) / -2);
-  margin-top: calc(var(--theme-shape-tree-sprout-h, 14px) / -2);
+  margin-top: calc(var(--theme-shape-tree-sprout-h, 12px) / -2);
   border-radius: 0;
   transform: scale(1);
 }
