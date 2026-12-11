@@ -9,6 +9,7 @@ below runs it, so one command checks the whole thing.
 import json
 import re
 import subprocess
+from datetime import datetime, timezone
 from pathlib import Path
 from unittest import mock
 
@@ -116,23 +117,29 @@ def test_only_the_safe_fields_of_a_member_are_kept():
 
 @override_settings(VOLKIT_TASK_BOARD_URL="https://tasks.example")
 def test_the_call_is_kept():
-    """The team's next call, as the task board says it."""
+    """The team's next call, as the task board says it: the time it meets at,
+    and the date that falls on."""
     sent = {
         "team": {
             "name": "Sudan",
             "slug": "sudan",
             "members": [{"name": "Golda", "role_name": "UX", "initials": "G",
                          "is_owner": False, "is_you": False}],
-            "next_call": {"label": "Thursday, 14:00", "at": "2026-03-05T14:00:00Z"},
+            "next_call": {"weekday": "thu", "time": "18:00"},
         },
     }
     with answer(sent):
         rows = team.team_for("golda@example.com")
-    assert rows["next_call"] == {"label": "Thursday, 14:00"}
+    assert rows["next_call"]["time"] == "18:00"
+    # The date is worked out from the schedule and the clock, so it is said
+    # here as a date and not as a day of the week.
+    assert rows["next_call"]["date"] == team._occurrence(
+        {"weekday": "thu", "time": "18:00"},
+        datetime.now(timezone.utc))["date"]
 
 
 @override_settings(VOLKIT_TASK_BOARD_URL="https://tasks.example")
-def test_only_the_label_of_the_call_is_kept():
+def test_only_the_schedule_of_the_call_is_kept():
     """A field the task board sends that was not expected is dropped."""
     sent = {
         "team": {
@@ -140,16 +147,17 @@ def test_only_the_label_of_the_call_is_kept():
             "slug": "sudan",
             "members": [{"name": "Golda", "role_name": "UX", "initials": "G",
                          "is_owner": False, "is_you": False}],
-            "next_call": {"label": "Thursday", "attendees": ["a@example.com"]},
+            "next_call": {"weekday": "thu", "time": "18:00",
+                          "attendees": ["a@example.com"]},
         },
     }
     with answer(sent):
         rows = team.team_for("golda@example.com")
-    assert set(rows["next_call"]) == {"label"}
+    assert set(rows["next_call"]) == {"date", "time", "today"}
 
 
 @override_settings(VOLKIT_TASK_BOARD_URL="https://tasks.example")
-def test_a_call_with_no_label_is_no_call():
+def test_a_call_with_no_schedule_is_no_call():
     """Nothing to say is nothing to show."""
     sent = {
         "team": {
@@ -249,6 +257,41 @@ def test_the_answer_is_cached_per_person(settings):
         second = team.team_for("nadia@example.com")
     assert first["name"] == "Sudan"
     assert second["name"] == "Gaza"
+
+
+@override_settings(VOLKIT_TASK_BOARD_URL="https://tasks.example")
+def test_the_date_of_the_call_is_not_held_in_the_cache(settings):
+    """A date goes by. The roster is cached, the date is not: a card that has
+    been open since yesterday names tomorrow's call and not yesterday's.
+
+    The board is asked once: the roster has not changed, only the clock has."""
+    settings.VOLKIT_TASK_BOARD_URL = "https://tasks.example"
+    settings.CACHES = {
+        "default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"},
+    }
+    from django.core.cache import cache
+    cache.clear()
+    sent = {
+        "team": {
+            "name": "Sudan",
+            "slug": "sudan",
+            "members": [{"name": "Golda", "role_name": "UX", "initials": "G",
+                         "is_owner": False, "is_you": False}],
+            "next_call": {"weekday": "thu", "time": "18:00"},
+        },
+    }
+    # Friday the 11th of December: the Thursday to come is the 17th.
+    with answer(sent) as fetch:
+        first = team.team_for("golda@example.com",
+                              now=datetime(2026, 12, 11, 9, 0, tzinfo=timezone.utc))
+    # The same Thursday, after the call has gone by: the next one is a week
+    # later, and the board is not asked again.
+    with answer(sent) as fetch:
+        second = team.team_for("golda@example.com",
+                               now=datetime(2026, 12, 17, 19, 0, tzinfo=timezone.utc))
+    assert first["next_call"]["date"] == "2026-12-17"
+    assert second["next_call"]["date"] == "2026-12-24"
+    assert fetch.call_count == 0, "the board was asked again"
 
 
 @override_settings(VOLKIT_TASK_BOARD_URL="https://tasks.example")

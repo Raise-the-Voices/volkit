@@ -10,6 +10,12 @@ The team's next call is read the same way: the task board holds the call, and
 this app shows what it says — a chip of words, or nothing when no call was
 sent. A card must not make one up.
 
+The call comes as a schedule — the weekday and the time in UTC — and not as a
+date, because the day depends on when the person is reading. The date is
+worked out here, on the server's clock, so that every reader is told the same
+thing about a call that is at the same time for everybody. The schedule is
+held in the cache; the date is not, because a date goes by.
+
 The projection below is strict: the row is built key by key, so a field Taiga
 sends that was not expected is dropped rather than passed on. The task board
 unset, down, slow, or answering something we cannot read: the team is empty
@@ -22,6 +28,7 @@ import json
 import logging
 import urllib.parse
 import urllib.request
+from datetime import datetime, timedelta, timezone
 
 from django.conf import settings
 from django.core.cache import cache
@@ -37,6 +44,10 @@ log = logging.getLogger(__name__)
 TIMEOUT = 5
 CACHE_SECONDS = 300  # a team changes rarely; a read now and then is enough
 TEAM_PATH = "/api/v1/team"
+
+# The days of the week, as the schedule names them: three letters, the way a
+# day is written on a calendar. Monday first, as Python counts them.
+WEEKDAYS = ("mon", "tue", "wed", "thu", "fri", "sat", "sun")
 
 
 def _base():
@@ -74,17 +85,75 @@ def _member(member):
 
 
 def _next_call(team):
-    """The team's next call, as the dashboard may show it: a chip of words.
+    """The team's weekly call, as the task board holds it.
 
-    The task board holds the call; this app shows what it says. A field it
-    sends that is not one of these is dropped, like every other row."""
+    The board sends a schedule — the weekday and the time in UTC the team
+    meets at — and not a date: the day depends on when the person is reading,
+    and this app works that out. The fields below are the whole schedule. A
+    field the board sends that is not one of them is dropped, like every other
+    row.
+
+    A schedule that cannot be read is no schedule: the answer says so with no
+    call on it, and the card leaves the line out."""
     call = team.get("next_call")
     if not isinstance(call, dict):
         return None
-    label = call.get("label")
-    if not isinstance(label, str) or not label.strip():
+    day = call.get("weekday")
+    if not isinstance(day, str) or day.strip().lower() not in WEEKDAYS:
         return None
-    return {"label": label.strip()}
+    time = call.get("time")
+    if not isinstance(time, str):
+        return None
+    parts = time.strip().split(":")
+    if len(parts) != 2:
+        return None
+    try:
+        hour, minute = int(parts[0]), int(parts[1])
+    except ValueError:
+        return None
+    if not 0 <= hour <= 23 or not 0 <= minute <= 59:
+        return None
+    return {"weekday": day.strip().lower(), "time": "%02d:%02d" % (hour, minute)}
+
+
+def _occurrence(schedule, now):
+    """The next time this team meets, as the dashboard may show it.
+
+    The schedule is a weekday and a time in UTC, and the team meets at that
+    time every week. The next meeting is the coming one: this week if the time
+    has not yet passed, and the week after if it has. "Today" is said of the
+    day it is today, so a volunteer can see at a glance whether the call is
+    now or in a few days.
+
+    The time is UTC, because that is what the schedule is written in, and the
+    answer says so. The clock is the server's, so that every reader is told the
+    same thing about a call that is at the same time for everybody."""
+    if not schedule:
+        return None
+    try:
+        hour, minute = (int(part) for part in schedule["time"].split(":"))
+    except (KeyError, ValueError):
+        return None
+    today = now.astimezone(timezone.utc).date()
+    # Monday is the first day of the week here, and so it is in the list.
+    wanted = WEEKDAYS.index(schedule["weekday"])
+    # The weekday of today, counted the same way: Monday is the first.
+    current = today.weekday()
+    days = (wanted - current) % 7
+    # The day of the next call: this week's weekday, if it is still to come,
+    # and the same weekday a week later if it has gone by.
+    day = today + timedelta(days=days)
+    when = datetime(day.year, day.month, day.day, hour, minute,
+                    tzinfo=timezone.utc)
+    if days == 0 and now.astimezone(timezone.utc) >= when:
+        # Today's call has gone by: the next one is a week away.
+        when += timedelta(days=7)
+    return {
+        "date": when.date().isoformat(),
+        "time": schedule["time"],
+        # Today is said of the server's today, in the schedule's own time.
+        "today": today.isoformat(),
+    }
 
 
 def _team(team):
@@ -110,6 +179,19 @@ def _team(team):
     }
 
 
+def projected(team, now=None):
+    """The team the board answered with, as this app shows it.
+
+    The read and the write both go through here, so the roster the card paints
+    after an add is the same shape as the roster it paints when it opens: one
+    projection, one place."""
+    if not isinstance(team, dict):
+        raise ValueError("a team is not an object")
+    if now is None:
+        now = datetime.now(timezone.utc)
+    return _shown(_team(team), now)
+
+
 def my_team(request):
     """The signed-in person's team, or None when there is none.
 
@@ -121,6 +203,21 @@ def my_team(request):
     if not email or not email_verified(request):
         return None
     return team_for(email)
+
+
+def _shown(rows, now):
+    """The team as it is now, with the next call worked out.
+
+    The roster is held in the cache, but a date cannot be: it goes by. The
+    schedule is held; the day of the next call is worked out on every read, so
+    a card that has been open since yesterday names tomorrow's call and not
+    yesterday's."""
+    if rows is None:
+        return None
+    schedule = rows.get("next_call")
+    shown = dict(rows)
+    shown["next_call"] = _occurrence(schedule, now)
+    return shown
 
 
 def _cache_key(email):
@@ -139,19 +236,25 @@ def forget(email):
     cache.delete(_cache_key(email))
 
 
-def team_for(email):
+def team_for(email, now=None):
     """The team of the person with this email address, or None.
 
     An empty list is the answer for every failure of the task board: unset,
     unreachable, slow, or answering something we cannot read. The card hides
     then; it never shows a broken card. A mistake in our own code is not
-    swallowed: it is raised, not hidden as a missing card."""
+    swallowed: it is raised, not hidden as a missing card.
+
+    The clock is the server's, and it is asked for here, once the roster has
+    come back from the cache: a date that was worked out before the roster was
+    cached would go by while the roster was still held."""
     if not settings.VOLKIT_TASK_BOARD_URL:
         return None
+    if now is None:
+        now = datetime.now(timezone.utc)
     key = _cache_key(email)
     cached = cache.get(key)
     if cached is not None:
-        return cached
+        return _shown(cached, now)
     try:
         data = _fetch(email)
         if not isinstance(data, dict):
@@ -165,7 +268,7 @@ def team_for(email):
         log.warning("team read failed: %s", error)
         return None
     cache.set(key, rows, CACHE_SECONDS)
-    return rows
+    return _shown(rows, now)
 
 
 class TeamView(APIView):
