@@ -269,13 +269,19 @@ with what is known of them and Sign out.
 On a narrow screen the places would not fit in one row with the name and the account, so
 they go behind a "Menu" button and open under the bar. The row stays one row.
 
+A place is a pill that says its name and where it goes. The page you are on has a ground
+of its own, and a place on another site has an arrow. Nothing else is drawn in front of
+a place.
+
 Places are rows under Nav places in the admin: a label and a URL, which may be this app,
 another app, or an existing system (Taiga, the CRM).
 
 A fresh deploy gets its places from `deploy/seed.json`. Rows that exist are never changed.
 An address is one link, however many times it is named: where a place under Nav places
 names an address the settings already name, the place's own label is the one shown and
-the address keeps its place in the row.
+the address keeps its place in the row. A seeded place the settings name takes the
+address the setting gives it, so a development seed points at the development places
+and a deployment at the live ones.
 
 `GET /api/nav/` gives the bar its facts: `site`, `places`, `me`, `login_url` and `tools`.
 `me` holds the person's name and, for a volunteer, the month they joined.

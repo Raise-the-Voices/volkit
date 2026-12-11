@@ -11,7 +11,12 @@ and neither has published one for this bar, so none is written here.
 One address is one link. The settings give the default places, and the places
 an admin has written down say the same ones again, so each address is kept
 once: a place an admin has written down wins over the setting that names the
-same address, because the admin's own words are the ones shown."""
+same address, because the admin's own words are the ones shown.
+
+A place is named by whoever named it last: the settings say "Task board" and
+an admin says "Tasks", and both are the task board. So each place answers to
+every name it goes by, and the names are here, in one place, next to the
+setting that gives the address."""
 
 from django.conf import settings
 
@@ -38,11 +43,39 @@ def guide_url():
 def tools():
     """The tools of the row: the places that are set, in the order they are read."""
     row = []
-    add(row, "Task board", settings.VOLKIT_TASK_BOARD_URL)
-    add(row, "Cases", settings.VOLKIT_CASES_URL)
-    add(row, "Onboarding guide", guide_url())
-    add(row, "Team chat", settings.VOLKIT_TEAM_CHAT_URL)
+    for label, _names, setting in PLACES:
+        url = guide_url() if setting is None else getattr(settings, setting, "")
+        add(row, label, url)
     return row
+
+
+# The places of the row, in the order they are read. Each one names the setting
+# that gives its address, and every name it goes by: the settings say "Task
+# board" and an admin says "Tasks", and both are the task board.
+PLACES = (
+    ("Task board", ("Task board", "Tasks"), "VOLKIT_TASK_BOARD_URL"),
+    ("Cases", ("Cases",), "VOLKIT_CASES_URL"),
+    ("Onboarding guide", ("Onboarding guide", "Handbook"), None),
+    ("Team chat", ("Team chat",), "VOLKIT_TEAM_CHAT_URL"),
+)
+
+
+def place_of(name):
+    """The address of the place a name goes by, and the name the row shows it
+    under. A name that is not a place's is left out: the row has no address to
+    give it, and the place it names is not the one that was asked for."""
+    name = (name or "").strip()
+    if not name:
+        return None
+    for label, names, setting in PLACES:
+        if name not in names:
+            continue
+        url = guide_url() if setting is None else getattr(settings, setting, "")
+        url = place_url(url)
+        if not url:
+            return None
+        return {"label": label, "url": url}
+    return None
 
 
 def add(row, label, url):

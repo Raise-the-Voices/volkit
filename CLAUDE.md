@@ -330,15 +330,20 @@ The whole feed has a page of its own, `/d/activity/`, and "See everything →" p
 other app that loads the file, so every place looks like one. The bar is one row: the
 site's name on the left, the places a volunteer goes to in the middle, and the person who
 is signed in on the right. The name opens a menu with what is known of them and Sign out.
-Below 900px the places would not fit in that row, so they go behind a "Menu" button and
+Below 1100px the places would not fit in that row, so they go behind a "Menu" button and
 open under the bar; the row stays one row.
+A place is a pill that says its name and where it goes. The page you are on has a ground
+of its own, and a place on another site has an arrow. Nothing else is drawn in front of
+a place: a shape that says nothing but "this is a place" is clutter.
 Its facts come from `GET /api/nav/`: `site`, `places`, `me`, `login_url`, `tools`.
 `dashboard/nav.py` holds who is signed in; `dashboard/navtools.py` holds the places,
 each one from a setting or from the onboarding guide's own URL. A tool with no URL is left
 out, and a place whose URL the bar already shows is left out of it, so one URL is one link.
-The menu names only what is really known: the month the person joined. A team is not there:
-no team is known yet, and a badge that named one would be made up. Counts are not there
-either: the apps that hold them are not read by this app.
+A place is named by whoever named it last: the settings say "Task board" and an admin
+says "Tasks", and both are the task board, so each place answers to every name it goes
+by. The menu names only what is really known: the month the person joined. A team is not
+there: no team is known yet, and a badge that named one would be made up. Counts are not
+there either: the apps that hold them are not read by this app.
 
 ## The page's footer
 
