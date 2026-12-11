@@ -167,10 +167,9 @@ is not offered is not on the board, and with no ask at all the card is not on th
 
 A card of the grid, in the top row beside "Do this next": the cases that are waiting for
 a report, and what a volunteer can do about each one. It shows the name, the status and
-where the case is, how long ago it was last reported on, and three things a volunteer can
-do: "Search for news", "Share case" and "Draft a question". The name and "Share case" go
-to the case's own page in the cases app; the other two go to the volunteer guide, whose
-address this app's own backend holds.
+where the case is, how long ago it was last reported on, and the one thing a volunteer can
+do: "Search for news". The name goes to the case's own page in the cases app; "Search for
+news" goes to the volunteer guide, whose address this app's own backend holds.
 
 The rows come from the cases app, which keeps the records and decides what may be shown:
 a partial name, a disclosed location, no location where the case withholds one. VolKit

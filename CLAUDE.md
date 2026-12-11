@@ -269,10 +269,11 @@ location, no location where the case withholds one. VolKit copies nothing and
 decides nothing about what may be seen.
 
 Each row says the name, the status and where the case is, how long ago it was last
-reported on, and three things a volunteer can do: "Search for news", "Share case"
-and "Draft a question". The name and "Share case" go to the case's own page in the
-cases app. The other two go to the volunteer guide, whose address this app's own
-backend holds. The list shows three to begin with, so a long list does not stretch
+reported on, and the one thing a volunteer can do: "Search for news". The name goes
+to the case's own page in the cases app. "Search for news" goes to the volunteer
+guide, whose address this app's own backend holds. The row is one line: a column for
+each part, so every case's days stand in the same place and the eye reads down the
+column. The list shows three to begin with, so a long list does not stretch
 the page, and "Read more (N more)" opens the rest. The card hides when there is
 nothing to show: a card with nothing to show is not on the page.
 
