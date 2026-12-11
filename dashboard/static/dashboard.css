@@ -527,12 +527,12 @@ volkit-cases { display: grid; gap: var(--theme-space-8); }
    sees which of them has gone quiet without reading a word. */
 .cases-list { display: grid; margin: 0; padding: 0; list-style: none; position: relative; }
 .cases-list::before { content: ""; position: absolute; left: var(--theme-space-4); top: var(--theme-space-8); bottom: var(--theme-space-8); width: var(--theme-space-2); background: var(--theme-cases-rail); }
-/* One case, on one line: the name, the status and where it is, how long ago it
-   was last reported on, and the things a volunteer can do about it. Each part
-   has its own place on the line, so the status and the days never run into one
-   another. When the line is full — a phone, or a case with three things a
-   volunteer can do — the actions take a line of their own. */
-.cases-row { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--theme-space-16); row-gap: var(--theme-space-8); padding: var(--theme-space-12) 0; border-top: var(--theme-hairline) solid var(--theme-tan-rule); }
+/* One case, on one line: the dot on the rail, the name, the status and where it
+   is, how long ago it was last reported on, and the thing a volunteer can do.
+   The row is a grid with a column for each part, so every case's days stand in
+   the same place and the eye reads down the column. The status takes the room
+   that is left, so a longer status pushes nothing. */
+.cases-row { display: grid; grid-template-columns: var(--theme-size-dot) auto minmax(0, 1fr) auto auto; align-items: baseline; column-gap: var(--theme-space-10); padding: var(--theme-space-12) 0; border-top: var(--theme-hairline) solid var(--theme-tan-rule); }
 .cases-row:first-child { padding-top: 0; border-top: 0; }
 .cases-row > * { min-width: 0; }
 /* The dot on the rail: the case's own mark, in the colour that says how much
@@ -541,15 +541,15 @@ volkit-cases { display: grid; gap: var(--theme-space-8); }
 .cases-dot-urgent { background: var(--theme-cases-urgent); }
 .cases-dot-warn { background: var(--theme-cases-warn); }
 .cases-dot-none { background: var(--theme-cases-rail); }
-.cases-name { flex: none; font: var(--theme-weight-bold) var(--theme-size-card-title)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink); text-decoration: none; white-space: nowrap; }
+.cases-name { font: var(--theme-weight-bold) var(--theme-size-row)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink); text-decoration: none; white-space: nowrap; }
 .cases-name:hover { color: var(--theme-accent-deep); text-decoration: underline; }
 .cases-name:focus-visible { outline: var(--theme-focus-ring) solid var(--theme-accent); outline-offset: var(--theme-space-2); }
 /* The status and where the case is: the mock's own width, so the days that
    follow it stand in the same place on every row. */
-.cases-why { flex: 0 1 var(--theme-width-cases-why); font: var(--theme-size-body)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink-2); }
+.cases-why { font: var(--theme-size-nav)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink-2); }
 /* How long ago the case was last reported on, in the colour that says how much
    it needs attention. */
-.cases-stale { display: inline-flex; align-items: center; gap: var(--theme-space-8); font: var(--theme-size-body)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink-2); font-variant-numeric: tabular-nums; }
+.cases-stale { display: inline-flex; align-items: center; gap: var(--theme-space-8); font: var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
 /* The clock, drawn: a round face with two hands on it, in the colour of the
    days beside it. A character would be a mark the reader's own fonts may not
    have. The face is the mock's own size, and the hands are drawn from its
@@ -562,7 +562,7 @@ volkit-cases { display: grid; gap: var(--theme-space-8); }
 .cases-stale-none { color: var(--theme-muted); }
 /* The three things a volunteer can do with a case: they sit at the far end of
    the case's own line, the way the mock puts them. */
-.cases-actions { display: flex; align-items: baseline; gap: var(--theme-space-16); flex-wrap: wrap; margin-left: auto; }
+.cases-actions { display: flex; align-items: baseline; gap: var(--theme-space-16); flex-wrap: wrap; justify-content: flex-end; }
 .cases-act { font: var(--theme-weight-bold) var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-accent-deep); text-decoration: none; white-space: nowrap; }
 .cases-act:hover { text-decoration: underline; }
 .cases-act:focus-visible { outline: var(--theme-focus-ring) solid var(--theme-accent); outline-offset: var(--theme-space-2); }
@@ -575,10 +575,8 @@ volkit-cases { display: grid; gap: var(--theme-space-8); }
    the dot, and the status, the days and the actions each take a line of their
    own under it. */
 @media (max-width: 620px) {
-  .cases-name { flex: 1 1 0; }
-  .cases-why { flex: 1 1 100%; }
-  .cases-stale { flex: 1 1 100%; }
-  .cases-actions { flex: 1 1 100%; margin-left: 0; }
+  .cases-row { grid-template-columns: var(--theme-size-dot) 1fr; }
+  .cases-why, .cases-stale, .cases-actions { grid-column: 2; justify-content: flex-start; }
 }
 /* The note under the list: what the cases are for, and where they go next. It
    is set off from the list by a rule of its own. */

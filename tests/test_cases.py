@@ -57,7 +57,7 @@ def test_the_section_says_what_a_report_does(client, person):
     """The note under the list: what a report does for a case."""
     client.force_login(person)
     body = client.get("/").content.decode()
-    assert "Stale cases become volunteer tasks automatically. Every report keeps a case alive." in body
+    assert "When a case goes quiet, it can surface as a volunteer task. Each report helps keep its story visible." in body
 
 
 @override_settings(VOLKIT_CASES_URL="https://cases.example")
@@ -173,20 +173,32 @@ def test_the_staleness_colours_come_from_the_theme():
         assert "var(%s)" % token in decls[0], "%s does not name %s" % (name, token)
 
 
-def test_the_row_of_a_case_has_room_between_its_parts():
-    """There is room between the name, the status and the days. Each part has
-    its own place on the line, so the status and the days never run into one
-    another."""
+def test_the_row_of_a_case_is_one_line():
+    """The case's row is one line: the dot on the rail, the name, the status
+    and where it is, the days since the last report, and the one thing a
+    volunteer can do.
+
+    Each part has a column of its own, so every case's days stand in the same
+    place and the eye reads down the column. The status takes the room that is
+    left, the way the mock's row does, so a longer status pushes nothing."""
     css = (STATIC / "dashboard.css").read_text()
     decls = [d for s, d in rules(css) if s == ".cases-row"]
     assert decls
     row = decls[0].replace(" ", "")
-    assert "display:flex" in row
-    assert "flex-wrap:wrap" in row
-    assert "column-gap:var(--theme-space-16)" in row
-    # The status has a width of its own, the mock's own.
+    assert "display:grid" in row
+    assert "grid-template-columns:" in row
+    assert "column-gap:var(--theme-space-10)" in row
+    # The status takes the room that is left; the days and the one action keep
+    # the size of their own words.
+    assert "minmax(0,1fr)" in row
+    assert row.count("auto") == 3, "the name, the days and the action keep their own size"
+    # The type of the row's parts is the theme's, and it is the mock's.
     why = [d for s, d in rules(css) if s == ".cases-why"][0].replace(" ", "")
-    assert "flex:01var(--theme-width-cases-why)" in why
+    assert "var(--theme-size-nav)" in why
+    stale = [d for s, d in rules(css) if s == ".cases-stale"][0].replace(" ", "")
+    assert "var(--theme-size-meta)" in stale
+    name = [d for s, d in rules(css) if s == ".cases-name"][0].replace(" ", "")
+    assert "var(--theme-size-row)" in name
 
 
 def test_the_row_of_a_case_wraps_on_a_phone():
@@ -199,16 +211,17 @@ def test_the_row_of_a_case_wraps_on_a_phone():
     css = (STATIC / "dashboard.css").read_text()
     row = [d for s, d in rules(css) if s == ".cases-row"][0]
     actions = [d for s, d in rules(css) if s == ".cases-actions"][0]
-    assert "flex-wrap:wrap" in row.replace(" ", "")
-    assert "margin-left:auto" in actions.replace(" ", ""), \
+    assert "grid-template-columns:" in row.replace(" ", "")
+    assert "justify-content:flex-end" in actions.replace(" ", ""), \
         "the actions do not sit at the end of the case's line"
     # The phone's own rule: the parts go under the name.
     phone = re.search(r"@media \(max-width: 620px\) \{(.*?)\n\}", css, flags=re.S)
     assert phone, "there is no rule for the phone"
     block = phone.group(1).replace(" ", "")
     for part in (".cases-why", ".cases-stale", ".cases-actions"):
-        assert f"{part}{{flex:11100%;" in block, \
-            f"{part} does not go under the name on the phone"
+        assert part in block, f"{part} does not go under the name on the phone"
+    assert "grid-column:2;" in block, \
+        "the parts do not go under the name on the phone"
 
 
 def test_no_size_or_colour_of_the_section_is_written_outside_the_theme():

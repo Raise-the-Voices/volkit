@@ -288,57 +288,28 @@ test('the button points at the list it opens', async () => {
   assert.equal(button.getAttribute('aria-controls'), list.id);
 });
 
-test('the row offers the three things a volunteer can do', async () => {
+test('the row offers the one thing a volunteer can do', async () => {
   const { host } = await mount({ cases: { cases: [aCase()], total: 1 }, guide: GUIDE });
   const acts = host.queryAll('.cases-act').map((a) => a.textContent);
-  assert.deepEqual(acts, ['Search for news', 'Share case', 'Draft a question']);
+  assert.deepEqual(acts, ['Search for news']);
 });
 
-test('the share link is the case\'s own page', async () => {
-  const { host } = await mount({
-    cases: { cases: [aCase({ href: 'https://cases.example/persons/7/' })], total: 1 }, guide: GUIDE,
-  });
-  const share = host.queryAll('.cases-act').find((a) => a.textContent === 'Share case');
-  assert.equal(share.href, 'https://cases.example/persons/7/');
-});
-
-test('the share link is there when the cases app is not on https', async () => {
-  // A cases app on plain http is a development address, not a broken one: the
-  // link to the case's own page is still the link to it.
-  const { host } = await mount({
-    cases: { cases: [aCase({ href: 'http://cases.local/persons/7/' })], total: 1 }, guide: GUIDE,
-  });
-  const share = host.queryAll('.cases-act').find((a) => a.textContent === 'Share case');
-  assert.ok(share, 'the share link was left out');
-  assert.equal(share.href, 'http://cases.local/persons/7/');
-});
-
-test('a case with no page of its own gets no share link', async () => {
-  const { host } = await mount({
-    cases: { cases: [aCase({ href: '' })], total: 1 }, guide: GUIDE,
-  });
-  const share = host.queryAll('.cases-act').find((a) => a.textContent === 'Share case');
-  assert.equal(share, undefined, 'a link with no address was made');
-});
-
-test('the two guide links are pages of the guide this app names', async () => {
+test('the search link is a page of the guide this app names', async () => {
   const { host } = await mount({
     cases: { cases: [aCase()], total: 1 },
     guide: { guide_url: 'https://help.raisethevoices.org/onboarding/' },
   });
   const news = host.queryAll('.cases-act').find((a) => a.textContent === 'Search for news');
-  const question = host.queryAll('.cases-act').find((a) => a.textContent === 'Draft a question');
   assert.equal(news.href, 'https://help.raisethevoices.org/onboarding/#/work/active-cases');
-  assert.equal(question.href, 'https://help.raisethevoices.org/onboarding/#/outreach/raise-a-case');
 });
 
-test('with no guide the cases still show, and the links to it are left out', async () => {
+test('with no guide the cases still show, and the link to it is left out', async () => {
   const { host, card } = await mount({
     cases: { cases: [aCase()], total: 1 }, guide: new Error('no guide'),
   });
   assert.equal(card.hidden, false);
   assert.equal(host.queryAll('.cases-row').length, 1);
-  assert.deepEqual(host.queryAll('.cases-act').map((a) => a.textContent), ['Share case']);
+  assert.deepEqual(host.queryAll('.cases-act').map((a) => a.textContent), []);
 });
 
 test('the text of a case is written as text, never as markup', async () => {
