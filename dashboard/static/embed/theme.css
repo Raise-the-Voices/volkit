@@ -28,6 +28,10 @@
   /* The hairline around a card that belongs to the accent: the pale purple
      the mock draws round the task card. */
   --theme-accent-line: #cdbfdd;
+  /* The accent as a block of colour: the edge down the left of a task card.
+     The mock draws it as a bar of the accent's own purple, not of the deep
+     one it uses for words. */
+  --theme-accent-edge: #5b2d91;
   --theme-on-accent: #ffffff;
   /* The kind of thing an entry was: the colours of the logo's leaves — blue,
      coral, green, plum, amber, teal. They mark a row, and every one of them
@@ -86,6 +90,10 @@
   --theme-cases-warn: #8a5b00;
   --theme-cases-rail: #c4ad7f;
   /* The team a person is on, each one a colour of its own. */
+  /* The badge on a team member, each one a colour of its own. The badge tells
+     the people on the team apart, so the colour follows where the person
+     stands in the list and not the team they are on. These are the mock's
+     own: amber, green, coral, and the plum of the person's own place. */
   --theme-team-ra: #8a5b00;
   --theme-team-nk: #4f7440;
   --theme-team-sb: #a84c2d;
@@ -123,7 +131,10 @@
   --theme-size-dot: 8px;
   /* The callout under a task: the ground it sits on, the rule down its left
      side, and the words on it. */
-  --theme-note-bg: #f7f4fb;
+  /* The callout under a task: the mock sets it apart with a rule down its
+     left side and nothing else. The ground is the card's own, so it stays
+     clean. */
+  --theme-note-bg: transparent;
   --theme-note-ink: #4a423a;
   --theme-note-rule: #ded5e9;
   /* The soft grounds of the mock's chips: moss, sand and lilac. Each one is
@@ -161,6 +172,9 @@
   --theme-shape-tree-sprout: 16px;  /* the sprout's own width */
   --theme-shape-badge: 26px;        /* the round badge of an author */
   --theme-shape-clock: 12px;        /* the clock on a case's row */
+  --theme-shape-calendar: 14px;     /* the calendar on the team's call line */
+  --theme-shape-calendar-band: 4px; /* the band's height across the calendar's top */
+  --theme-shape-calendar-rings: 3px; /* the two rings that hold the calendar up */
   --theme-shape-badge-post: 28px;   /* the round badge on a post */
   --theme-shape-badge-team: 30px;   /* the round badge on a team member */
   /* The height of a row of the getting-started list. The tree's leaves stand
@@ -209,6 +223,9 @@
   --theme-radius: 7px;
   --theme-radius-card: 10px;
   --theme-radius-pill: 999px;
+  /* The corner of a small mark: the calendar on the team's call line. It is
+     small, so it is not the radius of a card. */
+  --theme-radius-mark: 3px;
   --theme-shadow: 0 1px 3px rgba(31, 26, 22, 0.09);
   --theme-shadow-menu: 0 6px 20px rgba(31, 26, 22, 0.10);
 }
@@ -217,10 +234,11 @@
   :root {
     color-scheme: dark;
     /* The same palette, read the other way round: a warm dark page, a card a
-       shade lighter than it, warm off-white ink. */
-    --theme-bg: #151210;
-    --theme-surface: #211d19;
-    --theme-ink: #f3efe9;
+       shade lighter than it, warm off-white ink. The mock's own dark page:
+       #1b1612 on the page, #2a211b on a card. */
+    --theme-bg: #1b1612;
+    --theme-surface: #2a211b;
+    --theme-ink: #f5eee5;
     --theme-ink-2: #c8c1b6;
     --theme-muted: #a49b8d;
     --theme-border: rgba(243, 239, 233, 0.12);
@@ -230,26 +248,87 @@
        deep one is lighter still, because a dark purple on a dark page cannot
        be read. */
     --theme-accent: #b18ae0;
+    /* The accent as a block of colour, on the dark card: the mock's own dark
+       accent, the fill of its nav dot. Lighter than the deep one it uses for
+       words, so a bar of it does not glare on a dark card. */
+    --theme-accent-edge: #b18ae0;
     --theme-accent-deep: #cbb0ef;
     --theme-accent-soft: #2c2338;
     --theme-on-accent: #151210;
-    /* The callout under a task: a dark ground, a lighter rule beside it. */
-    --theme-note-bg: #2a2432;
+    /* The callout under a task: the mock sets it apart with a rule down its
+       left side and nothing else, so the ground is the card's own. */
+    --theme-note-bg: transparent;
     --theme-note-ink: #c8c1b6;
-    --theme-note-rule: #4a3f5e;
+    --theme-note-rule: #443642;
     /* The chip grounds, read the other way round. */
     --theme-chip-sand: #3d3021;
     --theme-chip-moss: #363126;
     --theme-chip-lilac: #382e2d;
+    --theme-chip-peach: #3c2d25;
+    /* The plain chip's ground: the badge and the pill of a row, and the
+       nav bar's own pills. The mock's dark ground for them. */
+    --theme-chip-ground: #33271f;
+    --theme-chip-ink: #a09488;
+    /* A chip's own hairline. The mock draws the light chips with a line round
+       them and the dark ones with none, so the line here is the chip's own
+       ground: it is there, but it does not show as an edge on the dark card. */
+    --theme-chip-time-line: #3d3021;
+    --theme-chip-cert-line: #382e2d;
+    --theme-chip-team-line: #363126;
+    /* The chips of a task, on the dark card: the same three kinds of fact,
+       each on its own ground, with its words lifted to be read on it. A chip
+       that keeps its pale ground would be a light pill on a dark card. */
+    --theme-chip-team-bg: #363126;
+    --theme-chip-team-ink: #a9c58e;
+    --theme-chip-time-bg: #3d3021;
+    --theme-chip-time-ink: #e8b65d;
+    --theme-chip-cert-bg: #382e2d;
+    --theme-chip-cert-ink: #bca9d1;
     /* The ground of the nav bar's pill that stands for the page you are on:
        the pale lavender, turned for the dark. */
     --theme-pill-active: #2c2338;
+    /* The badge on a team member, on the dark card: the same four hues, each
+       lifted so the badge keeps its shape on the dark card. The mock's own
+       dark badges, read off its dark half. */
+    --theme-team-ra: #e8b65d;
+    --theme-team-nk: #a9c58e;
+    --theme-team-sb: #e2a17d;
+    --theme-team-you: #aa84d6;
+    /* The tan of the mock's own frame, read for the dark: the rail the
+       sections sit on, and the hairlines that hold a card and a row. */
+    --theme-rail: #816638;
+    --theme-rail-cap: #816638;
+    --theme-rail-tick: #816638;
+    --theme-rail-rule: #594638;
+    --theme-tan-hairline: #594638;
+    --theme-tan-rule: #2f241d;
+    --theme-accent-line: #594638;
+    /* The plant of the mock's own mark, read for the dark. */
+    --theme-tree-leaf: #a9c58e;
+    --theme-tree-sprout: #e8b65d;
+    --theme-tree-stem: #4a5a42;
+    /* The ground of a quote, read for the dark. */
+    --theme-quote-bg: #2f241d;
+    --theme-quote-ink: #d1c6b9;
+    /* The cases' own marks, read for the dark. */
+    --theme-cases-urgent: #d78071;
+    --theme-cases-warn: #e8b65d;
+    --theme-cases-rail: #9b7a42;
+    /* The seal of a certificate, read for the dark. */
+    --theme-cert-seal-bg: #372b2f;
+    --theme-cert-seal-line: #524156;
+    --theme-cert-seal-dash: #4a3a2f;
     /* The same hue families as the light page, lightened to hold their shape
        on a dark card. */
     --theme-cat-0: #5399cf; --theme-cat-1: #e66e82; --theme-cat-2: #55a36f;
     --theme-cat-3: #d46ed0; --theme-cat-4: #e07828; --theme-cat-5: #4aa195;
     --theme-ok: #2cba22; --theme-warn: #bf9d13; --theme-bad: #fc7147;
+    /* The shadow under a card: none in the dark, because the mock's dark card
+       sits on the page with its hairline and nothing else. */
     --theme-shadow: none;
-    --theme-shadow-menu: none;
+    /* The shadow under a menu. A menu floats over the page, so it needs to be
+       told apart from what is under it: on a dark page that is a shadow
+       spreading out into the dark, not a light one. */
+    --theme-shadow-menu: 0 6px 20px rgba(0, 0, 0, 0.45);
   }
 }

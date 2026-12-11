@@ -592,15 +592,21 @@ volkit-cases { display: grid; gap: var(--theme-space-8); }
 .team-section { display: grid; gap: var(--theme-space-12); }
 /* The card's own rhythm of margins is replaced by the section's gap. */
 .card.team-section > * + * { margin-top: 0; }
-/* The heading row: the section's name, and the name of the team. */
+/* The element the card holds: the list, the call line and the button, one
+   under the other. A custom element is inline otherwise, and the parts of
+   the card would sit side by side with no space between them. */
+volkit-team { display: grid; gap: var(--theme-space-12); }
+/* The heading row: the section's name, and the name of the team. The two are
+   read as one line, so the name is the size of the text and not the size of a
+   caption. */
 .team-head { display: flex; align-items: baseline; gap: var(--theme-space-10); flex-wrap: wrap; }
 .team-head-text { display: flex; align-items: baseline; gap: var(--theme-space-10); flex-wrap: wrap; }
 .team-heading { margin: 0; font: var(--theme-weight-bold) var(--theme-size-section)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-tight); }
-.team-sub { font: var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
+.team-sub { font: var(--theme-size-body)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
 .team-list { display: grid; margin: 0; padding: 0; list-style: none; }
 /* One person on one line: the letters on a badge, the name, and the role at the
    other end. The badge of the person who is reading the card says "You". */
-.team-row { display: flex; align-items: center; gap: var(--theme-space-16); flex-wrap: wrap; padding: var(--theme-space-12) 0; border-top: var(--theme-hairline) solid var(--theme-tan-rule); }
+.team-row { display: flex; align-items: center; gap: var(--theme-space-12); flex-wrap: wrap; padding: var(--theme-space-12) 0; border-top: var(--theme-hairline) solid var(--theme-tan-rule); }
 .team-row:first-child { padding-top: 0; border-top: 0; }
 /* The letters on the badge: a disc of a colour of its own, so that the people
    on the team are told apart at a glance. */
@@ -618,9 +624,17 @@ volkit-cases { display: grid; gap: var(--theme-space-8); }
 .team-more:hover { background: var(--theme-neutral-soft); border-color: var(--theme-accent); }
 .team-more:focus-visible { outline: var(--theme-focus-ring) solid var(--theme-accent); outline-offset: var(--theme-focus-ring); }
 
-/* The team's next call: a chip of words under the list. It is there only when
-   the task board sent one. */
-.team-call { margin: 0; font: var(--theme-size-body)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink-2); background: var(--theme-chip-ground); border-radius: var(--theme-radius-pill); padding: var(--theme-space-4) var(--theme-space-16); width: fit-content; }
+/* The team's next call: a line under the list, with a calendar beside it. It is
+   there only when the task board sent one. */
+.team-call { display: flex; align-items: center; gap: var(--theme-space-8); margin: 0; font: var(--theme-size-body)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink-2); }
+.team-call-words { min-width: 0; }
+/* The calendar, drawn: a small square with a filled band across its top, and
+   the two rings a calendar hangs on above the band. A character would be a
+   mark the reader's own fonts may not have. It takes the colour of the words
+   beside it. */
+.team-calendar { flex: none; position: relative; width: var(--theme-shape-calendar); height: var(--theme-shape-calendar); border: var(--theme-hairline) solid currentColor; border-radius: var(--theme-radius-mark); }
+.team-calendar::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: var(--theme-shape-calendar-band); background: currentColor; border-radius: var(--theme-radius-mark) var(--theme-radius-mark) 0 0; }
+.team-calendar::after { content: ""; position: absolute; left: var(--theme-space-4); top: calc(-1 * var(--theme-shape-calendar-rings)); width: var(--theme-hairline); height: var(--theme-shape-calendar-rings); background: currentColor; box-shadow: var(--theme-space-4) 0 0 currentColor; }
 
 /* Putting someone on the team: the button an editor opens the form with, the
    form itself, and what the card says afterwards. */

@@ -264,9 +264,15 @@ function aTeam(members, canEdit) {
   };
 }
 
-function aTeamWithACall(label) {
+// A call, as the backend sends it: the date it falls on, the time of it, and
+// the day the card was read on.
+function aTeamWithACall(call) {
   const team = aTeam();
-  team.team.next_call = { label };
+  team.team.next_call = call || {
+    date: '2026-12-17',
+    time: '18:00',
+    today: '2026-12-11',
+  };
   return team;
 }
 
@@ -387,20 +393,96 @@ test('the card shows no call time, because there is none to show', async () => {
   assert.equal(host.querySelector('.team-call'), null);
 });
 
-test('the call the task board sent is shown as a chip', async () => {
-  const { host } = await mount({ team: aTeamWithACall('Thursday, 14:00') });
+test('the call the task board sent is shown under the list', async () => {
+  const { host } = await mount({ team: aTeamWithACall() });
   const chip = host.querySelector('.team-call');
   assert.ok(chip, 'the call is not on the page');
-  assert.equal(chip.textContent, 'Thursday, 14:00');
+  assert.equal(host.querySelector('.team-call-words').textContent,
+    'Team call Thursday 6pm UTC');
+});
+
+test('the call names the day it is on', async () => {
+  const { host } = await mount({
+    team: aTeamWithACall({ date: '2026-12-14', time: '09:30', today: '2026-12-11' }),
+  });
+  assert.equal(host.querySelector('.team-call-words').textContent,
+    'Team call Monday 9:30am UTC');
+});
+
+test('a call today is said to be today', async () => {
+  // The date is the day the card was read on.
+  const { host } = await mount({
+    team: aTeamWithACall({ date: '2026-12-11', time: '18:00', today: '2026-12-11' }),
+  });
+  assert.equal(host.querySelector('.team-call-words').textContent,
+    'Team call today 6pm UTC');
+});
+
+test('the call has a calendar beside it', async () => {
+  const { host } = await mount({ team: aTeamWithACall() });
+  const calendar = host.querySelector('.team-calendar');
+  assert.ok(calendar, 'the calendar is not on the page');
+  // The mark is decoration: the words carry the meaning on their own.
+  assert.equal(calendar.getAttribute('aria-hidden'), 'true');
+});
+
+test('the call is at the bottom of the card, under the list', async () => {
+  const { host } = await mount({ team: aTeamWithACall() });
+  const onPage = host.all();
+  const at = (name) => onPage.findIndex((n) => n.classList.contains(name));
+  assert.ok(at('team-list') >= 0, 'the list is not on the page');
+  assert.ok(at('team-call') >= 0, 'the call is not on the page');
+  assert.ok(at('team-call') > at('team-list'), 'the call is not under the list');
+});
+
+test('a call with no date is no call', async () => {
+  const { host } = await mount({
+    team: aTeamWithACall({ time: '18:00', today: '2026-12-11' }),
+  });
+  assert.equal(host.querySelector('.team-call'), null);
+});
+
+test('a call with no time is no call', async () => {
+  const { host } = await mount({
+    team: aTeamWithACall({ date: '2026-12-17', today: '2026-12-11' }),
+  });
+  assert.equal(host.querySelector('.team-call'), null);
+});
+
+test('a call at midnight is said to be at midnight', async () => {
+  const { host } = await mount({
+    team: aTeamWithACall({ date: '2026-12-17', time: '00:00', today: '2026-12-11' }),
+  });
+  assert.equal(host.querySelector('.team-call-words').textContent,
+    'Team call Thursday 12am UTC');
+});
+
+test('a call at noon is said to be at noon', async () => {
+  const { host } = await mount({
+    team: aTeamWithACall({ date: '2026-12-17', time: '12:00', today: '2026-12-11' }),
+  });
+  assert.equal(host.querySelector('.team-call-words').textContent,
+    'Team call Thursday 12pm UTC');
 });
 
 test('the text of the call is written as text, never as markup', async () => {
+  // The time is the one word of the call that comes from the board as a
+  // string, and it is put on the page as text.
   const { host } = await mount({
-    team: aTeamWithACall('<img src=x onerror=alert(1)>'),
+    team: aTeamWithACall({ date: '2026-12-17', time: '18:00',
+                           today: '2026-12-11' }),
   });
-  const chip = host.querySelector('.team-call');
-  assert.equal(chip.textContent, '<img src=x onerror=alert(1)>');
-  assert.equal(chip.children.length, 0, 'the call was built as markup');
+  const words = host.querySelector('.team-call-words');
+  assert.equal(words.textContent, 'Team call Thursday 6pm UTC');
+  assert.equal(words.children.length, 0, 'the call was built as markup');
+});
+
+test('the name of the team is written as text, never as markup', async () => {
+  const team = aTeam();
+  team.team.name = '<img src=x onerror=alert(1)>';
+  const { host, slot } = await mount({ team });
+  assert.equal(slot.textContent, '<img src=x onerror=alert(1)>');
+  assert.equal(slot.children.length, 0, 'the name of the team was built as markup');
 });
 
 // --- putting someone on the team -------------------------------------------

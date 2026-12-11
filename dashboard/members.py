@@ -27,7 +27,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from .security import IsEditor
-from .team import forget, team_for
+from .team import forget, projected, team_for
 
 log = logging.getLogger(__name__)
 
@@ -143,17 +143,23 @@ class MemberAddView(APIView):
         if not isinstance(team, dict):
             return Response({"error": "The task board answered something we cannot read."},
                             status=status.HTTP_503_SERVICE_UNAVAILABLE)
+        try:
+            # The roster is projected the way the read projects it, so the card
+            # paints the same shape after an add as when it opens.
+            rows = projected(team)
+        except ValueError:
+            return Response({"error": "The task board answered something we cannot read."},
+                            status=status.HTTP_503_SERVICE_UNAVAILABLE)
 
         # The roster this app holds for that person is the old one: the write
         # changed it, so it is let go and read again.
         forget(email)
         return Response({
-            "team": team,
+            "team": rows,
             "added": added if isinstance(added, dict) else {},
             # The roster as this app shows it, so the card repaints from the
             # answer and does not ask a second time.
-            "members": [one for one in team.get("members", [])
-                        if isinstance(one, dict) and one.get("name")],
+            "members": rows["members"],
         }, status=status.HTTP_201_CREATED)
 
 
