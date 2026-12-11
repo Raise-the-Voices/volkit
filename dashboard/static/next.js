@@ -182,7 +182,7 @@
         parts.push(this.group('Added here', this.tasks, false));
       }
       var waiting = this.waitingCount();
-      if (waiting) parts.push(this.moreButton(waiting));
+      if (waiting) parts.push(this.moreButton());
       if (this.help) parts.push(this.helpLine());
       parts.push(this.status);
       this.replaceChildren.apply(this, parts);
@@ -191,10 +191,20 @@
     }
 
     // How many tasks are waiting behind the ones on show.
+    //
+    // It is the count of the tasks that are hidden, and it is counted from the
+    // groups themselves: each group shows VISIBLE of its tasks and keeps the
+    // rest back. So the number is the tasks of every group less the ones on
+    // show. A group that shows all of its tasks adds nothing.
     waitingCount() {
-      var board = Math.max(0, this.boardTasks.length - VISIBLE);
-      var local = Math.max(0, this.tasks.length - VISIBLE);
-      return board + local;
+      var groups = [];
+      if (this.boardTasks.length) groups.push(this.boardTasks);
+      if (this.tasks.length) groups.push(this.tasks);
+      var waiting = 0;
+      for (var i = 0; i < groups.length; i++) {
+        waiting += Math.max(0, groups[i].length - VISIBLE);
+      }
+      return waiting;
     }
 
     // One group of tasks under a heading of its own.
@@ -235,21 +245,24 @@
 
     // The button that opens the rest of the list, and closes it again. It says
     // how many tasks are waiting.
-    moreButton(waiting) {
+    moreButton() {
       var host = this;
       var button = document.createElement('button');
       button.type = 'button';
       button.className = 'next-alt next-more';
       button.setAttribute('aria-expanded', this.expanded ? 'true' : 'false');
       button.setAttribute('aria-controls', this.listId);
-      button.textContent = this.expanded ? 'Show fewer' : 'Read more (' + waiting + ' more)';
+      button.textContent = this.expanded ? 'Show fewer' : 'Read more (' + this.waitingCount() + ' more)';
       button.addEventListener('click', function () {
         host.expanded = !host.expanded;
-        // The group that holds the rest of the rows opens and closes where it
-        // stands: the rows are already on the page, so the list grows and
-        // shrinks rather than being built again.
-        var rest = host.querySelector('.vk-list-rest');
-        if (rest) rest.classList.toggle('vk-list-open', host.expanded);
+        // Every group that holds the rest of its rows opens and closes where
+        // it stands: the rows are already on the page, so the list grows and
+        // shrinks rather than being built again. There is more than one group
+        // — the board's tasks and this app's own — so all of them open.
+        var rests = host.querySelectorAll('.vk-list-rest');
+        for (var i = 0; i < rests.length; i++) {
+          rests[i].classList.toggle('vk-list-open', host.expanded);
+        }
         button.setAttribute('aria-expanded', host.expanded ? 'true' : 'false');
         button.textContent = host.expanded ? 'Show fewer' : 'Read more (' + host.waitingCount() + ' more)';
       });

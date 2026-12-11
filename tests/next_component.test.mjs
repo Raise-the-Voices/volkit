@@ -506,6 +506,51 @@ test('there is no button when there is nothing behind it', async () => {
   assert.equal(host.querySelector('.next-more'), null, 'there is a button with nothing behind it');
 });
 
+test('the count is the tasks that are hidden, across every group', async () => {
+  // Three of the board's and three of this app's own: two are on show, one in
+  // each group, and four are waiting. The headings are not tasks, and neither
+  // is anything but a task row.
+  const board = [];
+  for (let i = 0; i < 3; i += 1) board.push(aBoardTask({ id: 'board:sudan:' + i, title: 'Board ' + i }));
+  const local = [];
+  for (let i = 0; i < 3; i += 1) local.push(aTask({ id: 'local:' + i, title: 'Local ' + i }));
+  const { host } = await mount({ answer: anAnswer(local, { board_tasks: board }) });
+  const more = buttonNamed(host, 'Read more (4 more)');
+  assert.ok(more, 'the count is not the tasks that are waiting');
+  // Every task row on the page, minus the ones on show.
+  const rows = host.querySelectorAll('.next-item');
+  let hidden = 0;
+  for (const rest of host.querySelectorAll('.vk-list-rest')) {
+    hidden += rest.querySelectorAll('.next-item').length;
+  }
+  assert.equal(rows.length - hidden, 2, 'the number of tasks on show is wrong');
+  assert.equal(hidden, 4, 'the number of tasks behind the button is wrong');
+});
+
+test('the button opens every group, not only the first', async () => {
+  // There are two groups, and each keeps some of its tasks back. One click
+  // opens both: the button says the count of all of them.
+  const board = [];
+  for (let i = 0; i < 3; i += 1) board.push(aBoardTask({ id: 'board:sudan:' + i, title: 'Board ' + i }));
+  const local = [];
+  for (let i = 0; i < 3; i += 1) local.push(aTask({ id: 'local:' + i, title: 'Local ' + i }));
+  const { host } = await mount({ answer: anAnswer(local, { board_tasks: board }) });
+  const more = buttonNamed(host, 'Read more (4 more)');
+  assert.ok(more, 'there is no button that opens the rest');
+  more.click();
+  await settle();
+  const rests = host.querySelectorAll('.vk-list-rest');
+  assert.equal(rests.length, 2, 'there is not a group for each source');
+  for (const rest of rests) {
+    assert.ok(rest.className.includes('vk-list-open'), 'a group did not open');
+  }
+  more.click();
+  await settle();
+  for (const rest of rests) {
+    assert.ok(!rest.className.includes('vk-list-open'), 'a group did not close');
+  }
+});
+
 test('the claim button sits beside the way to the board', async () => {
   const { host } = await mount({
     answer: anAnswer([aTask()], { board_url: 'https://tasks.example' }),
