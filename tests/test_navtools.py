@@ -38,20 +38,43 @@ def test_the_tools_are_the_places_that_are_set():
                            VOLKIT_HELP_NAME="amebo"):
         got = tools()
     assert [t["label"] for t in got] == ["Task board", "Cases", "Onboarding guide",
-                                         "Team chat"]
+                                         "Team chat", "amebo"]
     assert got[0]["url"] == "https://tasks.example/board"
     assert got[1]["url"] == "https://cases.example/"
     assert got[3]["url"] == "https://chat.example/sudan"
 
 
-def test_the_person_to_ask_is_not_a_place_of_its_own():
-    """A name is a person, not a place a volunteer goes to. The name is on the
-    task card, which is where it is asked of."""
+def test_the_person_to_ask_is_a_place_of_their_own():
+    """The person a volunteer asks is where they go when they are stuck, so
+    they are a place in the bar. They are spoken in the team chat, so that is
+    where the link goes, and their mark is a person and not a chat."""
     with override_settings(VOLKIT_TASK_BOARD_URL="", VOLKIT_CASES_URL="",
                            VOLKIT_TEAM_CHAT_URL="https://chat.example/sudan",
                            VOLKIT_HELP_NAME="amebo"):
         got = tools()
+    assert [t["label"] for t in got] == ["Onboarding guide", "Team chat", "amebo"]
+    assert got[2]["url"] == "https://chat.example/sudan"
+    assert got[2]["kind"] == "person"
+
+
+def test_a_person_with_no_name_is_left_out():
+    """No name means nobody to ask, so nobody is in the bar."""
+    with override_settings(VOLKIT_TASK_BOARD_URL="", VOLKIT_CASES_URL="",
+                           VOLKIT_TEAM_CHAT_URL="https://chat.example/sudan",
+                           VOLKIT_HELP_NAME="   "):
+        got = tools()
     assert [t["label"] for t in got] == ["Onboarding guide", "Team chat"]
+
+
+def test_each_place_carries_the_kind_of_its_mark():
+    """The kind is what the bar draws the mark from, so it says what the place
+    is and not what it is called."""
+    with override_settings(VOLKIT_TASK_BOARD_URL="https://tasks.example/",
+                           VOLKIT_CASES_URL="https://cases.example/",
+                           VOLKIT_TEAM_CHAT_URL="https://chat.example/sudan",
+                           VOLKIT_HELP_NAME="amebo"):
+        got = tools()
+    assert [t["kind"] for t in got] == ["board", "cases", "guide", "chat", "person"]
 
 
 def test_the_guide_is_the_one_the_onboarding_list_names():
@@ -63,51 +86,59 @@ def test_the_guide_is_the_one_the_onboarding_list_names():
     assert got[0]["url"] == guide
 
 
-def test_a_place_the_row_already_shows_takes_its_name():
-    """One address is one link. The admin's own words are the ones shown, and
-    the row keeps the order it had."""
+def test_a_place_keeps_the_name_this_app_gives_it():
+    """Every page of the product names a place the same way. The admin's own
+    words for a place are a link to it, not a new name for it."""
     with override_settings(VOLKIT_TASK_BOARD_URL="https://tasks.example/",
                            VOLKIT_CASES_URL="", VOLKIT_TEAM_CHAT_URL="", VOLKIT_HELP_NAME=""):
-        got = row([{"label": "Tasks", "url": "https://tasks.example/"}])
-    assert [t["label"] for t in got] == ["Tasks", "Onboarding guide"]
+        got = row()
+    assert [t["label"] for t in got] == ["Task board", "Onboarding guide"]
     assert got[0]["url"] == "https://tasks.example/"
 
 
-def test_a_place_the_row_does_not_show_is_added():
+def test_a_place_the_row_does_not_show_is_not_added(db):
+    """The bar carries the places a volunteer goes to and nothing else. A place
+    the settings do not name is the admin's own, and it is in the footer's list
+    rather than in the bar."""
+    from dashboard.models import NavPlace
+    NavPlace.objects.create(label="RTV site", url="https://raisethevoices.org/")
     with override_settings(VOLKIT_TASK_BOARD_URL="", VOLKIT_CASES_URL="",
                            VOLKIT_TEAM_CHAT_URL="", VOLKIT_HELP_NAME=""):
-        got = row([{"label": "RTV site", "url": "https://raisethevoices.org/"}])
-    assert got[-1] == {"label": "RTV site", "url": "https://raisethevoices.org/"}
+        got = row()
+    assert [t["label"] for t in got] == ["Onboarding guide"]
 
 
 def test_the_same_place_is_one_link_whether_or_not_it_carries_a_slash():
     with override_settings(VOLKIT_TASK_BOARD_URL="https://tasks.example",
                            VOLKIT_CASES_URL="", VOLKIT_TEAM_CHAT_URL="", VOLKIT_HELP_NAME=""):
-        got = row([{"label": "Tasks", "url": "https://tasks.example/"}])
-    assert [t["label"] for t in got] == ["Tasks", "Onboarding guide"]
+        got = row()
+    assert [t["label"] for t in got] == ["Task board", "Onboarding guide"]
     assert [t["url"] for t in got].count("https://tasks.example/") == 1
 
 
 def test_no_address_is_in_the_row_twice():
-    """The same address, named by a setting and by an admin, is one link. The
-    row holds no address twice, whatever it is called."""
-    _, guide = onboarding_list()
+    """The row holds no address twice for the same kind of place.
+
+    The person and the chat are two different places, so an address they share
+    is a link twice — one for the channel and one for the person in it."""
     with override_settings(VOLKIT_TASK_BOARD_URL="https://tasks.example/",
                            VOLKIT_CASES_URL="https://cases.example/",
                            VOLKIT_TEAM_CHAT_URL="https://chat.example/sudan",
                            VOLKIT_HELP_NAME="amebo"):
-        got = row([{"label": "Cases", "url": "https://cases.example/"},
-                   {"label": "Handbook", "url": guide},
-                   {"label": "Tasks", "url": "https://tasks.example/"}])
-    addresses = [t["url"].rstrip("/") for t in got]
-    assert len(addresses) == len(set(addresses))
-    assert [t["label"] for t in got] == ["Tasks", "Cases", "Handbook", "Team chat"]
+        got = row()
+    labels = [t["label"] for t in got]
+    assert labels == ["Task board", "Cases", "Onboarding guide", "Team chat", "amebo"]
+    by_kind = {}
+    for t in got:
+        by_kind.setdefault(t["kind"], []).append(t["url"].rstrip("/"))
+    for kind, addresses in by_kind.items():
+        assert len(addresses) == len(set(addresses)), kind + " is a link twice"
 
 
 def test_a_place_with_no_name_is_left_out():
     with override_settings(VOLKIT_TASK_BOARD_URL="", VOLKIT_CASES_URL="",
                            VOLKIT_TEAM_CHAT_URL="", VOLKIT_HELP_NAME=""):
-        got = row([{"label": "", "url": "https://raisethevoices.org/"}])
+        got = row()
     assert [t["label"] for t in got] == ["Onboarding guide"]
 
 
@@ -123,14 +154,16 @@ def test_the_account_menu_names_the_person_who_is_signed_in():
 
 
 def test_the_bar_is_one_row():
-    """The bar is one row: the name of the site, the places a volunteer goes
-    to, and the person who is signed in."""
+    """The bar is one row: the name of the site, the places a volunteer goes to,
+    and the person who is signed in. The places are in the bar itself."""
     js = (STATIC / "embed" / "nav.js").read_text()
     assert "'bn-bar'" in js
-    assert "'bn-tools'" in js
+    assert "'bn-places'" in js
     assert "bar.appendChild(this.wordmark" in js, "the name is not in the bar"
-    assert "bar.appendChild(tools)" in js, "the places are not in the bar"
-    assert "'bn-top'" not in js, "the bar is still two rows"
+    assert "bar.appendChild(this.places)" in js, "the places are not in the bar"
+    assert "inner.appendChild(this.places)" not in js, "the places have a row of their own"
+    # The row's own room puts the name at one end and the person at the other.
+    assert "justify-content: space-between" in js, "the row does not spread"
 
 
 def test_the_bar_carries_the_name_of_the_site_and_nothing_more():
@@ -142,15 +175,19 @@ def test_the_bar_carries_the_name_of_the_site_and_nothing_more():
     assert "bn-tagline" not in js
 
 
-def test_the_places_are_pills_that_say_what_they_are():
-    """A place is a pill that says its name and where it goes. Nothing else is
-    drawn in front of it: a shape that says nothing but "this is a place" is
-    clutter."""
+def test_the_places_are_words_that_say_what_they_are():
+    """A place says its name and where it goes, and nothing else. There is no
+    shape in front of the name and no box round it: the bar is one row of
+    words, and the eye goes to the words."""
     js = (STATIC / "embed" / "nav.js").read_text()
     assert "'bn-tool'" in js
-    assert "'bn-mark" not in js, "a shape is drawn in front of the place"
-    assert "markOf" not in js, "a place is given a shape of its own"
-    assert "aria-hidden" in js, "something in the bar is read out as a word"
+    assert "bn-mark" not in js, "a place carries a mark of its own"
+    assert "KINDS" not in js, "the bar draws a shape for a kind of place"
+    # The place sits on the bar's own ground: no white box of its own.
+    pill = [ln for ln in js.splitlines() if "site-nav .bn-tool {" in ln][0]
+    assert "background:" not in pill, "the place has a background of its own"
+    assert "border:" not in pill, "the place has a border of its own"
+    assert "markOf" not in js, "a place is given a shape by its name"
 
 
 def test_the_places_go_behind_a_button_on_a_narrow_screen():
@@ -173,32 +210,24 @@ def test_one_address_is_one_link_though_the_tools_name_it_twice():
         assert [t["url"] for t in got].count("https://help.example/onboarding/") == 1
 
 
-def test_the_name_an_admin_gave_wins_over_the_name_the_setting_gave():
-    """The admin's own words are the ones shown."""
+def test_the_row_reads_in_the_order_the_places_are_read():
+    """The row reads in the order the places are read: the board, the cases,
+    the guide, the chat, and the person to ask."""
     with override_settings(VOLKIT_TASK_BOARD_URL="https://tasks.example/",
                            VOLKIT_CASES_URL="https://cases.example/",
                            VOLKIT_TEAM_CHAT_URL="", VOLKIT_HELP_NAME=""):
-        got = row([{"label": "Cases", "url": "https://cases.example/"}])
+        got = row()
     assert [t["label"] for t in got] == ["Task board", "Cases", "Onboarding guide"]
     assert [t["url"] for t in got] == ["https://tasks.example/", "https://cases.example/",
                                        "https://help.raisethevoices.org/onboarding/"]
 
 
-def test_the_row_keeps_the_place_an_address_had():
-    """An address an admin names again keeps the place it had in the row: the
-    row still reads in the order it did."""
-    with override_settings(VOLKIT_TASK_BOARD_URL="https://tasks.example/",
-                           VOLKIT_CASES_URL="", VOLKIT_TEAM_CHAT_URL="", VOLKIT_HELP_NAME=""):
-        got = row([{"label": "Tasks", "url": "https://tasks.example/"}])
-    assert [t["label"] for t in got] == ["Tasks", "Onboarding guide"]
-
-
-def test_a_place_on_another_site_says_so():
-    """The link leaves this app, and the pill shows it."""
+def test_a_place_carries_no_arrow():
+    """A place is words and nothing else: no shape, no arrow beside the name.
+    The row of names is what a volunteer reads."""
     js = (STATIC / "embed" / "nav.js").read_text()
-    assert "function where(href)" in js
-    assert "bn-tool-out" in js
-    assert "at.outside" in js
+    assert "bn-tool-out" not in js, "a place carries an arrow"
+    assert "at.outside" not in js, "the bar tells which links leave the app"
 
 
 def test_the_page_you_are_on_has_a_ground_of_its_own():
@@ -231,14 +260,14 @@ def test_in_the_panel_the_places_are_a_list_of_their_own():
     """On a narrow screen each place is a row of its own, the width of the
     panel, so a thumb can follow them down."""
     js = (STATIC / "embed" / "nav.js").read_text()
-    assert "site-nav .bn-tools .bn-tool { width: 100%;" in js
+    assert "site-nav .bn-places .bn-tool { width: 100%;" in js
 
 
 def test_the_places_take_the_focus_and_the_button_takes_it_back():
     """The keyboard follows the places: the first place is the one that is read,
     and Escape puts the focus back on the button that opened them."""
     js = (STATIC / "embed" / "nav.js").read_text()
-    assert "var first = tools.querySelector('a');" in js, "the first place is not found"
+    assert "var first = places.querySelector('a');" in js, "the first place is not found"
     assert "if (first) first.focus();" in js, "the first place is not the one that is read"
     assert "if (returnFocus) button.focus();" in js, "Escape does not go back to the button"
     assert "close(true);" in js, "Escape does not give the focus back"
@@ -254,7 +283,7 @@ def test_the_button_that_opens_the_places_sits_beside_the_person():
     assert "if (burger) bar.appendChild(burger);" in js
     assert js.index("if (burger) bar.appendChild(burger);") < js.index("bar.appendChild(this.account("), \
         "the button is not in front of the person"
-    assert "site-nav .bn-bar > .bn-burger + .bn-account { margin-left: var(--theme-space-8, 8px); }" in js, \
+    assert "site-nav .bn-bar > .bn-burger { margin-left: var(--theme-space-8, 8px); }" in js, \
         "the person is not beside the button"
     assert "site-nav .bn-bar > .bn-account { margin-left: auto; }" not in js, \
         "the room is asked for twice"
@@ -264,40 +293,39 @@ def test_the_person_who_is_signed_in_is_at_the_right_of_the_row():
     """The row reads left to right: the name of the site, the places, and the
     person who is signed in at the right of it.
 
-    The room that pushes them there is asked for once, on the account. The gap
-    that puts the two controls side by side belongs to the narrow screen, where
-    the button is there to sit beside; on a wide screen the button is not
-    there, and the account is at the far right on its own.
+    The room that puts them there is the row's own: the row spreads what it
+    holds, so the name is at one end and the person at the other. The account
+    asks for no room of its own, because asking twice would take the person's
+    place away from it.
 
-    The gap is asked for in one place only. The rule that gives it outranks the
-    account's own room, so a second copy of it on the wide screen would take
-    the account's place away from it."""
+    The gap that puts the two controls side by side belongs to the narrow
+    screen, where the button is there to sit beside; on a wide screen the
+    button is not there, and the account is at the far right on its own."""
     js = (STATIC / "embed" / "nav.js").read_text()
     account = [ln for ln in js.splitlines() if "site-nav .bn-account {" in ln][0]
-    assert "margin-left: auto" in account, "the person is not pushed to the right"
-    gap = "site-nav .bn-bar > .bn-burger + .bn-account"
-    narrow = [ln for ln in js.splitlines() if "@media (max-width: 1100px)" in ln][0]
-    assert gap in narrow, \
-        "the gap between the button and the person is not asked for on the narrow screen"
+    assert "margin-left: auto" not in account, "the room is asked for twice"
+    bar = [ln for ln in js.splitlines() if "site-nav .bn-bar {" in ln][0]
+    assert "justify-content: space-between" in bar, "the row does not spread"
+    gap = "site-nav .bn-bar > .bn-burger { margin-left: var(--theme-space-8, 8px); }"
     assert js.count(gap) == 1, \
-        "the gap between the button and the person is asked for on the wide screen too"
+        "the gap between the button and the person is asked for twice"
 
 
 def test_the_places_do_not_wrap_onto_a_second_line():
-    """The bar is one row at every width: the places do not wrap, and they go
+    """The places are one row at every width: they do not wrap, and they go
     behind the button at the width where they would not fit. The width is the
     one where the page itself drops its sidebar, so the two change together."""
     js = (STATIC / "embed" / "nav.js").read_text()
-    assert "site-nav .bn-tools { display: flex; flex-wrap: nowrap;" in js, \
+    assert "site-nav .bn-places { display: flex; flex-wrap: nowrap;" in js, \
         "the places wrap onto a second line"
 
 
-def test_a_place_carries_no_note():
-    """A place says its name and where it goes, and nothing else. The nav
-    server sends no note, so the bar draws none."""
+def test_a_place_carries_a_note_when_there_is_one():
+    """A place says its name, and beside it what the place is for: how much of
+    it is waiting, or who to ask. A place with no note carries none."""
     js = (STATIC / "embed" / "nav.js").read_text()
-    assert "bn-tool-note" not in js, "the bar draws a note that is never sent"
-    assert "t.note" not in js, "the bar reads a note that is never sent"
+    assert "bn-tool-note" in js, "the bar draws no note"
+    assert "t.note" in js, "the bar reads no note"
 
 
 def test_the_styles_are_in_named_sections():
