@@ -144,6 +144,8 @@ Ghost holds the articles; VolKit reads them and copies nothing.
   the section's own heading is: it is not a card of the grid, it has no place on it, and
   the section renders it. `requires` names a setting; the card shows only
   while it is set. `title_level` is the level of the card's title: a heading, or `eyebrow`.
+  `band_title_in_card` says the card that heads a band carries the band's name in its own
+  heading row, so the band leaves the name out of its own row.
 - One slot per topic, one implementation per slot: a link now, an app's component later. The
   change is that card's `template` becoming `app` and `tag`. Slots sit in the order a person
   reads them, and that order is a coordinator's call.
@@ -156,6 +158,11 @@ A card of the grid, in the middle of the top row beside Getting started: it says
 volunteer can do next. It brings its own section (`"section"` in the dashboard file), so it
 has a heading of its own and the editor's button in the same row. The section holds two
 lists, and they are kept apart.
+
+The card heads the band "Do this next" and carries the band's name in its own heading
+row (`"band_title_in_card"` in the dashboard file), so the name and the editor's button
+are read together on one row, inside the section's own width. The band's row above it
+holds the rule and the mark on the rail, and the name is said once, not twice.
 
 **"From the task board"** holds the tasks a volunteer is given. The task board is Taiga:
 it holds the record, and this app reads it and shows what it says. It is a read and
@@ -178,6 +185,11 @@ claims a task, marks it done and lets it go. A task is held by one person at a t
 others see who holds it by name, so nobody works on the same task twice, and only the
 holder can let it go. Each list shows one task to begin with, so a long list does not
 stretch the page, and "Read more (N more)" opens the rest of both.
+
+The number on that button is the tasks that are waiting behind the ones on show, counted
+from the groups that build the rows, so it follows a task that is added, deleted or
+opened. A heading is not a task, and only a task row is counted. One click opens every
+group, so the button and the page always agree about what is open.
 
 A row's id says where it came from: `local:<n>` for this app's own, `board:<slug>:<ref>`
 for the board's. Only the number after the colon addresses a task of this app's own, so

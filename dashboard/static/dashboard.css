@@ -206,14 +206,7 @@ volkit-do-this-next { display: grid; gap: var(--theme-space-8); }
    comes after, so a task added here is never mistaken for one of the board's. */
 .next-group { display: grid; gap: var(--theme-space-10); }
 .next-group + .next-group { margin-top: var(--theme-space-16); }
-.next-group-label { margin: 0; font: var(--theme-weight-bold) var(--theme-size-label)/var(--theme-leading-tight) var(--theme-font-body); color: var(--theme-muted); text-transform: uppercase; letter-spacing: var(--theme-track-eyebrow); display: flex; align-items: center; gap: var(--theme-space-8); }
-/* The branch mark beside a group's heading: a small tree that says a group of
-   tasks grows here. It says nothing that the heading does not say.
-   It is drawn by the heading itself, not put in the page as an element of its
-   own: a drawn mark is in no accessibility tree at all, so there is nothing
-   for a screen reader to read past the heading. The rows below keep their own
-   plain shape, so the eye still has one rail to scan. */
-.next-group-label::before { content: ""; display: block; flex: none; width: var(--theme-shape-leaf); height: var(--theme-shape-leaf); border-radius: 100% 0 100% 0; background: var(--theme-accent-soft); border: var(--theme-hairline) solid var(--theme-accent); }
+.next-group-label { margin: 0; font: var(--theme-weight-bold) var(--theme-size-label)/var(--theme-leading-tight) var(--theme-font-body); color: var(--theme-muted); text-transform: uppercase; letter-spacing: var(--theme-track-eyebrow); }
 /* The tasks, one under the other. One is on show to begin with; the rest is
    behind the button that opens them. */
 .next-list { display: grid; margin: 0; padding: 0; list-style: none; }

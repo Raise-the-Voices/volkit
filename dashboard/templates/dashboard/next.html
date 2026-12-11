@@ -4,18 +4,23 @@ what it earns. It is a card of the grid, in the middle column, beside Getting st
 The editor's form is in here too, and the button that opens it sits in the card's
 heading row. Nothing is here when there is no task to show and nobody to add one.
 
-The card heads the band "Do this next", so the band's name is on the rail above it
-and the card does not say it again: the rail's heading is this card's heading.
+The card heads the band "Do this next" and carries the band's name in its own
+heading row, so the name and the editor's button are read together on one row,
+inside the card's own width. The band's row above it holds the rule and the
+mark on the rail.
 {% endcomment %}
 {% if has_tasks or can_edit_tasks %}
-<section class="card next-section" data-card="{{ card.id }}" data-w="{{ card.w }}"{% if "x" in card %} data-x="{{ card.x }}" data-y="{{ card.y }}"{% endif %} aria-labelledby="{% if card.band_first %}{{ card.band_title_id }}{% else %}next-heading{% endif %}">
+<section class="card next-section" data-card="{{ card.id }}" data-w="{{ card.w }}"{% if "x" in card %} data-x="{{ card.x }}" data-y="{{ card.y }}"{% endif %} aria-labelledby="{% if card.band_title_in_card %}{{ card.band_title_id }}{% elif card.band_first %}{{ card.band_title_id }}{% else %}next-heading{% endif %}">
   <div class="next-head">
-    {% if not card.band_first %}
     <div class="next-head-text">
+      {% if card.band_title_in_card %}
+      <h2 class="next-heading dash-band-title" id="{{ card.band_title_id }}">{{ card.band_title }}</h2>
+      <span class="next-sub dash-band-sub">{{ card.band_sub }}</span>
+      {% elif not card.band_first %}
       <h2 class="next-heading" id="next-heading">Do this next</h2>
       <span class="next-sub">and what it earns you</span>
+      {% endif %}
     </div>
-    {% endif %}
     {% if can_edit_tasks %}
     <button type="button" class="btn next-add" data-next-add>+ Add a task</button>
     {% endif %}

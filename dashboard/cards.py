@@ -179,6 +179,15 @@ def cards_for(spec, dashboard, apps, allowed):
                 # labelled by the rail's heading.
                 card["band_first"] = True
                 card["band_title_id"] = f"{heading['id']}-title"
+                # A card that says the band's name in its own heading row says
+                # so in the dashboard file. The band then leaves the name out
+                # of its own row, and the card carries it — with the editor's
+                # button beside it, inside the card's own width.
+                if c.get("band_title_in_card"):
+                    heading["band_title_in_card"] = True
+                    card["band_title_in_card"] = True
+                    card["band_title"] = heading["band_title"]
+                    card["band_sub"] = heading["band_sub"]
                 grid.append(heading)
             grid.append(card)
     return side, grid, inside, scripts

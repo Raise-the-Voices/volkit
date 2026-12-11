@@ -177,14 +177,16 @@ def test_a_cards_place_reaches_the_grid(client, person):
     assert 'data-card="my-articles" data-w="6"' in page
 
 
-def test_a_bands_name_is_said_once(client, person, settings):
-    """The band's name is on the rail, above its cards. The card that heads the
-    band does not say it again: the same words twice, right under each other."""
+def test_a_bands_name_is_said_once(client, editor, settings):
+    """The band's name is said once. The band says it on the rail, above its
+    cards, and the card that heads the band does not say it again: the same
+    words twice, right under each other. A band whose name the card carries in
+    its own heading row is said there instead."""
     settings.VOLKIT_CASES_URL = "https://cases.example"
-    client.force_login(person)
+    client.force_login(editor)
     page = client.get("/").content.decode()
     for band in ("Do this next", "Cases that need a voice", "Amplify"):
-        assert page.count(f">{band}<") == 1, f"{band}: the name is said more than once"
+        assert page.count(band) == 1, f"{band}: the name is said more than once"
 
 
 def test_the_card_that_heads_a_band_is_marked(client, editor, settings):

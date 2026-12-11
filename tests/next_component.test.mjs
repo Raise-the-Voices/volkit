@@ -40,7 +40,11 @@ function makeKit(answer) {
 }
 
 // Mount the card and let it finish its work.
-async function mount({ answer, canEdit = false } = {}) {
+//
+// With `banded`, the card is in a grid with the band's own row above it, and
+// the editor's button is on that row: the band names the card it heads, and
+// the card finds its band that way.
+async function mount({ answer, canEdit = false, banded = false } = {}) {
   const kit = makeKit(answer);
   const page = makePage({ source: SOURCE, name: 'next', kit });
   const Element = page.defined['volkit-do-this-next'];
@@ -51,17 +55,56 @@ async function mount({ answer, canEdit = false } = {}) {
   // component looks for both.
   const section = page.document.createElement('section');
   section.className = 'next-section';
+  section.setAttribute('data-card', 'do-this-next');
   const dialog = page.document.createElement('dialog');
   dialog.setAttribute('id', 'next-dialog');
+  // The form inside the dialog, with the parts the editor's opening needs.
+  const form = page.document.createElement('form');
+  form.setAttribute('id', 'next-form');
+  const fields = page.document.createElement('div');
+  fields.className = 'next-fields';
+  const actions = page.document.createElement('div');
+  actions.className = 'next-dialog-actions';
+  const remove = page.document.createElement('button');
+  remove.setAttribute('data-next-delete', '');
+  remove.hidden = true;
+  const confirm = page.document.createElement('div');
+  confirm.setAttribute('data-next-confirm', '');
+  confirm.hidden = true;
+  const title = page.document.createElement('input');
+  title.setAttribute('name', 'title');
+  fields.appendChild(title);
+  actions.appendChild(remove);
+  form.appendChild(fields);
+  form.appendChild(actions);
+  form.appendChild(confirm);
+  dialog.appendChild(form);
   section.appendChild(dialog);
   section.appendChild(host);
+
+  let band = null;
+  if (banded) {
+    // The grid, and the band's row above the section. The band's row holds no
+    // button: the button is in the section, on the row that carries the
+    // band's name.
+    const grid = page.document.createElement('div');
+    band = page.document.createElement('section');
+    band.className = 'dash-band';
+    grid.appendChild(band);
+    grid.appendChild(section);
+  }
+  const add = page.document.createElement('button');
+  add.setAttribute('data-next-add', '');
+  add.textContent = '+ Add a task';
+  section.appendChild(add);
+
   host.connectedCallback();
 
   // Let the promises settle.
   await new Promise((resolve) => setTimeout(resolve, 0));
   await new Promise((resolve) => setTimeout(resolve, 0));
   await new Promise((resolve) => setTimeout(resolve, 0));
-  return { host, kit, section };
+  return { host, kit, section, band };
 }
 
 // The rows of the list.
@@ -463,6 +506,51 @@ test('there is no button when there is nothing behind it', async () => {
   assert.equal(host.querySelector('.next-more'), null, 'there is a button with nothing behind it');
 });
 
+test('the count is the tasks that are hidden, across every group', async () => {
+  // Three of the board's and three of this app's own: two are on show, one in
+  // each group, and four are waiting. The headings are not tasks, and neither
+  // is anything but a task row.
+  const board = [];
+  for (let i = 0; i < 3; i += 1) board.push(aBoardTask({ id: 'board:sudan:' + i, title: 'Board ' + i }));
+  const local = [];
+  for (let i = 0; i < 3; i += 1) local.push(aTask({ id: 'local:' + i, title: 'Local ' + i }));
+  const { host } = await mount({ answer: anAnswer(local, { board_tasks: board }) });
+  const more = buttonNamed(host, 'Read more (4 more)');
+  assert.ok(more, 'the count is not the tasks that are waiting');
+  // Every task row on the page, minus the ones on show.
+  const rows = host.querySelectorAll('.next-item');
+  let hidden = 0;
+  for (const rest of host.querySelectorAll('.vk-list-rest')) {
+    hidden += rest.querySelectorAll('.next-item').length;
+  }
+  assert.equal(rows.length - hidden, 2, 'the number of tasks on show is wrong');
+  assert.equal(hidden, 4, 'the number of tasks behind the button is wrong');
+});
+
+test('the button opens every group, not only the first', async () => {
+  // There are two groups, and each keeps some of its tasks back. One click
+  // opens both: the button says the count of all of them.
+  const board = [];
+  for (let i = 0; i < 3; i += 1) board.push(aBoardTask({ id: 'board:sudan:' + i, title: 'Board ' + i }));
+  const local = [];
+  for (let i = 0; i < 3; i += 1) local.push(aTask({ id: 'local:' + i, title: 'Local ' + i }));
+  const { host } = await mount({ answer: anAnswer(local, { board_tasks: board }) });
+  const more = buttonNamed(host, 'Read more (4 more)');
+  assert.ok(more, 'there is no button that opens the rest');
+  more.click();
+  await settle();
+  const rests = host.querySelectorAll('.vk-list-rest');
+  assert.equal(rests.length, 2, 'there is not a group for each source');
+  for (const rest of rests) {
+    assert.ok(rest.className.includes('vk-list-open'), 'a group did not open');
+  }
+  more.click();
+  await settle();
+  for (const rest of rests) {
+    assert.ok(!rest.className.includes('vk-list-open'), 'a group did not close');
+  }
+});
+
 test('the claim button sits beside the way to the board', async () => {
   const { host } = await mount({
     answer: anAnswer([aTask()], { board_url: 'https://tasks.example' }),
@@ -488,4 +576,32 @@ test('the editor`s own controls are on a row of their own', async () => {
   const edit = host.querySelector('.next-item-edit');
   assert.ok(edit, 'there are no editor`s controls');
   assert.equal(edit.parentNode.className, 'next-actions');
+});
+
+test('the button in the section opens the form', async () => {
+  // The editor's button sits in the section, on the row that carries the
+  // band's name, inside the section's own width. The band above the section
+  // holds no button of its own.
+  const { host, band, section } = await mount({
+    answer: anAnswer([aTask()], { can_edit: true }),
+    banded: true,
+  });
+  assert.ok(band, 'there is no band');
+  assert.equal(band.querySelector('[data-next-add]'), null, 'the band has a button of its own');
+  const add = section.querySelector('[data-next-add]');
+  assert.ok(add, 'there is no button in the section');
+  add.click();
+  await settle();
+  assert.equal(host.dialog.open, true, 'the form did not open');
+});
+
+test('the button in the section opens the form when there is no band', async () => {
+  const { host } = await mount({
+    answer: anAnswer([aTask()], { can_edit: true }),
+  });
+  const add = host.section.querySelector('[data-next-add]');
+  assert.ok(add, 'there is no button in the section');
+  add.click();
+  await settle();
+  assert.equal(host.dialog.open, true, 'the form did not open');
 });

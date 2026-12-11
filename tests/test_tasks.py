@@ -725,15 +725,23 @@ def _on_the_button(css, state):
 
 
 def test_the_add_button_sits_in_the_head_row(client, editor):
-    """The section's heading row holds the button, not a row of its own above.
-    The row holds nothing else: the band's name is on the rail above the card."""
+    """The button sits inside the section, on the same row as the band's name,
+    within the section's own width: the title and the button are read
+    together, and the button is not pushed out to the edge of the page, away
+    from the task cards."""
     client.force_login(editor)
     page = client.get("/").content.decode()
     assert "next-add-row" not in page
-    head = re.search(r'<div class="next-head">(.*?)</div>\s*<volkit-do-this-next', page, re.S)
+    section = re.search(r'<section class="card next-section".*?</section>', page, re.S)
+    assert section, "the section is not there"
+    head = re.search(r'<div class="next-head">(.*?)<volkit-do-this-next', section.group(0), re.S)
     assert head, "the head row is not there"
-    assert "data-next-add" in head.group(1), "the add button is not in the head row"
-    assert 'id="next-heading"' not in head.group(1), "the card says the band's name again"
+    assert "data-next-add" in head.group(1), "the add button is not on the head row"
+    assert "Do this next" in head.group(1), "the band's name is not on the head row"
+    band = re.search(r'<section class="dash-band[^"]*"[^>]*>(.*?)</section>', page, re.S)
+    assert band, "the band's row is not there"
+    assert "data-next-add" not in band.group(1), "the button is on the band's row as well"
+    assert "Do this next" not in band.group(1), "the band's name is said twice"
 
 
 def test_the_form_has_a_way_out(client, editor):
@@ -913,14 +921,14 @@ def test_the_classes_the_list_uses_are_styled():
         assert re.search(r"\.%s\b" % re.escape(name), css), "%s has no rule" % name
 
 
-def test_a_group_s_heading_carries_a_branch_mark():
-    """A group of tasks is a branch of the tree. The mark is drawn by the
-    heading itself, so it is in no accessibility tree at all: there is nothing
-    for a screen reader to read past the heading's own words."""
+def test_a_group_s_heading_carries_no_mark():
+    """A group of tasks is a branch of the tree, and the branch mark is gone:
+    the heading is its own words, and nothing is drawn beside them."""
     css = (STATIC / "dashboard.css").read_text()
-    assert ".next-group-label::before" in css, "the heading carries no mark"
-    # The mark is drawn, not put in the page: the script adds no element of
-    # its own, so the heading's words are the heading's words and nothing else.
+    assert ".next-group-label::before" not in css, "the heading carries a mark"
+    assert "next-mark" not in css, "the mark is still drawn"
+    # The script adds no element of its own, so the heading's words are the
+    # heading's words and nothing else.
     js = (STATIC / "next.js").read_text()
     assert "next-mark" not in js, "the mark is an element of its own"
     assert "heading.textContent = label" in js, "the heading does not hold its words"
@@ -928,13 +936,12 @@ def test_a_group_s_heading_carries_a_branch_mark():
 
 def test_the_rows_of_a_task_keep_their_own_shape():
     """The rows below a heading are all the same, so the eye has one rail to
-    scan. A mark on the heading does not change that."""
+    scan. No mark is drawn on the heading, and none on the rows either."""
     css = (STATIC / "dashboard.css").read_text()
-    assert ".next-group-label::before" in css
-    # The mark is on the heading and nowhere else.
-    assert css.count("::before") >= 1
+    assert ".next-group-label::before" not in css
+    # No mark is drawn on any row of a task.
     for line in css.splitlines():
-        if "::before" in line and "next-group-label" not in line:
+        if "::before" in line or "::after" in line:
             assert "next-item" not in line, "a row of a task carries a mark of its own"
 
 
