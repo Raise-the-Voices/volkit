@@ -122,3 +122,44 @@ def test_the_tree_grows_and_stops_when_the_motion_is_off():
     assert "transition" in leaf.group(1), "the leaf does not grow"
     assert "--theme-duration-grow" in leaf.group(1), "the leaf grows at a time of its own"
     assert "prefers-reduced-motion: reduce" in css, "the tree moves even when the motion is off"
+
+
+def test_the_plant_stands_on_the_ground():
+    """A plant with no ground under it reads as a globe. The mock draws the line
+    of ground, and so does this."""
+    css = VOLKIT_CSS.read_text()
+    plant = re.search(r"(?<![\w-])\.gs-sprout\s*\{([^}]*)\}", css)
+    assert plant, "the tree has no plant"
+    assert "linear-gradient" in plant.group(1), "the plant has no stem and no ground"
+    assert "color-mix" in plant.group(1), "the ground is a second colour of its own"
+
+
+def test_the_certificate_carries_the_same_plant_as_the_tree():
+    """The mark of a certificate that is not earned is the plant the tree gives
+    a step that is not done, and it is the tree's own green: the certificate is
+    part of the same growing thing."""
+    css = VOLKIT_CSS.read_text()
+    seal = re.search(r"\.gs-seal\.gs-sprout\s*\{([^}]*)\}", css)
+    assert seal, "the certificate carries no plant"
+    assert "--theme-tree-leaf" in seal.group(1), \
+        "the certificate's plant is not the tree's own green"
+
+
+def test_the_tick_covers_the_plant_it_is_under():
+    """The plant is taller than the leaf. The tick is laid over both, so a
+    click on the plant is a click on the tick, and never on the step below."""
+    css = VOLKIT_CSS.read_text()
+    box = re.search(r"\.gs-box\s*\{([^}]*)\}", css)
+    assert box, "there is no tick"
+    assert "--theme-shape-tree-sprout-h" in box.group(1), \
+        "the tick does not cover the plant"
+
+
+def test_the_leaf_is_the_mocks_leaf():
+    """The mock's leaf is an upright teardrop: pointed at the top, widest a
+    little below it, its spine straight down the middle. border-radius cannot
+    draw that shape, so the leaf is cut out with a polygon."""
+    css = VOLKIT_CSS.read_text()
+    done = re.search(r"\.gs-tree-slot-done \.gs-tree-leaf\s*\{([^}]*)\}", css)
+    assert done, "a grown leaf has no rule of its own"
+    assert "clip-path" in done.group(1), "the leaf is not the mock's leaf"
