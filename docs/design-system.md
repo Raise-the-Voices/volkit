@@ -1,0 +1,252 @@
+# The design system
+
+Where the tokens live: **`dashboard/static/embed/theme.css`**. It is the one place a colour, a
+size, a space or a duration is written down. Every rule in every stylesheet names a
+`--theme-*` variable; `tests/test_theme.py` holds them to that, and holds the published
+components' fallbacks to the theme's own values.
+
+The palette and the type are the Raise the Voices volunteer dashboard mock's
+(`UI/Work on the visual styling of the... (1).png` in this repo, and
+`demos.linkedtrust.us/i/rtv-volunteer-dash/`, Taiga #1). The values below were read off that
+mock: each was sampled from the artwork and compared with the theme.
+
+## Colours
+
+### Surfaces and ink
+
+| Token | Light | Dark | What it is |
+|---|---|---|---|
+| `--theme-bg` | `#faf7f2` | `#1b1612` | the page itself, a warm beige close to white |
+| `--theme-surface` | `#ffffff` | `#2a211b` | a card on it |
+| `--theme-ink` | `#1f1a16` | `#f5eee5` | the text on a card |
+| `--theme-ink-2` | `#4a423a` | `#c8c1b6` | the text that is not the darkest |
+| `--theme-muted` | `#6d6459` | `#a49b8d` | the grey of the meta text (dates, counts, hints) |
+| `--theme-border` | `rgba(31, 26, 22, 0.12)` | `rgba(243, 239, 233, 0.12)` | a border that is barely there |
+| `--theme-border-strong` | `#e8e1d6` | `#322c26` | a border you can see |
+| `--theme-neutral-soft` | `#f2ede4` | `#2a2521` | the ground of a pressed row, a skeleton's bar |
+
+### The accent
+
+Purple. It is the fill of a button and the colour of a link.
+
+| Token | Light | Dark | What it is |
+|---|---|---|---|
+| `--theme-accent` | `#6b3fa0` | `#b18ae0` | the fill of the primary action |
+| `--theme-accent-deep` | `#5b2d91` | `#cbb0ef` | the accent as words: a heading, a link |
+| `--theme-accent-soft` | `#efe6f7` | `#2c2338` | a soft accent: a mark, without shouting |
+| `--theme-accent-line` | `#cdbfdd` | `#594638` | the hairline round a card of the accent |
+| `--theme-accent-edge` | `#5b2d91` | `#b18ae0` | the accent as a block of colour: the edge down the left of a task card |
+| `--theme-on-accent` | `#ffffff` | `#151210` | the words on a filled accent |
+
+### The tan frame
+
+The mock's own frame: the rail the sections sit on, the card's border, the rule inside a card.
+
+| Token | Light | Dark | What it is |
+|---|---|---|---|
+| `--theme-rail` | `#cdb891` | `#816638` | the rail down the content column |
+| `--theme-rail-cap` | `#a5813a` | `#816638` | the darker cap where a section starts |
+| `--theme-rail-tick` | `#b79a61` | `#816638` | the short bar at a section's head |
+| `--theme-rail-rule` | `#c2a979` | `#594638` | the rule between two sections |
+| `--theme-tan-hairline` | `#e6ddd0` | `#594638` | the border of a card and of a chip |
+| `--theme-tan-rule` | `#ede7de` | `#2f241d` | the rule inside a card, between rows |
+
+### The soft grounds
+
+The grounds of the mock's chips. Each ground says what kind of fact the chip is.
+
+| Token | Light | Dark | What it is |
+|---|---|---|---|
+| `--theme-chip-moss` | `#edf1ec` | `#363126` | a team |
+| `--theme-chip-sand` | `#f3eee5` | `#3d3021` | a length of time |
+| `--theme-chip-lilac` | `#efedf0` | `#382e2d` | what it earns |
+| `--theme-chip-peach` | `#f6edea` | `#3c2d25` | the help tool's disc |
+| `--theme-chip-ground` | `#f1e8dc` | `#33271f` | the badge and the pill of a plain row |
+| `--theme-chip-ink` | `#71685d` | `#a09488` | the letters on that ground |
+| `--theme-chip-team-bg` | `#edf1ec` | `#363126` | the ground of a team chip |
+| `--theme-chip-team-line` | `#d7e0d2` | `#363126` | the hairline round it |
+| `--theme-chip-team-ink` | `#4f7440` | `#a9c58e` | the words in it |
+| `--theme-chip-time-bg` | `#f3eee5` | `#3d3021` | the ground of a time chip |
+| `--theme-chip-time-ink` | `#8a5b00` | `#e8b65d` | the words in it |
+| `--theme-chip-time-line` | `#decfb7` | `#3d3021` | the hairline round it |
+| `--theme-chip-cert-bg` | `#efedf0` | `#382e2d` | the ground of a certificate chip |
+| `--theme-chip-cert-ink` | `#624c70` | `#bca9d1` | the words in it |
+| `--theme-chip-cert-line` | `#d4cdd6` | `#382e2d` | the hairline round it |
+| `--theme-quote-bg` | `#f8f3ed` | `#2f241d` | the ground of a quote |
+| `--theme-quote-ink` | `#4c443c` | `#d1c6b9` | the words in it |
+| `--theme-note-bg` | `transparent` | `transparent` | the ground of the callout under a task: the card's own, so the callout is a clean ground with a rule beside it |
+| `--theme-note-ink` | `#4a423a` | `#c8c1b6` | the words in it |
+| `--theme-note-rule` | `#ded5e9` | `#443642` | the rule beside it |
+| `--theme-pill-active` | `#efe6f7` | `#2c2338` | the nav bar's place that is the page you are on |
+
+### The marks
+
+The kind of thing an entry was: the colours of the logo's leaves. Every one of them is named
+beside the row too, so they are a mark and not the whole of the meaning.
+
+| Token | Light | Dark | What it is |
+|---|---|---|---|
+| `--theme-cat-0` | `#3f759e` | `#5399cf` | a kind of thing |
+| `--theme-cat-1` | `#ad5362` | `#e66e82` | a kind of thing |
+| `--theme-cat-2` | `#407a53` | `#55a36f` | a kind of thing |
+| `--theme-cat-3` | `#9e529c` | `#d46ed0` | a kind of thing |
+| `--theme-cat-4` | `#ab5b1f` | `#e07828` | a kind of thing |
+| `--theme-cat-5` | `#387a72` | `#4aa195` | a kind of thing |
+| `--theme-team-ra` | `#8a5b00` | `#e8b65d` | the badge on a team member: the first |
+| `--theme-team-nk` | `#4f7440` | `#a9c58e` | the second |
+| `--theme-team-sb` | `#a84c2d` | `#e2a17d` | the third |
+| `--theme-team-you` | `#624c70` | `#aa84d6` | the person's own place |
+| `--theme-tree-leaf` | `#4f7440` | `#a9c58e` | the leaf of a step that is done |
+| `--theme-tree-sprout` | `#8a5b00` | `#e8b65d` | the plant on a step that is not done yet |
+| `--theme-tree-stem` | `#a7b99f` | `#4a5a42` | the stem the leaves sit on |
+| `--theme-cases-urgent` | `#9b3033` | `#d78071` | a case that has gone quiet a long time |
+| `--theme-cases-warn` | `#8a5b00` | `#e8b65d` | a case that has gone quiet |
+| `--theme-cases-rail` | `#c4ad7f` | `#9b7a42` | the stem the case's dots sit on |
+| `--theme-cert-seal-bg` | `#eeeaf4` | `#372b2f` | the ground of the round mark |
+| `--theme-cert-seal-line` | `#c5b6d9` | `#524156` | the hairline round it |
+| `--theme-cert-seal-dash` | `#c8c5c0` | `#4a3a2f` | the same, on the seal not earned yet |
+| `--theme-ok` / `--theme-warn` / `--theme-bad` | `#1d7a16` `#80690d` `#bf3c2e` | `#2cba22` `#bf9d13` `#fc7147` | done, stale, wrong |
+
+## Type
+
+| Token | Stack |
+|---|---|
+| `--theme-font-head` | `"Newsreader", "Lora", Charter, "Bitstream Charter", "Iowan Old Style", Georgia, Cambria, serif` |
+| `--theme-font-body` | `"Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif` |
+| `--theme-font-mono` | `ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace` |
+
+### The scale
+
+A ladder: the steps go down, one step per job. A rule names the job, not the size.
+
+| Token | Size | Job |
+|---|---|---|
+| `--theme-size-page` | 20px | a page's own heading |
+| `--theme-size-wordmark` | 17px | the site name in the nav bar |
+| `--theme-size-dialog-title` | 17px | the editor form's own title |
+| `--theme-size-section` | 16.5px | the dashboard's title, a section's heading |
+| `--theme-size-card-title` | 16.5px | a card's title |
+| `--theme-size-task-title` | 16.5px | the title of a task |
+| `--theme-size-body` | 14.5px | the page's text |
+| `--theme-size-row` | 13.5px | a row's text |
+| `--theme-size-nav` | 13px | the nav bar, the grid's tabs |
+| `--theme-size-control` | 12.5px | a control's label, a small chip |
+| `--theme-size-meta` | 12px | dates, counts, hints |
+| `--theme-size-label` | 11.5px | an eyebrow, a small caption |
+| `--theme-size-badge` | 11px | a badge |
+
+Weights: `--theme-weight-bold` 700, `--theme-weight-medium` 600, `--theme-weight-regular` 400.
+Tracking: `--theme-track-tight` -0.01em, `--theme-track-eyebrow` 0.06em.
+Leading: `--theme-leading` 1.45, `--theme-leading-tight` 1.3.
+
+## Space
+
+| Token | Value |
+|---|---|
+| `--theme-space-2` | 2px |
+| `--theme-space-4` | 4px |
+| `--theme-space-8` | 8px |
+| `--theme-space-10` | 10px |
+| `--theme-space-12` | 12px |
+| `--theme-space-16` | 16px |
+| `--theme-space-20` | 20px |
+| `--theme-space-24` | 24px |
+| `--theme-space-28` | 28px |
+| `--theme-space-32` | 32px |
+| `--theme-space-48` | 48px |
+
+## Shapes
+
+| Token | Value | What it is |
+|---|---|---|
+| `--theme-radius` | 7px | a control |
+| `--theme-radius-card` | 10px | a card |
+| `--theme-radius-pill` | 999px | a chip, a pill button |
+| `--theme-hairline` | 1px | a border between things |
+| `--theme-hairline-strong` | 1.5px | an emphasised border |
+| `--theme-focus-ring` | 2px | the ring round the thing being used |
+| `--theme-shadow` | `0 1px 3px rgba(31, 26, 22, 0.09)` | `none` | under a card: in the dark the card sits on the page with its hairline and nothing else |
+| `--theme-shadow-menu` | `0 6px 20px rgba(31, 26, 22, 0.10)` | `0 6px 20px rgba(0, 0, 0, 0.45)` | under a menu: a menu floats over the page, so in the dark its shadow spreads into the dark |
+
+## Widths and sizes of things
+
+| Token | Value | What it is |
+|---|---|---|
+| `--theme-width-page` | 1400px | the page itself |
+| `--theme-width-side` | 252px | the sidebar's column |
+| `--theme-width-gutter` | 30px | the room at the page's edge |
+| `--theme-width-dialog` | 520px | the editor's form |
+| `--theme-width-post` | 640px | the post's own page |
+| `--theme-width-field` | 130px | the short field beside a long one |
+| `--theme-width-act-date` | 46px | the date column of an activity row |
+| `--theme-width-fact` | 100px | the label column of a task's facts |
+| `--theme-width-cases-why` | 110px | the status column of a case's row |
+| `--theme-height-bar` | 48px | the nav bar's height |
+| `--theme-height-step` | 44px | a row of the getting-started list |
+| `--theme-indent-step` | 58px | the room at the left of a step's row |
+| `--theme-control-box` | 28px | a square control |
+| `--theme-control-check` | 16px | a checkbox |
+| `--theme-control-avatar` | 26px | the badge on a post |
+| `--theme-control-seal` | 46px | the round mark beside a certificate's name |
+| `--theme-size-dot` | 8px | the dot that marks an entry's kind |
+| `--theme-size-meter` | 8px | the height of a meter |
+
+## Motion
+
+| Token | Value | What it is |
+|---|---|---|
+| `--theme-duration-quick` | 150ms | a press, a hover |
+| `--theme-duration` | 200ms | a state change, a list opening |
+| `--theme-duration-grow` | 400ms | a leaf takes to open |
+| `--theme-duration-mark` | 2.6s | a task that was just saved |
+| `--theme-skeleton-pulse` | 1.6s | the placeholder's breathing |
+| `--theme-ease` | `cubic-bezier(0.2, 0, 0,  1)` | how a change moves |
+
+## The mock's own shapes
+
+The tree marks and the leaf shapes are sizes of shapes, not steps of the type scale, so they
+are named as themselves.
+
+| Token | Value | What it is |
+|---|---|---|
+| `--theme-shape-leaf` | 18px | the leaf's own height |
+| `--theme-shape-stem` | 2px | the stem a leaf sits on |
+| `--theme-shape-branch` | 12px | the branch that holds a leaf |
+| `--theme-shape-trunk` | 2px | the trunk the branches grow from |
+| `--theme-shape-tree-leaf-w` | 17px | the leaf, from its point to its tip |
+| `--theme-shape-tree-leaf-h` | 11px | the leaf's own height |
+| `--theme-shape-tree-stem` | 2px | the stem the leaves sit on |
+| `--theme-shape-tree-sprout` | 16px | the plant on a step not yet done |
+
+The round marks: `--theme-shape-badge` 26px (an author), `--theme-shape-badge-post` 28px (a
+post), `--theme-shape-badge-team` 30px (a team member), `--theme-shape-clock` 12px (a case's
+row).
+
+## Where the mock and the working tree differ
+
+Two places where the mockup in `UI/` and the working tree did not agree. The theme now follows
+the mock, and these are the notes of that.
+
+- **The team badges.** The mock's light panel shows the badge on a team member in amber
+  `#8a5b00`, green `#4f7440`, coral `#a84c2d`, and the person's own place in plum `#624c70`.
+  Its dark panel shows the same four, each lifted: `#e8b65d`, `#a9c58e`, `#e2a17d`, `#aa84d6`.
+  The badge tells the people on the team apart by where they stand in the list, so the colour
+  follows the place in the list and not the team a person is on. The theme holds the mock's
+  four in both halves.
+- **The callout under a task.** The mock's light callout has no fill (the card's white shows
+  through) with a lilac rule `#ded5e9`. The theme's `--theme-note-bg` was `#f7f4fb`, a pale
+  lilac fill that read as a heavy block over the card. It is `transparent` now, in the light
+  and in the dark: the callout is the card's own ground with a rule down its left side, and
+  the words sit on it.
+
+## Adding to the system
+
+A value two files need is written once and read from there. So:
+
+- a new colour, size, space or duration goes in `theme.css`, as a `--theme-*` variable with a
+  comment saying what it is, and the rule names it;
+- a published component (`embed/nav.js`, `embed/grid/grid.css`, `embed/volkit.css`) carries the
+  theme's value as a `var()` fallback, because a page may load the component and no theme.css;
+- `tests/test_theme.py` then holds the fallback to the theme's value, holds every stylesheet
+  to naming tokens rather than writing colours or sizes, and holds the type scale to being a
+  ladder.
