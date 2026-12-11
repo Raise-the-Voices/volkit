@@ -284,23 +284,38 @@ address the setting gives it, so a development seed points at the development pl
 and a deployment at the live ones.
 
 `GET /api/nav/` gives the bar its facts: `site`, `places`, `me`, `login_url` and `tools`.
-`me` holds the person's name and, for a volunteer, the month they joined.
+`me` holds the person's name and, for a volunteer, the month they joined and their team
+when the board knows them one.
+
+The bar is one row: the site's name on the left, the places a volunteer goes to in the
+middle, and the person on the right. A place is words on the bar's own ground — its name
+and a note beside it, with no box, no fill, no icon and no arrow.
 
 The places come from settings, so nothing is written down twice:
 
-| Tool | From | Left out when |
-|---|---|---|
-| Task board | `VOLKIT_TASK_BOARD_URL` | unset |
-| Cases | `VOLKIT_CASES_URL` | unset |
-| Onboarding guide | the guide's own URL, in `dashboard/onboarding.json` | never |
-| Team chat | `VOLKIT_TEAM_CHAT_URL` | unset |
+| Tool | Kind | From | Left out when |
+|---|---|---|---|
+| Task board | board | `VOLKIT_TASK_BOARD_URL` | unset |
+| Cases | cases | `VOLKIT_CASES_URL` | unset |
+| Onboarding guide | guide | the guide's own URL, in `dashboard/onboarding.json` | never |
+| Team chat | chat | `VOLKIT_TEAM_CHAT_URL` | unset |
+| the person to ask | person | `VOLKIT_HELP_NAME`, at the team chat's address | unset |
 
-`VOLKIT_HELP_NAME` is not a place of its own: a name is a person, and the person is
-asked of on the task card, which is where the name is asked of.
+The kind says what the place is, so a place is named for what it is and not for what it
+happens to be called. The note says how much of the place is waiting, or who to ask: the
+open tasks that are the person's, the cases needing attention, the team's channel. The
+counts are the board's and the cases app's own, read from the same places the cards read
+them, so nothing is counted twice and no copy is kept. A place with nothing waiting says
+nothing, and a board that cannot be read gives no number at all rather than a wrong one.
 
-Not in the bar yet, because nothing here holds them: the team a volunteer is on, and the
-counts (open tasks, cases needing attention). The apps that hold them are not read by this
-app.
+The bar carries the places a volunteer goes to and nothing else. A place an admin has
+written down for one of them is a link to it, and a place the settings do not name is
+not a place in the bar: the footer's own list holds it, and the footer's own list is
+where an admin's places live.
+
+Two places that are not the same place keep their own rows even when a deployment points
+them at one address: the guide and the team chat are two places, and one of them
+silently vanishing would be worse than one address being a link twice.
 
 ## Footer
 

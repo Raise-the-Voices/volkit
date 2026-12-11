@@ -11,6 +11,10 @@ volkit_ghost_url: https://raisethevoices.org
 volkit_ghost_content_key: ""
 volkit_ghost_admin_key: ""
 volkit_cases_url: https://cases.raisethevoices.org
+# The cases app's own front page, for a volunteer to go to. The address above is
+# where its API lives, and an API is not always a page a person can read.
+# Unset: the address above is used for the nav link.
+volkit_cases_page: https://cases.raisethevoices.org/testimonies/
 volkit_task_board_url: https://tasks.raisethevoices.org
 # Where the task board's own pages are: the address a browser follows, which is not
 # the API's address. A task's link points there, so the volunteer lands on the task.

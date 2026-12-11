@@ -165,6 +165,10 @@ VOLKIT_TASK_BOARD_WEB_URL = env("VOLKIT_TASK_BOARD_WEB_URL", default="").strip()
 VOLKIT_TASK_BOARD_PROJECT = env("VOLKIT_TASK_BOARD_PROJECT", default="").strip()
 # The cases app. Its own sign-in; the card is a link until it signs in with LinkedTrust.
 VOLKIT_CASES_URL = env("VOLKIT_CASES_URL", default="").rstrip("/")
+# The cases app's own front page, for a volunteer to go to. The address above is
+# where its API lives, and an API is not a page a person can read. Unset: the
+# Cases place is left out of the nav.
+VOLKIT_CASES_PAGE = env("VOLKIT_CASES_PAGE", default="").strip()
 # Who a volunteer asks for help with a task, and the team chat where they can.
 # Unset: the "Do this next" section shows no help line.
 VOLKIT_HELP_NAME = env("VOLKIT_HELP_NAME", default="").strip()

@@ -10,10 +10,13 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from .board import board_tasks
+from .cases import stale_cases
 from .models import NavPlace
 from .navtools import row
 from .net import login_url
 from .session import name_of
+from .team import team_for
 
 
 def me_of(user):
@@ -26,6 +29,39 @@ def me_of(user):
     if not (user.is_staff or user.is_superuser):
         me["since"] = user.date_joined.date().isoformat()
     return me
+
+
+def open_for_me(user):
+    """How many of the board's tasks are open and are this person's.
+
+    The board holds the tasks and knows who holds what, so this is a read of
+    the board and a count of what it says. Nothing is copied here.
+
+    A board that cannot be read gives no number at all, rather than a wrong
+    one: the place then carries no note."""
+    mine = name_of(user)
+    tasks = board_tasks()
+    return sum(1 for t in tasks
+               if not t.get("is_closed")
+               and (t.get("assignee") or {}).get("name") == mine)
+
+
+def notes_for(user, team):
+    """What each place says beside its name: how much of it is waiting, or who
+    to ask.
+
+    The counts are the task board's and the cases app's own, read from the
+    places that already show them. A place with nothing waiting says nothing:
+    there is no number to put on a place that has none."""
+    open_tasks = open_for_me(user)
+    attention = len(stale_cases())
+    return {
+        "board": f"{open_tasks} open for you" if open_tasks else "",
+        "cases": f"{attention} need attention" if attention else "",
+        "chat": f"#{team['slug']}" if team and team.get("slug") else "",
+        "person": f"@{settings.VOLKIT_HELP_NAME.strip()} in Slack"
+                  if settings.VOLKIT_HELP_NAME.strip() else "",
+    }
 
 
 class NavView(APIView):
@@ -41,12 +77,25 @@ class NavView(APIView):
         # An admin adds people from here: the place is theirs alone.
         if signed_in and u.is_staff:
             places.append({"label": "Add people", "url": request.build_absolute_uri("/people/")})
+        tools = row() if signed_in else []
+        me = me_of(u) if signed_in else None
+        if signed_in:
+            team = team_for(u.email)
+            notes = notes_for(u, team)
+            for tool in tools:
+                note = notes.get(tool.get("kind", ""), "")
+                if note:
+                    tool["note"] = note
+            # The person's own team, for the chip on the bar. The same team the
+            # chat's note names, so the two cannot disagree.
+            if team and team.get("name"):
+                me["team"] = team["name"]
         return Response({
             "site": {"name": settings.SITE_NAME, "url": request.build_absolute_uri("/")},
             "places": places,
-            "me": me_of(u) if signed_in else None,
+            "me": me,
             "login_url": login_url(request),
-            "tools": row(places) if signed_in else [],
+            "tools": tools,
         })
 
 
