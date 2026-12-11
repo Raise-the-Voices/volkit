@@ -5,13 +5,20 @@ from the guide the onboarding list names. A place that is not set is left out,
 the way a card with nothing to show is left out: an unset setting means off,
 never an error.
 
-The row carries no counts. The task board and the cases app own their counts,
-and neither has published one for this bar, so none is written here.
+Each place carries a kind: what sort of place it is. The kind is how the bar knows
+what to say about the place — how many of the board's tasks are open, how many
+cases need attention — and it is what tells one place from another when a
+deployment points two of them at one address.
 
 One address is one link. The settings give the default places, and the places
 an admin has written down say the same ones again, so each address is kept
 once: a place an admin has written down wins over the setting that names the
 same address, because the admin's own words are the ones shown.
+
+Two places that are not the same place are not merged, even when a deployment
+points them at one address: the guide and the team chat are two places, and
+one of them silently vanishing would be worse than one address being a link
+twice.
 
 A place is named by whoever named it last: the settings say "Task board" and
 an admin says "Tasks", and both are the task board. So each place answers to
@@ -43,21 +50,54 @@ def guide_url():
 def tools():
     """The tools of the row: the places that are set, in the order they are read."""
     row = []
-    for label, _names, setting in PLACES:
-        url = guide_url() if setting is None else getattr(settings, setting, "")
-        add(row, label, url)
+    for label, _names, kind, setting in PLACES:
+        url = place_address(kind, setting)
+        add(row, label, url, kind)
+    # The person to ask is a place too: they are where a volunteer goes when
+    # they are stuck. They are spoken in the team chat, so that is where the
+    # link goes.
+    name = settings.VOLKIT_HELP_NAME.strip()
+    if name:
+        add(row, name, settings.VOLKIT_TEAM_CHAT_URL, "person")
     return row
 
 
 # The places of the row, in the order they are read. Each one names the setting
-# that gives its address, and every name it goes by: the settings say "Task
-# board" and an admin says "Tasks", and both are the task board.
+# that gives its address, the kind it is — which is what the bar says about it
+# — and every name it goes by: the settings say "Task board" and an admin says
+# "Tasks", and both are the task board.
 PLACES = (
-    ("Task board", ("Task board", "Tasks"), "VOLKIT_TASK_BOARD_URL"),
-    ("Cases", ("Cases",), "VOLKIT_CASES_URL"),
-    ("Onboarding guide", ("Onboarding guide", "Handbook"), None),
-    ("Team chat", ("Team chat",), "VOLKIT_TEAM_CHAT_URL"),
+    ("Task board", ("Task board", "Tasks"), "board", "VOLKIT_TASK_BOARD_URL"),
+    ("Cases", ("Cases",), "cases", "VOLKIT_CASES_URL"),
+    ("Onboarding guide", ("Onboarding guide", "Handbook"), "guide", None),
+    ("Team chat", ("Team chat",), "chat", "VOLKIT_TEAM_CHAT_URL"),
 )
+
+# The setting that names the page a volunteer goes to, where the app's own
+# address is not that page.
+WEB_PAGES = {
+    "board": "VOLKIT_TASK_BOARD_WEB_URL",
+    "cases": "VOLKIT_CASES_PAGE",
+}
+
+
+def place_address(kind, setting):
+    """The address of a place, for a person to go to.
+
+    The settings give the addresses of the apps this app reads. An app's
+    address is where its API lives, and an API is not always a page a person
+    can read, so an app may name the page a volunteer goes to on its own.
+    Without that, the app's own address is the best there is.
+
+    The guide is not a setting at all: the onboarding list names it."""
+    if setting is None:
+        return guide_url()
+    web = WEB_PAGES.get(kind)
+    if web:
+        page = getattr(settings, web, "").strip()
+        if page:
+            return page
+    return getattr(settings, setting, "")
 
 
 def place_of(name):
@@ -67,52 +107,41 @@ def place_of(name):
     name = (name or "").strip()
     if not name:
         return None
-    for label, names, setting in PLACES:
+    for label, names, kind, setting in PLACES:
         if name not in names:
             continue
-        url = guide_url() if setting is None else getattr(settings, setting, "")
-        url = place_url(url)
+        url = place_url(place_address(kind, setting))
         if not url:
             return None
-        return {"label": label, "url": url}
+        return {"label": label, "url": url, "kind": kind}
     return None
 
 
-def add(row, label, url):
-    """One tool: a name and a place. A tool with no place is left out."""
+def add(row, label, url, kind=""):
+    """One tool: a name, a place, and the kind of place it is. A tool with no
+    place is left out."""
     label = (label or "").strip()
     url = place_url(url)
     if not label or not url:
         return
-    row.append({"label": label, "url": url})
+    tool = {"label": label, "url": url}
+    if kind:
+        tool["kind"] = kind
+    row.append(tool)
 
 
-def row(places):
-    """The row of places: the tools, then the places an admin has written down.
+def row():
+    """The row of places the bar shows: the places the settings name.
 
-    An address is one link, however many times it is named. The tools come
-    first and the admin's own places after them, and every address is kept
-    once: where an address is named more than once, the name an admin has
-    written down is the one shown, and the place the address had in the row is
-    the place it keeps. The admin's words are the ones shown, the row still
-    reads in the order it did, and no address is a link twice."""
-    named = []
-    for tool in tools():
-        named.append([tool["label"], tool["url"]])
-    for p in places:
-        label = (p.get("label") or "").strip()
-        url = place_url(p.get("url"))
-        if not label or not url:
-            continue
-        named.append([label, url])
+    The bar carries the places a volunteer goes to and nothing else. Each place
+    keeps the name this app gives it — "Task board", "Onboarding guide" — so
+    every page of the product names a place the same way. A place an admin has
+    written down for one of them is a link to it, and a place the settings do
+    not name is not a place in the bar: the footer's own list holds it, and the
+    footer's own list is where an admin's places live.
 
-    row = []
-    for label, url in named:
-        for t in row:
-            if t["url"].rstrip("/") == url.rstrip("/"):
-                # The name an admin gave wins; the place in the row is kept.
-                t["label"] = label
-                break
-        else:
-            row.append({"label": label, "url": url})
-    return row
+    Two places that are not the same place keep their own rows even when a
+    deployment points them at one address: the guide and the team chat are two
+    places, and one of them silently vanishing would be worse than one address
+    being a link twice."""
+    return tools()
