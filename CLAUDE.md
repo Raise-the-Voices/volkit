@@ -331,19 +331,30 @@ other app that loads the file, so every place looks like one. The bar is one row
 site's name on the left, the places a volunteer goes to in the middle, and the person who
 is signed in on the right. The name opens a menu with what is known of them and Sign out.
 Below 1100px the places would not fit in that row, so they go behind a "Menu" button and
-open under the bar; the row stays one row.
-A place is a pill that says its name and where it goes. The page you are on has a ground
-of its own, and a place on another site has an arrow. Nothing else is drawn in front of
-a place: a shape that says nothing but "this is a place" is clutter.
+open under the bar.
+A place is words on the bar's own ground: its name, and no box, no fill, no icon, no mark
+of what it is and no arrow. Beside the name is the place's note, on the same line: how many
+of the board's tasks are open and are this person's, how many cases need attention, the
+channel the team talks in, the name of the person to ask. The page you are on has a ground
+of its own.
 Its facts come from `GET /api/nav/`: `site`, `places`, `me`, `login_url`, `tools`.
-`dashboard/nav.py` holds who is signed in; `dashboard/navtools.py` holds the places,
-each one from a setting or from the onboarding guide's own URL. A tool with no URL is left
-out, and a place whose URL the bar already shows is left out of it, so one URL is one link.
+`dashboard/nav.py` holds who is signed in and the notes; `dashboard/navtools.py` holds the
+places, each one from a setting or from the onboarding guide's own URL, and the kind of
+each. A tool with no URL is left out. One address is one link: a place whose address the
+bar already shows, for the same kind of place, is left out of it. Two places that are not
+the same place keep their own rows even when a deployment points them at one address —
+the guide and the team chat are two places, and one of them silently vanishing would be
+worse than one address being a link twice. A place an admin has written down for one of
+them is a link to it; a place the settings do not name is not a place in the bar, and
+the footer's own list is where an admin's places live.
 A place is named by whoever named it last: the settings say "Task board" and an admin
 says "Tasks", and both are the task board, so each place answers to every name it goes
-by. The menu names only what is really known: the month the person joined. A team is not
-there: no team is known yet, and a badge that named one would be made up. Counts are not
-there either: the apps that hold them are not read by this app.
+by. The menu names only what is really known: the month the person joined, and their team
+when the board knows them one — the same team the chat's note names, so the two cannot
+disagree.
+The counts are the board's and the cases app's own, read from the places the cards read
+them: nothing is counted twice and no copy is kept. A place with nothing waiting says
+nothing, and a board that cannot be read gives no number at all rather than a wrong one.
 
 ## The page's footer
 
