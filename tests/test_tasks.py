@@ -725,20 +725,23 @@ def _on_the_button(css, state):
 
 
 def test_the_add_button_sits_in_the_head_row(client, editor):
-    """The button sits on the band's own row, beside the band's name, not on a
-    row of its own below it. The rail names the band, so the button belongs on
-    the rail's row: the title and the button are read together."""
+    """The button sits inside the section, on the same row as the band's name,
+    within the section's own width: the title and the button are read
+    together, and the button is not pushed out to the edge of the page, away
+    from the task cards."""
     client.force_login(editor)
     page = client.get("/").content.decode()
     assert "next-add-row" not in page
+    section = re.search(r'<section class="card next-section".*?</section>', page, re.S)
+    assert section, "the section is not there"
+    head = re.search(r'<div class="next-head">(.*?)<volkit-do-this-next', section.group(0), re.S)
+    assert head, "the head row is not there"
+    assert "data-next-add" in head.group(1), "the add button is not on the head row"
+    assert "Do this next" in head.group(1), "the band's name is not on the head row"
     band = re.search(r'<section class="dash-band[^"]*"[^>]*>(.*?)</section>', page, re.S)
     assert band, "the band's row is not there"
-    assert "data-next-add" in band.group(1), "the add button is not on the band's row"
-    assert "Do this next" in band.group(1), "the band's name is not on its own row"
-    head = re.search(r'<div class="next-head">(.*?)</div>\s*<volkit-do-this-next', page, re.S)
-    assert head, "the head row is not there"
-    assert "data-next-add" not in head.group(1), "the button is in the card as well"
-    assert 'id="next-heading"' not in head.group(1), "the card says the band's name again"
+    assert "data-next-add" not in band.group(1), "the button is on the band's row as well"
+    assert "Do this next" not in band.group(1), "the band's name is said twice"
 
 
 def test_the_form_has_a_way_out(client, editor):

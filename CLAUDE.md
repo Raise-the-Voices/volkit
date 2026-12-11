@@ -144,6 +144,8 @@ Ghost holds the articles; VolKit reads them and copies nothing.
   the section's own heading is: it is not a card of the grid, it has no place on it, and
   the section renders it. `requires` names a setting; the card shows only
   while it is set. `title_level` is the level of the card's title: a heading, or `eyebrow`.
+  `band_title_in_card` says the card that heads a band carries the band's name in its own
+  heading row, so the band leaves the name out of its own row.
 - One slot per topic, one implementation per slot: a link now, an app's component later. The
   change is that card's `template` becoming `app` and `tag`. Slots sit in the order a person
   reads them, and that order is a coordinator's call.
@@ -157,10 +159,10 @@ volunteer can do next. It brings its own section (`"section"` in the dashboard f
 has a heading of its own and the editor's button in the same row. The section holds two
 lists, and they are kept apart.
 
-The card heads the band "Do this next", so the band's name is on the rail above it and
-the card does not say it again. The editor's button goes with the name: the band carries
-it, on the band's own row, at the far end. The band names the card it heads (`data-band-for`),
-so the card finds the band its button is in.
+The card heads the band "Do this next" and carries the band's name in its own heading
+row (`"band_title_in_card"` in the dashboard file), so the name and the editor's button
+are read together on one row, inside the section's own width. The band's row above it
+holds the rule and the mark on the rail, and the name is said once, not twice.
 
 **"From the task board"** holds the tasks a volunteer is given. The task board is Taiga:
 it holds the record, and this app reads it and shows what it says. It is a read and

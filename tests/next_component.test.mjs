@@ -84,24 +84,19 @@ async function mount({ answer, canEdit = false, banded = false } = {}) {
 
   let band = null;
   if (banded) {
-    // The grid, the band's row above the section, and the editor's button on
-    // that row.
+    // The grid, and the band's row above the section. The band's row holds no
+    // button: the button is in the section, on the row that carries the
+    // band's name.
     const grid = page.document.createElement('div');
     band = page.document.createElement('section');
     band.className = 'dash-band';
-    band.setAttribute('data-band-for', 'do-this-next');
-    const add = page.document.createElement('button');
-    add.setAttribute('data-next-add', '');
-    add.textContent = '+ Add a task';
-    band.appendChild(add);
     grid.appendChild(band);
     grid.appendChild(section);
-  } else {
-    const add = page.document.createElement('button');
-    add.setAttribute('data-next-add', '');
-    add.textContent = '+ Add a task';
-    section.appendChild(add);
   }
+  const add = page.document.createElement('button');
+  add.setAttribute('data-next-add', '');
+  add.textContent = '+ Add a task';
+  section.appendChild(add);
 
   host.connectedCallback();
 
@@ -538,17 +533,18 @@ test('the editor`s own controls are on a row of their own', async () => {
   assert.equal(edit.parentNode.className, 'next-actions');
 });
 
-test('the button on the band`s row opens the form', async () => {
-  // The editor's button sits on the band's own row, beside the band's name,
-  // outside the section card. The card finds its band by the name the band
-  // gives it, and the button still opens the form.
-  const { host, band } = await mount({
+test('the button in the section opens the form', async () => {
+  // The editor's button sits in the section, on the row that carries the
+  // band's name, inside the section's own width. The band above the section
+  // holds no button of its own.
+  const { host, band, section } = await mount({
     answer: anAnswer([aTask()], { can_edit: true }),
     banded: true,
   });
   assert.ok(band, 'there is no band');
-  const add = band.querySelector('[data-next-add]');
-  assert.ok(add, 'there is no button on the band`s row');
+  assert.equal(band.querySelector('[data-next-add]'), null, 'the band has a button of its own');
+  const add = section.querySelector('[data-next-add]');
+  assert.ok(add, 'there is no button in the section');
   add.click();
   await settle();
   assert.equal(host.dialog.open, true, 'the form did not open');
