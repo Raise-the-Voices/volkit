@@ -12,6 +12,10 @@
 // The call is a chip of words, and only when the task board sends one. A card
 // must not make a call up.
 //
+// The board sends the call as a schedule, and this app's backend works out
+// the date that falls on. What is left for this file is the words: which day
+// the call is on, and the time of it.
+//
 // Vanilla JS, no framework, no build step, no shadow DOM: the host page
 // styles it by tag name and by class name.
 
@@ -37,6 +41,11 @@
     [{ bars: ['28%'] }],
   ];
 
+  // The days of the week, as the card says them. The date that comes from the
+  // server is a plain date, and the day is named from it here.
+  var DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday',
+              'Friday', 'Saturday'];
+
   function loadKit() {
     return new Promise(function (resolve, reject) {
       if (window.embedKits && window.embedKits[KIT]) return resolve(window.embedKits[KIT](SLUG));
@@ -55,6 +64,55 @@
   var MARKS = ['team-badge-ra', 'team-badge-nk', 'team-badge-sb'];
   function teamMark(index) {
     return MARKS[index % MARKS.length];
+  }
+
+  // The day a date falls on, and the day it was read on.
+  //
+  // The date is read as it was written, and not through the reader's own
+  // clock: the call is at the same time for everybody, and a reader in
+  // another country is told about the same call as the rest.
+  function daysOf(date, today) {
+    if (!date || !today) return null;
+    var when = new Date(date + 'T00:00:00Z');
+    var now = new Date(today + 'T00:00:00Z');
+    if (isNaN(when.getTime()) || isNaN(now.getTime())) return null;
+    return {
+      // The day of the week of the date.
+      name: DAYS[when.getUTCDay()],
+      // Whether the date is the day the card was read on.
+      isToday: when.getTime() === now.getTime(),
+    };
+  }
+
+  // The time of a call, as a person writes it: "6pm", "9:30am", "12am".
+  //
+  // The time is UTC, and the card says so beside it.
+  function timeOf(time) {
+    if (typeof time !== 'string') return '';
+    var parts = time.split(':');
+    if (parts.length !== 2) return '';
+    var hour = parseInt(parts[0], 10);
+    var minute = parseInt(parts[1], 10);
+    if (isNaN(hour) || isNaN(minute)) return '';
+    var suffix = hour < 12 ? 'am' : 'pm';
+    var onClock = hour % 12;
+    if (onClock === 0) onClock = 12;
+    return onClock + (minute ? ':' + (minute < 10 ? '0' + minute : minute) : '') + suffix;
+  }
+
+  // The line under the list: when the team next meets.
+  //
+  // "Team call Thursday 6pm UTC", and "Team call today 6pm UTC" when the call
+  // is today, so a volunteer can see at a glance whether the call is now or in
+  // a few days.
+  function callWords(call) {
+    if (!call || typeof call !== 'object') return '';
+    var days = daysOf(call.date, call.today);
+    if (!days) return '';
+    var time = timeOf(call.time);
+    if (!time) return '';
+    var when = days.isToday ? 'today' : days.name;
+    return 'Team call ' + when + ' ' + time + ' UTC';
   }
 
   customElements.define('volkit-team', class extends HTMLElement {
@@ -111,9 +169,11 @@
       }
       this.name = team.name || '';
       this.members = Array.isArray(team.members) ? team.members : [];
-      // The call, when the task board sent one. Nothing else is read from it.
+      // The call, when the task board sent one. The words are worked out
+      // here: the server says the date and the time, and this file says what
+      // they mean. Nothing else is read from it.
       var call = team.next_call;
-      this.call = (call && typeof call.label === 'string') ? call.label.trim() : '';
+      this.call = callWords(call);
     }
 
     // The heading names the team the person is on.
@@ -363,10 +423,20 @@
 
     // The team's next call, as a chip of words under the list. It is there
     // only when the task board sent one: a card must not make a call up.
+    //
+    // The calendar is drawn by the stylesheet, not a character: the reader's
+    // own fonts may not have the mark.
     callChip() {
       var chip = document.createElement('p');
       chip.className = 'team-call';
-      chip.textContent = this.call;
+      var calendar = document.createElement('span');
+      calendar.className = 'team-calendar';
+      calendar.setAttribute('aria-hidden', 'true');
+      chip.appendChild(calendar);
+      var words = document.createElement('span');
+      words.className = 'team-call-words';
+      words.textContent = this.call;
+      chip.appendChild(words);
       return chip;
     }
 
