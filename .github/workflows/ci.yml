@@ -1,5 +1,10 @@
-# The verification gate, run on every branch: the whole test suite, and the
-# components parse. Same commands as CLAUDE.md, "Verification gate".
+# The verification gate, run on every branch: the whole test suite, the
+# components parse, and the components' own tests pass. Same commands as
+# CLAUDE.md, "Verification gate".
+#
+# Every script and every schema is checked, not a hand-written list of them:
+# a new component that is added to the tree is checked the day it lands, and
+# one that is forgotten cannot break the build quietly.
 name: CI
 
 on:
@@ -29,11 +34,33 @@ jobs:
 
       - name: Components parse
         run: |
-          for f in dashboard/static/embed/*.js; do node --check "$f"; done
-          node --check dashboard/static/next.js
-          for f in dashboard/static/embed/grid/*.js; do node --check --input-type=module < "$f"; done
-          node --check --input-type=module < dashboard/static/next/schema.mjs
-          node --check dashboard/static/amplify.js
-          node --check dashboard/static/cases.js
-          node --check dashboard/static/activity.js
-          node --check dashboard/static/asks.js
+          set -euo pipefail
+          # The plain scripts: everything under static/ that is not a module
+          # and not a vendored file.
+          find dashboard/static -name '*.js' \
+               -not -path '*/vendor/*' \
+               -not -path '*/embed/grid/*' \
+               -print0 | while IFS= read -r -d '' f; do
+            node --check "$f"
+          done
+          # The ES modules: the grid's parts and the forms' schemas. A module
+          # is checked as a module, so node reads it as one.
+          find dashboard/static -name '*.mjs' \
+               -not -path '*/vendor/*' \
+               -print0 | while IFS= read -r -d '' f; do
+            node --check --input-type=module < "$f"
+          done
+          find dashboard/static/embed/grid -name '*.js' -print0 \
+               | while IFS= read -r -d '' f; do
+            node --check --input-type=module < "$f"
+          done
+
+      - name: Component tests
+        run: node --test tests/*.test.mjs
+
+      - name: The playbook parses
+        run: |
+          set -euo pipefail
+          pip install ansible-core
+          ansible-playbook -i deploy/ansible/inventory.ini \
+            deploy/ansible/playbook.yml --syntax-check
