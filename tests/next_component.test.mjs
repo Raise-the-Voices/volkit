@@ -185,6 +185,31 @@ function anAnswer(tasks, over) {
   }, over);
 }
 
+// --- the help line ---------------------------------------------------------
+
+test('the help line names who to ask and links the chat', async () => {
+  const { host } = await mount({
+    answer: anAnswer([aTask()], {
+      help: { name: 'amebo', chat_url: 'https://help.example/chat' },
+    }),
+  });
+  const line = host.querySelector('.next-help');
+  assert.ok(line, 'there is no help line');
+  assert.ok(line.text.includes('@amebo'), 'the help line does not name who to ask');
+  const link = linkNamed(line, '@amebo');
+  assert.ok(link, 'the name is not linked');
+  assert.equal(link.href, 'https://help.example/chat');
+});
+
+test('the help line is there with no chat to link', async () => {
+  const { host } = await mount({
+    answer: anAnswer([aTask()], { help: { name: 'amebo', chat_url: '' } }),
+  });
+  const line = host.querySelector('.next-help');
+  assert.ok(line, 'there is no help line');
+  assert.ok(line.text.includes('@amebo'), 'the help line does not name who to ask');
+});
+
 // --- the tests ------------------------------------------------------------
 
 test('the card shows the tasks it is given', async () => {

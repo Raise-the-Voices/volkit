@@ -59,6 +59,8 @@ const raw = (node) => (node && node[RAW]) || node;
 // components use: a tag, a class, an id, and an attribute, with or without a
 // value.
 function matches(node, selector) {
+  // A text node is not an element: it matches nothing.
+  if (!node.tagName) return false;
   let match = /^([a-z][\w-]*)$/.exec(selector);
   if (match) return node.tagName === match[1].toUpperCase();
   match = /^\.([\w-]+)$/.exec(selector);
@@ -203,6 +205,25 @@ class Node {
   }
 }
 
+// A text node: the words a component writes into an element. It is not an
+// element, so it matches no selector, and it holds no children.
+class TextNode {
+  constructor(text) {
+    this.tagName = '';
+    this.textContent = String(text);
+    this.children = [];
+    this.parentNode = null;
+  }
+
+  all() { return []; }
+  get text() { return this.textContent; }
+  appendChild(child) {
+    child.parentNode = this;
+    this.children.push(child);
+    return child;
+  }
+}
+
 class ClassList {
   constructor(node) { this.node = node; this.names = new Set(); }
   add(...names) { names.forEach((n) => this.names.add(n)); this.sync(); }
@@ -286,6 +307,9 @@ export function makePage({ source, name, answers = {}, kit = null }) {
       },
     },
     createElement: (tag) => guard(new Node(tag)),
+    // The words a component writes into an element: a text node, not an
+    // element.
+    createTextNode: (text) => guard(new TextNode(text)),
     // A fragment: a bundle of elements that is put into a place, not a place
     // of its own. What is in it moves there when it is appended.
     createDocumentFragment: () => guard(new Node('#fragment')),
