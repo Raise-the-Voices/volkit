@@ -40,11 +40,10 @@
   //                             seen, when no one is reporting it.
   //   outreach/raise-a-case.md  bringing a case to someone who could help, as
   //                             a question, not an accusation.
-  // The guide's address comes from this app's own backend; the paths below are
+  // The guide's address comes from this app's own backend; the path below is
   // the guide's own. To check one, read its page in _sidebar.md.
   var GUIDE = {
     news: '#/work/active-cases',
-    question: '#/outreach/raise-a-case',
   };
 
   // A case that has not been reported on for this long is stale, and one that
@@ -276,25 +275,15 @@
       return span;
     }
 
-    // The three things a volunteer can do with a case: look for what has been
-    // reported about it, share it, and ask a question about it.
+    // The one thing a volunteer can do with a case from here: look for what
+    // has been reported about it. The case's own page is where the case is
+    // kept, and a question is a thing a volunteer writes, not a link.
     actions(one) {
       var row = document.createElement('span');
       row.className = 'cases-actions';
 
       var news = this.guideLink('Search for news', GUIDE.news);
       if (news) row.appendChild(news);
-
-      if (isWebLink(one.href)) {
-        var share = document.createElement('a');
-        share.className = 'cases-act';
-        share.href = one.href;
-        share.textContent = 'Share case';
-        row.appendChild(share);
-      }
-
-      var question = this.guideLink('Draft a question', GUIDE.question);
-      if (question) row.appendChild(question);
 
       return row;
     }
