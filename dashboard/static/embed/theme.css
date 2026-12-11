@@ -64,7 +64,7 @@
   --theme-chip-peach: #f6edea;    /* the ground of the help tool's disc */
   --theme-chip-ground: #f1e8dc;   /* the badge and the pill of a plain row */
   --theme-chip-ink: #71685d;      /* the letters on that ground */
-  /* The ground of the nav bar's place that stands for the page you are on.
+  /* The ground of the nav bar's pill that stands for the page you are on.
      It says which one it is, without shouting over the row. */
   --theme-pill-active: #efe6f7;
   /* A chip: the ground it sits on, the colour of its words, and the hairline
