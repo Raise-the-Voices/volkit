@@ -48,3 +48,29 @@ def test_a_place_whose_setting_is_not_set_keeps_its_address(db, tmp_path):
     with override_settings(VOLKIT_CASES_URL=""):
         call_command("seed_places", str(seed))
     assert NavPlace.objects.get(label="Cases").url == "https://cases.example/"
+
+
+def test_a_place_renamed_by_the_seed_is_renamed_and_not_added_again(db, tmp_path):
+    """A place is one place however it is called. A row an older seed wrote
+    down as "Tasks" is the same row the seed now calls "Task board": it is
+    renamed, and the place is not on the page twice."""
+    old = tmp_path / "old.json"
+    old.write_text(json.dumps({"nav": [{"label": "Tasks", "url": "https://tasks.example/"}]}))
+    call_command("seed_places", str(old))
+    seed = tmp_path / "new.json"
+    seed.write_text(json.dumps({"nav": [{"label": "Task board", "url": "https://tasks.example/"}]}))
+    call_command("seed_places", str(seed))
+    assert NavPlace.objects.count() == 1
+    assert NavPlace.objects.get().label == "Task board"
+    assert NavPlace.objects.get().url == "https://tasks.example/"
+
+
+def test_a_row_the_admin_has_kept_is_not_renamed_by_the_seed(db, tmp_path):
+    """A row is admin data after the first deploy. A place the seed names that
+    sits at another address is a different place, and it is left alone."""
+    NavPlace.objects.create(label="RTV site", url="https://raisethevoices.org/")
+    seed = tmp_path / "seed.json"
+    seed.write_text(json.dumps({"nav": [{"label": "Task board", "url": "https://tasks.example/"}]}))
+    call_command("seed_places", str(seed))
+    assert NavPlace.objects.get(label="RTV site").url == "https://raisethevoices.org/"
+    assert NavPlace.objects.filter(label="Task board").exists()
