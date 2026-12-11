@@ -194,12 +194,14 @@ export async function mounted(nav, options) {
 const NAV = {
   site: { name: 'Raise the Voices', url: 'http://testserver/' },
   places: [],
-  me: { name: 'Aya Almadhon', since: '2026-03' },
+  me: { name: 'Aya Almadhon', since: '2026-03', team: 'Sudan team' },
   login_url: 'http://testserver/login/',
   tools: [
-    { label: 'Task board', url: 'http://testserver/board/' },
-    { label: 'Cases', url: 'https://cases.example/' },
-    { label: 'Handbook', url: 'https://help.example/onboarding/' },
+    { label: 'Task board', url: 'http://testserver/board/', kind: 'board', note: '2 open for you' },
+    { label: 'Cases', url: 'https://cases.example/', kind: 'cases', note: '3 need attention' },
+    { label: 'Onboarding guide', url: 'https://help.example/onboarding/', kind: 'guide' },
+    { label: 'Team chat', url: 'https://chat.example/', kind: 'chat', note: '#sudan' },
+    { label: 'amebo', url: 'https://chat.example/', kind: 'person', note: '@amebo in Slack' },
   ],
 };
 
@@ -211,30 +213,51 @@ test('the bar asks its own backend for the places', async () => {
 test('the bar is one row: the name, the places, the person', async () => {
   const { element } = await mounted(NAV);
   const bar = element.querySelector('.bn-bar');
-  const kinds = bar.children.map((c) => c.className);
-  assert.deepEqual(kinds, ['bn-site', 'bn-tools', 'bn-burger', 'bn-account']);
+  // One row: the name of the site, the places, and the person. The places are
+  // in the bar itself, not on a row of their own.
+  assert.deepEqual(bar.children.map((c) => c.className),
+    ['bn-site', 'bn-places', 'bn-burger', 'bn-account']);
+  const places = element.querySelector('.bn-places');
+  assert.ok(places, 'the places are not in the bar');
+  assert.equal(places.parentNode.className, 'bn-bar');
+  assert.equal(places.children.length, 5);
 });
 
-test('the places carry no shape in front of them', async () => {
+test('the places carry no mark of their own', async () => {
   const { element } = await mounted(NAV);
-  const marks = element.querySelectorAll('.bn-mark');
-  assert.equal(marks.length, 0, 'a shape is drawn in front of a place');
+  assert.equal(element.querySelectorAll('.bn-mark').length, 0);
 });
 
-test('a pill says its name and where it goes', async () => {
+test('a place carries no shape of its own', async () => {
   const { element } = await mounted(NAV);
   const pills = element.querySelectorAll('.bn-tool');
-  assert.deepEqual(pills.map((p) => p.text), ['Task board', 'Cases', 'Handbook']);
+  // The words are the whole of a place: nothing is drawn in front of them.
+  for (const pill of pills) {
+    const first = pill.children[0];
+    assert.equal(first.className, 'bn-tool-text', 'a place has something in front of its name');
+  }
+});
+
+test('a pill says its name, its note and where it goes', async () => {
+  const { element } = await mounted(NAV);
+  const pills = element.querySelectorAll('.bn-tool');
+  assert.deepEqual(pills.map((p) => p.text),
+    ['Task board2 open for you', 'Cases3 need attention', 'Onboarding guide',
+      'Team chat#sudan', 'amebo@amebo in Slack']);
   assert.deepEqual(pills.map((p) => p.getAttribute('href')),
-    ['http://testserver/board/', 'https://cases.example/', 'https://help.example/onboarding/']);
+    ['http://testserver/board/', 'https://cases.example/', 'https://help.example/onboarding/',
+      'https://chat.example/', 'https://chat.example/']);
 });
 
-test('a place on another site says so, and a place on this one does not', async () => {
+test('a place carries no arrow of its own', async () => {
   const { element } = await mounted(NAV);
   const pills = element.querySelectorAll('.bn-tool');
-  const arrows = pills.map((p) => p.querySelectorAll('.bn-tool-out').length);
-  assert.deepEqual(arrows, [0, 1, 1]);
-  assert.ok(pills[1].getAttribute('title').includes('another site'));
+  for (const pill of pills) {
+    assert.equal(pill.querySelectorAll('.bn-tool-out').length, 0,
+      'a place carries an arrow');
+    assert.equal(pill.getAttribute('title'), null,
+      'a place carries a note on hover');
+  }
 });
 
 test('the page you are on has a ground of its own', async () => {
@@ -244,38 +267,68 @@ test('the page you are on has a ground of its own', async () => {
   assert.equal(pills[1].getAttribute('aria-current'), null);
 });
 
-test('the styles the bar brings name no mark', async () => {
+test('the styles the bar brings hold the marks of the places', async () => {
   const { head } = await mounted(NAV);
   const style = head.all().find((n) => n.getAttribute('id') === 'site-nav-styles');
   assert.ok(style, 'the bar brought no styles');
-  assert.ok(!style.textContent.includes('bn-mark'), 'a shape is still styled');
-  assert.ok(!style.textContent.includes('theme-mark-'), 'a mark colour is still used');
-  assert.ok(!style.textContent.includes('theme-shape-mark'), 'the disc size is still used');
+  const css = style.textContent;
+  // There is no shape to style: a place is its name.
+  assert.ok(!css.includes('bn-mark'), 'the bar styles a mark of its own');
+  assert.ok(!css.includes('theme-mark-'), 'a mark colour is used');
 });
 
-test('the gap between the button and the person is asked for on the narrow screen only',
+test('the row spreads the places between the name and the person', async () => {
+  const { head } = await mounted(NAV);
+  const style = head.all().find((n) => n.getAttribute('id') === 'site-nav-styles');
+  const css = style.textContent;
+  // The bar's own row spreads what it holds, so nothing bunches near the name
+  // of the site and the person is not left floating away from the edge.
+  const bar = css.slice(css.indexOf('site-nav .bn-bar {'), css.indexOf('site-nav .bn-site {'));
+  assert.ok(bar.includes('justify-content: space-between'), 'the row does not spread');
+  // The places hold themselves together: they are not spread out on their own.
+  const row = css.slice(css.indexOf('site-nav .bn-places {'), css.indexOf('site-nav .bn-tool {'));
+  assert.ok(!row.includes('justify-content: space-between'), 'the pills are spread out');
+  assert.ok(!row.includes('flex-grow'), 'the pills fill the row');
+  // A place sits on the bar's own ground: no white box round it.
+  const pill = css.slice(css.indexOf('site-nav .bn-tool {'), css.indexOf('site-nav .bn-tool:hover'));
+  assert.ok(!pill.includes('background:'), 'the place has a background of its own');
+  assert.ok(!pill.includes('border:'), 'the place has a border of its own');
+});
+
+test("the person's team is on the bar when it is known", async () => {
+  const { element } = await mounted(NAV);
+  const team = element.querySelector('.bn-team');
+  assert.equal(team.text, 'Sudan team');
+});
+
+test('a person in no team gets no team chip', async () => {
+  const { element } = await mounted(NAV, {
+    nav: { ...NAV, me: { name: 'Aya Almadhon', since: '2026-03' } },
+  });
+  assert.equal(element.querySelector('.bn-team'), null);
+});
+
+test('the gap between the button and the person is asked for once',
   async () => {
     const { head } = await mounted(NAV);
     const style = head.all().find((n) => n.getAttribute('id') === 'site-nav-styles');
     const css = style.textContent;
-    const narrow = css.slice(css.indexOf('@media (max-width: 1100px)'));
-    assert.ok(narrow.includes('.bn-bar > .bn-burger + .bn-account'),
-      'the two controls are not side by side on the narrow screen');
-    assert.equal(css.split('.bn-bar > .bn-burger + .bn-account').length - 1, 1,
-      'the gap is asked for on the wide screen too');
+    assert.ok(css.includes('.bn-bar > .bn-burger { margin-left: var(--theme-space-8, 8px); }'),
+      'the two controls are not side by side');
+    assert.equal(css.split('.bn-bar > .bn-burger { margin-left').length - 1, 1,
+      'the gap is asked for twice');
   });
 
 test('the button that opens the places opens them', async () => {
   const { element } = await mounted(NAV);
   const button = element.querySelector('.bn-burger');
-  const bar = element.querySelector('.bn-bar');
+  const places = element.querySelector('.bn-places');
   assert.equal(button.getAttribute('aria-expanded'), 'false');
-  const tools = element.querySelector('.bn-tools');
-  assert.equal(button.getAttribute('aria-controls'), tools.getAttribute('id'));
+  assert.equal(button.getAttribute('aria-controls'), places.getAttribute('id'));
   button.click();
   assert.equal(button.getAttribute('aria-expanded'), 'true');
-  assert.ok(bar.classList.contains('bn-open'));
-  assert.ok(tools.querySelector('.bn-tool').focused, 'the keyboard did not follow the places');
+  assert.ok(places.classList.contains('bn-open'));
+  assert.ok(places.querySelector('.bn-tool').focused, 'the keyboard did not follow the places');
 });
 
 test('the bar takes its listeners with it', async () => {
