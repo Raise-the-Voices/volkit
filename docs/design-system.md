@@ -217,6 +217,24 @@ are named as themselves.
 | `--theme-shape-tree-leaf-h` | 11px | the leaf's own height |
 | `--theme-shape-tree-stem` | 2px | the stem the leaves sit on |
 | `--theme-shape-tree-sprout` | 16px | the plant on a step not yet done |
+| `--theme-shape-tree-sprout-w` | 12px | the plant's own width |
+| `--theme-shape-tree-sprout-h` | 14px | the plant's own height |
+| `--theme-shape-tree-sprout-leaf-w` | 4.6px | the upper leaf of the plant |
+| `--theme-shape-tree-sprout-leaf-h` | 6.4px | that leaf's own height |
+| `--theme-shape-tree-sprout-leaf-x` | 7px | that leaf, across the plant |
+| `--theme-shape-tree-sprout-leaf-y` | -0.25px | that leaf, down the plant |
+| `--theme-shape-tree-sprout-leaf-turn` | 40deg | the angle it leans at |
+| `--theme-shape-tree-sprout-leaf-edge` | 1.25px | the thickness of its edge |
+| `--theme-shape-tree-sprout-leaf2-w` | 7.5px | the lower leaf of the plant |
+| `--theme-shape-tree-sprout-leaf2-h` | 5px | that leaf's own height |
+| `--theme-shape-tree-sprout-leaf2-x` | -0.25px | that leaf, across the plant |
+| `--theme-shape-tree-sprout-leaf2-y` | 4px | that leaf, down the plant |
+| `--theme-shape-tree-sprout-leaf2-turn` | 25deg | the angle it leans at |
+| `--theme-shape-tree-sprout-leaf2-edge` | 1.5px | the thickness of its edge |
+| `--theme-shape-tree-sprout-stem-h` | 3px | the stem below the leaves |
+| `--theme-shape-tree-sprout-stem-x` | 5px | the stem, across the plant |
+| `--theme-shape-tree-ground-w` | 12px | the line of ground under it |
+| `--theme-shape-tree-ground-h` | 2px | the ground's own thickness |
 
 The round marks: `--theme-shape-badge` 26px (an author), `--theme-shape-badge-post` 28px (a
 post), `--theme-shape-badge-team` 30px (a team member), `--theme-shape-clock` 12px (a case's
