@@ -27,6 +27,7 @@ setting that gives the address."""
 
 from django.conf import settings
 
+from .models import NavPlace
 from .onboarding import onboarding_list
 
 
@@ -60,6 +61,31 @@ def tools():
     if name:
         add(row, name, settings.VOLKIT_TEAM_CHAT_URL, "person")
     return row
+
+
+def admin_places():
+    """The places an admin has written down, as {address: (label, kind)}.
+
+    A place an admin has written down for one of the settings' places is the
+    same place said in the admin's own words: it takes the kind of the place
+    whose address it names, so the bar still knows what it is, and it is shown
+    under the words the admin chose.
+
+    A place whose address is not one the settings name keeps its own kind, for
+    the places that are not one of the settings' places at all.
+    """
+    known = {}
+    for _label, _names, kind, setting in PLACES:
+        url = place_url(place_address(kind, setting))
+        if url:
+            known[url] = kind
+    out = {}
+    for place in NavPlace.objects.all():
+        url = place_url(place.url)
+        if not url:
+            continue
+        out[url] = (place.label, known.get(url, ""))
+    return out
 
 
 # The places of the row, in the order they are read. Each one names the setting
@@ -131,17 +157,27 @@ def add(row, label, url, kind=""):
 
 
 def row():
-    """The row of places the bar shows: the places the settings name.
+    """The row of places the bar shows: the places the settings name, and the
+    places an admin has written down for them.
 
     The bar carries the places a volunteer goes to and nothing else. Each place
-    keeps the name this app gives it — "Task board", "Onboarding guide" — so
-    every page of the product names a place the same way. A place an admin has
-    written down for one of them is a link to it, and a place the settings do
-    not name is not a place in the bar: the footer's own list holds it, and the
-    footer's own list is where an admin's places live.
+    is named by whoever named it last: the settings say "Task board" and an
+    admin says "Tasks", and both are the task board. So a place an admin has
+    written down for one of the settings' places is shown under the admin's own
+    words, and it takes the kind of the place whose address it names, so the
+    bar still knows what it is and what to say beside it.
+
+    One address is one link: a place whose address the bar already shows, for
+    the same kind of place, is not shown again.
 
     Two places that are not the same place keep their own rows even when a
     deployment points them at one address: the guide and the team chat are two
     places, and one of them silently vanishing would be worse than one address
     being a link twice."""
-    return tools()
+    said = admin_places()
+    out = []
+    for tool in tools():
+        url = tool["url"]
+        label, kind = said.get(url, (tool["label"], tool.get("kind", "")))
+        add(out, label, url, kind)
+    return out
