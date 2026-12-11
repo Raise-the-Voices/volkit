@@ -437,7 +437,8 @@ def test_the_classes_the_component_uses_are_styled():
     js = TEAM_JS.read_text()
     css = (STATIC / "dashboard.css").read_text()
     for name in ("team-list", "team-row", "team-badge", "team-name",
-                 "team-role", "team-more", "team-call",
+                 "team-role", "team-more", "team-call", "team-call-words",
+                 "team-calendar",
                  "team-add", "team-editor", "team-editor-label",
                  "team-editor-field", "team-editor-error", "team-editor-row",
                  "team-editor-hint", "team-message", "team-quiet"):
@@ -473,6 +474,36 @@ def test_the_name_is_on_the_left_and_the_role_on_the_right():
     role = [d for s, d in rules(css) if s == ".team-role"][0]
     assert "flex:1" in name.replace(" ", "")
     assert "text-align:right" in role.replace(" ", "")
+
+
+def test_the_element_holds_its_parts_one_under_the_other():
+    """A custom element is inline otherwise, and the list, the call line and
+    the button would sit side by side."""
+    css = (STATIC / "dashboard.css").read_text()
+    decls = [d for s, d in rules(css) if s == "volkit-team"]
+    assert decls, "the element the card holds has no rule"
+    assert "display:grid" in decls[0].replace(" ", "")
+
+
+def test_the_calendar_is_drawn_and_not_a_character():
+    """The mark is drawn by the stylesheet, in the colour of the words beside
+    it, and it is a small square of its own."""
+    css = (STATIC / "dashboard.css").read_text()
+    decls = [d for s, d in rules(css) if s == ".team-calendar"]
+    assert decls, "the calendar has no rule"
+    declarations = decls[0].replace(" ", "")
+    assert "width:var(--theme-shape-calendar)" in declarations
+    assert "height:var(--theme-shape-calendar)" in declarations
+    # The rings a calendar hangs on, drawn in the colour of the line.
+    drawn = [d for s, d in rules(css) if s.startswith(".team-calendar::")]
+    assert drawn, "the calendar is a plain square"
+
+
+def test_the_call_line_holds_the_calendar_and_the_words():
+    """The line is a row: the mark and the words beside it."""
+    css = (STATIC / "dashboard.css").read_text()
+    decls = [d for s, d in rules(css) if s == ".team-call"][0]
+    assert "display:flex" in decls.replace(" ", "")
 
 
 def test_no_size_or_colour_of_the_section_is_written_outside_the_theme():
