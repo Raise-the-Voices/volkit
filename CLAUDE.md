@@ -157,6 +157,11 @@ volunteer can do next. It brings its own section (`"section"` in the dashboard f
 has a heading of its own and the editor's button in the same row. The section holds two
 lists, and they are kept apart.
 
+The card heads the band "Do this next", so the band's name is on the rail above it and
+the card does not say it again. The editor's button goes with the name: the band carries
+it, on the band's own row, at the far end. The band names the card it heads (`data-band-for`),
+so the card finds the band its button is in.
+
 **"From the task board"** holds the tasks a volunteer is given. The task board is Taiga:
 it holds the record, and this app reads it and shows what it says. It is a read and
 nothing else — this app never writes to the board, and keeps no copy of its own. A task

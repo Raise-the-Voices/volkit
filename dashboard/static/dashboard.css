@@ -110,6 +110,10 @@ h1 { font: var(--theme-weight-bold) var(--theme-size-page)/var(--theme-leading-t
   flex-wrap: wrap;
   padding: var(--theme-space-4) 0 var(--theme-space-12);
 }
+/* The editor's button on the band's row: at the far end, where the row's other
+   end would have been. It belongs to the band, so it sits on the band's row,
+   beside the band's name. */
+.dash-band > .next-add { margin-left: auto; }
 /* The tick at a band's head: the short bar where the band starts, reaching
    from the rail to the name. It is the mark that says a new band begins
    here. It hangs off the name, so it sits on the name's own line, and it

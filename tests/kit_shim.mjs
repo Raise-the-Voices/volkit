@@ -34,6 +34,7 @@ const DOM_METHODS = new Set([
   'appendChild', 'replaceChildren', 'addEventListener', 'removeEventListener',
   'click', 'closest', 'querySelector', 'querySelectorAll',
   'contains', 'remove', 'replaceWith', 'focus', 'insertBefore', 'setProperty',
+  'showModal', 'close',
 ]);
 
 // The node itself, without the guard. The tree holds these.
@@ -89,6 +90,20 @@ class Node {
     this.type = '';
     this.listeners = {};
     this.style = {};
+    // A dialog: it is either open or it is not, and the page is told when it
+    // closes.
+    this.open = false;
+  }
+
+  // The dialog opens: it is on the page, and it takes the page's attention.
+  showModal() {
+    this.open = true;
+  }
+
+  // The dialog closes: it goes away, and the page is told.
+  close() {
+    this.open = false;
+    for (const fn of this.listeners.close || []) fn({});
   }
 
   get className() { return this.attributes.class || ''; }

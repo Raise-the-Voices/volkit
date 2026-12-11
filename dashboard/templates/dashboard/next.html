@@ -16,7 +16,7 @@ and the card does not say it again: the rail's heading is this card's heading.
       <span class="next-sub">and what it earns you</span>
     </div>
     {% endif %}
-    {% if can_edit_tasks %}
+    {% if can_edit_tasks and not card.band_first %}
     <button type="button" class="btn next-add" data-next-add>+ Add a task</button>
     {% endif %}
   </div>

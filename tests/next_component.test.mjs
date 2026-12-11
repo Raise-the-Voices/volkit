@@ -40,7 +40,11 @@ function makeKit(answer) {
 }
 
 // Mount the card and let it finish its work.
-async function mount({ answer, canEdit = false } = {}) {
+//
+// With `banded`, the card is in a grid with the band's own row above it, and
+// the editor's button is on that row: the band names the card it heads, and
+// the card finds its band that way.
+async function mount({ answer, canEdit = false, banded = false } = {}) {
   const kit = makeKit(answer);
   const page = makePage({ source: SOURCE, name: 'next', kit });
   const Element = page.defined['volkit-do-this-next'];
@@ -51,17 +55,61 @@ async function mount({ answer, canEdit = false } = {}) {
   // component looks for both.
   const section = page.document.createElement('section');
   section.className = 'next-section';
+  section.setAttribute('data-card', 'do-this-next');
   const dialog = page.document.createElement('dialog');
   dialog.setAttribute('id', 'next-dialog');
+  // The form inside the dialog, with the parts the editor's opening needs.
+  const form = page.document.createElement('form');
+  form.setAttribute('id', 'next-form');
+  const fields = page.document.createElement('div');
+  fields.className = 'next-fields';
+  const actions = page.document.createElement('div');
+  actions.className = 'next-dialog-actions';
+  const remove = page.document.createElement('button');
+  remove.setAttribute('data-next-delete', '');
+  remove.hidden = true;
+  const confirm = page.document.createElement('div');
+  confirm.setAttribute('data-next-confirm', '');
+  confirm.hidden = true;
+  const title = page.document.createElement('input');
+  title.setAttribute('name', 'title');
+  fields.appendChild(title);
+  actions.appendChild(remove);
+  form.appendChild(fields);
+  form.appendChild(actions);
+  form.appendChild(confirm);
+  dialog.appendChild(form);
   section.appendChild(dialog);
   section.appendChild(host);
+
+  let band = null;
+  if (banded) {
+    // The grid, the band's row above the section, and the editor's button on
+    // that row.
+    const grid = page.document.createElement('div');
+    band = page.document.createElement('section');
+    band.className = 'dash-band';
+    band.setAttribute('data-band-for', 'do-this-next');
+    const add = page.document.createElement('button');
+    add.setAttribute('data-next-add', '');
+    add.textContent = '+ Add a task';
+    band.appendChild(add);
+    grid.appendChild(band);
+    grid.appendChild(section);
+  } else {
+    const add = page.document.createElement('button');
+    add.setAttribute('data-next-add', '');
+    add.textContent = '+ Add a task';
+    section.appendChild(add);
+  }
+
   host.connectedCallback();
 
   // Let the promises settle.
   await new Promise((resolve) => setTimeout(resolve, 0));
   await new Promise((resolve) => setTimeout(resolve, 0));
   await new Promise((resolve) => setTimeout(resolve, 0));
-  return { host, kit, section };
+  return { host, kit, section, band };
 }
 
 // The rows of the list.
@@ -488,4 +536,31 @@ test('the editor`s own controls are on a row of their own', async () => {
   const edit = host.querySelector('.next-item-edit');
   assert.ok(edit, 'there are no editor`s controls');
   assert.equal(edit.parentNode.className, 'next-actions');
+});
+
+test('the button on the band`s row opens the form', async () => {
+  // The editor's button sits on the band's own row, beside the band's name,
+  // outside the section card. The card finds its band by the name the band
+  // gives it, and the button still opens the form.
+  const { host, band } = await mount({
+    answer: anAnswer([aTask()], { can_edit: true }),
+    banded: true,
+  });
+  assert.ok(band, 'there is no band');
+  const add = band.querySelector('[data-next-add]');
+  assert.ok(add, 'there is no button on the band`s row');
+  add.click();
+  await settle();
+  assert.equal(host.dialog.open, true, 'the form did not open');
+});
+
+test('the button in the section opens the form when there is no band', async () => {
+  const { host } = await mount({
+    answer: anAnswer([aTask()], { can_edit: true }),
+  });
+  const add = host.section.querySelector('[data-next-add]');
+  assert.ok(add, 'there is no button in the section');
+  add.click();
+  await settle();
+  assert.equal(host.dialog.open, true, 'the form did not open');
 });

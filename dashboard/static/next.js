@@ -117,6 +117,7 @@
       this.status.className = 'next-status';
       this.status.setAttribute('role', 'status');
       this.section = this.closest('.next-section');
+      this.band = this.findBand();
       this.dialog = this.section ? this.section.querySelector('#next-dialog') : null;
       this.form = this.dialog ? this.dialog.querySelector('#next-form') : null;
       this.confirm = this.form ? this.form.querySelector('[data-next-confirm]') : null;
@@ -488,10 +489,28 @@
         });
     }
 
+    // The band this section heads, when it heads one. The band's own row
+    // carries the editor's button, beside the band's name, so this is where the
+    // button is looked for. The band names the card it heads, so the band is
+    // the one that says this section's own name.
+    findBand() {
+      if (!this.section) return null;
+      var id = this.section.getAttribute('data-card');
+      if (!id) return null;
+      var grid = this.section.parentNode;
+      if (!grid) return null;
+      var bands = grid.querySelectorAll('[data-band-for]');
+      for (var i = 0; i < bands.length; i++) {
+        if (bands[i].getAttribute('data-band-for') === id) return bands[i];
+      }
+      return null;
+    }
+
     // The editor's form: add a task, change one, or delete one.
     wire() {
       var host = this;
       var add = this.section ? this.section.querySelector('[data-next-add]') : null;
+      if (!add && this.band) add = this.band.querySelector('[data-next-add]');
       if (add) add.addEventListener('click', function () { host.openForm(null); });
       if (!this.form) return;
       this.form.addEventListener('submit', function (event) {

@@ -6,9 +6,12 @@ the name of the band of cards under it.
 {% endcomment %}
 {% load dashboard_tags %}
 {% if card.band %}
-<section class="dash-band{% if card.band_first %} dash-band-first{% endif %}" data-card="{{ card.id }}" data-w="{{ card.w }}" data-band-heading>
+<section class="dash-band{% if card.band_first %} dash-band-first{% endif %}" data-card="{{ card.id }}" data-w="{{ card.w }}" data-band-heading{% if card.band_section %} data-band-for="{{ card.band_section }}"{% endif %}>
   <h2 class="dash-band-title" id="{{ card.id }}-title">{{ card.band_title }}</h2>
   {% if card.band_sub %}<span class="dash-band-sub">{{ card.band_sub }}</span>{% endif %}
+  {% if card.band_section == "do-this-next" and can_edit_tasks %}
+  <button type="button" class="btn next-add" data-next-add>+ Add a task</button>
+  {% endif %}
 </section>
 {% elif card.section %}{% include card.section with card=card %}
 {% else %}<section class="card" data-card="{{ card.id }}"{% if card.w %} data-w="{{ card.w }}"{% endif %} data-autohide>
