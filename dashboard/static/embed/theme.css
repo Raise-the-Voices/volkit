@@ -159,6 +159,15 @@
   --theme-shape-tree-leaf-h: 11px;  /* the leaf's own height */
   --theme-shape-tree-stem: 2px;     /* the stem the leaves sit on */
   --theme-shape-tree-sprout: 16px;  /* the sprout's own width */
+  /* The plant that stands where a step is not done yet: the seedling the mock
+     draws, with its leaves, its stem and the ground it stands on. */
+  --theme-shape-tree-sprout-w: 12px;      /* the plant's own width */
+  --theme-shape-tree-sprout-h: 14px;      /* the plant's own height */
+  --theme-shape-tree-sprout-leaf-w: 6px;  /* one leaf of the plant */
+  --theme-shape-tree-sprout-leaf-h: 3px;  /* one leaf's own height */
+  --theme-shape-tree-sprout-stem-h: 3px;  /* the stem below the leaves */
+  --theme-shape-tree-ground-w: 10px;      /* the line of ground under it */
+  --theme-shape-tree-ground-h: 2px;       /* the ground's own thickness */
   --theme-shape-badge: 26px;        /* the round badge of an author */
   --theme-shape-clock: 12px;        /* the clock on a case's row */
   --theme-shape-badge-post: 28px;   /* the round badge on a post */

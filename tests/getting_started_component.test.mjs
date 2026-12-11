@@ -20,11 +20,24 @@ const SOURCE = readFileSync(join(ROOT, 'dashboard/static/embed/volkit.js'), 'utf
 // --- the page the component runs on ---------------------------------------
 
 // Mount the element and let it finish its work.
-async function mount({ answer }) {
+//
+// The kit is the test's own, so the test sees what the card wrote, and can say
+// what the server says back. A test that wants the card to keep quiet can pass
+// a `post` that never answers.
+async function mount({ answer, post }) {
+  const writes = [];
+  const kit = {
+    getJSON: () => Promise.resolve(answer),
+    post: (host, path, body) => {
+      writes.push({ path, body });
+      return post ? post(body) : Promise.resolve(answer);
+    },
+  };
   const page = makePage({
     source: SOURCE,
     name: 'embed/volkit',
     answers: { '/api/me/onboarding/': answer },
+    kit,
   });
   // The component is defined once its kit has loaded, so wait for that.
   await settle();
@@ -40,7 +53,7 @@ async function mount({ answer }) {
   host.connectedCallback();
   // Let the promises settle.
   await settle();
-  return { host, card, head };
+  return { host, card, head, writes };
 }
 
 // Let the promises settle.
@@ -130,6 +143,62 @@ test('the tree is one branch per step and no more', async () => {
   assert.equal(host.querySelectorAll('.gs-tree-slot').length, 1);
 });
 
+// --- the plant -------------------------------------------------------------
+
+test('a step that is not done carries a plant, and a step that is done carries a leaf', async () => {
+  const { host } = await mount({
+    answer: anAnswer([
+      aStep({ id: 'team-chat', done: true }),
+      aStep({ id: 'meet-team' }),
+    ]),
+  });
+  const slots = host.querySelectorAll('.gs-tree-slot');
+  const grown = slots[0].querySelector('.gs-tree-leaf');
+  const bud = slots[1].querySelector('.gs-tree-leaf');
+  assert.equal(grown.classList.contains('gs-sprout'), false,
+    'a step that is done carries a plant');
+  assert.equal(bud.classList.contains('gs-sprout'), true,
+    'a step that is not done carries no plant');
+});
+
+test('every step that is not done carries the same plant', async () => {
+  const { host } = await mount({
+    answer: anAnswer([
+      aStep({ id: 'team-chat' }),
+      aStep({ id: 'meet-team' }),
+      aStep({ id: 'case-tools' }),
+    ]),
+  });
+  const slots = host.querySelectorAll('.gs-tree-slot');
+  for (const slot of slots) {
+    const plant = slot.querySelector('.gs-tree-leaf');
+    assert.ok(plant, 'a branch has no mark of its own');
+    assert.equal(plant.classList.contains('gs-sprout'), true,
+      'a step that is not done carries no plant');
+  }
+});
+
+test('the certificate carries the same plant as the tree', async () => {
+  const { host } = await mount({ answer: FOUR_STEPS });
+  const seal = host.querySelector('.gs-seal');
+  assert.ok(seal, 'the certificate carries no mark');
+  assert.equal(seal.classList.contains('gs-sprout'), true,
+    'the certificate carries no plant');
+});
+
+test('a certificate that is earned carries a tick and not a plant', async () => {
+  const { host } = await mount({
+    answer: Object.assign({}, FOUR_STEPS, {
+      certificate: { ready: true, remaining: 0 },
+    }),
+  });
+  const seal = host.querySelector('.gs-seal');
+  assert.equal(seal.classList.contains('gs-done'), true,
+    'an earned certificate carries no tick');
+  assert.equal(seal.classList.contains('gs-sprout'), false,
+    'an earned certificate carries a plant');
+});
+
 // --- the list is still the list -------------------------------------------
 
 test('the list of steps is still there', async () => {
@@ -157,4 +226,115 @@ test('the count of steps done is still in the card`s heading', async () => {
   const count = head.querySelector('.gs-count');
   assert.ok(count, 'the heading has no count');
   assert.equal(count.textContent, '1/2');
+});
+
+// --- the tick ---------------------------------------------------------------
+
+// The server's answer after a write: the same steps, with the one that was
+// written now done (or not).
+function afterWrite(answer, body) {
+  return Object.assign({}, answer, {
+    steps: answer.steps.map((step) => (
+      step.id === body.step ? Object.assign({}, step, { done: body.done }) : step
+    )),
+    done: answer.steps.filter((step) => (
+      step.id === body.step ? body.done : step.done
+    )).length,
+    certificate: body.done
+      ? { ready: true, remaining: 0 }
+      : { ready: false, remaining: answer.steps.length },
+  });
+}
+
+test('the mark answers the tick at once, and not when the server says so', async () => {
+  // A server that never answers: the mark must answer anyway.
+  const { host } = await mount({
+    answer: anAnswer([aStep({ id: 'team-chat' })]),
+    post: () => new Promise(() => {}),
+  });
+  const slot = host.querySelector('.gs-tree-slot');
+  const box = host.querySelector('.gs-box');
+  box.tick();
+  assert.equal(box.checked, true, 'the tick did not take');
+  assert.equal(slot.classList.contains('gs-tree-slot-done'), true,
+    'the tree does not answer the tick at once');
+});
+
+test('a save that fails puts the mark back where it was', async () => {
+  const { host } = await mount({
+    answer: anAnswer([aStep({ id: 'team-chat' })]),
+    post: () => Promise.reject(new Error('the server said no')),
+  });
+  const slot = host.querySelector('.gs-tree-slot');
+  const box = host.querySelector('.gs-box');
+  box.tick();
+  await settle();
+  assert.equal(box.checked, false, 'the tick stayed on after the server said no');
+  assert.equal(slot.classList.contains('gs-tree-slot-done'), false,
+    'the tree kept the leaf after the server said no');
+});
+
+test('a second tick unticks the step', async () => {
+  const answer = anAnswer([aStep({ id: 'team-chat' })]);
+  const { host, writes } = await mount({
+    answer,
+    post: (body) => Promise.resolve(afterWrite(answer, body)),
+  });
+  const slot = host.querySelector('.gs-tree-slot');
+  const box = host.querySelector('.gs-box');
+  box.tick();
+  await settle();
+  assert.equal(slot.classList.contains('gs-tree-slot-done'), true,
+    'the first tick did not take');
+  box.tick();
+  await settle();
+  assert.equal(box.checked, false, 'the second tick did not untick');
+  assert.equal(slot.classList.contains('gs-tree-slot-done'), false,
+    'the tree kept the leaf after the second tick');
+  assert.deepEqual(writes.map((w) => w.body.done), [true, false],
+    'the card did not tell the server about the second tick');
+});
+
+test('a tick does not build the card again, so the tick keeps the focus', async () => {
+  const answer = anAnswer([aStep({ id: 'team-chat' })]);
+  const { host } = await mount({
+    answer,
+    post: (body) => Promise.resolve(afterWrite(answer, body)),
+  });
+  const box = host.querySelector('.gs-box');
+  // The shim gives a new proxy for every lookup, so the node is marked rather
+  // than compared.
+  box.setAttribute('data-mark', 'mine');
+  box.tick();
+  await settle();
+  const after = host.querySelector('.gs-box');
+  assert.equal(after.getAttribute('data-mark'), 'mine',
+    'the card was built again and the tick lost its focus');
+});
+
+test('the count in the heading follows the tick', async () => {
+  const answer = anAnswer([aStep({ id: 'team-chat' }), aStep({ id: 'meet-team' })]);
+  const { host, head } = await mount({
+    answer,
+    post: (body) => Promise.resolve(afterWrite(answer, body)),
+  });
+  const count = head.querySelector('.gs-count');
+  assert.equal(count.textContent, '0/2');
+  host.querySelector('.gs-box').tick();
+  assert.equal(count.textContent, '1/2', 'the count did not follow the tick');
+});
+
+test('the certificate follows the tick', async () => {
+  const answer = anAnswer([aStep({ id: 'team-chat' })]);
+  const { host } = await mount({
+    answer,
+    post: (body) => Promise.resolve(afterWrite(answer, body)),
+  });
+  const seal = host.querySelector('.gs-seal');
+  assert.equal(seal.classList.contains('gs-sprout'), true,
+    'the certificate carries no plant before the step is done');
+  host.querySelector('.gs-box').tick();
+  await settle();
+  assert.equal(seal.classList.contains('gs-done'), true,
+    'the certificate did not follow the tick');
 });
