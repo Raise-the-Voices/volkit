@@ -1,6 +1,13 @@
 # Deploys main to the RTV server (VM 513, dash.raisethevoices.org) once CI passes on it.
 # The key is forced on the server to run /usr/local/sbin/update-volkit and nothing else.
 # Repo secrets: RTV_SSH_HOST, RTV_SSH_PORT, RTV_SSH_KEY.
+#
+# The deploy runs the commit CI tested, not the branch's tip. Two merges in a
+# row then deploy the right thing twice, instead of the second deploy carrying
+# the first's code: the tip of main moves while the deploy is running.
+#
+# For a manual run, the commit to deploy is given in the workflow's input; it
+# defaults to main's tip, which is what a person means by "deploy now".
 name: Deploy
 
 on:
@@ -9,6 +16,11 @@ on:
     types: [completed]
     branches: [main]
   workflow_dispatch:
+    inputs:
+      ref:
+        description: 'The commit to deploy (a SHA, or main for the tip)'
+        required: false
+        default: main
 
 jobs:
   deploy:
@@ -16,6 +28,30 @@ jobs:
     runs-on: ubuntu-latest
     concurrency: deploy-rtv
     steps:
+      - name: The commit to deploy
+        id: version
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_REF: ${{ github.event.inputs.ref }}
+          RUN_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          set -euo pipefail
+          # The value comes from the event, not from the script: it is put in the
+          # environment, so it is never run as shell.
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            ref="${INPUT_REF:-main}"
+          else
+            ref="$RUN_SHA"
+          fi
+          # A commit is a run of hex, or the name of a branch. Anything else is
+          # a mistake, and it is caught here rather than on the server.
+          if ! printf '%s' "$ref" | grep -Eq '^[0-9a-f]{7,40}$|^[A-Za-z0-9._/-]+$'; then
+            echo "not a commit or a branch: $ref" >&2
+            exit 1
+          fi
+          echo "ref=$ref" >> "$GITHUB_OUTPUT"
+          echo "deploying $ref"
+
       - name: Run the update script on the server
         uses: appleboy/ssh-action@v1.2.0
         with:
@@ -23,4 +59,4 @@ jobs:
           port: ${{ secrets.RTV_SSH_PORT }}
           username: deployer
           key: ${{ secrets.RTV_SSH_KEY }}
-          script: sudo /usr/local/sbin/update-volkit
+          script: sudo /usr/local/sbin/update-volkit ${{ steps.version.outputs.ref }}
