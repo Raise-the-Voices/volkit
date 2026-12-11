@@ -168,8 +168,27 @@
 
   // The list, the certificate and the guide, drawn from what the server says.
   function paintGettingStarted(host, data, kit) {
+    var parts = buildCard(host, data, kit);
+    host.replaceChildren(parts.tree, parts.list, parts.certificate.block);
+    if (safeUrl(data.guide_url)) {
+      var guide = link('Open the onboarding guide →', data.guide_url);
+      guide.className = 'gs-guide';
+      host.appendChild(guide);
+    }
+    kit.busy(host, false);
+    host.hidden = false;
+    countIn(host, countDone(parts), parts.steps.length);
+    foldIn(host);
+  }
+
+  // The card's parts, and the handles on them. The card is built once, and a
+  // tick changes the marks in it: the box, the plant on the tree, the count of
+  // the step, and the count in the card's heading. The card itself is not
+  // built again, so a tick keeps the focus the person gave it.
+  function buildCard(host, data, kit) {
     var list = document.createElement('ol');
     list.className = 'gs-list';
+    var steps = [];
     data.steps.forEach(function (step) {
       var li = document.createElement('li');
       li.className = 'gs-step';
@@ -178,36 +197,79 @@
       box.className = 'gs-box';
       box.checked = !!step.done;
       box.setAttribute('aria-label', step.label);
-      box.addEventListener('change', function () {
-        box.disabled = true;
-        kit.post(host, '/api/me/onboarding/', { step: step.id, done: box.checked })
-          .then(function (fresh) { if (fresh) paintGettingStarted(host, fresh, kit); })
-          .catch(function () { box.disabled = false; box.checked = !box.checked; });
-      });
       var text = document.createElement('span');
       text.className = 'gs-text';
       if (safeUrl(step.url)) text.appendChild(link(step.label, step.url));
       else text.textContent = step.label;
-      li.appendChild(box);
-      li.appendChild(text);
       // How many of the step's own parts are done. A step is one thing here, so
       // it is 1 of 1 once it is ticked and 0 of 1 before.
       var count = document.createElement('span');
       count.className = 'gs-count-step';
       count.textContent = step.done ? '1/1' : '0/1';
+      li.appendChild(box);
+      li.appendChild(text);
       li.appendChild(count);
       list.appendChild(li);
+      steps.push({ id: step.id, box: box, count: count });
     });
-    host.replaceChildren(treeBlock(data), list, certificateBlock(data));
-    if (safeUrl(data.guide_url)) {
-      var guide = link('Open the onboarding guide →', data.guide_url);
-      guide.className = 'gs-guide';
-      host.appendChild(guide);
-    }
-    kit.busy(host, false);
-    host.hidden = false;
-    countIn(host, data);
-    foldIn(host);
+    var parts = { tree: treeBlock(data), list: list, certificate: certificateBlock(data), steps: steps };
+    steps.forEach(function (one, index) {
+      one.box.addEventListener('change', function () {
+        tickOne(host, parts, one, index, kit);
+      });
+    });
+    return parts;
+  }
+
+  // A step is ticked. The mark answers at once, so the tree and the box never
+  // disagree: they are one thing, and they say the same thing the moment the
+  // person acts. The server is told, and the card is not built again.
+  function tickOne(host, parts, one, index, kit) {
+    var done = one.box.checked;
+    setMark(parts, index, done);
+    one.count.textContent = done ? '1/1' : '0/1';
+    countIn(host, countDone(parts), parts.steps.length);
+    // The box is held still while the write is on its way, so a second click
+    // cannot write twice. It is let go again as soon as the server has said.
+    one.box.disabled = true;
+    kit.post(host, '/api/me/onboarding/', { step: one.id, done: done })
+      .then(function (fresh) {
+        one.box.disabled = false;
+        if (!fresh) return;
+        // The server's own answer is the truth, and the card follows it.
+        if (fresh.steps) {
+          fresh.steps.forEach(function (step, at) {
+            var mine = parts.steps[at];
+            if (!mine || mine.id !== step.id) return;
+            mine.box.checked = !!step.done;
+            setMark(parts, at, !!step.done);
+            mine.count.textContent = step.done ? '1/1' : '0/1';
+          });
+        }
+        if (fresh.certificate) setCertificate(parts.certificate, fresh.certificate);
+        countIn(host, countDone(parts), parts.steps.length);
+      })
+      .catch(function () {
+        // The server did not take it. The mark goes back to where it was, so
+        // the tree and the box say the same thing again.
+        one.box.checked = !done;
+        setMark(parts, index, !done);
+        one.count.textContent = done ? '0/1' : '1/1';
+        one.box.disabled = false;
+        countIn(host, countDone(parts), parts.steps.length);
+      });
+  }
+
+  // The mark on a step's branch: a leaf for a step that is done, a plant for
+  // one that is not. They are the same element, so the mark and the box are
+  // always one thing and never disagree.
+  function setMark(parts, index, done) {
+    var slot = parts.tree.querySelectorAll('.gs-tree-slot')[index];
+    if (!slot) return;
+    var leaf = slot.querySelector('.gs-tree-leaf');
+    if (!leaf) return;
+    slot.classList.toggle('gs-tree-slot-done', done);
+    leaf.className = done ? 'gs-tree-leaf' : 'gs-tree-leaf gs-sprout';
   }
 
   // The tree: a stem down the left of the steps, with a leaf on each step
@@ -236,7 +298,7 @@
       var branch = document.createElement('span');
       branch.className = 'gs-tree-branch';
       var leaf = document.createElement('span');
-      leaf.className = 'gs-tree-leaf';
+      leaf.className = step.done ? 'gs-tree-leaf' : 'gs-tree-leaf gs-sprout';
       branch.appendChild(leaf);
       slot.appendChild(branch);
       slots.appendChild(slot);
@@ -253,7 +315,7 @@
     var row = document.createElement('div');
     row.className = 'gs-cert';
     var seal = document.createElement('span');
-    seal.className = cert.ready ? 'gs-seal gs-done' : 'gs-seal';
+    seal.className = cert.ready ? 'gs-seal gs-done' : 'gs-seal gs-sprout';
     var title = document.createElement('span');
     title.className = 'gs-cert-title';
     title.textContent = 'Onboarding certificate';
@@ -264,7 +326,14 @@
     hint.textContent = certificateCopy(cert.remaining || 0);
     block.appendChild(row);
     block.appendChild(hint);
-    return block;
+    return { block: block, seal: seal, hint: hint };
+  }
+
+  // The certificate's mark and its words.
+  function setCertificate(certificate, cert) {
+    if (!certificate) return;
+    certificate.seal.className = cert.ready ? 'gs-seal gs-done' : 'gs-seal gs-sprout';
+    certificate.hint.textContent = certificateCopy(cert.remaining || 0);
   }
 
   // The mock's own sentences: what is left, and what it brings. The guide
@@ -276,8 +345,16 @@
     return left + '. Finish it to receive your certificate.';
   }
 
+  // How many of the steps are done. It is counted from the boxes, so it is
+  // right the moment a step is ticked, and does not wait for the server.
+  function countDone(parts) {
+    var done = 0;
+    parts.steps.forEach(function (one) { if (one.box.checked) done++; });
+    return done;
+  }
+
   // The count sits in the card's heading, where the mock puts the index's numbers.
-  function countIn(host, data) {
+  function countIn(host, done, total) {
     var card = host.closest('.card');
     if (!card) return;
     var head = card.querySelector('.card-header');
@@ -288,8 +365,8 @@
       count.className = 'gs-count';
       head.appendChild(count);
     }
-    count.textContent = data.done + '/' + data.total;
-    count.setAttribute('title', data.done + ' of ' + data.total + ' steps done');
+    count.textContent = done + '/' + total;
+    count.setAttribute('title', done + ' of ' + total + ' steps done');
   }
 
   // The button that opens the checklist on a narrow screen. There the card
