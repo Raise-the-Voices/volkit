@@ -186,6 +186,11 @@ others see who holds it by name, so nobody works on the same task twice, and onl
 holder can let it go. Each list shows one task to begin with, so a long list does not
 stretch the page, and "Read more (N more)" opens the rest of both.
 
+The number on that button is the tasks that are waiting behind the ones on show, counted
+from the groups that build the rows, so it follows a task that is added, deleted or
+opened. A heading is not a task, and only a task row is counted. One click opens every
+group, so the button and the page always agree about what is open.
+
 A row's id says where it came from: `local:<n>` for this app's own, `board:<slug>:<ref>`
 for the board's. Only the number after the colon addresses a task of this app's own, so
 one can never be taken for the other.
