@@ -91,6 +91,27 @@ def theme_tokens():
     }
 
 
+def dark_tokens():
+    """The dark block's tokens, as {name: value}.
+
+    The dark block is the one the reader's system asks for. A token that is
+    only in the light block keeps its light value on a dark page: a pale word
+    on a dark card, or a dark card that is not there.
+    """
+    css = THEME.read_text()
+    block = re.search(r"prefers-color-scheme: dark\)\s*\{\s*:root\s*\{(.*?)\n  \}", css, re.S)
+    assert block, "theme.css has no dark block"
+    return {
+        name: value.strip()
+        for name, value in re.findall(r"(--[\w-]+)\s*:\s*([^;]+);", block.group(1))
+    }
+
+
+def is_colour(value):
+    """Whether a value is a colour, and so has to be read for the dark."""
+    return bool(re.search(r"#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\(", value))
+
+
 def tight(value):
     """A value with the whitespace taken out, so two spellings of one value match."""
     return re.sub(r"\s+", "", value)
@@ -150,6 +171,28 @@ def test_the_theme_has_a_value_for_every_token_it_uses():
             assert name in tokens, f"{path.name} names {name}, which the theme does not have"
 
 
+def test_every_colour_is_read_for_the_dark():
+    """A colour that the dark block does not have keeps its light value on a
+    dark page: a pale word on a dark card, a light chip on a dark card, a dark
+    card that is not there. Every colour in the light block is read again for
+    the dark."""
+    light = theme_tokens()
+    dark = dark_tokens()
+    for name, value in light.items():
+        if not is_colour(value):
+            continue
+        assert name in dark, f"{name} is {value!r}, and the dark page has no value for it"
+
+
+def test_the_dark_block_reads_no_colour_the_light_block_does_not_have():
+    """A value for the dark that names a token the light does not have is a
+    colour nothing uses: a second place to change it."""
+    light = theme_tokens()
+    dark = dark_tokens()
+    for name in dark:
+        assert name in light, f"the dark block has {name}, which the light block does not have"
+
+
 def test_no_font_size_is_written_outside_the_theme():
     """A size written in a stylesheet is a second place to change it. The theme
     holds the scale; every rule names a step of it."""
@@ -206,17 +249,16 @@ def test_the_type_scale_is_a_ladder():
     assert sizes == sorted(sizes, reverse=True), f"the scale is not a ladder: {sizes}"
 
 
-def test_a_task_s_title_is_its_own_card_s_heading():
-    """A task is a card of its own, so its title is that card's heading: the
-    same size as any other card's heading, and under the section's heading
-    above it."""
+def test_a_task_s_title_is_not_bigger_than_the_card_it_is_in():
+    """The card's heading is the biggest thing in the card: a task in the list
+    is under it, not over it."""
     tokens = theme_tokens()
 
     def size(name):
         return float(tokens[name].replace("px", ""))
 
     assert size("--theme-size-task-title") <= size("--theme-size-section")
-    assert size("--theme-size-task-title") == size("--theme-size-card-title")
+    assert size("--theme-size-task-title") <= size("--theme-size-card-title")
 
 
 def test_the_form_s_title_is_bigger_than_a_field_s_label():
@@ -261,4 +303,41 @@ def test_the_placeholder_s_bars_are_widths_in_percent():
         css = (STATIC / name).read_text()
         for decl in re.findall(r"\.vk?-?bar[^{}]*\{[^}]*width\s*:\s*([^;]+);", css):
             assert "%" in decl or "var(" in decl, f"{name} writes a bar width: {decl!r}"
+
+
+DESIGN_SYSTEM = ROOT / "docs" / "design-system.md"
+
+
+def test_the_design_system_names_every_token():
+    """The doc is the design system in writing. A token the theme holds and the
+    doc does not name is a token nobody can find."""
+    if not DESIGN_SYSTEM.exists():
+        return
+    doc = DESIGN_SYSTEM.read_text()
+    for name in theme_tokens():
+        assert name in doc, f"the design system does not name {name}"
+
+
+def test_the_design_system_holds_the_theme_s_values():
+    """The doc says what the theme says. A value in the doc that the theme does
+    not have is a second place to change it."""
+    if not DESIGN_SYSTEM.exists():
+        return
+    doc = DESIGN_SYSTEM.read_text()
+    tokens = theme_tokens()
+    dark = dark_tokens()
+    for row in re.findall(r"\|\s*`(--theme-[\w-]+)`\s*\|([^|]*)\|([^|]*)\|", doc):
+        name, light_cell, dark_cell = row[0], row[1], row[2]
+        if name not in tokens:
+            continue
+        for cell, source in ((light_cell, tokens), (dark_cell, dark)):
+            value = cell.strip().strip("`").split("`")[0].strip()
+            if not value or value.startswith("—") or "/" in value:
+                continue
+            if name not in source:
+                continue
+            assert tight(value) == tight(source[name]), (
+                f"the design system says {name} is {value!r}, the theme has {source[name]!r}"
+            )
+
 
