@@ -192,6 +192,9 @@
   --theme-shape-tree-ground-h: 2px;       /* the ground's own thickness */
   --theme-shape-badge: 26px;        /* the round badge of an author */
   --theme-shape-clock: 12px;        /* the clock on a case's row */
+  --theme-shape-calendar: 14px;     /* the calendar on the team's call line */
+  --theme-shape-calendar-band: 4px; /* the band's height across the calendar's top */
+  --theme-shape-calendar-rings: 3px; /* the two rings that hold the calendar up */
   --theme-shape-badge-post: 28px;   /* the round badge on a post */
   --theme-shape-badge-team: 30px;   /* the round badge on a team member */
   /* The height of a row of the getting-started list. The tree's leaves stand
@@ -240,6 +243,9 @@
   --theme-radius: 7px;
   --theme-radius-card: 10px;
   --theme-radius-pill: 999px;
+  /* The corner of a small mark: the calendar on the team's call line. It is
+     small, so it is not the radius of a card. */
+  --theme-radius-mark: 3px;
   --theme-shadow: 0 1px 3px rgba(31, 26, 22, 0.09);
   --theme-shadow-menu: 0 6px 20px rgba(31, 26, 22, 0.10);
 }
