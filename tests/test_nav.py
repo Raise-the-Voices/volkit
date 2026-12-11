@@ -66,6 +66,21 @@ def test_a_place_an_admin_wrote_is_not_a_place_in_the_bar(client, person_signed_
     assert "RTV site" in [p["label"] for p in got["places"]]
 
 
+@override_settings(**PLACES_ON)
+def test_a_place_an_admin_wrote_keeps_the_mark_of_the_place_it_names(client, person_signed_in):
+    """The admin's own words for the task board still carry the board's mark, and
+    the bar carries the place once: the admin's words replace the setting's."""
+    from dashboard.models import NavPlace
+    NavPlace.objects.create(label="Tasks", url="https://tasks.example/")
+    with mock.patch.object(nav, "team_for", return_value=None):
+        got = client.get("/api/nav/").json()["tools"]
+    board_pill = [t for t in got if t["label"] == "Tasks"]
+    assert len(board_pill) == 1
+    assert board_pill[0]["kind"] == "board"
+    # The setting's own words for the same place are not shown as well.
+    assert [t["label"] for t in got].count("Task board") == 0
+
+
 # --- the notes --------------------------------------------------------------
 
 @override_settings(**PLACES_ON)

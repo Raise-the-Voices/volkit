@@ -86,13 +86,28 @@ def test_the_guide_is_the_one_the_onboarding_list_names():
     assert got[0]["url"] == guide
 
 
-def test_a_place_keeps_the_name_this_app_gives_it():
-    """Every page of the product names a place the same way. The admin's own
-    words for a place are a link to it, not a new name for it."""
+def test_a_place_keeps_the_name_this_app_gives_it(db):
+    """Every page of the product names a place the same way, when no admin has
+    named it otherwise."""
     with override_settings(VOLKIT_TASK_BOARD_URL="https://tasks.example/",
                            VOLKIT_CASES_URL="", VOLKIT_TEAM_CHAT_URL="", VOLKIT_HELP_NAME=""):
         got = row()
     assert [t["label"] for t in got] == ["Task board", "Onboarding guide"]
+    assert got[0]["url"] == "https://tasks.example/"
+
+
+def test_an_admin_s_words_are_the_name_the_place_goes_by(db):
+    """A place is named by whoever named it last: the settings say "Task board"
+    and an admin says "Tasks", and both are the task board. The admin's words
+    are the ones the bar shows, and the place keeps the kind of the place whose
+    address it names."""
+    from dashboard.models import NavPlace
+    NavPlace.objects.create(label="Tasks", url="https://tasks.example/")
+    with override_settings(VOLKIT_TASK_BOARD_URL="https://tasks.example/",
+                           VOLKIT_CASES_URL="", VOLKIT_TEAM_CHAT_URL="", VOLKIT_HELP_NAME=""):
+        got = row()
+    assert [t["label"] for t in got] == ["Tasks", "Onboarding guide"]
+    assert got[0]["kind"] == "board"
     assert got[0]["url"] == "https://tasks.example/"
 
 
@@ -108,7 +123,7 @@ def test_a_place_the_row_does_not_show_is_not_added(db):
     assert [t["label"] for t in got] == ["Onboarding guide"]
 
 
-def test_the_same_place_is_one_link_whether_or_not_it_carries_a_slash():
+def test_the_same_place_is_one_link_whether_or_not_it_carries_a_slash(db):
     with override_settings(VOLKIT_TASK_BOARD_URL="https://tasks.example",
                            VOLKIT_CASES_URL="", VOLKIT_TEAM_CHAT_URL="", VOLKIT_HELP_NAME=""):
         got = row()
@@ -116,7 +131,7 @@ def test_the_same_place_is_one_link_whether_or_not_it_carries_a_slash():
     assert [t["url"] for t in got].count("https://tasks.example/") == 1
 
 
-def test_no_address_is_in_the_row_twice():
+def test_no_address_is_in_the_row_twice(db):
     """The row holds no address twice for the same kind of place.
 
     The person and the chat are two different places, so an address they share
@@ -135,7 +150,7 @@ def test_no_address_is_in_the_row_twice():
         assert len(addresses) == len(set(addresses)), kind + " is a link twice"
 
 
-def test_a_place_with_no_name_is_left_out():
+def test_a_place_with_no_name_is_left_out(db):
     with override_settings(VOLKIT_TASK_BOARD_URL="", VOLKIT_CASES_URL="",
                            VOLKIT_TEAM_CHAT_URL="", VOLKIT_HELP_NAME=""):
         got = row()
@@ -210,7 +225,7 @@ def test_one_address_is_one_link_though_the_tools_name_it_twice():
         assert [t["url"] for t in got].count("https://help.example/onboarding/") == 1
 
 
-def test_the_row_reads_in_the_order_the_places_are_read():
+def test_the_row_reads_in_the_order_the_places_are_read(db):
     """The row reads in the order the places are read: the board, the cases,
     the guide, the chat, and the person to ask."""
     with override_settings(VOLKIT_TASK_BOARD_URL="https://tasks.example/",
