@@ -222,6 +222,11 @@ The round marks: `--theme-shape-badge` 26px (an author), `--theme-shape-badge-po
 post), `--theme-shape-badge-team` 30px (a team member), `--theme-shape-clock` 12px (a case's
 row).
 
+The calendar on the team's call line: `--theme-shape-calendar` 14px (the calendar's own
+width), `--theme-shape-calendar-band` 4px (the band's height across its top),
+`--theme-shape-calendar-rings` 3px (the two rings it hangs on), and
+`--theme-radius-mark` 3px (the corner of a small mark).
+
 ## Where the mock and the working tree differ
 
 Two places where the mockup in `UI/` and the working tree did not agree. The theme now follows
