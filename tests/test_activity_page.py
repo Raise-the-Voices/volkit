@@ -34,16 +34,15 @@ def person(db):
     return get_user_model().objects.create_user(username="a@example.com", email="a@example.com")
 
 
-def test_the_section_is_on_the_dashboard(client, person):
-    OnboardingState.objects.create(user=person, done=["team-chat"])
-    client.force_login(person)
+def test_the_section_is_on_the_dashboard(client, started):
+    client.force_login(started)
     page = client.get("/").content.decode()
     assert 'data-card="activity-mine"' in page
     assert "Your activity" in page
 
 
 @override_settings(VOLKIT_GHOST_URL="https://ghost.example", VOLKIT_GHOST_CONTENT_KEY="k")
-def test_the_news_card_is_there_when_there_are_posts(client, person):
+def test_the_news_card_is_there_when_there_are_posts(client, started):
     """The news is a card of its own, and it is there when there is a source
     to read."""
     from django.core.cache import cache
@@ -52,7 +51,7 @@ def test_the_news_card_is_there_when_there_are_posts(client, person):
     posts = [{"title": "A new report", "url": "https://ghost.example/a/",
               "published_at": "2026-09-01T10:00:00.000Z"}]
     with mock.patch("ghost.client._get", return_value={"posts": posts}):
-        client.force_login(person)
+        client.force_login(started)
         page = client.get("/").content.decode()
     assert 'data-card="activity-news"' in page
     assert "<volkit-news" in page
@@ -77,17 +76,16 @@ def test_the_two_cards_share_a_row(client, person):
 
 
 @override_settings(VOLKIT_GHOST_URL="https://ghost.example", VOLKIT_GHOST_CONTENT_KEY="k")
-def test_the_news_and_the_activity_are_beside_each_other(client, person):
-    """They are read across: the news first, the person's own activity after
+def test_the_news_and_the_activity_are_beside_each_other(client, started):
+    """They are read across: the news first, the volunteer's own activity after
     it, on the same row."""
     from django.core.cache import cache
     from unittest import mock
     cache.clear()
     posts = [{"title": "A new report", "url": "https://ghost.example/a/",
               "published_at": "2026-09-01T10:00:00.000Z"}]
-    OnboardingState.objects.create(user=person, done=["team-chat"])
     with mock.patch("ghost.client._get", return_value={"posts": posts}):
-        client.force_login(person)
+        client.force_login(started)
         page = client.get("/").content.decode()
     grid = page.index("<dashboard-grid")
     end = page.index("</dashboard-grid>")
@@ -97,9 +95,8 @@ def test_the_news_and_the_activity_are_beside_each_other(client, person):
     assert mine == news + 1, "the two are not beside each other"
 
 
-def test_the_persons_activity_column_is_there_when_they_have_done_something(client, person):
-    OnboardingState.objects.create(user=person, done=["team-chat"])
-    client.force_login(person)
+def test_the_persons_activity_column_is_there_when_they_have_done_something(client, started):
+    client.force_login(started)
     page = client.get("/").content.decode()
     assert "<volkit-my-activity" in page
 
@@ -115,14 +112,14 @@ def test_the_news_column_is_not_there_when_ghost_is_unset(client, person):
 
 
 @override_settings(VOLKIT_GHOST_URL="https://ghost.example", VOLKIT_GHOST_CONTENT_KEY="k")
-def test_the_news_column_is_there_when_there_are_posts(client, person):
+def test_the_news_column_is_there_when_there_are_posts(client, started):
     from django.core.cache import cache
     from unittest import mock
     cache.clear()
     posts = [{"title": "A new report", "url": "https://ghost.example/a/",
               "published_at": "2026-09-01T10:00:00.000Z"}]
     with mock.patch("ghost.client._get", return_value={"posts": posts}):
-        client.force_login(person)
+        client.force_login(started)
         page = client.get("/").content.decode()
     assert "<volkit-news" in page
     assert "See everything →" in page
@@ -130,12 +127,12 @@ def test_the_news_column_is_there_when_there_are_posts(client, person):
 
 
 @override_settings(VOLKIT_GHOST_URL="https://ghost.example", VOLKIT_GHOST_CONTENT_KEY="k")
-def test_ghost_down_does_not_break_the_page(client, person):
+def test_ghost_down_does_not_break_the_page(client, started):
     from django.core.cache import cache
     from unittest import mock
     cache.clear()
     with mock.patch("ghost.client._get", side_effect=OSError):
-        client.force_login(person)
+        client.force_login(started)
         assert client.get("/").status_code == 200
 
 
@@ -179,8 +176,8 @@ def test_the_other_apps_component_is_in_the_news_column(client, person):
            'data-up="https://cases.example"></rtv-activity>' in page
 
 
-def test_the_script_is_on_the_page(client, person):
-    client.force_login(person)
+def test_the_script_is_on_the_page(client, started):
+    client.force_login(started)
     page = client.get("/").content.decode()
     assert "activity.js" in page
 

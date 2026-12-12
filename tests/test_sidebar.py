@@ -1,7 +1,7 @@
 """The sidebar: the page's own column beside the grid, where Getting started
 sits and stays in view while the page scrolls.
 
-The mock (demos.linkedtrust.us/i/rtv-volunteer-dash/) puts the onboarding list
+The mock (demos.linkedtrust.us/i/rtv-started-dash/) puts the onboarding list
 in a sticky column on the left. A card of the grid cannot do that: the grid
 holds the card in a cell, and a card cannot travel out of its cell. So the card
 leaves the grid, and the page gives it a column of its own.
@@ -36,9 +36,9 @@ def media(query):
     return CSS[i + 1:j - 1]
 
 
-def test_the_getting_started_card_is_in_the_sidebar(client, person):
+def test_the_getting_started_card_is_in_the_sidebar(client, started):
     """The card is in the page's own column, beside the grid."""
-    client.force_login(person)
+    client.force_login(started)
     page = client.get("/").content.decode()
     side = page.index('<aside class="dash-side">')
     end = page.index("</aside>")
@@ -47,9 +47,9 @@ def test_the_getting_started_card_is_in_the_sidebar(client, person):
     assert 'data-card="getting-started"' in page[side:end]
 
 
-def test_the_grid_holds_the_cards_a_person_arranges(client, person):
+def test_the_grid_holds_the_cards_a_person_arranges(client, started):
     """The grid holds the rest, and only the rest."""
-    client.force_login(person)
+    client.force_login(started)
     page = client.get("/").content.decode()
     grid = page.index("<dashboard-grid")
     end = page.index("</dashboard-grid>")

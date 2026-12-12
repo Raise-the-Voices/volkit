@@ -33,7 +33,7 @@ def places_rows(db):
         NavPlace.objects.create(label=label, url=url, order=i)
 
 
-def test_the_footer_is_on_every_page(client, person, places_rows):
+def test_the_footer_is_on_every_page(client, started, places_rows):
     """The footer is the page's own chrome: it is on every page."""
     landing = client.get("/").content.decode()
     assert '<footer class="site-footer page">' in landing
@@ -43,7 +43,7 @@ def test_the_footer_is_on_every_page(client, person, places_rows):
     login = client.get("/auth/login/?error=1").content.decode()
     assert '<footer class="site-footer page">' in login
 
-    client.force_login(person)
+    client.force_login(started)
     dashboard = client.get("/").content.decode()
     assert '<footer class="site-footer page">' in dashboard
 

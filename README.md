@@ -60,6 +60,7 @@ Endpoints, scopes and the flow: `trust_claim_backend/docs/sso-integration.md`.
 |---|---|
 | `/` | Signed out: sign in. Signed in: the `home` dashboard |
 | `/d/<dashboard>/` | Another dashboard |
+| `/onboarding/` | The four steps of getting started, on a page of their own |
 | `/amplify/<id>/` | One post's own page: public, and the link a volunteer shares |
 | `/auth/login/?next=` | Sign in; `next` may be a path here or a URL on an origin in `EMBED_ORIGINS` |
 | `/static/embed/nav.js` | `<site-nav data-up="<this app>">`: the nav bar, for any other app to mount so everything looks like one place |
@@ -406,10 +407,10 @@ backend decides what the viewer may see; this app holds no permissions.
 
 ## Links
 
-`/`, `/d/<dashboard>/`, `/amplify/<id>/`, `/tasks/<id>/`, `/api/articles/team/`,
-`/api/articles/mine/`, `/api/amplify/`, `/api/amplify/<id>/`,
-`/api/amplify/<id>/share/`, `/api/cases/`, `/api/asks/`, `/api/asks/<id>/`,
-`/api/asks/<id>/draft/`, `/api/activity/mine/`, `/api/news/`,
+`/`, `/d/<dashboard>/`, `/onboarding/`, `/amplify/<id>/`, `/tasks/<id>/`,
+`/api/articles/team/`, `/api/articles/mine/`, `/api/amplify/`,
+`/api/amplify/<id>/`, `/api/amplify/<id>/share/`, `/api/cases/`, `/api/asks/`,
+`/api/asks/<id>/`, `/api/asks/<id>/draft/`, `/api/activity/mine/`, `/api/news/`,
 `/static/embed/volkit.js`, `/static/embed/volkit.css`, `/static/embed/grid.js`,
 `/static/amplify.js`, `/static/amplify/schema.mjs`, `/static/cases.js`,
 `/static/activity.js`, `/static/asks.js`, `/static/ask/schema.mjs`,

@@ -1,5 +1,5 @@
-"""The tasks a volunteer can pick up: the list, the editor's changes, and one
-person's claim. An editor is the staff of this app; a volunteer reads."""
+"""The tasks a started can pick up: the list, the editor's changes, and one
+person's claim. An editor is the staff of this app; a started reads."""
 
 import json
 import re
@@ -49,7 +49,7 @@ def test_a_volunteer_reads_the_list(client, person):
 
 
 def test_the_answer_names_the_board(client, person, settings):
-    """Where the board is: the address a volunteer picks another task from."""
+    """Where the board is: the address a started picks another task from."""
     settings.VOLKIT_TASK_BOARD_URL = "https://tasks.example"
     client.force_login(person)
     assert client.get(LIST).json()["board_url"] == "https://tasks.example"
@@ -267,7 +267,7 @@ def test_a_claim_of_a_task_that_is_not_there_is_refused(client, person):
     assert client.post(LIST + "999/claim/", {}, content_type="application/json", **EMBED).status_code == 404
 
 
-# --- Who holds a task: one volunteer at a time. -------------------------------
+# --- Who holds a task: one started at a time. -------------------------------
 
 def test_a_task_is_held_by_one_person_at_a_time(client, person, other):
     """Two volunteers do not work on the same task: the second one is refused."""
@@ -312,11 +312,11 @@ def test_a_free_task_has_no_holder(client, person):
 def test_the_holder_s_name_is_never_invented(client, db):
     """A person with no name and no email is called by their username, and a
     name is never made up."""
-    nameless = get_user_model().objects.create_user(username="volunteer-7", email="")
+    nameless = get_user_model().objects.create_user(username="started-7", email="")
     task = Task.objects.create(title="Write the report", description="It is short.")
     client.force_login(nameless)
     client.post(LIST + f"{task.id}/claim/", {}, content_type="application/json", **EMBED)
-    assert client.get(LIST).json()["tasks"][0]["claimed_by"]["name"] == "volunteer-7"
+    assert client.get(LIST).json()["tasks"][0]["claimed_by"]["name"] == "started-7"
 
 
 def test_a_claim_of_a_task_that_is_not_offered_is_refused(client, person):
@@ -449,18 +449,18 @@ def test_the_section_is_not_there_when_there_is_nothing_to_do(client, person):
     assert "<volkit-do-this-next" not in client.get("/").content.decode()
 
 
-def test_the_section_is_there_when_there_is_a_task(client, person):
+def test_the_section_is_there_when_there_is_a_task(client, started):
     Task.objects.create(title="Write the report", description="It is short.")
-    client.force_login(person)
+    client.force_login(started)
     page = client.get("/").content.decode()
     assert "<volkit-do-this-next" in page
     assert "Do this next" in page
 
 
-def test_the_section_is_there_when_the_board_has_a_task(client, person):
+def test_the_section_is_there_when_the_board_has_a_task(client, started):
     """The board's tasks are something to do: the section is there for them
     too, even when this app's own list is empty."""
-    client.force_login(person)
+    client.force_login(started)
     from unittest import mock
 
     from dashboard import tasks as tasks_module
@@ -470,9 +470,9 @@ def test_the_section_is_there_when_the_board_has_a_task(client, person):
     assert "Do this next" in page
 
 
-def test_the_add_button_is_for_the_editor_only(client, person, editor):
+def test_the_add_button_is_for_the_editor_only(client, started, editor):
     Task.objects.create(title="Write the report", description="It is short.")
-    client.force_login(person)
+    client.force_login(started)
     assert "data-next-add" not in client.get("/").content.decode()
     client.force_login(editor)
     editor_page = client.get("/").content.decode()
@@ -480,7 +480,7 @@ def test_the_add_button_is_for_the_editor_only(client, person, editor):
     assert 'id="next-dialog"' in editor_page
 
 
-# --- The task's own page: what a volunteer reads before they start. ----------
+# --- The task's own page: what a started reads before they start. ----------
 
 def test_the_task_s_page_is_there(client, person):
     task = Task.objects.create(title="Write the report",
@@ -536,15 +536,15 @@ def test_the_task_s_page_names_the_holder(client, person, other):
     other.first_name = ""
     other.last_name = ""
     other.email = ""
-    other.username = "volunteer-7"
+    other.username = "started-7"
     other.save()
     task = Task.objects.create(title="Write the report", description="It is short.")
     TaskClaim.objects.create(user=other, task=task)
     client.force_login(person)
     page = client.get(f"/tasks/{task.id}/").content.decode()
     assert 'data-held="1"' in page
-    assert 'data-holder="volunteer-7"' in page
-    assert "Taken by volunteer-7" in page
+    assert 'data-holder="started-7"' in page
+    assert "Taken by started-7" in page
 
 
 def test_the_task_s_page_has_the_link_to_the_board(client, person):
@@ -617,7 +617,7 @@ def test_the_completions_page_names_the_person_the_way_the_rest_of_the_app_does(
     """The name of a person is written in one place, so the staff's list says the
     same name as the task's page does."""
     task = Task.objects.create(title="Write the report", description="It is short.")
-    person = get_user_model().objects.create_user(username="volunteer-7",
+    person = get_user_model().objects.create_user(username="started-7",
                                                    email="", first_name="Tara",
                                                    last_name="Osei")
     claim = TaskClaim.objects.create(user=person, task=task)
@@ -826,9 +826,9 @@ def test_the_section_is_the_second_card_of_the_dashboard():
     assert widths["do-this-next"] == 7
 
 
-def test_the_section_is_inside_the_grid(client, person):
+def test_the_section_is_inside_the_grid(client, started):
     Task.objects.create(title="Write the report", description="It is short.")
-    client.force_login(person)
+    client.force_login(started)
     page = client.get("/").content.decode()
     grid = page.index("<dashboard-grid")
     end = page.index("</dashboard-grid>")
@@ -836,10 +836,10 @@ def test_the_section_is_inside_the_grid(client, person):
     assert grid < card < end, "the section is not a card of the grid"
 
 
-def test_the_getting_started_card_is_in_the_sidebar(client, person):
+def test_the_getting_started_card_is_in_the_sidebar(client, started):
     """It is the page's own column, beside the grid: it stays in view while the
-    page scrolls, and the person cannot drag it about."""
-    client.force_login(person)
+    page scrolls, and the volunteer cannot drag it about."""
+    client.force_login(started)
     page = client.get("/").content.decode()
     side = page.index('<aside class="dash-side">')
     end = page.index("</aside>")
@@ -848,9 +848,9 @@ def test_the_getting_started_card_is_in_the_sidebar(client, person):
     assert page.index("<dashboard-grid") > end, "the sidebar is not beside the grid"
 
 
-def test_the_section_is_a_card_of_its_own(client, person):
+def test_the_section_is_a_card_of_its_own(client, started):
     Task.objects.create(title="Write the report", description="It is short.")
-    client.force_login(person)
+    client.force_login(started)
     page = client.get("/").content.decode()
     tag = re.search(r'<section class="[^"]*next-section[^"]*"[^>]*data-card="do-this-next"[^>]*>', page)
     assert tag, "the section is not a card of the grid"

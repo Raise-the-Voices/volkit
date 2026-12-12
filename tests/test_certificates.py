@@ -18,6 +18,8 @@ from dashboard import certificates
 from dashboard.models import OnboardingState, Task, TaskClaim
 from dashboard.onboarding import onboarding_list
 
+from conftest import EMBED
+
 ROOT = Path(__file__).resolve().parents[1]
 STATIC = ROOT / "dashboard" / "static"
 HOME = ROOT / "dashboards" / "home.json"
@@ -50,33 +52,42 @@ def done_task(person, counts=True):
     return claim
 
 
-def tick_all(person):
-    """The person says they have done every step of the onboarding list."""
+def tick_all(client, person):
+    """The person says they have done every step of the onboarding list, the
+    way the card does it: a tick at a time."""
+    client.force_login(person)
     steps, _ = onboarding_list()
-    OnboardingState.objects.create(user=person, done=[s["id"] for s in steps])
+    for step in steps:
+        tick(client, step["id"])
+
+
+def tick(client, step, done=True):
+    """The person ticks a step of the list, the way the card does."""
+    return client.post("/api/me/onboarding/", {"step": step, "done": done},
+                       content_type="application/json", **EMBED)
 
 
 # --- the card on the page ----------------------------------------------------
 
-def test_the_card_is_on_the_page(client, person):
-    client.force_login(person)
+def test_the_card_is_on_the_page(client, started):
+    client.force_login(started)
     page = client.get("/").content.decode()
     assert "Your certificates" in page
     assert "<volkit-certificates" in page
 
 
-def test_the_card_is_hidden_until_there_is_something_to_show(client, person):
+def test_the_card_is_hidden_until_there_is_something_to_show(client, started):
     """A card with nothing to show is not on the page."""
-    client.force_login(person)
+    client.force_login(started)
     page = client.get("/").content.decode()
     tag = re.search(r'<section class="[^"]*cert-section[^"]*"[^>]*>', page)
     assert tag, "the card is not on the page"
     assert "hidden" in tag.group(0), "the card is not hidden"
 
 
-def test_the_card_asks_this_app(client, person):
+def test_the_card_asks_this_app(client, started):
     """The card talks to this app's own backend, and names no host."""
-    client.force_login(person)
+    client.force_login(started)
     page = client.get("/").content.decode()
     assert "<volkit-certificates data-up=" in page
     js = CERTS_JS.read_text()
@@ -117,7 +128,7 @@ def test_the_note_says_how_many_steps_are_left(client, person):
     OnboardingState.objects.create(user=person, done=[steps[0]["id"]])
     row = _row(client, "volunteer")
     left = len(steps) - 1
-    assert row["note"] == f"{left} steps to go. Finish the list to earn it."
+    assert row["note"] == f"{left} steps remain. Finish it to receive your certificate."
 
 
 def test_one_step_left_says_one_step(client, person):
@@ -125,16 +136,61 @@ def test_one_step_left_says_one_step(client, person):
     OnboardingState.objects.create(user=person, done=[s["id"] for s in steps[:-1]])
     client.force_login(person)
     row = _row(client, "volunteer")
-    assert row["note"] == "One step to go. Finish the list to earn it."
+    assert row["note"] == "One step remains. Finish it to receive your certificate."
+
+
+def test_the_note_is_the_same_words_the_onboarding_list_uses(client, person):
+    """Two cards say the same thing about the certificate, so they say the
+    same words: the words live in one place."""
+    client.force_login(person)
+    steps, _ = onboarding_list()
+    OnboardingState.objects.create(user=person, done=[steps[0]["id"]])
+    row = _row(client, "volunteer")
+    answer = client.get("/api/me/onboarding/").json()
+    assert row["note"] == answer["certificate"]["words"]
+
+
+def test_the_list_finished_says_the_certificate_comes_from_the_team(client, person):
+    """The list is finished: the words ask the volunteer to tell the team. They
+    do not say a certificate has been issued, because it has not."""
+    tick_all(client, person)
+    client.force_login(person)
+    row = _row(client, "volunteer")
+    assert row["note"] == ("All done. Tell us in the volunteer Slack "
+                           "and we'll issue your certificate.")
 
 
 def test_the_list_finished_earns_the_certificate(client, person):
-    tick_all(person)
+    tick_all(client, person)
     client.force_login(person)
     row = _row(client, "volunteer")
     assert row["state"] == "earned"
     assert row["earned_at"], "the certificate has no date"
     assert row["progress"] == row["target"]
+
+
+def test_the_date_is_the_moment_the_list_was_finished(client, person):
+    """The date is when the person finished the list, not when the row was last
+    written to."""
+    steps, _ = onboarding_list()
+    client.force_login(person)
+    for step in steps:
+        tick(client, step["id"])
+    state = OnboardingState.objects.get(user=person)
+    assert state.completed_at is not None
+    row = _row(client, "volunteer")
+    assert row["earned_at"] == state.completed_at.isoformat()
+
+
+def test_a_row_written_before_the_list_was_finished_has_no_date(client, person):
+    """A person whose list is finished but whose row was never stamped has no
+    date to show: the card leaves the line out rather than guessing one."""
+    steps, _ = onboarding_list()
+    OnboardingState.objects.create(user=person, done=[s["id"] for s in steps])
+    client.force_login(person)
+    row = _row(client, "volunteer")
+    assert row["state"] == "earned"
+    assert row["earned_at"] is None
 
 
 def test_only_the_tasks_that_count_are_counted(client, person):
@@ -166,7 +222,7 @@ def test_five_case_tasks_earn_the_certificate(client, person):
 def test_one_person_s_progress_is_not_another_s(client, person, other):
     """The card is the person's own: the other person's claim is not counted."""
     done_task(other)
-    tick_all(person)
+    tick_all(client, person)
     client.force_login(person)
     row = _row(client, "case-advocate")
     assert row["progress"] == 0
@@ -176,7 +232,7 @@ def test_one_person_s_progress_is_not_another_s(client, person, other):
 def test_every_row_carries_the_same_keys(client, person):
     """The row is built key by key: a field that was not expected is not
     passed on, and a field that is expected is always there."""
-    tick_all(person)
+    tick_all(client, person)
     client.force_login(person)
     answer = client.get("/api/me/certificates/").json()
     for row in answer["certificates"]:
@@ -185,7 +241,7 @@ def test_every_row_carries_the_same_keys(client, person):
 
 def test_there_is_no_credential_to_link_to(client, person):
     """This app holds no record of a credential, so it offers no link to one."""
-    tick_all(person)
+    tick_all(client, person)
     client.force_login(person)
     answer = client.get("/api/me/certificates/").json()
     for row in answer["certificates"]:

@@ -1,6 +1,6 @@
-"""The asks a volunteer can put to a company: the list, the words one person
+"""The asks a started can put to a company: the list, the words one person
 wrote for one of them, and the card they sit in. An editor is the staff of this
-app; a volunteer reads."""
+app; a started reads."""
 
 import json
 import re
@@ -25,8 +25,10 @@ SCHEMA = (STATIC / "ask" / "schema.mjs").as_uri()
 @pytest.fixture
 def editor(db):
     """Someone who may change the asks."""
-    return get_user_model().objects.create_user(
+    from conftest import finished_list
+    user = get_user_model().objects.create_user(
         username="e@example.com", email="e@example.com", is_staff=True)
+    return finished_list(user)
 
 
 @pytest.fixture
@@ -207,7 +209,7 @@ def test_a_draft_is_one_person_s(client, person, other, ask):
 
 
 def test_the_draft_never_changes_the_ask(client, person, ask):
-    """The volunteer edits their own copy; the shared ask is as the editor left it."""
+    """The started edits their own copy; the shared ask is as the editor left it."""
     client.force_login(person)
     client.post(LIST + f"{ask.id}/draft/", {"text": "My own words about this."},
                  content_type="application/json", **EMBED)
@@ -277,24 +279,24 @@ def test_the_card_is_not_there_when_there_is_no_ask(client, person):
     assert "<volkit-company-ask" not in client.get("/").content.decode()
 
 
-def test_the_card_is_there_when_there_is_an_ask(client, person, ask):
-    client.force_login(person)
+def test_the_card_is_there_when_there_is_an_ask(client, started, ask):
+    client.force_login(started)
     page = client.get("/").content.decode()
     assert "<volkit-company-ask" in page
     assert "Ask a company to help" in page
 
 
-def test_the_intro_is_the_one_the_copy_says(client, person, ask):
-    client.force_login(person)
+def test_the_intro_is_the_one_the_copy_says(client, started, ask):
+    client.force_login(started)
     page = client.get("/").content.decode()
     assert ("Companies with business in a region have leverage. We do not accuse, "
             "we ask. A public, polite question from many voices is hard to ignore."
             ) in page
 
 
-def test_the_card_is_a_card_of_the_grid(client, person, ask):
+def test_the_card_is_a_card_of_the_grid(client, started, ask):
     """It is a card of its own, in the narrow column beside the posts."""
-    client.force_login(person)
+    client.force_login(started)
     page = client.get("/").content.decode()
     section = page.split('class="card ask-section"')[1].split("</section>")[0]
     assert "<volkit-company-ask" in section

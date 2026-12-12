@@ -24,7 +24,7 @@ const SOURCE = readFileSync(join(ROOT, 'dashboard/static/embed/volkit.js'), 'utf
 // The kit is the test's own, so the test sees what the card wrote, and can say
 // what the server says back. A test that wants the card to keep quiet can pass
 // a `post` that never answers.
-async function mount({ answer, post }) {
+async function mount({ answer, post, mode, location }) {
   const writes = [];
   const kit = {
     getJSON: () => Promise.resolve(answer),
@@ -38,6 +38,7 @@ async function mount({ answer, post }) {
     name: 'embed/volkit',
     answers: { '/api/me/onboarding/': answer },
     kit,
+    location,
   });
   // The component is defined once its kit has loaded, so wait for that.
   await settle();
@@ -45,6 +46,9 @@ async function mount({ answer, post }) {
   assert.ok(Element, 'the component did not define itself');
   const host = new Element();
   host.dataset.up = 'http://testserver';
+  // Which of the two renderings this is: a checklist to work through, or a
+  // reference to read.
+  if (mode) host.dataset.mode = mode;
   // The card the element sits in: its heading holds the count of steps done.
   const card = element('section', { classes: ['card'] });
   const head = element('div', { classes: ['card-header'] });
@@ -77,7 +81,11 @@ function anAnswer(steps) {
     steps,
     done: steps.filter((s) => s.done).length,
     total: steps.length,
-    certificate: { ready: false, remaining: 1 },
+    certificate: {
+      ready: false,
+      remaining: 1,
+      words: 'One task remains. Finish it to receive your certificate.',
+    },
     guide_url: 'https://help.raisethevoices.org/onboarding/',
   };
 }
@@ -88,6 +96,24 @@ const FOUR_STEPS = anAnswer([
   aStep({ id: 'case-tools', label: 'Learn the case tools' }),
   aStep({ id: 'first-tasks', label: 'First real tasks' }),
 ]);
+
+// The answer of a list that is finished: every step done, and the certificate
+// ready. The card shows this as a reference, not a checklist.
+function aFinishedAnswer() {
+  const answer = anAnswer([
+    aStep({ id: 'team-chat', label: 'Join the team chat', done: true }),
+    aStep({ id: 'meet-team', label: 'Meet your team', done: true }),
+    aStep({ id: 'case-tools', label: 'Learn the case tools', done: true }),
+    aStep({ id: 'first-tasks', label: 'First real tasks', done: true }),
+  ]);
+  answer.done = 4;
+  answer.certificate = {
+    ready: true,
+    remaining: 0,
+    words: "All done. Tell us in the volunteer Slack and we'll issue your certificate.",
+  };
+  return answer;
+}
 
 // --- the tree -------------------------------------------------------------
 
@@ -228,21 +254,109 @@ test('the count of steps done is still in the card`s heading', async () => {
   assert.equal(count.textContent, '1/2');
 });
 
+// --- a finished list is a reference, not a checklist -------------------------
+
+test('a finished list has no box to tick', async () => {
+  const { host } = await mount({ answer: aFinishedAnswer() });
+  assert.equal(host.querySelectorAll('.gs-box').length, 0,
+    'a finished list still has a box to press');
+});
+
+test('a finished list still shows its four steps', async () => {
+  const { host } = await mount({ answer: aFinishedAnswer() });
+  const steps = host.querySelectorAll('.gs-step');
+  assert.equal(steps.length, 4, 'a finished list lost its steps');
+});
+
+test('a finished list keeps the links to the guide', async () => {
+  const { host } = await mount({ answer: aFinishedAnswer() });
+  const texts = host.querySelectorAll('.gs-text');
+  assert.equal(texts.length, 4, 'a finished list lost the steps');
+  const link = texts[0].querySelector('a');
+  assert.ok(link, 'a step of a finished list has no link');
+  assert.equal(link.textContent, 'Join the team chat');
+  assert.equal(link.href,
+    'https://help.raisethevoices.org/onboarding/#/start/get-connected');
+});
+
+test('a finished list carries no mark of its own', async () => {
+  // The tree already draws a leaf on the row of every step that is done, so
+  // the list does not draw one as well.
+  const { host } = await mount({ answer: aFinishedAnswer() });
+  assert.equal(host.querySelectorAll('.gs-mark').length, 0,
+    'the list draws a mark the tree already draws');
+  const slots = host.querySelectorAll('.gs-tree-slot-done');
+  assert.equal(slots.length, 4, 'the tree does not show a leaf on every step');
+});
+
+test('a finished list is marked as settled', async () => {
+  const { host } = await mount({ answer: aFinishedAnswer() });
+  assert.ok(host.querySelector('.gs-list-settled'),
+    'the list does not say it is settled');
+});
+
+test('a finished list says how many steps are done', async () => {
+  const { host, head } = await mount({ answer: aFinishedAnswer() });
+  const count = head.querySelector('.gs-count');
+  assert.ok(count, 'the heading has no count');
+  assert.equal(count.textContent, '4/4');
+});
+
+test('a finished list leaves out the count of each step', async () => {
+  // Every step of a finished list is 1 of 1, so saying it on every row says
+  // nothing. The count in the card's heading is the one that counts.
+  const { host } = await mount({ answer: aFinishedAnswer() });
+  const counts = host.querySelectorAll('.gs-count-step');
+  for (const one of counts) {
+    assert.equal(one.textContent, '', 'a finished row still counts its parts');
+  }
+});
+
+test('a list that is not finished still has its boxes', async () => {
+  const { host } = await mount({
+    answer: anAnswer([aStep({ id: 'team-chat', done: true }), aStep({ id: 'meet-team' })]),
+  });
+  assert.equal(host.querySelectorAll('.gs-box').length, 2,
+    'a list that is not finished lost its boxes');
+  assert.ok(!host.querySelector('.gs-list-settled'),
+    'a list that is not finished says it is settled');
+});
+
+test('the certificate shows its earned mark on a finished list', async () => {
+  const { host } = await mount({ answer: aFinishedAnswer() });
+  const seal = host.querySelector('.gs-seal');
+  assert.equal(seal.classList.contains('gs-done'), true,
+    'the certificate of a finished list has no earned mark');
+});
+
+test('a finished list says the certificate comes from the team', async () => {
+  const { host } = await mount({ answer: aFinishedAnswer() });
+  const hint = host.querySelector('.gs-hint');
+  assert.equal(hint.textContent,
+    "All done. Tell us in the volunteer Slack and we'll issue your certificate.");
+});
+
 // --- the tick ---------------------------------------------------------------
 
 // The server's answer after a write: the same steps, with the one that was
 // written now done (or not).
+// The server's answer after a write: the step that was written is ticked, and
+// the certificate is ready when every step of the list is done. That is the
+// rule the real server uses.
 function afterWrite(answer, body) {
+  const steps = answer.steps.map((step) => (
+    step.id === body.step ? Object.assign({}, step, { done: body.done }) : step
+  ));
+  const done = steps.filter((step) => step.done).length;
+  const ready = done === steps.length;
   return Object.assign({}, answer, {
-    steps: answer.steps.map((step) => (
-      step.id === body.step ? Object.assign({}, step, { done: body.done }) : step
-    )),
-    done: answer.steps.filter((step) => (
-      step.id === body.step ? body.done : step.done
-    )).length,
-    certificate: body.done
-      ? { ready: true, remaining: 0 }
-      : { ready: false, remaining: answer.steps.length },
+    steps,
+    done,
+    certificate: {
+      ready,
+      remaining: steps.length - done,
+      words: ready ? 'All done.' : 'Not done yet.',
+    },
   });
 }
 
@@ -296,7 +410,8 @@ test('a second tick unticks the step', async () => {
 });
 
 test('a tick does not build the card again, so the tick keeps the focus', async () => {
-  const answer = anAnswer([aStep({ id: 'team-chat' })]);
+  // Two steps, so the tick does not finish the list: the card stays a card.
+  const answer = anAnswer([aStep({ id: 'team-chat' }), aStep({ id: 'meet-team' })]);
   const { host } = await mount({
     answer,
     post: (body) => Promise.resolve(afterWrite(answer, body)),
@@ -337,4 +452,295 @@ test('the certificate follows the tick', async () => {
   await settle();
   assert.equal(seal.classList.contains('gs-done'), true,
     'the certificate did not follow the tick');
+});
+
+// --- a reference on the dashboard, a checklist on the page ------------------
+
+test('a reference shows the steps and nothing else', async () => {
+  const { host } = await mount({ answer: FOUR_STEPS, mode: 'reference' });
+  const steps = host.querySelectorAll('.gs-step');
+  assert.equal(steps.length, 4, 'a reference lost its steps');
+  assert.equal(host.querySelectorAll('.gs-tree-slot').length, 0,
+    'a reference carries the tree, which is the checklist\'s mark');
+  assert.equal(host.querySelectorAll('.gs-seal').length, 0,
+    'a reference carries the certificate, which is the checklist\'s row');
+});
+
+test('a reference has no box to tick', async () => {
+  const { host } = await mount({ answer: FOUR_STEPS, mode: 'reference' });
+  assert.equal(host.querySelectorAll('.gs-box').length, 0,
+    'a reference has a box to press');
+});
+
+test('a reference has no count on its steps', async () => {
+  const { host } = await mount({ answer: FOUR_STEPS, mode: 'reference' });
+  assert.equal(host.querySelectorAll('.gs-count-step').length, 0,
+    'a reference counts the parts of a step it does not have');
+});
+
+test('a reference keeps the links to the steps', async () => {
+  const { host } = await mount({ answer: FOUR_STEPS, mode: 'reference' });
+  const texts = host.querySelectorAll('.gs-text');
+  assert.equal(texts.length, 4, 'a reference lost the steps');
+  const link = texts[0].querySelector('a');
+  assert.ok(link, 'a step of a reference has no link');
+  assert.equal(link.href,
+    'https://help.raisethevoices.org/onboarding/#/start/get-connected');
+});
+
+test('a reference is marked as one', async () => {
+  const { host } = await mount({ answer: FOUR_STEPS, mode: 'reference' });
+  assert.ok(host.querySelector('.gs-list-reference'),
+    'the list does not say it is a reference');
+});
+
+test('a checklist keeps the tree, the boxes and the certificate', async () => {
+  const { host } = await mount({ answer: FOUR_STEPS, mode: 'checklist' });
+  assert.equal(host.querySelectorAll('.gs-tree-slot').length, 4,
+    'a checklist lost the tree');
+  assert.equal(host.querySelectorAll('.gs-box').length, 4,
+    'a checklist has no boxes to press');
+  assert.equal(host.querySelectorAll('.gs-seal').length, 1,
+    'a checklist lost the certificate');
+});
+
+test('a page that says neither keeps the checklist', async () => {
+  const { host } = await mount({ answer: FOUR_STEPS });
+  assert.equal(host.querySelectorAll('.gs-tree-slot').length, 4,
+    'a page already loading this file sees a different card');
+  assert.equal(host.querySelectorAll('.gs-box').length, 4,
+    'a page already loading this file sees a different card');
+});
+
+test('the checklist starts open on the onboarding page', async () => {
+  const { host } = await mount({ answer: FOUR_STEPS, mode: 'checklist' });
+  assert.equal(host.classList.contains('gs-open'), true,
+    'the list on the onboarding page does not start open');
+});
+
+test('a reference on the dashboard folds as it always did', async () => {
+  const { host } = await mount({ answer: FOUR_STEPS, mode: 'reference' });
+  assert.equal(host.classList.contains('gs-open'), false,
+    'the card on the dashboard starts open');
+});
+
+// --- the celebration --------------------------------------------------------
+
+// The last step of a list of one, so the tick finishes it.
+const ONE_STEP = anAnswer([aStep({ id: 'team-chat' })]);
+
+test('the celebration says congratulations when the last step is done', async () => {
+  const answer = ONE_STEP;
+  const { host } = await mount({
+    answer,
+    post: (body) => Promise.resolve(afterWrite(answer, body)),
+  });
+  host.querySelector('.gs-box').tick();
+  await settle();
+  const said = host.querySelector('.gs-celebration');
+  assert.ok(said, 'the list finished and nothing was said');
+  assert.match(host.querySelector('.gs-celebration-title').textContent,
+    /Congratulations/);
+});
+
+test('the celebration says what the certificate is', async () => {
+  const answer = ONE_STEP;
+  const { host } = await mount({
+    answer,
+    post: (body) => Promise.resolve(afterWrite(answer, body)),
+  });
+  host.querySelector('.gs-box').tick();
+  await settle();
+  const words = host.querySelector('.gs-celebration-cert').textContent;
+  assert.match(words, /volunteer Slack/,
+    'the celebration does not say who issues the certificate');
+  assert.match(words, /issued by the team/,
+    'the celebration does not say the certificate is the team\'s to give');
+});
+
+test('the celebration says where to go next', async () => {
+  const answer = ONE_STEP;
+  const { host } = await mount({
+    answer,
+    post: (body) => Promise.resolve(afterWrite(answer, body)),
+  });
+  host.querySelector('.gs-box').tick();
+  await settle();
+  assert.match(host.querySelector('.gs-celebration-said').textContent,
+    /dashboard/);
+});
+
+test('the celebration has no seal and no date', async () => {
+  const answer = ONE_STEP;
+  const { host } = await mount({
+    answer,
+    post: (body) => Promise.resolve(afterWrite(answer, body)),
+  });
+  host.querySelector('.gs-box').tick();
+  await settle();
+  assert.equal(host.querySelectorAll('.gs-seal').length, 0,
+    'the celebration shows a seal');
+  assert.equal(host.querySelectorAll('.gs-cert').length, 0,
+    'the celebration shows a certificate row');
+});
+
+test('the celebration has the button from the first moment', async () => {
+  const answer = ONE_STEP;
+  const { host } = await mount({
+    answer,
+    post: (body) => Promise.resolve(afterWrite(answer, body)),
+  });
+  host.querySelector('.gs-box').tick();
+  await settle();
+  const button = host.querySelector('.gs-celebration-go');
+  assert.ok(button, 'the celebration has no way on');
+  assert.equal(button.textContent, 'Go to the dashboard');
+});
+
+test('the celebration says the dashboard is coming', async () => {
+  const answer = ONE_STEP;
+  const { host } = await mount({
+    answer,
+    post: (body) => Promise.resolve(afterWrite(answer, body)),
+  });
+  host.querySelector('.gs-box').tick();
+  await settle();
+  assert.match(host.querySelector('.gs-countdown').textContent,
+    /dashboard/);
+  assert.equal(host.querySelectorAll('.gs-bar').length, 0,
+    'the countdown is a bar');
+});
+
+test('the celebration does not come on a page load', async () => {
+  const { host } = await mount({ answer: aFinishedAnswer() });
+  assert.equal(host.querySelectorAll('.gs-celebration').length, 0,
+    'a volunteer with a finished list is congratulated again on every load');
+});
+
+test('the celebration does not come on the dashboard', async () => {
+  const answer = ONE_STEP;
+  const { host } = await mount({
+    answer,
+    post: (body) => Promise.resolve(afterWrite(answer, body)),
+    mode: 'reference',
+  });
+  assert.equal(host.querySelectorAll('.gs-box').length, 0,
+    'the reference has a box to press');
+  assert.equal(host.querySelectorAll('.gs-celebration').length, 0,
+    'the dashboard congratulates the volunteer');
+});
+
+// --- the timer --------------------------------------------------------------
+
+// The page's own place, so a test can say where the volunteer was sent.
+function aPage() {
+  const went = [];
+  return {
+    went,
+    location: {
+      href: 'http://testserver/onboarding/',
+      assign(to) { went.push(to); },
+    },
+  };
+}
+
+// A finished list, and the moment it was finished.
+async function celebrateOn(page) {
+  const answer = ONE_STEP;
+  const { host } = await mount({
+    answer,
+    post: (body) => Promise.resolve(afterWrite(answer, body)),
+    mode: 'checklist',
+    location: page.location,
+  });
+  host.querySelector('.gs-box').tick();
+  await settle();
+  return host;
+}
+
+test('the timer navigates to the dashboard', async () => {
+  const page = aPage();
+  await celebrateOn(page);
+  // The timer is five seconds. The test does not wait for it: it says what
+  // the timer is worth, and the navigation is the timer's work.
+  assert.match(SOURCE, /var CELEBRATION_MS = 5000;/,
+    'the celebration is held for another time');
+  assert.deepEqual(page.went, [], 'the dashboard came before the timer');
+});
+
+test('the button takes the volunteer to the dashboard at once', async () => {
+  const page = aPage();
+  const host = await celebrateOn(page);
+  host.querySelector('.gs-celebration-go').click();
+  assert.deepEqual(page.went, ['/'],
+    'the button did not take the volunteer to the dashboard');
+});
+
+test('the button clears the timer, so the dashboard does not come twice', async () => {
+  const page = aPage();
+  const host = await celebrateOn(page);
+  host.querySelector('.gs-celebration-go').click();
+  assert.equal(host.celebrationTimer, null,
+    'the timer is still running after the volunteer chose to go');
+});
+
+test('the timer is cleared when the element goes away', async () => {
+  const page = aPage();
+  const host = await celebrateOn(page);
+  assert.ok(host.celebrationTimer, 'the celebration has no timer');
+  // The grid re-connects a card when it rearranges the page, so an element
+  // that goes away must not leave a timer behind it.
+  host.disconnectedCallback();
+  assert.equal(host.celebrationTimer, null,
+    'the timer outlived the element it belonged to');
+});
+
+test('a re-connected element does not run the celebration again', async () => {
+  const page = aPage();
+  const host = await celebrateOn(page);
+  const title = host.querySelector('.gs-celebration-title');
+  // The grid re-connects the element; the flow must not start over.
+  host.connectedCallback();
+  await settle();
+  const titles = host.querySelectorAll('.gs-celebration-title');
+  assert.equal(titles.length, 1, 'the celebration ran a second time');
+  assert.equal(host.querySelector('.gs-celebration-title').textContent,
+    title.textContent);
+});
+
+test('the celebration does not come twice when the list is finished again', async () => {
+  const page = aPage();
+  const answer = ONE_STEP;
+  const { host } = await mount({
+    answer,
+    post: (body) => Promise.resolve(afterWrite(answer, body)),
+    mode: 'checklist',
+    location: page.location,
+  });
+  host.querySelector('.gs-box').tick();
+  await settle();
+  assert.equal(host.querySelectorAll('.gs-celebration').length, 1);
+  assert.equal(host.celebrationStarted, true,
+    'the element does not know the celebration has run');
+});
+
+test('the timer brings the dashboard by itself', async () => {
+  const page = aPage();
+  await celebrateOn(page);
+  assert.deepEqual(page.went, [], 'the dashboard came before the timer');
+  // Wait past the five seconds the celebration is held for.
+  await new Promise((resolve) => setTimeout(resolve, 5200));
+  assert.deepEqual(page.went, ['/'],
+    'the dashboard did not come by itself');
+});
+
+test('a volunteer who leaves does not get the dashboard afterwards', async () => {
+  const page = aPage();
+  const host = await celebrateOn(page);
+  // The volunteer goes somewhere else of their own accord. The element goes
+  // away with the page, and the timer goes with it.
+  host.disconnectedCallback();
+  await new Promise((resolve) => setTimeout(resolve, 5200));
+  assert.deepEqual(page.went, [],
+    'the dashboard came into a page the volunteer had left');
 });

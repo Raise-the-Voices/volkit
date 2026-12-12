@@ -19,9 +19,11 @@ URL = "/api/members/"
 @pytest.fixture
 def editor(db):
     """An editor of this app: a staff member."""
-    return get_user_model().objects.create_user(username="c@example.org",
+    from conftest import finished_list
+    user = get_user_model().objects.create_user(username="c@example.org",
                                                 email="c@example.org",
                                                 is_staff=True)
+    return finished_list(user)
 
 
 @pytest.fixture

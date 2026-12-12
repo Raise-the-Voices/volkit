@@ -291,7 +291,7 @@ export function realKit(context, answers = {}, { register = true } = {}) {
 // the page instead of the real kit, and the test's own answers and writes stay
 // the test's own. The parts of the kit the component does not touch — the
 // placeholder, the busy mark — are the real ones.
-export function makePage({ source, name, answers = {}, kit = null }) {
+export function makePage({ source, name, answers = {}, kit = null, location = null }) {
   const document = {
     currentScript: { src: 'http://testserver/static/' + name + '.js' },
     // The page's head. A component that asks for the kit by putting a script
@@ -336,6 +336,9 @@ export function makePage({ source, name, answers = {}, kit = null }) {
     document, window, console, customElements, HTMLElement,
     URL, Promise, Error, Array, Object, Math, isFinite, String, Number, JSON,
     Date, setTimeout, clearTimeout,
+    // In the browser `location` is a global of its own. A component that
+    // navigates asks for it, so the page's own stand-in is given here.
+    location: location || { href: 'http://testserver/', assign() {} },
   });
   context.globalThis = context;
   // The real kit, with the answers the test gives. The placeholder the
