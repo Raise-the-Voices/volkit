@@ -13,6 +13,64 @@
 
   var HERE = document.currentScript.src;
 
+  // The shapes the cards of this app can be holding while they wait.
+  //
+  // Every card of this app asks for its own kit, and every kit is made here,
+  // so the shapes are kept once, outside the kit, and every kit reads the same
+  // ones. A shape named by one card is known to every other.
+  var shapes = {};
+
+  // The shapes this app's cards hold while they wait.
+  //
+  // A card's body arrives from a backend, and while it is on its way the card
+  // holds the shape of the rows that are coming. The shape is the shape of
+  // those rows: a task holds a title and a line of facts, a team holds a
+  // badge, a name and a role, and a case holds a name, a line and a count of
+  // days. So the card looks the same before and after the answer lands.
+  //
+  // The dashboard file names the shape a card holds, so a card can be added,
+  // removed or moved without this list changing.
+  var SHAPES = {
+    // A task: what it is, and the facts under it.
+    tasks: [
+      [{ bars: ['52%'] }, { bars: ['22%', '14%'] }],
+      [{ bars: ['44%'] }, { bars: ['18%', '16%'] }],
+    ],
+    // A case: its name, the line under it, and the days on the right.
+    cases: [
+      [{ bars: ['46%'] }, { bars: ['30%'] }],
+      [{ bars: ['38%'] }, { bars: ['26%'] }],
+    ],
+    // A certificate: its name, the note under it, and the meter.
+    certificates: [
+      [{ bars: ['40%'] }, { bars: ['24%'] }],
+    ],
+    // A member of the team: the badge, the name, and the role.
+    team: [
+      [{ bars: ['8%', '40%', '18%'] }],
+      [{ bars: ['8%', '34%', '14%'] }],
+    ],
+    // A post to share: who it is from, when, and the post itself.
+    posts: [
+      [{ bars: ['6%', '26%', '12%'] }, { bars: ['54%'] }],
+    ],
+    // An ask: the company, the facts, and the quote.
+    asks: [
+      [{ bars: ['38%'] }, { bars: ['18%', '12%'] }],
+    ],
+    // An entry in the feed: the date on the left, what was done, the kind.
+    activity: [
+      [{ bars: ['12%', '46%', '16%'] }],
+      [{ bars: ['12%', '38%', '14%'] }],
+    ],
+  };
+
+  // The shapes are known before any card asks for one.
+  Object.keys(SHAPES).forEach(function (name) {
+    if (shapes[name]) return;
+    shapes[name] = SHAPES[name];
+  });
+
   function embedKit(slug, prefix) {
     prefix = prefix || 'vk';
 
@@ -132,6 +190,42 @@
       return block;
     }
 
+    // The shapes a card can be holding while it waits.
+    //
+    // A card's body arrives from a backend, and while it is on its way the
+    // card holds the shape of what is coming, so the page does not jump when
+    // it lands. Which shape it holds is the card's own: the dashboard file
+    // names it, and the shape is here.
+    //
+    // A shape is a list of rows, and a row is a list of lines, and a line is
+    // either a width or a group of widths. The shape of a card is the shape
+    // of the rows it will hold, so the page does not change shape under the
+    // person when the answer lands.
+
+    // Name a shape. A shape that is already named is kept: the first name is
+    // the one that counts, so a page that loads two copies of a card does not
+    // change the shape under the person.
+    function shape(name, rows) {
+      if (!name) return;
+      if (shapes[name]) return;
+      shapes[name] = rows || [];
+    }
+
+    // The shape a card named: its own, or the one the card falls back to.
+    //
+    // A card that names a shape this page does not know gets the fallback, and
+    // the name is said in the log: the card is not broken, and the mistake is
+    // visible.
+    function shapeOf(host, fallback) {
+      var name = host && host.dataset ? host.dataset.skeleton : '';
+      if (!name) return fallback || [];
+      if (shapes[name]) return shapes[name];
+      if (typeof console !== 'undefined' && console.warn) {
+        console.warn('Unknown skeleton: ' + name);
+      }
+      return fallback || [];
+    }
+
     // The host says it is busy while it waits, so a screen reader knows the
     // card is not empty, it is still coming.
     function busy(host, on) {
@@ -146,6 +240,7 @@
     return {
       getJSON: getJSON, post: post, request: request, hide: hide, changed: changed,
       bar: bar, skeletonRow: skeletonRow, skeleton: skeleton, busy: busy,
+      shape: shape, shapeOf: shapeOf,
     };
   }
 

@@ -74,7 +74,7 @@ def test_the_section_is_hidden_until_there_is_something_to_show(client, person):
 def test_the_element_asks_this_app_for_the_cases(client, person):
     client.force_login(person)
     body = client.get("/").content.decode()
-    assert '<volkit-cases data-up="http://testserver"></volkit-cases>' in body
+    assert '<volkit-cases data-up="http://testserver" data-skeleton="cases"></volkit-cases>' in body
 
 
 def test_the_page_brings_the_component(client, person):

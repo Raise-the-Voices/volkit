@@ -343,7 +343,8 @@ export function makePage({ source, name, answers = {}, kit = null }) {
   const real = realKit(context, answers, { register: !kit });
   if (kit) {
     // The test's own kit, with the real parts it did not write.
-    for (const name of ['skeleton', 'skeletonRow', 'bar', 'busy', 'hide', 'changed']) {
+    for (const name of ['skeleton', 'skeletonRow', 'bar', 'busy', 'hide', 'changed',
+      'shape', 'shapeOf']) {
       if (!(name in kit)) kit[name] = real[name];
     }
     window.embedKits[KIT_URL] = () => kit;

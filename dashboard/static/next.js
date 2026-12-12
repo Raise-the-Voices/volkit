@@ -24,6 +24,9 @@
 
   // The placeholder for a task: a title, a line of what it takes, and the row
   // of chips under it. The page holds its shape while the tasks are coming.
+  //
+  // This is the card's own shape, and the dashboard file names the shape it
+  // holds. The shape here is the one it falls back to.
   var PLACEHOLDER = [
     [{ bars: ['46%'] }],
     [{ bars: ['72%'] }],
@@ -125,7 +128,7 @@
         host.kit = kit;
         // While the answer is on its way, the card holds the shape of the tasks
         // that are coming: the page does not jump when they arrive.
-        host.replaceChildren(kit.skeleton(host, PLACEHOLDER));
+        host.replaceChildren(kit.skeleton(host, kit.shapeOf(host, PLACEHOLDER)));
         kit.busy(host, true);
         return kit.getJSON(host, '/api/tasks/');
       }).then(function (data) {

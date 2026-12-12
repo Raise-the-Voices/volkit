@@ -20,6 +20,7 @@ from .net import url_origin
 
 TAG = re.compile(r"^[a-z][a-z0-9]*-[a-z0-9-]+$")
 ATTR = re.compile(r"^data-[a-z0-9-]+$")
+SHAPE = re.compile(r"^[a-z][a-z0-9-]*$")
 log = logging.getLogger(__name__)
 DASHBOARDS = settings.BASE_DIR / "dashboards"
 
@@ -86,6 +87,16 @@ def build_card(c, apps, allowed):
     else:
         card["w"] = int(c.get("w", 4))
     card["title_level"] = title_level(c.get("title_level", ""), card["id"])
+    # The shape the card holds while it waits. The dashboard file names it, so
+    # a card can be added, removed or moved without the shapes changing. A
+    # name that is not a name is a mistake in the file: it is logged, and the
+    # card holds the shape it would hold anyway.
+    shape = c.get("skeleton")
+    if shape:
+        if not isinstance(shape, str) or not SHAPE.match(shape):
+            log.warning("card %r: skeleton %r is not a name", card["id"], shape)
+        else:
+            card["skeleton"] = shape
     if "section" in c:
         # The card brings its own section: its own heading, its own body.
         card["section"] = c["section"]

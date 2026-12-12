@@ -187,3 +187,37 @@ def test_a_band_names_its_cards(cards):
     for band, c in head.items():
         assert c.get("band_title"), f"{c['id']}: a band with no name"
         assert c.get("band_sub"), f"{c['id']}: a band with no line under its name"
+
+
+def test_every_shape_a_card_names_is_one_the_kit_knows():
+    """The dashboard file names the shape a card holds while it waits, and the
+    kit holds the shapes.
+
+    A name the kit does not know is a mistake in the file: the card holds the
+    shape of its own rows instead, and the page is not broken — but the shape
+    the file meant is not the one shown."""
+    kit = (STATIC / "embed" / "kit.js").read_text()
+    names = set(re.findall(r"^    ([a-z][a-z0-9-]*): \[", kit, re.M))
+    assert names, "the kit holds no shapes"
+    for path in sorted((ROOT / "dashboards").glob("*.json")):
+        spec = json.loads(path.read_text())
+        for c in spec.get("cards", []):
+            if not c.get("skeleton"):
+                continue
+            assert c["skeleton"] in names, (
+                f"{path.name}: {c['id']} names the shape {c['skeleton']!r}, "
+                "and the kit does not hold it"
+            )
+
+
+def test_a_shape_a_card_names_is_a_name():
+    """A shape is a name, not a word: it goes on the element as an attribute."""
+    for path in sorted((ROOT / "dashboards").glob("*.json")):
+        spec = json.loads(path.read_text())
+        for c in spec.get("cards", []):
+            if not c.get("skeleton"):
+                continue
+            assert re.fullmatch(r"[a-z][a-z0-9-]*", c["skeleton"]), (
+                f"{path.name}: {c['id']} names the shape {c['skeleton']!r}, "
+                "which is not a name"
+            )

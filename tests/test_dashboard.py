@@ -216,6 +216,31 @@ def test_a_band_whose_name_the_card_carries_is_marked(client, editor, settings):
     assert 'data-card="band-cases" data-w="12" data-band-heading>' in page
 
 
+def test_a_card_names_the_shape_it_holds_while_it_waits(client, editor, settings, db):
+    """The shape a card holds while its body is on its way is named on the
+    element, so the card holds the shape of the rows that are coming."""
+    from dashboard.models import CompanyAsk
+
+    CompanyAsk.objects.create(
+        company="A company with business in the region",
+        quote="We are asking, politely and publicly, for their help.",
+    )
+    settings.VOLKIT_CASES_URL = "https://cases.example"
+    settings.VOLKIT_TASK_BOARD_URL = "https://tasks.example"
+    client.force_login(editor)
+    page = client.get("/").content.decode()
+    for tag, shape in (("volkit-do-this-next", "tasks"),
+                       ("volkit-certificates", "certificates"),
+                       ("volkit-cases", "cases"),
+                       ("volkit-team", "team"),
+                       ("volkit-amplify", "posts"),
+                       ("volkit-company-ask", "asks")):
+        assert f'data-skeleton="{shape}"' in page, f"{tag} names no shape"
+    # The whole feed, on its own page.
+    feed = client.get("/d/activity/").content.decode()
+    assert feed.count('data-skeleton="activity"') == 2, "the feed names no shape"
+
+
 def test_the_name_and_the_controls_share_a_row(client, person):
     """The page's name on the left, the grid's controls on the right. On a
     narrow screen the controls wrap to a row of their own, still at the right."""

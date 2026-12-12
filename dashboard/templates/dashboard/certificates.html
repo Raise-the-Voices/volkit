@@ -14,5 +14,5 @@ show is not on the page. The element says so when it has nothing.
       <span class="cert-sub">what you have earned, and what is next</span>
     </div>
   </div>
-  <volkit-certificates data-up="{{ app_origin }}"></volkit-certificates>
+  <volkit-certificates data-up="{{ app_origin }}"{% if card.skeleton %} data-skeleton="{{ card.skeleton }}"{% endif %}></volkit-certificates>
 </section>

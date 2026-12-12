@@ -20,7 +20,7 @@ show is not on the page.
   </div>
   <div class="activity-inner">
     <div class="activity-card">
-      <volkit-news data-up="{{ app_origin }}"></volkit-news>
+      <volkit-news data-up="{{ app_origin }}"{% if card.skeleton %} data-skeleton="{{ card.skeleton }}"{% endif %}></volkit-news>
       {% element_card app_cards.cases_activity %}
       <a class="activity-see-all" href="{{ app_origin }}/d/activity/">See everything →</a>
     </div>

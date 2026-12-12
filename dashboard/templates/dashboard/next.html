@@ -25,7 +25,7 @@ mark on the rail.
     <button type="button" class="btn next-add" data-next-add>+ Add a task</button>
     {% endif %}
   </div>
-  <volkit-do-this-next data-up="{{ app_origin }}"></volkit-do-this-next>
+  <volkit-do-this-next data-up="{{ app_origin }}"{% if card.skeleton %} data-skeleton="{{ card.skeleton }}"{% endif %}></volkit-do-this-next>
   {% if can_edit_tasks %}
   <dialog class="next-dialog" id="next-dialog" aria-labelledby="next-dialog-title">
     <form class="next-form" id="next-form" novalidate>

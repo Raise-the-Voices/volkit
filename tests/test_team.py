@@ -367,7 +367,7 @@ def test_the_section_is_hidden_until_there_is_something_to_show(client, person):
 def test_the_element_asks_this_app_for_the_team(client, person):
     client.force_login(person)
     body = client.get("/").content.decode()
-    assert '<volkit-team data-up="http://testserver"></volkit-team>' in body
+    assert '<volkit-team data-up="http://testserver" data-skeleton="team"></volkit-team>' in body
 
 
 def test_the_page_brings_the_component(client, person):

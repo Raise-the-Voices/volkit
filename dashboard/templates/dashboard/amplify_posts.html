@@ -28,7 +28,7 @@ the title, the button and the dialog inside it.
       <button type="button" class="btn amplify-add" data-amplify-add>+ Add a post</button>
       {% endif %}
     </div>
-    <volkit-amplify data-up="{{ app_origin }}"></volkit-amplify>
+    <volkit-amplify data-up="{{ app_origin }}"{% if card.skeleton %} data-skeleton="{{ card.skeleton }}"{% endif %}></volkit-amplify>
     <p class="amplify-note">You get the link and the facts. The words are yours — nothing here is written for you to post.</p>
   </div>
 

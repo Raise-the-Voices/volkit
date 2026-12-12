@@ -13,6 +13,6 @@ not on the board, and with no ask at all there is nothing to show.
     </div>
   </div>
   <p class="ask-intro">Companies with business in a region have leverage. We do not accuse, we ask. A public, polite question from many voices is hard to ignore.</p>
-  <volkit-company-ask data-up="{{ app_origin }}"></volkit-company-ask>
+  <volkit-company-ask data-up="{{ app_origin }}"{% if card.skeleton %} data-skeleton="{{ card.skeleton }}"{% endif %}></volkit-company-ask>
 </section>
 {% endif %}

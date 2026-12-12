@@ -19,14 +19,14 @@ itself when it has nothing to show.
     {% if has_news %}
     <div class="activity-card">
       <h3 class="activity-card-title">News</h3>
-      <volkit-news data-up="{{ app_origin }}"></volkit-news>
+      <volkit-news data-up="{{ app_origin }}"{% if card.skeleton %} data-skeleton="{{ card.skeleton }}"{% endif %}></volkit-news>
       {% element_card app_cards.cases_activity %}
     </div>
     {% endif %}
     {% if has_activity %}
     <div class="activity-card">
       <h3 class="activity-card-title">Your activity</h3>
-      <volkit-my-activity data-up="{{ app_origin }}"></volkit-my-activity>
+      <volkit-my-activity data-up="{{ app_origin }}"{% if card.skeleton %} data-skeleton="{{ card.skeleton }}"{% endif %}></volkit-my-activity>
     </div>
     {% endif %}
   </div>
