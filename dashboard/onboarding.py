@@ -10,6 +10,7 @@ import logging
 from pathlib import Path
 
 from django.urls import path
+from django.utils import timezone
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -104,7 +105,13 @@ class OnboardingView(APIView):
         if done:
             ticked.append(step)
         state.done = ticked
-        state.save(update_fields=["done", "updated_at"])
+        # The moment the list is finished is written down once and kept. A later
+        # tick or untick does not move it, and an untick does not take it away:
+        # the person did finish, and that happened when it happened.
+        finished = bool(steps) and {s["id"] for s in steps} == set(ticked)
+        if finished and state.completed_at is None:
+            state.completed_at = timezone.now()
+        state.save(update_fields=["done", "completed_at", "updated_at"])
         return Response(onboarding(request.user))
 
 

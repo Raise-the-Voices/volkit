@@ -81,7 +81,7 @@ test('a certificate that is earned says when', async () => {
   const { host } = await mount({
     answer: anAnswer([aCertificate({ state: 'earned', earned_at: '2026-03-04T10:00:00Z' })]),
   });
-  assert.equal(host.querySelector('.cert-when').textContent, 'Earned March 2026');
+  assert.equal(host.querySelector('.cert-when').textContent, 'Finished March 2026');
 });
 
 test('a certificate that is not earned says no date', async () => {

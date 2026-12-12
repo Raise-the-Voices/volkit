@@ -40,7 +40,7 @@ def _onboarding_certificate(user):
     certificate = facts["certificate"]
     ready = bool(certificate["ready"])
     state = OnboardingState.objects.filter(user=user).first()
-    earned_at = state.updated_at.isoformat() if (ready and state) else None
+    earned_at = state.completed_at.isoformat() if (ready and state and state.completed_at) else None
     return {
         "id": "volunteer",
         "name": VOLUNTEER_NAME,

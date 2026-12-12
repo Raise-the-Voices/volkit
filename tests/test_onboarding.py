@@ -72,6 +72,41 @@ def test_the_certificate_is_ready_when_the_list_is(client, person):
     assert got["certificate"]["remaining"] == 0
 
 
+def test_the_moment_the_list_is_finished_is_written_down(client, person):
+    """When the last step is ticked, the time it happened is kept."""
+    client.force_login(person)
+    steps = client.get(URL).json()["steps"]
+    for step in steps[:-1]:
+        tick(client, step["id"])
+    assert OnboardingState.objects.get(user=person).completed_at is None
+    tick(client, steps[-1]["id"])
+    assert OnboardingState.objects.get(user=person).completed_at is not None
+
+
+def test_a_later_tick_does_not_move_the_moment(client, person):
+    """The time the list was finished does not change because the person
+    ticked something again."""
+    client.force_login(person)
+    steps = client.get(URL).json()["steps"]
+    for step in steps:
+        tick(client, step["id"])
+    first = OnboardingState.objects.get(user=person).completed_at
+    tick(client, steps[0]["id"], done=False)
+    tick(client, steps[0]["id"])
+    assert OnboardingState.objects.get(user=person).completed_at == first
+
+
+def test_an_untick_does_not_take_the_moment_away(client, person):
+    """The person did finish the list, and that happened when it happened."""
+    client.force_login(person)
+    steps = client.get(URL).json()["steps"]
+    for step in steps:
+        tick(client, step["id"])
+    first = OnboardingState.objects.get(user=person).completed_at
+    tick(client, steps[0]["id"], done=False)
+    assert OnboardingState.objects.get(user=person).completed_at == first
+
+
 def test_one_person_s_progress_is_not_another_s(client, person, other):
     client.force_login(person)
     step = client.get(URL).json()["steps"][0]["id"]
