@@ -203,6 +203,10 @@
   /* The room at the left of a step's own row, where the tree's leaf stands
      and the words begin after it. */
   --theme-indent-step: 58px;
+  /* The room at the left of a step's row in a finished list: the leaf stands
+     on the row and the words begin after it, but there is no box to press
+     under the leaf and no count at the far end, so the words come closer. */
+  --theme-indent-step-settled: 46px;
   /* The spacing scale: the room between things and inside them. The same step
      means the same room wherever it is used. */
   --theme-space-2: 2px;

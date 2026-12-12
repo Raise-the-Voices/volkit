@@ -93,6 +93,24 @@ const FOUR_STEPS = anAnswer([
   aStep({ id: 'first-tasks', label: 'First real tasks' }),
 ]);
 
+// The answer of a list that is finished: every step done, and the certificate
+// ready. The card shows this as a reference, not a checklist.
+function aFinishedAnswer() {
+  const answer = anAnswer([
+    aStep({ id: 'team-chat', label: 'Join the team chat', done: true }),
+    aStep({ id: 'meet-team', label: 'Meet your team', done: true }),
+    aStep({ id: 'case-tools', label: 'Learn the case tools', done: true }),
+    aStep({ id: 'first-tasks', label: 'First real tasks', done: true }),
+  ]);
+  answer.done = 4;
+  answer.certificate = {
+    ready: true,
+    remaining: 0,
+    words: "All done. Tell us in the volunteer Slack and we'll issue your certificate.",
+  };
+  return answer;
+}
+
 // --- the tree -------------------------------------------------------------
 
 test('the tree has a branch for every step of the list', async () => {
@@ -230,6 +248,88 @@ test('the count of steps done is still in the card`s heading', async () => {
   const count = head.querySelector('.gs-count');
   assert.ok(count, 'the heading has no count');
   assert.equal(count.textContent, '1/2');
+});
+
+// --- a finished list is a reference, not a checklist -------------------------
+
+test('a finished list has no box to tick', async () => {
+  const { host } = await mount({ answer: aFinishedAnswer() });
+  assert.equal(host.querySelectorAll('.gs-box').length, 0,
+    'a finished list still has a box to press');
+});
+
+test('a finished list still shows its four steps', async () => {
+  const { host } = await mount({ answer: aFinishedAnswer() });
+  const steps = host.querySelectorAll('.gs-step');
+  assert.equal(steps.length, 4, 'a finished list lost its steps');
+});
+
+test('a finished list keeps the links to the guide', async () => {
+  const { host } = await mount({ answer: aFinishedAnswer() });
+  const texts = host.querySelectorAll('.gs-text');
+  assert.equal(texts.length, 4, 'a finished list lost the steps');
+  const link = texts[0].querySelector('a');
+  assert.ok(link, 'a step of a finished list has no link');
+  assert.equal(link.textContent, 'Join the team chat');
+  assert.equal(link.href,
+    'https://help.raisethevoices.org/onboarding/#/start/get-connected');
+});
+
+test('a finished list carries no mark of its own', async () => {
+  // The tree already draws a leaf on the row of every step that is done, so
+  // the list does not draw one as well.
+  const { host } = await mount({ answer: aFinishedAnswer() });
+  assert.equal(host.querySelectorAll('.gs-mark').length, 0,
+    'the list draws a mark the tree already draws');
+  const slots = host.querySelectorAll('.gs-tree-slot-done');
+  assert.equal(slots.length, 4, 'the tree does not show a leaf on every step');
+});
+
+test('a finished list is marked as settled', async () => {
+  const { host } = await mount({ answer: aFinishedAnswer() });
+  assert.ok(host.querySelector('.gs-list-settled'),
+    'the list does not say it is settled');
+});
+
+test('a finished list says how many steps are done', async () => {
+  const { host, head } = await mount({ answer: aFinishedAnswer() });
+  const count = head.querySelector('.gs-count');
+  assert.ok(count, 'the heading has no count');
+  assert.equal(count.textContent, '4/4');
+});
+
+test('a finished list leaves out the count of each step', async () => {
+  // Every step of a finished list is 1 of 1, so saying it on every row says
+  // nothing. The count in the card's heading is the one that counts.
+  const { host } = await mount({ answer: aFinishedAnswer() });
+  const counts = host.querySelectorAll('.gs-count-step');
+  for (const one of counts) {
+    assert.equal(one.textContent, '', 'a finished row still counts its parts');
+  }
+});
+
+test('a list that is not finished still has its boxes', async () => {
+  const { host } = await mount({
+    answer: anAnswer([aStep({ id: 'team-chat', done: true }), aStep({ id: 'meet-team' })]),
+  });
+  assert.equal(host.querySelectorAll('.gs-box').length, 2,
+    'a list that is not finished lost its boxes');
+  assert.ok(!host.querySelector('.gs-list-settled'),
+    'a list that is not finished says it is settled');
+});
+
+test('the certificate shows its earned mark on a finished list', async () => {
+  const { host } = await mount({ answer: aFinishedAnswer() });
+  const seal = host.querySelector('.gs-seal');
+  assert.equal(seal.classList.contains('gs-done'), true,
+    'the certificate of a finished list has no earned mark');
+});
+
+test('a finished list says the certificate comes from the team', async () => {
+  const { host } = await mount({ answer: aFinishedAnswer() });
+  const hint = host.querySelector('.gs-hint');
+  assert.equal(hint.textContent,
+    "All done. Tell us in the volunteer Slack and we'll issue your certificate.");
 });
 
 // --- the tick ---------------------------------------------------------------

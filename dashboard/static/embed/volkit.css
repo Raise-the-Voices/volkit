@@ -40,6 +40,12 @@ volkit-getting-started .gs-text a:hover { text-decoration: underline; }
 volkit-getting-started .gs-box { appearance: none; -webkit-appearance: none; position: absolute; left: calc(var(--theme-space-24, 24px) - var(--theme-indent-step, 58px)); top: 50%; width: var(--theme-shape-tree-leaf-w, 17px); height: var(--theme-shape-tree-sprout-h, 14px); margin: 0; transform: translateY(-50%); border: 0; border-radius: 0; background: none; cursor: pointer; }
 volkit-getting-started .gs-box:checked + .gs-text { color: var(--theme-ink-2, #4a423a); }
 volkit-getting-started .gs-box:focus-visible { outline: 0; }
+/* A finished list is a reference, not a checklist: the steps are read, not
+   ticked. There is no box to press, so nothing can be changed by accident.
+   The mark of a step that is done is the leaf the tree already draws on its
+   row, so the list carries no mark of its own. */
+volkit-getting-started .gs-list-settled li { padding-left: var(--theme-indent-step-settled, 46px); }
+volkit-getting-started .gs-list-settled .gs-count-step { display: none; }
 /* The mark of the certificate that is not earned yet: the same plant the tree
    gives a step that is not done, drawn in the tree's own green, so the
    certificate is part of the same growing thing. It is drawn, not a

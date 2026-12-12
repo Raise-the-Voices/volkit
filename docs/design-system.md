@@ -184,6 +184,7 @@ Leading: `--theme-leading` 1.45, `--theme-leading-tight` 1.3.
 | `--theme-height-bar` | 48px | the nav bar's height |
 | `--theme-height-step` | 44px | a row of the getting-started list |
 | `--theme-indent-step` | 58px | the room at the left of a step's row |
+| `--theme-indent-step-settled` | 46px | the room at the left of a step's row in a finished list |
 | `--theme-control-box` | 28px | a square control |
 | `--theme-control-check` | 16px | a checkbox |
 | `--theme-control-avatar` | 26px | the badge on a post |
