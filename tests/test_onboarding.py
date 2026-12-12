@@ -20,8 +20,27 @@ def test_the_list_is_the_file(client, person):
     assert all(s["id"] and s["label"] for s in got["steps"])
     assert got["done"] == 0
     assert got["total"] == len(got["steps"])
-    assert got["certificate"] == {"ready": False, "remaining": got["total"]}
+    assert got["certificate"]["ready"] is False
+    assert got["certificate"]["remaining"] == got["total"]
     assert got["guide_url"].startswith("https://")
+
+
+def test_the_certificate_carries_its_words(client, person):
+    """The card prints the words the server sends, so the two cards that say
+    the certificate's state say the same thing."""
+    client.force_login(person)
+    got = client.get(URL).json()
+    assert got["certificate"]["words"]
+    assert "tasks remain" in got["certificate"]["words"]
+
+
+def test_the_words_change_when_the_list_is_finished(client, person):
+    client.force_login(person)
+    for step in client.get(URL).json()["steps"]:
+        tick(client, step["id"])
+    words = client.get(URL).json()["certificate"]["words"]
+    assert words == ("All done. Tell us in the volunteer Slack "
+                     "and we'll issue your certificate.")
 
 
 def test_a_ticked_step_is_kept(client, person):
@@ -49,7 +68,8 @@ def test_the_certificate_is_ready_when_the_list_is(client, person):
         tick(client, step["id"])
     got = client.get(URL).json()
     assert got["done"] == got["total"]
-    assert got["certificate"] == {"ready": True, "remaining": 0}
+    assert got["certificate"]["ready"] is True
+    assert got["certificate"]["remaining"] == 0
 
 
 def test_one_person_s_progress_is_not_another_s(client, person, other):

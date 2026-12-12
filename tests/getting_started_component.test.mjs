@@ -77,7 +77,11 @@ function anAnswer(steps) {
     steps,
     done: steps.filter((s) => s.done).length,
     total: steps.length,
-    certificate: { ready: false, remaining: 1 },
+    certificate: {
+      ready: false,
+      remaining: 1,
+      words: 'One task remains. Finish it to receive your certificate.',
+    },
     guide_url: 'https://help.raisethevoices.org/onboarding/',
   };
 }
@@ -241,8 +245,8 @@ function afterWrite(answer, body) {
       step.id === body.step ? body.done : step.done
     )).length,
     certificate: body.done
-      ? { ready: true, remaining: 0 }
-      : { ready: false, remaining: answer.steps.length },
+      ? { ready: true, remaining: 0, words: 'All done.' }
+      : { ready: false, remaining: answer.steps.length, words: 'Not done yet.' },
   });
 }
 

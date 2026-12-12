@@ -117,7 +117,7 @@ def test_the_note_says_how_many_steps_are_left(client, person):
     OnboardingState.objects.create(user=person, done=[steps[0]["id"]])
     row = _row(client, "volunteer")
     left = len(steps) - 1
-    assert row["note"] == f"{left} steps to go. Finish the list to earn it."
+    assert row["note"] == f"{left} tasks remain. Finish it to receive your certificate."
 
 
 def test_one_step_left_says_one_step(client, person):
@@ -125,7 +125,28 @@ def test_one_step_left_says_one_step(client, person):
     OnboardingState.objects.create(user=person, done=[s["id"] for s in steps[:-1]])
     client.force_login(person)
     row = _row(client, "volunteer")
-    assert row["note"] == "One step to go. Finish the list to earn it."
+    assert row["note"] == "One task remains. Finish it to receive your certificate."
+
+
+def test_the_note_is_the_same_words_the_onboarding_list_uses(client, person):
+    """Two cards say the same thing about the certificate, so they say the
+    same words: the words live in one place."""
+    client.force_login(person)
+    steps, _ = onboarding_list()
+    OnboardingState.objects.create(user=person, done=[steps[0]["id"]])
+    row = _row(client, "volunteer")
+    answer = client.get("/api/me/onboarding/").json()
+    assert row["note"] == answer["certificate"]["words"]
+
+
+def test_the_list_finished_says_the_certificate_comes_from_the_team(client, person):
+    """The list is finished: the words ask the volunteer to tell the team. They
+    do not say a certificate has been issued, because it has not."""
+    tick_all(person)
+    client.force_login(person)
+    row = _row(client, "volunteer")
+    assert row["note"] == ("All done. Tell us in the volunteer Slack "
+                           "and we'll issue your certificate.")
 
 
 def test_the_list_finished_earns_the_certificate(client, person):

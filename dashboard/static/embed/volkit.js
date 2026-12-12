@@ -323,7 +323,7 @@
     row.appendChild(title);
     var hint = document.createElement('p');
     hint.className = 'gs-hint';
-    hint.textContent = certificateCopy(cert.remaining || 0);
+    hint.textContent = cert.words || '';
     block.appendChild(row);
     block.appendChild(hint);
     return { block: block, seal: seal, hint: hint };
@@ -333,16 +333,7 @@
   function setCertificate(certificate, cert) {
     if (!certificate) return;
     certificate.seal.className = cert.ready ? 'gs-seal gs-done' : 'gs-seal gs-sprout';
-    certificate.hint.textContent = certificateCopy(cert.remaining || 0);
-  }
-
-  // The mock's own sentences: what is left, and what it brings. The guide
-  // issues the certificate once the volunteer says they are done, so the
-  // certificate is not issued from here on its own.
-  function certificateCopy(remaining) {
-    if (!remaining) return "All done. Tell us in the volunteer Slack and we'll issue your certificate.";
-    var left = remaining === 1 ? 'One task remains' : remaining + ' tasks remain';
-    return left + '. Finish it to receive your certificate.';
+    certificate.hint.textContent = cert.words || '';
   }
 
   // How many of the steps are done. It is counted from the boxes, so it is
