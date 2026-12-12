@@ -511,21 +511,33 @@ class DashboardGrid extends HTMLElement {
   // How many cells high a card says it will be, before it has anything to
   // show.
   //
-  // A card that is still coming reserves the room it will need: its own
-  // stylesheet gives it a minimum height, and that is the room the grid holds
-  // for it. Without the reservation the row a card is in would have no height
-  // while the card is empty, and the row under it would slide up into the
-  // space — leaving the band heading above it with the next band's cards
-  // underneath it.
+  // A card that is still coming reserves the room it will need. The room is
+  // measured, not declared: a card is its heading, its own words and its
+  // placeholder, and the heading's height is not something a stylesheet can
+  // say. So the card is measured the way a card that has its content is
+  // measured, and that is the room the grid holds for it.
+  //
+  // Without the reservation the row a card is in would have no height while
+  // the card is empty, and the row under it would slide up into the space —
+  // leaving the band heading above it with the next band's cards underneath
+  // it.
   reservedHeight(card) {
     if (!card || !card.node) return 0;
     var style = window.getComputedStyle(card.node);
     var cell = parseFloat(style.getPropertyValue('--gs-cell-height')) || 0;
     if (!cell) return 0;
-    var min = parseFloat(style.minHeight) || 0;
-    if (!min) return 0;
     var margin = (parseFloat(style.marginTop) || 0) + (parseFloat(style.marginBottom) || 0);
-    return gridCells(min, cell, 0, margin);
+    // The card's own height, as it stands on the page now: the placeholder is
+    // in it, so the card is as high as it will be when the answer lands.
+    var px = card.node.getBoundingClientRect().height;
+    if (!px) {
+      // The card is not on the page yet: the stylesheet's own floor is what
+      // it says it will be.
+      px = parseFloat(style.minHeight) || 0;
+      if (!px) return 0;
+      return gridCells(px, cell, 0, margin);
+    }
+    return gridCells(px, cell, 0, margin);
   }
 
   // A narrow screen shows the cards as one column, in the order a person reads
