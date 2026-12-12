@@ -6,14 +6,14 @@
    theme's own, for a page that loads no theme.css. */
 
 volkit-team-articles ul, volkit-my-articles ul { list-style: none; margin: 0; padding: 0; }
-volkit-team-articles li, volkit-my-articles li { display: flex; align-items: baseline; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--theme-border-strong, #e8e1d6); }
+volkit-team-articles li, volkit-my-articles li { display: flex; align-items: baseline; gap: var(--theme-space-10, 10px); padding: var(--theme-space-9, 9px) 0; border-bottom: var(--theme-hairline, 1px) solid var(--theme-border-strong, #e8e1d6); }
 volkit-team-articles li:last-child, volkit-my-articles li:last-child { border-bottom: none; }
 volkit-team-articles li a, volkit-my-articles li a { color: var(--theme-ink, #1f1a16); text-decoration: none; }
 volkit-team-articles li a:hover, volkit-my-articles li a:hover { text-decoration: underline; }
 /* the time, the status: the same row, pushed to the right */
 volkit-team-articles li > :last-child, volkit-my-articles li > :last-child { margin-left: auto; }
 volkit-team-articles li time, volkit-my-articles li time { flex: none; font-size: var(--theme-size-meta, 12px); color: var(--theme-muted, #6d6459); font-variant-numeric: tabular-nums; }
-volkit-my-articles .badge { flex: none; font-size: var(--theme-size-badge, 11px); font-weight: var(--theme-weight-bold, 700); border-radius: var(--theme-radius-pill, 999px); padding: 2px 9px; background: var(--theme-neutral-soft, #f2ede4); color: var(--theme-accent-deep, #5b2d91); white-space: nowrap; }
+volkit-my-articles .badge { flex: none; font-size: var(--theme-size-badge, 11px); font-weight: var(--theme-weight-bold, 700); border-radius: var(--theme-radius-pill, 999px); padding: var(--theme-space-2, 2px) var(--theme-space-9, 9px); background: var(--theme-neutral-soft, #f2ede4); color: var(--theme-accent-deep, #5b2d91); white-space: nowrap; }
 
 /* The getting-started card: the mock's index column. Its title is the mock's
    label, an eyebrow, and the count sits beside it in the card's heading. */
@@ -63,11 +63,11 @@ volkit-getting-started .gs-seal.gs-sprout { color: var(--theme-tree-leaf, #4f744
    round mark with a tick in it. */
 volkit-getting-started .gs-seal.gs-done { width: var(--theme-control-check, 16px); height: var(--theme-control-check, 16px); border-radius: 50%; background: var(--theme-ok, #1d7a16); }
 volkit-getting-started .gs-seal.gs-done::before { content: none; }
-volkit-getting-started .gs-seal.gs-done::after { content: ""; position: absolute; left: 4.5px; top: 1.5px; width: 4px; height: 8px; border: solid var(--theme-on-accent, #ffffff); border-width: 0 2px 2px 0; transform: rotate(45deg); }
-volkit-getting-started .gs-cert { display: flex; align-items: center; gap: 10px; border-top: 1px solid var(--theme-border-strong, #e8e1d6); margin-top: 10px; padding: 12px 8px 0; }
+volkit-getting-started .gs-seal.gs-done::after { content: ""; position: absolute; left: var(--theme-shape-check-tick-x, 4.5px); top: var(--theme-shape-check-tick-y, 1.5px); width: var(--theme-shape-check-tick-w, 4px); height: var(--theme-shape-check-tick-h, 8px); border: solid var(--theme-on-accent, #ffffff); border-width: 0 var(--theme-shape-check-tick-stroke, 2px) var(--theme-shape-check-tick-stroke, 2px) 0; transform: rotate(45deg); }
+volkit-getting-started .gs-cert { display: flex; align-items: center; gap: var(--theme-space-10, 10px); border-top: var(--theme-hairline, 1px) solid var(--theme-border-strong, #e8e1d6); margin-top: var(--theme-space-10, 10px); padding: var(--theme-space-12, 12px) var(--theme-space-8, 8px) 0; }
 volkit-getting-started .gs-cert-title { font-weight: var(--theme-weight-bold, 700); }
-volkit-getting-started .gs-hint { font-size: var(--theme-size-meta, 12px); color: var(--theme-muted, #6d6459); margin: 2px 0 0; padding: 0 8px; }
-volkit-getting-started .gs-guide { display: block; margin-top: 12px; padding: 8px; font-size: var(--theme-size-control, 12.5px); color: var(--theme-accent-deep, #5b2d91); text-decoration: none; }
+volkit-getting-started .gs-hint { font-size: var(--theme-size-meta, 12px); color: var(--theme-muted, #6d6459); margin: var(--theme-space-2, 2px) 0 0; padding: 0 var(--theme-space-8, 8px); }
+volkit-getting-started .gs-guide { display: block; margin-top: var(--theme-space-12, 12px); padding: var(--theme-space-8, 8px); font-size: var(--theme-size-control, 12.5px); color: var(--theme-accent-deep, #5b2d91); text-decoration: none; }
 volkit-getting-started .gs-guide:hover { text-decoration: underline; }
 
 /* The celebration: the moment the last step is done. It takes the place of
@@ -208,7 +208,7 @@ volkit-getting-started .gs-tree-slot:not(.gs-tree-slot-done) .gs-tree-leaf.gs-sp
   position: absolute;
   left: 50%;
   top: 50%;
-  margin-left: calc(var(--theme-shape-tree-sprout-w, 12px) / -2 + 0.5px);
+  margin-left: calc(var(--theme-shape-tree-sprout-w, 12px) / -2 + var(--theme-shape-sprout-nudge, 0.5px));
   margin-top: calc(var(--theme-shape-tree-sprout-h, 14px) / -2);
   border-radius: 0;
   transform: scale(1);
