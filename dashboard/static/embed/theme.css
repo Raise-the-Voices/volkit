@@ -75,6 +75,7 @@
      around it. The ground says what kind of fact the chip is. */
   --theme-chip-team-bg: #edf1ec;      /* a team */
   --theme-chip-team-ink: #4f7440;
+  --theme-chip-team-line: #d7e0d2;   /* the hairline round it */
   --theme-chip-time-bg: #f3eee5;      /* a length of time */
   --theme-chip-time-ink: #8a5b00;
   --theme-chip-time-line: #decfb7;
@@ -136,24 +137,6 @@
      clean. */
   --theme-note-bg: transparent;
   --theme-note-ink: #4a423a;
-  --theme-note-rule: #ded5e9;
-  /* The soft grounds of the mock's chips: moss, sand and lilac. Each one is
-     the ground of a chip whose words are the colour that goes with it. */
-  --theme-chip-moss: #edf1ec;
-  --theme-chip-sand: #f3eee5;
-  --theme-chip-lilac: #efedf0;
-  /* A chip that says a kind of fact is coloured as that kind: a team, a length
-     of time, or what it earns. The ground says what kind of fact the chip is,
-     and the words are the colour that goes with the ground. */
-  --theme-chip-team-bg: #edf1ec;      /* a team */
-  --theme-chip-team-ink: #4f7440;
-  --theme-chip-team-line: #d7e0d2;
-  --theme-chip-time-bg: #f3eee5;      /* a length of time */
-  --theme-chip-time-ink: #8a5b00;
-  --theme-chip-time-line: #decfb7;
-  --theme-chip-cert-bg: #efedf0;      /* what it earns */
-  --theme-chip-cert-ink: #624c70;
-  --theme-chip-cert-line: #d4cdd6;
   /* The height of a meter: how much of a certificate is done. */
   --theme-size-meter: 8px;
   /* The shapes of the tree marks: the onboarding strip's leaf and the branch
@@ -197,6 +180,16 @@
   --theme-shape-calendar-rings: 3px; /* the two rings that hold the calendar up */
   --theme-shape-badge-post: 28px;   /* the round badge on a post */
   --theme-shape-badge-team: 30px;   /* the round badge on a team member */
+  /* The tick on the seal of a certificate that is earned: the mark the mock
+     draws, and the same geometry whichever size the seal is. */
+  --theme-shape-check-tick-x: 4.5px;   /* the tick, across the seal */
+  --theme-shape-check-tick-y: 1.5px;   /* the tick, down the seal */
+  --theme-shape-check-tick-w: 4px;     /* the tick's own width */
+  --theme-shape-check-tick-h: 8px;     /* the tick's own height */
+  --theme-shape-check-tick-stroke: 2px; /* the thickness of the tick's stroke */
+  /* The plant stands half a pixel to the right of the branch's centre, the way
+     the mock draws it. */
+  --theme-shape-sprout-nudge: 0.5px;
   /* The height of a row of the getting-started list. The tree's leaves stand
      on the rows, so the row's height is the leaf's distance to the next. */
   --theme-height-step: 44px;
@@ -208,12 +201,16 @@
      under the leaf and no count at the far end, so the words come closer. */
   --theme-indent-step-settled: 46px;
   /* The spacing scale: the room between things and inside them. The same step
-     means the same room wherever it is used. */
+     means the same room wherever it is used. The steps go up, so a step is
+     found by how big it is. */
   --theme-space-2: 2px;
   --theme-space-4: 4px;
+  --theme-space-6: 6px;   /* the block padding of a menu item */
   --theme-space-8: 8px;
+  --theme-space-9: 9px;   /* the block padding of an article row, a badge */
   --theme-space-10: 10px;
   --theme-space-12: 12px;
+  --theme-space-14: 14px; /* the row gap of the grid's own controls */
   --theme-space-16: 16px;
   --theme-space-20: 20px;
   --theme-space-24: 24px;
@@ -225,11 +222,15 @@
   --theme-width-gutter: 30px;     /* the room at the page's own edge */
   --theme-width-dialog: 520px;    /* the editor's form */
   --theme-width-post: 640px;      /* the post's own page: a column to read in */
+  --theme-width-onboarding: 520px; /* the onboarding page's own column */
   --theme-width-field: 130px;     /* the short field beside a long one */
   --theme-width-act-date: 46px;   /* the date column of an activity row */
   --theme-width-fact: 100px;      /* the label column of a task's facts */
   --theme-width-cases-why: 110px; /* the status column of a case's row */
+  --theme-width-menu: 12rem;        /* the add menu of the grid's controls */
+  --theme-width-menu-account: 9rem; /* the menu under the person's own initials */
   --theme-height-bar: 48px;       /* the nav bar's height */
+  --theme-height-tools: 22px;     /* the row of the grid's own controls */
   --theme-control-box: 28px;      /* a square control, like the form's close */
   --theme-control-check: 16px;    /* a checkbox in the form */
   --theme-control-avatar: 26px;   /* the badge on a post: an author's initials */

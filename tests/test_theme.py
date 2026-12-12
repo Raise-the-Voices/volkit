@@ -202,6 +202,25 @@ def test_no_font_size_is_written_outside_the_theme():
             assert "px" not in decl, f"{path.name} writes a font size: {decl.strip()!r}"
 
 
+# The sizes a rule may write out, and why each one is not a room:
+#   0px   the origin of a background position: the same place as 0 and as 0%
+#          (embed/volkit.css, the plant's line of ground)
+#   1em   a height that follows the text beside it (dashboard.css, a status row)
+# A media query takes no var(), so a breakpoint is not a size either.
+ALLOWED_WRITTEN_SIZES = {"0px", "1em"}
+
+
+def test_no_size_is_written_outside_the_theme():
+    """A room written in a stylesheet is a second place to change it. The theme
+    holds the scale; every rule names a step of it. The two exceptions are the
+    ones that are not rooms: the origin of a background position, and a height
+    that follows the text beside it."""
+    for path in styled_files():
+        left = without_media(without_var_calls(path.read_text()))
+        for size in re.findall(r"\d*\.?\d+(?:px|rem|em)\b", left):
+            assert size in ALLOWED_WRITTEN_SIZES, f"{path.name} writes a size: {size}"
+
+
 def without_media(css):
     """The stylesheet without its media queries: a size inside one cannot be a
     variable, because a media query takes no var()."""
@@ -247,6 +266,17 @@ def test_the_type_scale_is_a_ladder():
              re.findall(r"--theme-size-[\w-]+:\s*(\d*\.?\d+)px", THEME.read_text())]
     assert sizes, "the theme has no size"
     assert sizes == sorted(sizes, reverse=True), f"the scale is not a ladder: {sizes}"
+
+
+def test_the_spacing_scale_is_a_ladder():
+    """The steps go up: the same step means the same room wherever it is used,
+    and a step that is not on the ladder is a room of its own. The theme lists
+    the steps in ladder order, so the order they are read in is the order they
+    are written in."""
+    spaces = [float(space) for space in
+              re.findall(r"--theme-space-\d+:\s*(\d*\.?\d+)px", THEME.read_text())]
+    assert spaces, "the theme has no space"
+    assert spaces == sorted(spaces), f"the spacing scale is not a ladder: {spaces}"
 
 
 def test_a_task_s_title_is_not_bigger_than_the_card_it_is_in():
@@ -339,3 +369,29 @@ def test_the_design_system_holds_the_theme_s_values():
             assert tight(value) == tight(source[name]), (
                 f"the design system says {name} is {value!r}, the theme has {source[name]!r}"
             )
+
+
+def test_the_design_system_holds_no_token_the_theme_does_not_have():
+    """The doc and the theme agree in both directions. A token the doc names
+    and the theme does not have is a token nobody can find in the place that
+    holds the values: a step of the ladder that no rule walks on."""
+    if not DESIGN_SYSTEM.exists():
+        return
+    doc = DESIGN_SYSTEM.read_text()
+    tokens = theme_tokens()
+    for name in set(re.findall(r"`(--theme-[\w-]+)`", doc)):
+        assert name in tokens, (
+            f"the design system names {name}, which the theme does not have"
+        )
+
+
+def test_every_space_step_is_used_somewhere():
+    """A step of the ladder that no rule names is a step nobody walks on. The
+    theme holds what is used."""
+    tokens = theme_tokens()
+    used = set()
+    for path in styled_files():
+        used.update(name for name, _ in var_calls(path.read_text()))
+    for name in tokens:
+        if name.startswith("--theme-space-"):
+            assert name in used, f"{name} is in the theme, and no rule names it"

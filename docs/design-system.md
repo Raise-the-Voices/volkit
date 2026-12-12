@@ -141,19 +141,24 @@ Leading: `--theme-leading` 1.45, `--theme-leading-tight` 1.3.
 
 ## Space
 
-| Token | Value |
-|---|---|
-| `--theme-space-2` | 2px |
-| `--theme-space-4` | 4px |
-| `--theme-space-8` | 8px |
-| `--theme-space-10` | 10px |
-| `--theme-space-12` | 12px |
-| `--theme-space-16` | 16px |
-| `--theme-space-20` | 20px |
-| `--theme-space-24` | 24px |
-| `--theme-space-28` | 28px |
-| `--theme-space-32` | 32px |
-| `--theme-space-48` | 48px |
+The steps go up, so a step is found by how big it is. The same step means the same room
+wherever it is used.
+
+| Token | Value | What it is |
+|---|---|---|
+| `--theme-space-2` | 2px | |
+| `--theme-space-4` | 4px | |
+| `--theme-space-6` | 6px | the block padding of a menu item |
+| `--theme-space-8` | 8px | |
+| `--theme-space-9` | 9px | the block padding of an article row, a badge |
+| `--theme-space-10` | 10px | |
+| `--theme-space-12` | 12px | |
+| `--theme-space-14` | 14px | the row gap of the grid's own controls |
+| `--theme-space-16` | 16px | |
+| `--theme-space-20` | 20px | |
+| `--theme-space-24` | 24px | |
+| `--theme-space-32` | 32px | |
+| `--theme-space-48` | 48px | |
 
 ## Shapes
 
@@ -177,11 +182,15 @@ Leading: `--theme-leading` 1.45, `--theme-leading-tight` 1.3.
 | `--theme-width-gutter` | 30px | the room at the page's edge |
 | `--theme-width-dialog` | 520px | the editor's form |
 | `--theme-width-post` | 640px | the post's own page |
+| `--theme-width-onboarding` | 520px | the onboarding page's own column |
 | `--theme-width-field` | 130px | the short field beside a long one |
 | `--theme-width-act-date` | 46px | the date column of an activity row |
 | `--theme-width-fact` | 100px | the label column of a task's facts |
 | `--theme-width-cases-why` | 110px | the status column of a case's row |
+| `--theme-width-menu` | 12rem | the add menu of the grid's controls |
+| `--theme-width-menu-account` | 9rem | the menu under the person's own initials |
 | `--theme-height-bar` | 48px | the nav bar's height |
+| `--theme-height-tools` | 22px | the row of the grid's own controls |
 | `--theme-height-step` | 44px | a row of the getting-started list |
 | `--theme-indent-step` | 58px | the room at the left of a step's row |
 | `--theme-indent-step-settled` | 46px | the room at the left of a step's row in a finished list |
@@ -236,6 +245,12 @@ are named as themselves.
 | `--theme-shape-tree-sprout-stem-x` | 5px | the stem, across the plant |
 | `--theme-shape-tree-ground-w` | 12px | the line of ground under it |
 | `--theme-shape-tree-ground-h` | 2px | the ground's own thickness |
+| `--theme-shape-check-tick-x` | 4.5px | the tick on an earned seal, across it |
+| `--theme-shape-check-tick-y` | 1.5px | the tick, down the seal |
+| `--theme-shape-check-tick-w` | 4px | the tick's own width |
+| `--theme-shape-check-tick-h` | 8px | the tick's own height |
+| `--theme-shape-check-tick-stroke` | 2px | the thickness of the tick's stroke |
+| `--theme-shape-sprout-nudge` | 0.5px | the plant's half-pixel nudge off the branch's centre |
 
 The round marks: `--theme-shape-badge` 26px (an author), `--theme-shape-badge-post` 28px (a
 post), `--theme-shape-badge-team` 30px (a team member), `--theme-shape-clock` 12px (a case's
@@ -269,8 +284,14 @@ A value two files need is written once and read from there. So:
 
 - a new colour, size, space or duration goes in `theme.css`, as a `--theme-*` variable with a
   comment saying what it is, and the rule names it;
+- a new room is a step of the spacing ladder (`--theme-space-*`), and it goes in the ladder
+  between the steps it sits between; a new drawn shape's own size is a `--theme-shape-*`
+  token, and a new width or height of something is a `--theme-width-*` or `--theme-height-*`
+  token;
 - a published component (`embed/nav.js`, `embed/grid/grid.css`, `embed/volkit.css`) carries the
   theme's value as a `var()` fallback, because a page may load the component and no theme.css;
+- `embed/grid/grid.css` and `embed/grid/styles.js` keep the same rules: the script's copy is
+  for a page that loads only the script, so a change to one of those rules is made in both;
 - `tests/test_theme.py` then holds the fallback to the theme's value, holds every stylesheet
-  to naming tokens rather than writing colours or sizes, and holds the type scale to being a
-  ladder.
+  to naming tokens rather than writing colours or sizes, and holds the type scale and the
+  spacing ladder to being ladders.
