@@ -77,8 +77,9 @@ export function rows(cards, heights) {
   var groups = {};
   cards.forEach(function (c) {
     var row = c.row;
-    if (!groups[row]) groups[row] = { cards: [], height: 0, top: null };
+    if (!groups[row]) groups[row] = { cards: [], height: 0, top: null, heading: false };
     groups[row].cards.push(c.id);
+    if (c.band) groups[row].heading = true;
     var h = heights[c.id] || 0;
     if (h > groups[row].height) groups[row].height = h;
     var y = c.y;
@@ -108,6 +109,64 @@ export function rowTops(groups) {
     bottom = top + group.height;
   });
   return tops;
+}
+
+// How many cells high a card's content is.
+//
+// The height is the outer box, not the border box: a card that carries its
+// own margin outside it — a band heading does — is drawn that much lower than
+// the row it was given, and a row that was measured without the margin is
+// that much too short for it. The card below would then stand where the
+// band's own room is, and the two would overlap.
+//
+// So the margin outside the card counts, and so does the room the grid leaves
+// around it. The cells are whole ones: a card is never given a part of a cell.
+export function cells(height, cell, margin, outer) {
+  if (!cell) return 0;
+  return Math.ceil((height + (margin || 0) + (outer || 0)) / cell);
+}
+
+// The floor of a row: the height its cards are held at, so the row has one
+// bottom and the row under it starts under that.
+//
+// A card that is on a row of its own has no row to be the height of: it is a
+// card, and its height is its own. A band heading is on a row of its own, but
+// it is not that: it heads the row below it, and it holds the room of its own
+// name. So it keeps the height it was measured at, and does not drift when the
+// cards of its band come and go.
+//
+// The floor is 0 on a narrow screen, where every card is on a row of its own
+// and there is no row to be the height of.
+export function rowFloor(group, narrow) {
+  if (narrow) return 0;
+  if (group.cards.length < 2) {
+    if (!group.heading) return null;
+  }
+  return group.height;
+}
+
+// The height of each row, for the rows that are held.
+//
+// A row is as high as the tallest card of it, measured now. A row whose cards
+// are all still coming has no card to measure, and it is still that high: the
+// height its cards say they will be, or the height the row was measured at
+// before. Without that, the row under it slides up into the empty row, and
+// the band heading above it is left with the next band's cards underneath it.
+//
+// The height a card says it will be is its own reservation, and the height it
+// was measured at is what the row had the last time it was seen.
+export function rowHeights(groups, wanted, reserved, remembered) {
+  var heights = {};
+  Object.keys(groups).forEach(function (row) {
+    heights[row] = groups[row].height;
+  });
+  (wanted || []).forEach(function (c) {
+    if (heights[c.row]) return;
+    var said = reserved && reserved[c.id];
+    if (said) heights[c.row] = said;
+    else if (remembered && remembered[c.row]) heights[c.row] = remembered[c.row];
+  });
+  return heights;
 }
 
 // The cards of a row that are not on the grid, and so leave a hole beside the

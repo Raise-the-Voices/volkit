@@ -298,6 +298,105 @@ def test_a_hole_stands_where_the_card_would_have_stood():
         f"the hole is not under the row above it: {got['team']['top']}")
 
 
+def test_a_band_heading_keeps_the_room_of_its_own_name():
+    """A band heading is on a row of its own, but it is not a card alone: it
+    heads the row below it, and it holds the room of its own name. So it keeps
+    the height it was measured at, and does not drift when the cards of its
+    band come and go.
+
+    A card that is on a row of its own for another reason has no row to be the
+    height of: it is a card, and its height is its own."""
+    script = (
+        "import { rows, rowFloor } from './dashboard/static/embed/grid/state.js';\n"
+        "const groups = rows([\n"
+        "  { id: 'band-cases', row: 2.5, band: true },\n"
+        "  { id: 'cases', row: 3 },\n"
+        "  { id: 'team', row: 3 },\n"
+        "  { id: 'team-note', row: 4 },\n"
+        "], { 'band-cases': 6, cases: 30, team: 20, 'team-note': 12 });\n"
+        "console.log(JSON.stringify([\n"
+        "  rowFloor(groups['2.5'], false),\n"
+        "  rowFloor(groups['3'], false),\n"
+        "  rowFloor(groups['4'], false),\n"
+        "]));\n"
+    )
+    out = subprocess.run(["node", "--input-type=module", "-e", script], cwd=ROOT,
+                         capture_output=True, text=True)
+    assert out.returncode == 0, out.stderr
+    heading, row, alone = json.loads(out.stdout)
+    assert heading == 6, "the band heading does not keep the room of its own name"
+    assert row == 30, "the row is not as high as its tallest card"
+    assert alone is None, "a card on a row of its own has a row to be the height of"
+
+
+def test_a_row_whose_cards_are_all_still_coming_keeps_the_room_it_had():
+    """A row whose cards are all still coming has no card to measure, and it
+    is still that high: the height its cards say they will be, or the height
+    the row was measured at before.
+
+    Without that, the row under it slides up into the empty row, and the band
+    heading above it is left with the next band's cards underneath it."""
+    script = (
+        "import { rows, rowHeights } from './dashboard/static/embed/grid/state.js';\n"
+        "const groups = rows([\n"
+        "  { id: 'band-cases', row: 2.5, band: true },\n"
+        "  { id: 'band-next', row: 4.5, band: true },\n"
+        "], { 'band-cases': 6, 'band-next': 6 });\n"
+        "const wanted = [\n"
+        "  { id: 'band-cases', row: 2.5 },\n"
+        "  { id: 'cases', row: 3 },\n"
+        "  { id: 'team', row: 3 },\n"
+        "  { id: 'band-next', row: 4.5 },\n"
+        "  { id: 'amplify', row: 5 },\n"
+        "];\n"
+        "console.log(JSON.stringify(rowHeights(groups, wanted,\n"
+        "  { cases: 30, team: 30, amplify: 12 },\n"
+        "  { 3: 24 })));\n"
+    )
+    out = subprocess.run(["node", "--input-type=module", "-e", script], cwd=ROOT,
+                         capture_output=True, text=True)
+    assert out.returncode == 0, out.stderr
+    got = json.loads(out.stdout)
+    assert got["3"] == 30, "the row that is still coming does not keep its room"
+    assert got["5"] == 12, "the row that is still coming does not keep its room"
+
+
+def test_a_row_that_was_measured_before_keeps_that_height():
+    """A card that says nothing of what it will be does not stop the row from
+    keeping the height it had: the row was seen once, and it is still that
+    high."""
+    script = (
+        "import { rows, rowHeights } from './dashboard/static/embed/grid/state.js';\n"
+        "const groups = rows([], {});\n"
+        "const wanted = [ { id: 'cases', row: 3 } ];\n"
+        "console.log(JSON.stringify(rowHeights(groups, wanted, {}, { 3: 24 })));\n"
+    )
+    out = subprocess.run(["node", "--input-type=module", "-e", script], cwd=ROOT,
+                         capture_output=True, text=True)
+    assert out.returncode == 0, out.stderr
+    assert json.loads(out.stdout)["3"] == 24, "the row does not keep the height it had"
+
+
+def test_the_margin_outside_a_card_counts_towards_its_row():
+    """A card that carries its own margin outside it — a band heading does — is
+    drawn that much lower than the row it was given. A row that was measured
+    without the margin is that much too short for it, and the card below would
+    stand where the band's own room is: the two would overlap."""
+    script = (
+        "import { cells } from './dashboard/static/embed/grid/state.js';\n"
+        "console.log(JSON.stringify([\n"
+        "  cells(120, 8, 20, 0),\n"
+        "  cells(120, 8, 20, 24),\n"
+        "]));\n"
+    )
+    out = subprocess.run(["node", "--input-type=module", "-e", script], cwd=ROOT,
+                         capture_output=True, text=True)
+    assert out.returncode == 0, out.stderr
+    without, with_margin = json.loads(out.stdout)
+    assert without == 18, "the height of a card is not in whole cells"
+    assert with_margin == 21, "the margin outside the card does not count"
+
+
 def test_a_narrow_screen_reads_the_rows_as_pairs():
     """On a phone the cards are one column. The two cards of a row are read
     across, one after the other, so the phone reads the same pairs the wide

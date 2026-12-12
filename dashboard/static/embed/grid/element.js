@@ -21,7 +21,7 @@
 
 import { el, button } from './dom.js';
 import { ensureStyles } from './styles.js';
-import { LayoutState, COLS, takesRow, rows as gridRows, holes as gridHoles, holeTops as gridHoleTops } from './state.js';
+import { LayoutState, COLS, takesRow, rows as gridRows, holes as gridHoles, holeTops as gridHoleTops, rowHeights as gridRowHeights, rowFloor as gridRowFloor, cells as gridCells } from './state.js';
 import { LayoutApi } from './api.js';
 import { Toolbar } from './toolbar.js';
 import { ViewTabs } from './tabs.js';
@@ -192,6 +192,9 @@ class DashboardGrid extends HTMLElement {
     }, this.gridEl);
 
     this.present = {};
+    // The height each row was last measured at, so a row whose cards are all
+    // still coming keeps the room it had.
+    this.rowHeights = {};
     this.watchers = new CardWatchers(
       function (card) { self.syncCard(card); },
       function (card) {
@@ -342,15 +345,21 @@ class DashboardGrid extends HTMLElement {
       var node = item.gridstackNode;
       var card = node && self.byId[node.id];
       if (!card) return;
-      cards.push({ id: node.id, row: self.state.intended(node.id).y, y: node.y });
+      cards.push({
+        id: node.id, row: self.state.intended(node.id).y, y: node.y, band: card.band,
+      });
       heights[node.id] = self.contentHeight(item);
     });
     var groups = gridRows(cards, heights);
     Object.keys(groups).forEach(function (row) {
       var group = groups[row];
       // A card that is on a row of its own has no row to be the height of.
-      if (group.cards.length < 2 && !narrow) return;
-      var height = narrow ? 0 : group.height;
+      // A band heading is on a row of its own, but it is not that: it heads
+      // the row below it, and it holds the room of its own name. So it keeps
+      // the height it was measured at, and does not drift when the cards of
+      // its band come and go.
+      var height = gridRowFloor(group, narrow);
+      if (height === null) return;
       group.cards.forEach(function (id) {
         var item = self.byId[id].item;
         var node = item.gridstackNode;
@@ -388,8 +397,22 @@ class DashboardGrid extends HTMLElement {
       self.removePlaceholder(id);
     });
     // The height of each row, so a hole stands where the row would have stood.
-    var heights = {};
-    Object.keys(groups).forEach(function (row) { heights[row] = groups[row].height; });
+    //
+    // A row that has no card on the grid right now — every card of it is still
+    // coming — has no height of its own to measure. It is still that high: the
+    // height its cards reserve, or the height it was measured at before.
+    // Without that, the row under it slides up into the empty row, and the
+    // band heading that was above it is left with the next band's cards
+    // underneath it.
+    Object.keys(groups).forEach(function (row) {
+      if (groups[row].height) self.rowHeights[row] = groups[row].height;
+    });
+    var reserved = {};
+    wanted.forEach(function (w) {
+      var said = self.reservedHeight(self.byId[w.id]);
+      if (said) reserved[w.id] = said;
+    });
+    var heights = gridRowHeights(groups, wanted, reserved, self.rowHeights);
     gridHoleTops(want, wanted, heights);
     Object.keys(want).forEach(function (id) {
       var hole = want[id];
@@ -434,6 +457,12 @@ class DashboardGrid extends HTMLElement {
 
   // How many cells high a card's content is: its own height in the page, with
   // the space the grid leaves around it, rounded up to whole cells.
+  //
+  // The height is the outer box, not the border box: a card that carries its
+  // own margin outside it — a band heading does — is drawn that much lower
+  // than the row it was given, and a row that was measured without the margin
+  // is that much too short for it. The card below would then stand where the
+  // band's own room is, and the two would overlap.
   contentHeight(item) {
     var node = item.gridstackNode;
     var card = node && this.byId[node.id];
@@ -443,8 +472,30 @@ class DashboardGrid extends HTMLElement {
     if (!cell) return 0;
     var margin = (parseFloat(style.getPropertyValue('--gs-item-margin-top')) || 0)
       + (parseFloat(style.getPropertyValue('--gs-item-margin-bottom')) || 0);
+    var own = window.getComputedStyle(card.node);
+    var outer = (parseFloat(own.marginTop) || 0) + (parseFloat(own.marginBottom) || 0);
     var px = card.node.getBoundingClientRect().height;
-    return Math.ceil((px + margin) / cell);
+    return gridCells(px, cell, margin, outer);
+  }
+
+  // How many cells high a card says it will be, before it has anything to
+  // show.
+  //
+  // A card that is still coming reserves the room it will need: its own
+  // stylesheet gives it a minimum height, and that is the room the grid holds
+  // for it. Without the reservation the row a card is in would have no height
+  // while the card is empty, and the row under it would slide up into the
+  // space — leaving the band heading above it with the next band's cards
+  // underneath it.
+  reservedHeight(card) {
+    if (!card || !card.node) return 0;
+    var style = window.getComputedStyle(card.node);
+    var cell = parseFloat(style.getPropertyValue('--gs-cell-height')) || 0;
+    if (!cell) return 0;
+    var min = parseFloat(style.minHeight) || 0;
+    if (!min) return 0;
+    var margin = (parseFloat(style.marginTop) || 0) + (parseFloat(style.marginBottom) || 0);
+    return gridCells(min, cell, 0, margin);
   }
 
   // A narrow screen shows the cards as one column, in the order a person reads
