@@ -8,7 +8,7 @@ The card keeps the class `amplify-section`: the component looks for it, and for
 the title, the button and the dialog inside it.
 {% endcomment %}
 {% if post_count or can_edit_posts %}
-<section class="card amplify-section" data-card="{{ card.id }}" data-w="{{ card.w }}"{% if "x" in card %} data-x="{{ card.x }}" data-y="{{ card.y }}"{% endif %} aria-labelledby="{% if card.band_first %}{{ card.band_title_id }}{% else %}amplify-heading{% endif %}">
+<section class="card amplify-section" data-card="{{ card.id }}" data-w="{{ card.w }}"{% if card.skeleton %} data-skeleton="{{ card.skeleton }}"{% endif %}{% if "x" in card %} data-x="{{ card.x }}" data-y="{{ card.y }}"{% endif %} aria-labelledby="{% if card.band_first %}{{ card.band_title_id }}{% else %}amplify-heading{% endif %}">
   {% if not card.band_first %}
   <div class="amplify-head">
     <div class="amplify-head-text">

@@ -13,7 +13,7 @@ The card heads the band "Cases that need a voice", so the band's name is on the
 rail above it and the card does not say it again.
 {% endcomment %}
 {% if has_cases %}
-<section class="card cases-section" data-card="{{ card.id }}" data-w="{{ card.w }}" aria-labelledby="{% if card.band_first %}{{ card.band_title_id }}{% else %}cases-heading{% endif %}">
+<section class="card cases-section" data-card="{{ card.id }}" data-w="{{ card.w }}"{% if card.skeleton %} data-skeleton="{{ card.skeleton }}"{% endif %} aria-labelledby="{% if card.band_first %}{{ card.band_title_id }}{% else %}cases-heading{% endif %}">
   {% if not card.band_first %}
   <div class="cases-head">
     <div class="cases-head-text">

@@ -200,6 +200,32 @@
   /* The height of a row of the getting-started list. The tree's leaves stand
      on the rows, so the row's height is the leaf's distance to the next. */
   --theme-height-step: 44px;
+  /* The heights of the lines the placeholder's bars stand in for. A bar is as
+     tall as the line it stands for, so the card holds the height of the rows
+     that are coming and the page does not move when they arrive. */
+  --theme-height-line-text: 19.6px;  /* a line of a row's text */
+  --theme-height-line-title: 21.5px; /* a line of a title */
+  --theme-height-line-body: 21px;    /* a line of the page's text */
+  /* The height of one row of the placeholder, for each kind of row a card can
+     be holding: a row in a list, a task's own card, a certificate, a post, an
+     ask, and an entry in the feed. Each is the height of the row it stands
+     in for, so the card is as tall as the rows that are coming. */
+  --theme-height-skeleton-row: 43.6px;
+  --theme-height-skeleton-task: 93.1px;
+  --theme-height-skeleton-cert: 103.9px;
+  --theme-height-skeleton-post: 85.1px;
+  --theme-height-skeleton-ask: 147.2px;
+  --theme-height-skeleton-entry: 27.6px;
+  /* The height of the whole placeholder, for each shape a card can hold: the
+     rows it holds, and the room between them. A card holds this height until
+     its answer lands, so the page does not move when it does. */
+  --theme-height-skeleton-tasks: 194px;
+  --theme-height-skeleton-cases: 95px;
+  --theme-height-skeleton-certificates: 103.9px;
+  --theme-height-skeleton-team: 95px;
+  --theme-height-skeleton-posts: 85.1px;
+  --theme-height-skeleton-asks: 147.2px;
+  --theme-height-skeleton-activity: 63px;
   /* The room at the left of a step's own row, where the tree's leaf stands
      and the words begin after it. */
   --theme-indent-step: 58px;

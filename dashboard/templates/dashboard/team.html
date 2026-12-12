@@ -11,7 +11,7 @@ card is where the first member is put on it. The element says so too, for when
 the answer changes between the server's read and its own.
 {% endcomment %}
 {% if has_team %}
-<section class="card team-section" data-card="{{ card.id }}" data-w="{{ card.w }}" aria-labelledby="team-heading">
+<section class="card team-section" data-card="{{ card.id }}" data-w="{{ card.w }}"{% if card.skeleton %} data-skeleton="{{ card.skeleton }}"{% endif %} aria-labelledby="team-heading">
   <div class="team-head">
     <div class="team-head-text">
       <h2 class="team-heading" id="team-heading">Your team</h2>

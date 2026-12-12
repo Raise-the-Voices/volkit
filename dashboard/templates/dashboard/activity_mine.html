@@ -10,7 +10,7 @@ The card hides itself when there is nothing to show: a card with nothing to
 show is not on the page.
 {% endcomment %}
 {% if has_activity %}
-<section class="card activity-section activity-mine" data-card="{{ card.id }}" data-w="{{ card.w }}"{% if "x" in card %} data-x="{{ card.x }}" data-y="{{ card.y }}"{% endif %} aria-labelledby="activity-mine-heading">
+<section class="card activity-section activity-mine" data-card="{{ card.id }}" data-w="{{ card.w }}"{% if card.skeleton %} data-skeleton="{{ card.skeleton }}"{% endif %}{% if "x" in card %} data-x="{{ card.x }}" data-y="{{ card.y }}"{% endif %} aria-labelledby="activity-mine-heading">
   <div class="activity-head">
     <div class="activity-head-text">
       <h2 class="activity-heading" id="activity-mine-heading">Your activity</h2>

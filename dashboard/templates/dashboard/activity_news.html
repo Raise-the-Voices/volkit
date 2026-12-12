@@ -11,7 +11,7 @@ The card hides itself when there is nothing to show: a card with nothing to
 show is not on the page.
 {% endcomment %}
 {% if has_news %}
-<section class="card activity-section activity-news" data-card="{{ card.id }}" data-w="{{ card.w }}"{% if "x" in card %} data-x="{{ card.x }}" data-y="{{ card.y }}"{% endif %} aria-labelledby="activity-news-heading">
+<section class="card activity-section activity-news" data-card="{{ card.id }}" data-w="{{ card.w }}"{% if card.skeleton %} data-skeleton="{{ card.skeleton }}"{% endif %}{% if "x" in card %} data-x="{{ card.x }}" data-y="{{ card.y }}"{% endif %} aria-labelledby="activity-news-heading">
   <div class="activity-head">
     <div class="activity-head-text">
       <h2 class="activity-heading" id="activity-news-heading">News</h2>

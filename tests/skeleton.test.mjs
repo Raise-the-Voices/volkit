@@ -318,6 +318,66 @@ test('every shape the dashboard file names is one the kit knows', async () => {
   }
 });
 
+// --- the height the card holds ---------------------------------------------
+//
+// A card holds the height of the rows that are coming, so the page does not
+// move when they arrive. The row says what kind of row it stands in for, and
+// the stylesheet gives each kind its height.
+
+test('the row says what kind of row it stands in for', async () => {
+  const { host, settle } = await mount('team', { '/api/team/': new Promise(() => {}) },
+    { skeleton: 'team' });
+  await settle();
+  const rows = host.queryAll('.vk-skeleton-row');
+  assert.ok(rows.length, 'the card holds no rows');
+  for (const row of rows) {
+    assert.ok(row.classList.contains('vk-skeleton-kind-row'), 'the row names no kind');
+  }
+});
+
+test('a bar that stands for a title is a title, and one for the text is text', async () => {
+  const { host, settle } = await mount('next', { '/api/tasks/': new Promise(() => {}) },
+    { skeleton: 'tasks' });
+  await settle();
+  const title = host.query('.vk-bar-title');
+  assert.ok(title, 'the title has no bar of its own');
+  const row = host.query('.vk-skeleton-kind-task');
+  assert.ok(row, 'the task has no row of its own');
+  // The bar that stands for the facts under the title is a line of text.
+  const text = row.queryAll('.vk-bar').filter((b) => !b.classList.contains('vk-bar-title'));
+  assert.ok(text.length, 'the row holds no bar of text');
+  for (const bar of text) {
+    assert.equal(bar.classList.contains('vk-bar-title'), false, 'a line of text is a title');
+  }
+});
+
+// The theme says how tall each shape is, and the stylesheet gives the card
+// that height. The shape holds rows, and each row has a height: the height of
+// the shape is the rows, and the room between them.
+
+test('the theme holds the height of every shape the kit knows', async () => {
+  const theme = readFileSync(join(ROOT, 'dashboard/static/embed/theme.css'), 'utf8');
+  const heights = {};
+  for (const match of theme.matchAll(/--theme-height-skeleton-([a-z-]+):\s*([\d.]+)px/g)) {
+    heights[match[1]] = parseFloat(match[2]);
+  }
+  const shapeOf = {
+    tasks: 'next', certificates: 'certificates', cases: 'cases', team: 'team',
+    posts: 'amplify', asks: 'asks', activity: 'activity',
+  };
+  for (const name of Object.keys(shapeOf)) {
+    assert.ok(heights[name], 'the theme holds no height for the shape ' + name);
+  }
+});
+
+test('the stylesheet gives every card the height of its own shape', async () => {
+  const css = readFileSync(join(ROOT, 'dashboard/static/dashboard.css'), 'utf8');
+  for (const name of ['tasks', 'cases', 'certificates', 'team', 'posts', 'asks', 'activity']) {
+    assert.ok(css.includes(`.card[data-skeleton="${name}"]`),
+      'the card that holds the shape ' + name + ' has no height');
+  }
+});
+
 // --- the lists that open and close ----------------------------------------
 
 test('the list is closed until it is opened', async () => {

@@ -191,6 +191,32 @@ Leading: `--theme-leading` 1.45, `--theme-leading-tight` 1.3.
 | `--theme-size-dot` | 8px | the dot that marks an entry's kind |
 | `--theme-size-meter` | 8px | the height of a meter |
 
+## The placeholder
+
+A card holds the shape of the rows that are coming while its answer is on the
+way. A bar stands in for a line of text, and it is as tall as that line, so
+the card is as tall as the rows that are coming and the page does not move
+when they arrive.
+
+| Token | Value | What it is |
+|---|---|---|
+| `--theme-height-line-text` | 19.6px | a line of a row's text |
+| `--theme-height-line-title` | 21.5px | a line of a title |
+| `--theme-height-line-body` | 21px | a line of the page's text |
+| `--theme-height-skeleton-row` | 43.6px | a row in a list |
+| `--theme-height-skeleton-task` | 93.1px | a task's own card |
+| `--theme-height-skeleton-cert` | 103.9px | a certificate |
+| `--theme-height-skeleton-post` | 85.1px | a post to share |
+| `--theme-height-skeleton-ask` | 147.2px | an ask |
+| `--theme-height-skeleton-entry` | 27.6px | an entry in the feed |
+| `--theme-height-skeleton-tasks` | 194px | the placeholder a card of tasks holds |
+| `--theme-height-skeleton-cases` | 95px | the placeholder a card of cases holds |
+| `--theme-height-skeleton-certificates` | 103.9px | the placeholder a card of certificates holds |
+| `--theme-height-skeleton-team` | 95px | the placeholder a card of the team holds |
+| `--theme-height-skeleton-posts` | 85.1px | the placeholder a card of posts holds |
+| `--theme-height-skeleton-asks` | 147.2px | the placeholder a card of asks holds |
+| `--theme-height-skeleton-activity` | 63px | the placeholder a card of the feed holds |
+
 ## Motion
 
 | Token | Value | What it is |

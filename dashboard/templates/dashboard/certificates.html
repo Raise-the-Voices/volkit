@@ -10,7 +10,7 @@ and then goes. The element says so too, for when the answer changes between
 the server's read and its own.
 {% endcomment %}
 {% if has_certificates %}
-<section class="card cert-section" data-card="{{ card.id }}" data-w="{{ card.w }}" aria-labelledby="cert-heading">
+<section class="card cert-section" data-card="{{ card.id }}" data-w="{{ card.w }}"{% if card.skeleton %} data-skeleton="{{ card.skeleton }}"{% endif %} aria-labelledby="cert-heading">
   <div class="cert-head">
     <div class="cert-head-text">
       <h2 class="cert-heading" id="cert-heading">Your certificates</h2>

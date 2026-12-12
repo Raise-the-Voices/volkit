@@ -256,9 +256,11 @@ def test_a_card_names_the_shape_it_holds_while_it_waits(client, editor, settings
                        ("volkit-amplify", "posts"),
                        ("volkit-company-ask", "asks")):
         assert f'data-skeleton="{shape}"' in page, f"{tag} names no shape"
-    # The whole feed, on its own page.
+    # The whole feed, on its own page: two columns, each holding the shape of
+    # the entries that are coming.
     feed = client.get("/d/activity/").content.decode()
-    assert feed.count('data-skeleton="activity"') == 2, "the feed names no shape"
+    assert feed.count('<volkit-news data-up="http://testserver" data-skeleton="activity"') == 1
+    assert feed.count('<volkit-my-activity data-up="http://testserver" data-skeleton="activity"') == 1
 
 
 # --- the server says which cards will be empty ------------------------------

@@ -6,7 +6,7 @@ The card is not on the page when there is no ask: an ask that is not offered is
 not on the board, and with no ask at all there is nothing to show.
 {% endcomment %}
 {% if ask_count %}
-<section class="card ask-section" data-card="{{ card.id }}" data-w="{{ card.w }}"{% if "x" in card %} data-x="{{ card.x }}" data-y="{{ card.y }}"{% endif %} aria-labelledby="ask-heading">
+<section class="card ask-section" data-card="{{ card.id }}" data-w="{{ card.w }}"{% if card.skeleton %} data-skeleton="{{ card.skeleton }}"{% endif %}{% if "x" in card %} data-x="{{ card.x }}" data-y="{{ card.y }}"{% endif %} aria-labelledby="ask-heading">
   <div class="ask-head">
     <div class="ask-head-text">
       <h2 class="ask-heading" id="ask-heading">Ask a company to help</h2>

@@ -28,40 +28,44 @@
   // badge, a name and a role, and a case holds a name, a line and a count of
   // days. So the card looks the same before and after the answer lands.
   //
+  // Each row says what kind of row it stands in for, and the stylesheet gives
+  // each kind its height: a task's row is taller than a case's, and the page
+  // does not move when the answer lands.
+  //
   // The dashboard file names the shape a card holds, so a card can be added,
   // removed or moved without this list changing.
   var SHAPES = {
     // A task: what it is, and the facts under it.
     tasks: [
-      [{ bars: ['52%'] }, { bars: ['22%', '14%'] }],
-      [{ bars: ['44%'] }, { bars: ['18%', '16%'] }],
+      { kind: 'task', lines: [{ size: 'title', bars: ['52%'] }, { bars: ['22%', '14%'] }] },
+      { kind: 'task', lines: [{ size: 'title', bars: ['44%'] }, { bars: ['18%', '16%'] }] },
     ],
     // A case: its name, the line under it, and the days on the right.
     cases: [
-      [{ bars: ['46%'] }, { bars: ['30%'] }],
-      [{ bars: ['38%'] }, { bars: ['26%'] }],
+      { kind: 'row', lines: [{ bars: ['46%'] }, { bars: ['30%'] }] },
+      { kind: 'row', lines: [{ bars: ['38%'] }, { bars: ['26%'] }] },
     ],
     // A certificate: its name, the note under it, and the meter.
     certificates: [
-      [{ bars: ['40%'] }, { bars: ['24%'] }],
+      { kind: 'cert', lines: [{ size: 'title', bars: ['40%'] }, { size: 'body', bars: ['24%'] }] },
     ],
     // A member of the team: the badge, the name, and the role.
     team: [
-      [{ bars: ['8%', '40%', '18%'] }],
-      [{ bars: ['8%', '34%', '14%'] }],
+      { kind: 'row', lines: [{ bars: ['8%', '40%', '18%'] }] },
+      { kind: 'row', lines: [{ bars: ['8%', '34%', '14%'] }] },
     ],
     // A post to share: who it is from, when, and the post itself.
     posts: [
-      [{ bars: ['6%', '26%', '12%'] }, { bars: ['54%'] }],
+      { kind: 'post', lines: [{ size: 'title', bars: ['6%', '26%', '12%'] }, { bars: ['54%'] }] },
     ],
     // An ask: the company, the facts, and the quote.
     asks: [
-      [{ bars: ['38%'] }, { bars: ['18%', '12%'] }],
+      { kind: 'ask', lines: [{ size: 'title', bars: ['38%'] }, { size: 'body', bars: ['18%', '12%'] }] },
     ],
     // An entry in the feed: the date on the left, what was done, the kind.
     activity: [
-      [{ bars: ['12%', '46%', '16%'] }],
-      [{ bars: ['12%', '38%', '14%'] }],
+      { kind: 'entry', lines: [{ bars: ['12%', '46%', '16%'] }] },
+      { kind: 'entry', lines: [{ bars: ['12%', '38%', '14%'] }] },
     ],
   };
 
@@ -153,18 +157,27 @@
       return (host && host.ownerDocument) || document;
     }
 
-    function bar(host, width) {
+    // A bar of grey: it stands in for a line of text.
+    //
+    // The width is a share of the line it stands for, and the height is the
+    // height of that line: so the card holds the shape of the rows that are
+    // coming, and the page does not move when they arrive.
+    function bar(host, width, size) {
       var el = doc(host).createElement('span');
-      el.className = prefix + '-bar';
+      el.className = prefix + '-bar' + (size ? ' ' + prefix + '-bar-' + size : '');
       if (width) el.style.width = width;
       el.setAttribute('aria-hidden', 'true');
       return el;
     }
 
     // One placeholder row: the shape of the row it stands in for.
-    function skeletonRow(host, lines) {
+    //
+    // The row says what kind of row it stands in for, so the row is as tall as
+    // the row it stands for: a task's row is taller than a case's, and the
+    // page does not move when the answer lands.
+    function skeletonRow(host, lines, kind) {
       var row = doc(host).createElement('div');
-      row.className = prefix + '-skeleton-row';
+      row.className = prefix + '-skeleton-row' + (kind ? ' ' + prefix + '-skeleton-kind-' + kind : '');
       row.setAttribute('aria-hidden', 'true');
       (lines || []).forEach(function (line) {
         if (typeof line === 'string') {
@@ -174,19 +187,31 @@
         // A line with more than one bar in it: a name and a time, say.
         var group = doc(host).createElement('div');
         group.className = prefix + '-bars';
-        (line.bars || []).forEach(function (each) { group.appendChild(bar(host, each)); });
+        (line.bars || []).forEach(function (each) {
+          group.appendChild(bar(host, each.bars || each, line.size));
+        });
         row.appendChild(group);
       });
       return row;
     }
 
     // The placeholder for a whole list: `rows` rows of the shape given. Each
-    // row is a list of lines, and a line is either a width or a group of widths.
+    // row is a list of lines, and a line is either a width or a group of
+    // widths. A row may say what kind of row it stands in for, and then it is
+    // as tall as one.
     function skeleton(host, rows) {
       var block = doc(host).createElement('div');
       block.className = prefix + '-skeleton';
       block.setAttribute('aria-hidden', 'true');
-      (rows || []).forEach(function (lines) { block.appendChild(skeletonRow(host, lines)); });
+      (rows || []).forEach(function (row) {
+        // A row is either a list of lines, or a list of lines and the kind of
+        // row it stands in for.
+        if (Array.isArray(row)) {
+          block.appendChild(skeletonRow(host, row, ''));
+          return;
+        }
+        block.appendChild(skeletonRow(host, row.lines, row.kind || ''));
+      });
       return block;
     }
 

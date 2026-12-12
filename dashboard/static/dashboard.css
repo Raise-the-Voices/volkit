@@ -26,13 +26,44 @@ h1 { font: var(--theme-weight-bold) var(--theme-size-page)/var(--theme-leading-t
    its way and nothing jumps when it lands. The bars carry no words, and the
    host says it is busy while it waits.
    The width of a bar is a share of the row, not a size: a bar of unknown width
-   is not a shape, and the theme's scale is about sizes. */
+   is not a shape, and the theme's scale is about sizes.
+   The height of a bar is the height of the line it stands for, and the room
+   around it is the room the real row has: so the card is as tall as the rows
+   that are coming, and the page holds still while they arrive. */
 .vk-skeleton { display: grid; gap: var(--theme-space-8); }
-.vk-skeleton-row { display: grid; gap: var(--theme-space-8); align-content: start; padding: var(--theme-space-10) 0; border-top: var(--theme-hairline) solid var(--theme-border); }
-.vk-skeleton-row:first-child { padding-top: 0; border-top: 0; }
-.vk-bar { display: block; height: var(--theme-space-10); border-radius: var(--theme-radius); background: var(--theme-neutral-soft); }
+/* A row of the placeholder: it says what kind of row it stands in for, and
+   the kind gives it its height and its room. */
+.vk-skeleton-row { display: grid; gap: var(--theme-space-8); align-content: start; }
+/* A row in a list: the height of the row it stands in for. The first row has
+   no room above it, so it is that much shorter. */
+.vk-skeleton-kind-row { padding: var(--theme-space-12) 0; border-top: var(--theme-hairline) solid var(--theme-border); height: var(--theme-height-skeleton-row); }
+.vk-skeleton-kind-row:first-child { padding-top: 0; border-top: 0; height: calc(var(--theme-height-skeleton-row) - var(--theme-space-12)); }
+.vk-bar { display: block; height: var(--theme-height-line-text); border-radius: var(--theme-radius); background: var(--theme-neutral-soft); }
+/* A bar that stands for a title is as tall as a title, and one that stands for
+   a line of the page's text is as tall as that. */
+.vk-bar-title { height: var(--theme-height-line-title); }
+.vk-bar-body { height: var(--theme-height-line-body); }
 .vk-bars { display: grid; gap: var(--theme-space-4); }
 .vk-bars .vk-bar:last-child { width: 60%; }
+/* The rows that are not a plain list row: a task is a card of its own, a
+   certificate and an ask have their own room, and an entry in the feed is a
+   line with the list's room around it. */
+.vk-skeleton-kind-task { padding: var(--theme-space-20) 0; gap: var(--theme-space-12); height: var(--theme-height-skeleton-task); }
+.vk-skeleton-kind-cert { padding: var(--theme-space-16) 0; height: var(--theme-height-skeleton-cert); }
+.vk-skeleton-kind-post { padding: var(--theme-space-16) 0; gap: var(--theme-space-12); height: var(--theme-height-skeleton-post); }
+.vk-skeleton-kind-ask { padding: var(--theme-space-16) 0; gap: var(--theme-space-12); height: var(--theme-height-skeleton-ask); }
+.vk-skeleton-kind-entry { height: var(--theme-height-skeleton-entry); }
+/* The card holds the height of the rows that are coming, until they arrive.
+   The card says which shape it holds, and the theme says how tall that shape
+   is: so the card is the height of its own placeholder from the first paint,
+   and the page does not move when the answer lands. */
+.card[data-skeleton="tasks"] { min-height: var(--theme-height-skeleton-tasks); }
+.card[data-skeleton="cases"] { min-height: var(--theme-height-skeleton-cases); }
+.card[data-skeleton="certificates"] { min-height: var(--theme-height-skeleton-certificates); }
+.card[data-skeleton="team"] { min-height: var(--theme-height-skeleton-team); }
+.card[data-skeleton="posts"] { min-height: var(--theme-height-skeleton-posts); }
+.card[data-skeleton="asks"] { min-height: var(--theme-height-skeleton-asks); }
+.card[data-skeleton="activity"] { min-height: var(--theme-height-skeleton-activity); }
 /* The placeholder breathes, so a card that is waiting says so. */
 .vk-skeleton-row, .vk-bar { animation: vk-skeleton-pulse var(--theme-skeleton-pulse) ease-in-out infinite; }
 @keyframes vk-skeleton-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
