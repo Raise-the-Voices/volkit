@@ -31,7 +31,7 @@ def test_the_certificate_carries_its_words(client, person):
     client.force_login(person)
     got = client.get(URL).json()
     assert got["certificate"]["words"]
-    assert "tasks remain" in got["certificate"]["words"]
+    assert "steps remain" in got["certificate"]["words"]
 
 
 def test_the_words_change_when_the_list_is_finished(client, person):

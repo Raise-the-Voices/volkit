@@ -59,8 +59,8 @@ def certificate_words(ready, remaining):
     if ready:
         return "All done. Tell us in the volunteer Slack and we'll issue your certificate."
     if remaining == 1:
-        return "One task remains. Finish it to receive your certificate."
-    return f"{remaining} tasks remain. Finish it to receive your certificate."
+        return "One step remains. Finish it to receive your certificate."
+    return f"{remaining} steps remain. Finish it to receive your certificate."
 
 
 def onboarding(user):
