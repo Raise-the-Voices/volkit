@@ -48,8 +48,8 @@ def fallback_rules():
     return rules("\n".join(re.findall(r"'([^']*)'", block.group(1))))
 
 
-def test_the_dashboard_page_brings_the_grid_and_its_styles(client, person):
-    client.force_login(person)
+def test_the_dashboard_page_brings_the_grid_and_its_styles(client, started):
+    client.force_login(started)
     body = client.get("/").content.decode()
     assert '<link rel="stylesheet" href="/static/embed/grid/grid.css">' in body
     assert '<script src="/static/embed/grid.js" defer></script>' in body

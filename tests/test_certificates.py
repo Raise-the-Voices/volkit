@@ -69,25 +69,25 @@ def tick(client, step, done=True):
 
 # --- the card on the page ----------------------------------------------------
 
-def test_the_card_is_on_the_page(client, person):
-    client.force_login(person)
+def test_the_card_is_on_the_page(client, started):
+    client.force_login(started)
     page = client.get("/").content.decode()
     assert "Your certificates" in page
     assert "<volkit-certificates" in page
 
 
-def test_the_card_is_hidden_until_there_is_something_to_show(client, person):
+def test_the_card_is_hidden_until_there_is_something_to_show(client, started):
     """A card with nothing to show is not on the page."""
-    client.force_login(person)
+    client.force_login(started)
     page = client.get("/").content.decode()
     tag = re.search(r'<section class="[^"]*cert-section[^"]*"[^>]*>', page)
     assert tag, "the card is not on the page"
     assert "hidden" in tag.group(0), "the card is not hidden"
 
 
-def test_the_card_asks_this_app(client, person):
+def test_the_card_asks_this_app(client, started):
     """The card talks to this app's own backend, and names no host."""
-    client.force_login(person)
+    client.force_login(started)
     page = client.get("/").content.decode()
     assert "<volkit-certificates data-up=" in page
     js = CERTS_JS.read_text()

@@ -135,8 +135,8 @@ def test_a_write_from_an_unlisted_origin_is_refused(client, person):
     assert r.status_code == 403
 
 
-def test_the_card_is_on_the_home_dashboard(client, person):
-    client.force_login(person)
+def test_the_card_is_on_the_home_dashboard(client, started):
+    client.force_login(started)
     body = client.get("/").content.decode()
     assert 'data-card="getting-started"' in body
     assert "<volkit-getting-started" in body

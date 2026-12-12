@@ -26,8 +26,8 @@ def test_signed_out_lands_on_the_sign_in_page(client, db):
     assert client.get("/d/home/")["Location"].startswith("/auth/login/")
 
 
-def test_signed_in_lands_on_the_home_dashboard(client, person):
-    client.force_login(person)
+def test_signed_in_lands_on_the_home_dashboard(client, started):
+    client.force_login(started)
     body = client.get("/").content.decode()
     assert '<h1 class="dash-title">Volunteer Dashboard</h1>' in body
     assert "<site-nav" in body
@@ -40,7 +40,7 @@ def test_dashboard_loads_scripts_only_from_apps(client, person):
     assert client.get("/")["Content-Security-Policy"] == "script-src 'self' https://crm.example"
 
 
-def test_cards_from_apps_own_scripts_and_requires(client, person, settings, tmp_path, monkeypatch):
+def test_cards_from_apps_own_scripts_and_requires(client, started, settings, tmp_path, monkeypatch):
     App.objects.create(slug="crm", name="CRM", app_url="https://crm.example/",
                        api_url="https://crm.example", embed_url="https://crm.example/embed/crm.js")
     (tmp_path / "home.json").write_text(json.dumps({"title": "Volunteer Dashboard", "cards": [
@@ -49,7 +49,7 @@ def test_cards_from_apps_own_scripts_and_requires(client, person, settings, tmp_
         {"id": "cases", "w": 6, "title": "Cases", "template": "dashboard/cards/plain.html", "requires": "CASES_URL"},
     ]}))
     monkeypatch.setattr(cards, "DASHBOARDS", tmp_path)
-    client.force_login(person)
+    client.force_login(started)
     body = client.get("/").content.decode()
     assert '<h1 class="dash-title">Volunteer Dashboard</h1>' in body
     assert '<crm-people data-app="https://crm.example/" data-up="https://crm.example"></crm-people>' in body
@@ -60,14 +60,14 @@ def test_cards_from_apps_own_scripts_and_requires(client, person, settings, tmp_
     assert 'data-card="cases"' in client.get("/").content.decode()
 
 
-def test_library_cards_only_from_an_app_origin(client, person, tmp_path, monkeypatch, caplog):
+def test_library_cards_only_from_an_app_origin(client, started, tmp_path, monkeypatch, caplog):
     (tmp_path / "home.json").write_text(json.dumps({"title": "Home", "cards": [
         {"id": "claims", "tag": "lt-claims", "script": LIB + "lt-claims.js",
          "attrs": {"data-up": "https://live.linkedtrust.us", "data-query": "elmwood"}},
         {"id": "bad", "tag": "evil-card", "script": "https://evil.example/x.js"},
     ]}))
     monkeypatch.setattr(cards, "DASHBOARDS", tmp_path)
-    client.force_login(person)
+    client.force_login(started)
     assert 'data-card="claims"' not in client.get("/").content.decode()
     assert "not an app's origin" in caplog.text
     App.objects.create(slug="lib", name="Components", app_url=LIB, api_url=LIB, embed_url=LIB + "lt-claims.js")
@@ -76,7 +76,7 @@ def test_library_cards_only_from_an_app_origin(client, person, tmp_path, monkeyp
     assert "evil" not in body
 
 
-def test_a_cards_title_level_reaches_the_page(client, person, tmp_path, monkeypatch):
+def test_a_cards_title_level_reaches_the_page(client, started, tmp_path, monkeypatch):
     """A card's own file says whether its title is a heading or an eyebrow."""
     (tmp_path / "home.json").write_text(json.dumps({"title": "Home", "cards": [
         {"id": "index", "w": 3, "title": "Getting started", "title_level": "eyebrow",
@@ -84,32 +84,32 @@ def test_a_cards_title_level_reaches_the_page(client, person, tmp_path, monkeypa
         {"id": "cases", "w": 6, "title": "Cases", "template": "dashboard/cards/plain.html"},
     ]}))
     monkeypatch.setattr(cards, "DASHBOARDS", tmp_path)
-    client.force_login(person)
+    client.force_login(started)
     body = client.get("/").content.decode()
     assert '<span class="card-title eyebrow">Getting started</span>' in body
     assert '<span class="card-title">Cases</span>' in body
 
 
-def test_a_title_level_we_do_not_know_is_logged(client, person, tmp_path, monkeypatch, caplog):
+def test_a_title_level_we_do_not_know_is_logged(client, started, tmp_path, monkeypatch, caplog):
     """The card still shows; its title stays a heading."""
     (tmp_path / "home.json").write_text(json.dumps({"title": "Home", "cards": [
         {"id": "cases", "w": 6, "title": "Cases", "title_level": "shouty",
          "template": "dashboard/cards/plain.html"},
     ]}))
     monkeypatch.setattr(cards, "DASHBOARDS", tmp_path)
-    client.force_login(person)
+    client.force_login(started)
     assert '<span class="card-title">Cases</span>' in client.get("/").content.decode()
     assert "title_level" in caplog.text
 
 
-def test_a_card_whose_setting_does_not_exist_is_logged(client, person, tmp_path, monkeypatch, caplog):
+def test_a_card_whose_setting_does_not_exist_is_logged(client, started, tmp_path, monkeypatch, caplog):
     """A name that is not a setting is a mistake, not a card that is off."""
     (tmp_path / "home.json").write_text(json.dumps({"title": "Home", "cards": [
         {"id": "typo", "w": 6, "title": "Typo", "template": "dashboard/cards/plain.html",
          "requires": "CASES_URL"},
     ]}))
     monkeypatch.setattr(cards, "DASHBOARDS", tmp_path)
-    client.force_login(person)
+    client.force_login(started)
     assert 'data-card="typo"' not in client.get("/").content.decode()
     assert "CASES_URL" in caplog.text
 
@@ -156,10 +156,10 @@ def test_a_sidebar_card_with_nothing_to_show_hides():
     assert rule, "the sidebar has no rule for a card with nothing to show"
 
 
-def test_the_sidebar_card_is_not_a_card_of_the_grid(client, person):
-    """It is the page's own column: the person cannot drag it about, and it
+def test_the_sidebar_card_is_not_a_card_of_the_grid(client, started):
+    """It is the page's own column: the volunteer cannot drag it about, and it
     stays in view while the page scrolls."""
-    client.force_login(person)
+    client.force_login(started)
     page = client.get("/").content.decode()
     grid = page.index("<dashboard-grid")
     end = page.index("</dashboard-grid>")
@@ -169,10 +169,10 @@ def test_the_sidebar_card_is_not_a_card_of_the_grid(client, person):
     assert "data-w=" not in tag.group(0), "the sidebar card has a width of its own"
 
 
-def test_a_cards_place_reaches_the_grid(client, person):
+def test_a_cards_place_reaches_the_grid(client, started):
     """The width the file gives a card reaches the grid, so the grid can put
     it there."""
-    client.force_login(person)
+    client.force_login(started)
     page = client.get("/").content.decode()
     assert 'data-card="my-articles" data-w="6"' in page
 
@@ -201,7 +201,7 @@ def test_the_card_that_heads_a_band_is_marked(client, editor, settings):
     assert 'aria-labelledby="band-amplify-title"' in page
 
 
-def test_the_name_and_the_controls_share_a_row(client, person):
+def test_the_name_and_the_controls_share_a_row(client, started):
     """The page's name on the left, the grid's controls on the right. On a
     narrow screen the controls wrap to a row of their own, still at the right."""
     rules = _rules((STATIC / "dashboard.css").read_text())
@@ -209,7 +209,7 @@ def test_the_name_and_the_controls_share_a_row(client, person):
     assert head.get("display") == "flex"
     assert head.get("justify-content") == "space-between"
     assert head.get("flex-wrap") == "wrap", "the row does not wrap on a narrow screen"
-    client.force_login(person)
+    client.force_login(started)
     page = client.get("/").content.decode()
     assert '<div class="dash-head">' in page
     assert "data-grid-tools" in page, "the page gives the controls no place of their own"
@@ -217,8 +217,8 @@ def test_the_name_and_the_controls_share_a_row(client, person):
 
 # --- A card inside a section: an app's own component, in a section's body. ---
 
-def test_an_in_section_card_is_not_a_card_of_the_grid(client, person, tmp_path, monkeypatch):
-    """A card inside a section has no place on the grid: the person cannot drag
+def test_an_in_section_card_is_not_a_card_of_the_grid(client, started, tmp_path, monkeypatch):
+    """A card inside a section has no place on the grid: the volunteer cannot drag
     it about, and the section's own heading is above it."""
     App.objects.create(slug="cases", name="Cases", app_url="https://cases.example/",
                        api_url="https://cases.example", embed_url="https://cases.example/embed/activity.js")
@@ -227,7 +227,7 @@ def test_an_in_section_card_is_not_a_card_of_the_grid(client, person, tmp_path, 
         {"id": "cases_activity", "in_section": True, "tag": "rtv-activity", "app": "cases"},
     ]}))
     monkeypatch.setattr(cards, "DASHBOARDS", tmp_path)
-    client.force_login(person)
+    client.force_login(started)
     page = client.get("/").content.decode()
     assert 'data-card="cases_activity"' not in page
     # It is inside the section, which is the card of the grid.
@@ -235,7 +235,7 @@ def test_an_in_section_card_is_not_a_card_of_the_grid(client, person, tmp_path, 
     assert section < page.index("<rtv-activity")
 
 
-def test_an_in_section_card_carries_the_apps_own_backend_and_page(client, person, tmp_path, monkeypatch):
+def test_an_in_section_card_carries_the_apps_own_backend_and_page(client, started, tmp_path, monkeypatch):
     """The component reads its own backend, given as data-up: this app's
     backend is not called by another app's backend."""
     App.objects.create(slug="cases", name="Cases", app_url="https://cases.example/",
@@ -245,12 +245,12 @@ def test_an_in_section_card_carries_the_apps_own_backend_and_page(client, person
         {"id": "cases_activity", "in_section": True, "tag": "rtv-activity", "app": "cases"},
     ]}))
     monkeypatch.setattr(cards, "DASHBOARDS", tmp_path)
-    client.force_login(person)
+    client.force_login(started)
     page = client.get("/").content.decode()
     assert '<rtv-activity data-app="https://cases.example/" data-up="https://cases.example"></rtv-activity>' in page
 
 
-def test_the_apps_own_file_is_loaded_for_an_in_section_card(client, person, tmp_path, monkeypatch):
+def test_the_apps_own_file_is_loaded_for_an_in_section_card(client, started, tmp_path, monkeypatch):
     """The component's own file has to be on the page, or the element is empty."""
     App.objects.create(slug="cases", name="Cases", app_url="https://cases.example/",
                        api_url="https://cases.example", embed_url="https://cases.example/embed/activity.js")
@@ -259,12 +259,12 @@ def test_the_apps_own_file_is_loaded_for_an_in_section_card(client, person, tmp_
         {"id": "cases_activity", "in_section": True, "tag": "rtv-activity", "app": "cases"},
     ]}))
     monkeypatch.setattr(cards, "DASHBOARDS", tmp_path)
-    client.force_login(person)
+    client.force_login(started)
     page = client.get("/").content.decode()
     assert "https://cases.example/embed/activity.js" in page
 
 
-def test_an_in_section_card_whose_app_is_not_there_is_left_out(client, person, tmp_path, monkeypatch, caplog):
+def test_an_in_section_card_whose_app_is_not_there_is_left_out(client, started, tmp_path, monkeypatch, caplog):
     """The app was never added under Apps: the page is not broken by it, and
     the reason is said."""
     (tmp_path / "home.json").write_text(json.dumps({"title": "Home", "cards": [
@@ -272,13 +272,13 @@ def test_an_in_section_card_whose_app_is_not_there_is_left_out(client, person, t
         {"id": "cases_activity", "in_section": True, "tag": "rtv-activity", "app": "cases"},
     ]}))
     monkeypatch.setattr(cards, "DASHBOARDS", tmp_path)
-    client.force_login(person)
+    client.force_login(started)
     page = client.get("/").content.decode()
     assert "<rtv-activity" not in page
     assert "no app 'cases'" in caplog.text
 
 
-def test_an_in_section_card_takes_its_own_attributes(client, person, tmp_path, monkeypatch):
+def test_an_in_section_card_takes_its_own_attributes(client, started, tmp_path, monkeypatch):
     """The file says what the element needs on it, over and above the app's own."""
     App.objects.create(slug="cases", name="Cases", app_url="https://cases.example/",
                        api_url="https://cases.example", embed_url="https://cases.example/embed/activity.js")
@@ -288,6 +288,6 @@ def test_an_in_section_card_takes_its_own_attributes(client, person, tmp_path, m
          "attrs": {"data-merge": "1"}},
     ]}))
     monkeypatch.setattr(cards, "DASHBOARDS", tmp_path)
-    client.force_login(person)
+    client.force_login(started)
     page = client.get("/").content.decode()
     assert '<rtv-activity data-app="https://cases.example/" data-merge="1" data-up="https://cases.example"></rtv-activity>' in page

@@ -1,0 +1,25 @@
+{% extends "dashboard/base.html" %}
+{% comment %}
+The onboarding steps, on a page of their own. The volunteer comes here to work
+through the list, so the page holds one thing: the steps, the tree, the boxes
+and the certificate. The dashboard keeps the same steps as a reference, beside
+the rest of the work.
+{% endcomment %}
+{% load static %}
+{% block title %}{{ title }} · {{ site_name }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'embed/volkit.css' %}">{% endblock %}
+{% block content %}
+<div class="onb-page">
+  <h1 class="onb-title">{{ title }}</h1>
+  <p class="onb-lede">Four steps to get you started. Tick each one as you finish it.</p>
+  <section class="card onb-card">
+    <div class="card-header">
+      <span class="card-title">{{ title }}</span>
+    </div>
+    <volkit-getting-started data-up="{{ app_origin }}" data-mode="checklist"></volkit-getting-started>
+  </section>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{% static 'embed/volkit.js' %}" defer></script>
+{% endblock %}

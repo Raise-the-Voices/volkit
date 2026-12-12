@@ -10,6 +10,14 @@ h1 { font: var(--theme-weight-bold) var(--theme-size-page)/var(--theme-leading-t
 .btn { display: inline-block; font: var(--theme-weight-bold) var(--theme-size-row)/var(--theme-leading) var(--theme-font-body); color: var(--theme-on-accent); background: var(--theme-accent); border: var(--theme-hairline) solid var(--theme-accent); border-radius: var(--theme-radius); padding: var(--theme-space-8) var(--theme-space-16); text-decoration: none; cursor: pointer; }
 .btn:hover { background: var(--theme-accent-deep); border-color: var(--theme-accent-deep); }
 .note { color: var(--theme-bad); }
+/* The onboarding page: the steps, on a page of their own. One column to work
+   through, wider than the sidebar's narrow column, so the step's words have
+   room on a phone and on a wide screen alike. */
+.onb-page { max-width: var(--theme-width-onboarding); margin: 0 auto; }
+.onb-title { margin: var(--theme-space-16) 0 var(--theme-space-8); }
+.onb-lede { margin: 0 0 var(--theme-space-16); color: var(--theme-muted); }
+.onb-card { padding: var(--theme-space-16); }
+.onb-card .card-header { margin-bottom: var(--theme-space-8); }
 .card { background: var(--theme-surface); border: var(--theme-hairline) solid var(--theme-tan-hairline); border-radius: var(--theme-radius-card); padding: var(--theme-space-20); box-shadow: var(--theme-shadow); }
 .card[hidden] { display: none; }
 .card > * + * { margin-top: var(--theme-space-12); }

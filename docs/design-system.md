@@ -177,6 +177,7 @@ Leading: `--theme-leading` 1.45, `--theme-leading-tight` 1.3.
 | `--theme-width-gutter` | 30px | the room at the page's edge |
 | `--theme-width-dialog` | 520px | the editor's form |
 | `--theme-width-post` | 640px | the post's own page |
+| `--theme-width-onboarding` | 520px | the onboarding page's own column |
 | `--theme-width-field` | 130px | the short field beside a long one |
 | `--theme-width-act-date` | 46px | the date column of an activity row |
 | `--theme-width-fact` | 100px | the label column of a task's facts |

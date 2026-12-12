@@ -166,6 +166,14 @@
     });
   }
 
+  // Which of the two renderings this is. The same four steps are a checklist to
+  // work through on the onboarding page, and a list to read on the dashboard.
+  // A page that says neither keeps the checklist, so a page already loading
+  // this file sees no change.
+  function modeOf(host) {
+    return host.dataset && host.dataset.mode === 'reference' ? 'reference' : 'checklist';
+  }
+
   // The list, the certificate and the guide, drawn from what the server says.
   function paintGettingStarted(host, data, kit) {
     var parts = buildCard(host, data, kit);
@@ -225,7 +233,12 @@
       list.appendChild(li);
       steps.push({ id: step.id, box: box, count: count, done: !!step.done });
     });
-    var parts = { tree: treeBlock(data), list: list, certificate: certificateBlock(data), steps: steps };
+    var parts = {
+      tree: treeBlock(data),
+      list: list,
+      certificate: certificateBlock(data),
+      steps: steps,
+    };
     steps.forEach(function (one, index) {
       if (!one.box) return;
       one.box.addEventListener('change', function () {
@@ -400,6 +413,10 @@
     var head = card.querySelector('.card-header');
     if (!head) return;
     if (!host.id) host.id = 'volkit-getting-started-' + (++SEQ);
+    // On the onboarding page the list is the page's own point: the volunteer is
+    // there to work through it, so it starts open. A reference card on the
+    // dashboard folds as it always did.
+    if (modeOf(host) === 'checklist') host.classList.add('gs-open');
     var button = head.querySelector('.gs-toggle');
     if (!button) {
       button = document.createElement('button');

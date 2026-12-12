@@ -17,6 +17,7 @@ from .certificates import case_advocate_progress
 from .models import (App, CompanyAsk, OnboardingState, PostShare, ShareablePost,
                      Task, TaskClaim)
 from .net import url_host, url_origin
+from .onboarding import onboarding
 from .people import add_person, board_on, crm_on, parse_emails
 from .session import name_of
 from . import tasks as task_views
@@ -49,7 +50,33 @@ def has_news_source(app_cards):
 def home(request):
     if not request.user.is_authenticated:
         return render(request, "dashboard/landing.html")
+    # A volunteer whose list is not finished works through it before the rest of
+    # the page. The rule is read from the ticks, so a volunteer who finished
+    # before this existed lands on the dashboard, with nothing backfilled.
+    if not onboarding(request.user)["certificate"]["ready"]:
+        return redirect("onboarding")
     return dashboard(request)
+
+
+def onboarding_page(request):
+    """The steps of the onboarding list, on a page of their own.
+
+    The volunteer comes here to work through the list, so it is a focused page:
+    the steps, the tree, the boxes and the certificate. The dashboard keeps the
+    steps as a reference, beside the rest of the work.
+
+    The page never sends the volunteer away: whoever comes here stays, whether
+    the list is finished or not. Only `/` decides where a volunteer goes."""
+    if not request.user.is_authenticated:
+        return redirect_to_login(request.get_full_path(), "/auth/login/")
+    facts = onboarding(request.user)
+    return render(request, "dashboard/onboarding.html", {
+        "title": "Getting started",
+        "steps": facts["steps"],
+        "done": facts["done"],
+        "total": facts["total"],
+        "ready": facts["certificate"]["ready"],
+    })
 
 
 def dashboard(request, dashboard="home"):

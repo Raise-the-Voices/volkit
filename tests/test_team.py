@@ -197,7 +197,7 @@ def test_the_read_does_not_happen_when_the_task_board_is_not_set(settings):
 
 @override_settings(VOLKIT_TASK_BOARD_URL="https://tasks.example")
 def test_a_task_board_that_is_down_gives_no_card():
-    """Every failure is the same to a volunteer: the card is not there."""
+    """Every failure is the same to a started: the card is not there."""
     with mock.patch.object(team, "_fetch", side_effect=OSError("down")):
         assert team.team_for("golda@example.com") is None
 
@@ -345,33 +345,33 @@ def test_the_view_says_who_may_put_someone_on_the_team(client, person, db):
 # --- the section is on the page --------------------------------------------
 
 @override_settings(VOLKIT_TASK_BOARD_URL="https://tasks.example")
-def test_the_section_is_a_card_of_the_grid(client, person):
+def test_the_section_is_a_card_of_the_grid(client, started):
     """It brings its own heading and body, so it is a card of its own."""
-    client.force_login(person)
+    client.force_login(started)
     body = client.get("/").content.decode()
     assert '<section class="card team-section" data-card="team"' in body
     assert '<h2 class="team-heading" id="team-heading">Your team</h2>' in body
 
 
 @override_settings(VOLKIT_TASK_BOARD_URL="https://tasks.example")
-def test_the_section_is_hidden_until_there_is_something_to_show(client, person):
+def test_the_section_is_hidden_until_there_is_something_to_show(client, started):
     """A card with nothing to show is not on the page. The element says so when
     it has nothing, so the card starts hidden."""
-    client.force_login(person)
+    client.force_login(started)
     body = client.get("/").content.decode()
     tag = re.search(r'<section class="card team-section"[^>]*>', body).group(0)
     assert "hidden" in tag
 
 
 @override_settings(VOLKIT_TASK_BOARD_URL="https://tasks.example")
-def test_the_element_asks_this_app_for_the_team(client, person):
-    client.force_login(person)
+def test_the_element_asks_this_app_for_the_team(client, started):
+    client.force_login(started)
     body = client.get("/").content.decode()
     assert '<volkit-team data-up="http://testserver"></volkit-team>' in body
 
 
-def test_the_page_brings_the_component(client, person):
-    client.force_login(person)
+def test_the_page_brings_the_component(client, started):
+    client.force_login(started)
     body = client.get("/").content.decode()
     assert '<script src="/static/team.js" defer></script>' in body
 
@@ -384,8 +384,8 @@ def test_the_section_is_off_when_the_task_board_is_not_set(client, person, setti
 
 
 @override_settings(VOLKIT_TASK_BOARD_URL="https://tasks.example")
-def test_the_section_is_on_when_the_task_board_is_set(client, person):
-    client.force_login(person)
+def test_the_section_is_on_when_the_task_board_is_set(client, started):
+    client.force_login(started)
     assert 'data-card="team"' in client.get("/").content.decode()
 
 

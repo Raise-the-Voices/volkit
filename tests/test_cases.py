@@ -35,10 +35,10 @@ def component_tests():
 # --- the section is on the page --------------------------------------------
 
 @override_settings(VOLKIT_CASES_URL="https://cases.example")
-def test_the_section_is_a_card_of_the_grid(client, person):
+def test_the_section_is_a_card_of_the_grid(client, started):
     """It brings its own body, so it is a card of its own. Its name is on the
     rail above it, in the band's heading, so the card does not say it again."""
-    client.force_login(person)
+    client.force_login(started)
     body = client.get("/").content.decode()
     assert '<section class="card cases-section" data-card="cases"' in body
     assert '<h2 class="dash-band-title" id="band-cases-title">Cases that need a voice</h2>' in body
@@ -46,39 +46,39 @@ def test_the_section_is_a_card_of_the_grid(client, person):
 
 
 @override_settings(VOLKIT_CASES_URL="https://cases.example")
-def test_the_section_says_where_the_cases_come_from(client, person):
-    client.force_login(person)
+def test_the_section_says_where_the_cases_come_from(client, started):
+    client.force_login(started)
     body = client.get("/").content.decode()
     assert "from the cases database, and who works them with you" in body
 
 
 @override_settings(VOLKIT_CASES_URL="https://cases.example")
-def test_the_section_says_what_a_report_does(client, person):
+def test_the_section_says_what_a_report_does(client, started):
     """The note under the list: what a report does for a case."""
-    client.force_login(person)
+    client.force_login(started)
     body = client.get("/").content.decode()
     assert "When a case goes quiet, it can surface as a volunteer task. Each report helps keep its story visible." in body
 
 
 @override_settings(VOLKIT_CASES_URL="https://cases.example")
-def test_the_section_is_hidden_until_there_is_something_to_show(client, person):
+def test_the_section_is_hidden_until_there_is_something_to_show(client, started):
     """A card with nothing to show is not on the page. The element says so when
     it has nothing, so the card starts hidden."""
-    client.force_login(person)
+    client.force_login(started)
     body = client.get("/").content.decode()
     tag = re.search(r'<section class="card cases-section"[^>]*>', body).group(0)
     assert "hidden" in tag
 
 
 @override_settings(VOLKIT_CASES_URL="https://cases.example")
-def test_the_element_asks_this_app_for_the_cases(client, person):
-    client.force_login(person)
+def test_the_element_asks_this_app_for_the_cases(client, started):
+    client.force_login(started)
     body = client.get("/").content.decode()
     assert '<volkit-cases data-up="http://testserver"></volkit-cases>' in body
 
 
-def test_the_page_brings_the_component(client, person):
-    client.force_login(person)
+def test_the_page_brings_the_component(client, started):
+    client.force_login(started)
     body = client.get("/").content.decode()
     assert '<script src="/static/cases.js" defer></script>' in body
 
@@ -91,8 +91,8 @@ def test_the_section_is_off_when_the_cases_app_is_not_set(client, person, settin
 
 
 @override_settings(VOLKIT_CASES_URL="https://cases.example")
-def test_the_section_is_on_when_the_cases_app_is_set(client, person):
-    client.force_login(person)
+def test_the_section_is_on_when_the_cases_app_is_set(client, started):
+    client.force_login(started)
     assert 'data-card="cases"' in client.get("/").content.decode()
 
 
@@ -176,7 +176,7 @@ def test_the_staleness_colours_come_from_the_theme():
 def test_the_row_of_a_case_is_one_line():
     """The case's row is one line: the dot on the rail, the name, the status
     and where it is, the days since the last report, and the one thing a
-    volunteer can do.
+    started can do.
 
     Each part has a column of its own, so every case's days stand in the same
     place and the eye reads down the column. The status takes the room that is
