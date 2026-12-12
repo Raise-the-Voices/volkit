@@ -69,6 +69,28 @@ volkit-getting-started .gs-hint { font-size: var(--theme-size-meta, 12px); color
 volkit-getting-started .gs-guide { display: block; margin-top: 12px; padding: 8px; font-size: var(--theme-size-control, 12.5px); color: var(--theme-accent-deep, #5b2d91); text-decoration: none; }
 volkit-getting-started .gs-guide:hover { text-decoration: underline; }
 
+/* The celebration: the moment the last step is done. It takes the place of
+   the checklist, in the same element, so the words follow the steps the
+   volunteer just ticked.
+   It is quiet on purpose: the words are the thing, so the type is the page's
+   own and the only colour is the accent of the button that carries the way
+   on. */
+/* The celebration: the moment the last step is done. It takes the place of
+   the checklist, in the same element, so the words follow the steps the
+   volunteer just ticked.
+   It is quiet on purpose: the words are the thing, so the type is the page's
+   own and the only colour is the accent of the button that carries the way
+   on. */
+volkit-getting-started.gs-celebrating { padding: var(--theme-space-8, 8px) var(--theme-space-4, 4px); }
+volkit-getting-started .gs-celebration { display: block; }
+volkit-getting-started .gs-celebration-title { margin: 0 0 var(--theme-space-8, 8px); font-size: var(--theme-size-card-title, 16.5px); font-weight: var(--theme-weight-bold, 700); }
+volkit-getting-started .gs-celebration-said { margin: 0 0 var(--theme-space-8, 8px); }
+volkit-getting-started .gs-celebration-cert { margin: 0 0 var(--theme-space-12, 12px); color: var(--theme-muted, #6d6459); font-size: var(--theme-size-meta, 12px); }
+volkit-getting-started .gs-countdown { margin: 0 0 var(--theme-space-12, 12px); color: var(--theme-muted, #6d6459); font-size: var(--theme-size-meta, 12px); }
+volkit-getting-started .gs-celebration-go { font: var(--theme-weight-bold, 700) var(--theme-size-row, 13.5px)/1 var(--theme-font-body, system-ui, sans-serif); color: var(--theme-on-accent, #ffffff); background: var(--theme-accent, #6b3fa0); border: var(--theme-hairline, 1px) solid var(--theme-accent, #6b3fa0); border-radius: var(--theme-radius, 7px); padding: var(--theme-space-8, 8px) var(--theme-space-16, 16px); cursor: pointer; }
+volkit-getting-started .gs-celebration-go:hover { background: var(--theme-accent-deep, #5b2d91); border-color: var(--theme-accent-deep, #5b2d91); }
+volkit-getting-started .gs-celebration-go:focus-visible { outline: var(--theme-focus-ring, 2px) solid var(--theme-accent, #6b3fa0); outline-offset: var(--theme-focus-ring, 2px); }
+
 /* The count of steps done, in the card's heading: the host page's row of the
    title and the count, so the count sits at the far end of it. */
 .gs-count { margin-left: auto; font-size: var(--theme-size-meta, 12px); color: var(--theme-muted, #6d6459); font-variant-numeric: tabular-nums; }
@@ -232,6 +254,7 @@ volkit-getting-started .gs-list li:has(.gs-box:focus-visible) .gs-tree-leaf { ou
 volkit-getting-started .gs-step,
 volkit-getting-started .gs-box,
 volkit-getting-started .gs-guide,
+volkit-getting-started .gs-celebration-go,
 .gs-toggle,
 volkit-team-articles li a,
 volkit-my-articles li a {
@@ -243,6 +266,7 @@ volkit-my-articles li a {
   volkit-getting-started .gs-step,
   volkit-getting-started .gs-box,
   volkit-getting-started .gs-guide,
+  volkit-getting-started .gs-celebration-go,
   .gs-toggle,
   volkit-team-articles li a,
   volkit-my-articles li a { transition: none; }
