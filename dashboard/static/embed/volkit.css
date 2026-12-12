@@ -23,6 +23,11 @@ volkit-getting-started .gs-list { list-style: none; margin: 0; padding: 0; }
    sprout take the room on the left of the card. */
 volkit-getting-started .gs-list li { display: flex; align-items: center; gap: var(--theme-space-10, 10px); position: relative; height: var(--theme-height-step, 44px); padding: 0 var(--theme-space-16, 16px) 0 var(--theme-indent-step, 58px); border-bottom: none; }
 volkit-getting-started .gs-list li > :last-child { margin-left: 0; }
+/* A reference list: the steps to read, on the dashboard. There is no tree
+   beside it, so there is no gutter for the tree, and no count at the end of a
+   row: a reference says what the steps were, not how far the person got with
+   them. */
+volkit-getting-started .gs-list-reference li { padding-left: 0; height: auto; padding-top: var(--theme-space-4, 4px); padding-bottom: var(--theme-space-4, 4px); }
 volkit-getting-started .gs-step:hover { background: var(--theme-neutral-soft, #f2ede4); }
 volkit-getting-started .gs-text { flex: 1; font-size: var(--theme-size-row, 13.5px); }
 /* The count of the step's own parts, at the far end of its row: 1/1 once it is

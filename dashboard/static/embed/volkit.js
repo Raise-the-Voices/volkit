@@ -177,7 +177,14 @@
   // The list, the certificate and the guide, drawn from what the server says.
   function paintGettingStarted(host, data, kit) {
     var parts = buildCard(host, data, kit);
-    host.replaceChildren(parts.tree, parts.list, parts.certificate.block);
+    if (parts.mode === 'reference') {
+      // A reference is only the list: the steps and their links, to be read.
+      // The tree is the checklist's mark and the certificate is the checklist's
+      // row; a reference carries neither.
+      host.replaceChildren(parts.list);
+    } else {
+      host.replaceChildren(parts.tree, parts.list, parts.certificate.block);
+    }
     if (safeUrl(data.guide_url)) {
       var guide = link('Open the onboarding guide →', data.guide_url);
       guide.className = 'gs-guide';
@@ -200,10 +207,12 @@
   // backend still takes a write — this is what the card shows, not what the
   // server allows.
   function buildCard(host, data, kit) {
+    var mode = modeOf(host);
     var list = document.createElement('ol');
     list.className = 'gs-list';
     var settled = isSettled(data);
     if (settled) list.className = 'gs-list gs-list-settled';
+    if (mode === 'reference') list.className = 'gs-list gs-list-reference';
     var steps = [];
     data.steps.forEach(function (step) {
       var li = document.createElement('li');
@@ -213,7 +222,7 @@
       if (safeUrl(step.url)) text.appendChild(link(step.label, step.url));
       else text.textContent = step.label;
       var box = null;
-      if (!settled) {
+      if (!settled && mode !== 'reference') {
         box = document.createElement('input');
         box.type = 'checkbox';
         box.className = 'gs-box';
@@ -229,12 +238,13 @@
       var count = document.createElement('span');
       count.className = 'gs-count-step';
       count.textContent = step.done ? '1/1' : '0/1';
-      if (!settled) li.appendChild(count);
+      if (!settled && mode !== 'reference') li.appendChild(count);
       list.appendChild(li);
       steps.push({ id: step.id, box: box, count: count, done: !!step.done });
     });
     var parts = {
-      tree: treeBlock(data),
+      mode: mode,
+      tree: mode === 'reference' ? null : treeBlock(data),
       list: list,
       certificate: certificateBlock(data),
       steps: steps,

@@ -24,7 +24,7 @@ const SOURCE = readFileSync(join(ROOT, 'dashboard/static/embed/volkit.js'), 'utf
 // The kit is the test's own, so the test sees what the card wrote, and can say
 // what the server says back. A test that wants the card to keep quiet can pass
 // a `post` that never answers.
-async function mount({ answer, post }) {
+async function mount({ answer, post, mode }) {
   const writes = [];
   const kit = {
     getJSON: () => Promise.resolve(answer),
@@ -45,6 +45,9 @@ async function mount({ answer, post }) {
   assert.ok(Element, 'the component did not define itself');
   const host = new Element();
   host.dataset.up = 'http://testserver';
+  // Which of the two renderings this is: a checklist to work through, or a
+  // reference to read.
+  if (mode) host.dataset.mode = mode;
   // The card the element sits in: its heading holds the count of steps done.
   const card = element('section', { classes: ['card'] });
   const head = element('div', { classes: ['card-header'] });
@@ -441,4 +444,74 @@ test('the certificate follows the tick', async () => {
   await settle();
   assert.equal(seal.classList.contains('gs-done'), true,
     'the certificate did not follow the tick');
+});
+
+// --- a reference on the dashboard, a checklist on the page ------------------
+
+test('a reference shows the steps and nothing else', async () => {
+  const { host } = await mount({ answer: FOUR_STEPS, mode: 'reference' });
+  const steps = host.querySelectorAll('.gs-step');
+  assert.equal(steps.length, 4, 'a reference lost its steps');
+  assert.equal(host.querySelectorAll('.gs-tree-slot').length, 0,
+    'a reference carries the tree, which is the checklist\'s mark');
+  assert.equal(host.querySelectorAll('.gs-seal').length, 0,
+    'a reference carries the certificate, which is the checklist\'s row');
+});
+
+test('a reference has no box to tick', async () => {
+  const { host } = await mount({ answer: FOUR_STEPS, mode: 'reference' });
+  assert.equal(host.querySelectorAll('.gs-box').length, 0,
+    'a reference has a box to press');
+});
+
+test('a reference has no count on its steps', async () => {
+  const { host } = await mount({ answer: FOUR_STEPS, mode: 'reference' });
+  assert.equal(host.querySelectorAll('.gs-count-step').length, 0,
+    'a reference counts the parts of a step it does not have');
+});
+
+test('a reference keeps the links to the steps', async () => {
+  const { host } = await mount({ answer: FOUR_STEPS, mode: 'reference' });
+  const texts = host.querySelectorAll('.gs-text');
+  assert.equal(texts.length, 4, 'a reference lost the steps');
+  const link = texts[0].querySelector('a');
+  assert.ok(link, 'a step of a reference has no link');
+  assert.equal(link.href,
+    'https://help.raisethevoices.org/onboarding/#/start/get-connected');
+});
+
+test('a reference is marked as one', async () => {
+  const { host } = await mount({ answer: FOUR_STEPS, mode: 'reference' });
+  assert.ok(host.querySelector('.gs-list-reference'),
+    'the list does not say it is a reference');
+});
+
+test('a checklist keeps the tree, the boxes and the certificate', async () => {
+  const { host } = await mount({ answer: FOUR_STEPS, mode: 'checklist' });
+  assert.equal(host.querySelectorAll('.gs-tree-slot').length, 4,
+    'a checklist lost the tree');
+  assert.equal(host.querySelectorAll('.gs-box').length, 4,
+    'a checklist has no boxes to press');
+  assert.equal(host.querySelectorAll('.gs-seal').length, 1,
+    'a checklist lost the certificate');
+});
+
+test('a page that says neither keeps the checklist', async () => {
+  const { host } = await mount({ answer: FOUR_STEPS });
+  assert.equal(host.querySelectorAll('.gs-tree-slot').length, 4,
+    'a page already loading this file sees a different card');
+  assert.equal(host.querySelectorAll('.gs-box').length, 4,
+    'a page already loading this file sees a different card');
+});
+
+test('the checklist starts open on the onboarding page', async () => {
+  const { host } = await mount({ answer: FOUR_STEPS, mode: 'checklist' });
+  assert.equal(host.classList.contains('gs-open'), true,
+    'the list on the onboarding page does not start open');
+});
+
+test('a reference on the dashboard folds as it always did', async () => {
+  const { host } = await mount({ answer: FOUR_STEPS, mode: 'reference' });
+  assert.equal(host.classList.contains('gs-open'), false,
+    'the card on the dashboard starts open');
 });

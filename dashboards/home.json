@@ -1,7 +1,7 @@
 {
   "title": "Volunteer Dashboard",
   "cards": [
-    {"id": "getting-started", "sidebar": true, "title": "Getting started", "tag": "volkit-getting-started", "script": "embed/volkit.js"},
+    {"id": "getting-started", "sidebar": true, "title": "Getting started", "tag": "volkit-getting-started", "script": "embed/volkit.js", "attrs": {"data-mode": "reference"}},
     {"id": "do-this-next", "w": 7, "band": "next", "band_title": "Do this next", "band_sub": "and what it earns you", "band_title_in_card": true, "title": "Do this next", "section": "dashboard/next.html"},
     {"id": "certificates", "w": 5, "band": "next", "title": "Your certificates", "section": "dashboard/certificates.html"},
     {"id": "cases", "w": 7, "band": "cases", "band_title": "Cases that need a voice", "band_sub": "from the cases database, and who works them with you", "title": "Cases that need a voice", "section": "dashboard/cases.html", "requires": "VOLKIT_CASES_URL"},

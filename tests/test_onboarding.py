@@ -140,3 +140,53 @@ def test_the_card_is_on_the_home_dashboard(client, started):
     body = client.get("/").content.decode()
     assert 'data-card="getting-started"' in body
     assert "<volkit-getting-started" in body
+
+
+# --- the page the steps are worked through on -------------------------------
+
+def test_a_volunteer_who_has_not_finished_lands_on_the_steps(client, person):
+    """The list is not finished, so the volunteer comes to it first."""
+    client.force_login(person)
+    got = client.get("/")
+    assert got.status_code == 302
+    assert got["Location"] == "/onboarding/"
+
+
+def test_a_volunteer_who_has_finished_lands_on_the_dashboard(client, started):
+    """The list is finished, so the volunteer goes where the work is."""
+    client.force_login(started)
+    assert client.get("/").status_code == 200
+
+
+def test_the_steps_have_a_page_of_their_own(client, person):
+    client.force_login(person)
+    body = client.get("/onboarding/").content.decode()
+    assert "<volkit-getting-started" in body
+    assert 'data-mode="checklist"' in body
+
+
+def test_the_page_does_not_send_the_volunteer_away(client, started):
+    """Whoever comes to the page stays, whether the list is finished or not."""
+    client.force_login(started)
+    got = client.get("/onboarding/")
+    assert got.status_code == 200
+    assert "Getting started" in got.content.decode()
+
+
+def test_the_page_needs_a_sign_in(client, db):
+    got = client.get("/onboarding/")
+    assert got.status_code == 302
+    assert "/auth/login/" in got["Location"]
+
+
+def test_the_other_dashboards_are_not_gated(client, person):
+    """Only `/` decides where a volunteer goes. The other pages are open."""
+    client.force_login(person)
+    assert client.get("/d/activity/").status_code == 200
+
+
+def test_the_dashboard_holds_the_steps_as_a_reference(client, started):
+    """The card on the dashboard is a reference: the steps, to be read."""
+    client.force_login(started)
+    body = client.get("/").content.decode()
+    assert 'data-mode="reference"' in body
