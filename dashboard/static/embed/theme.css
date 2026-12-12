@@ -235,6 +235,11 @@
   --theme-control-check: 16px;    /* a checkbox in the form */
   --theme-control-avatar: 26px;   /* the badge on a post: an author's initials */
   --theme-control-seal: 46px;     /* the round mark beside a certificate's name */
+  /* The room around a small mark that a finger has to find. A finger is about
+     this wide, so a target smaller than this is pressed by accident or missed.
+     The mark itself keeps its own size; this is the room around it that takes
+     the touch. */
+  --theme-control-tap: 36px;
   --theme-hairline: 1px;          /* a border between things */
   --theme-hairline-strong: 1.5px; /* an emphasised border, on the section's card */
   --theme-focus-ring: 2px;        /* the ring around the thing being used */

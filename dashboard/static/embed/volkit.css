@@ -38,11 +38,12 @@ volkit-getting-started .gs-text a:hover { text-decoration: underline; }
 /* The tick of a step. It is the mark on the tree that the eye sees, so the box
    is laid over it and takes its clicks: the mark is the mark, and the box is
    the control under it.
-   The box is as tall as the plant, the taller of the two marks, so the plant is
-   covered whole. It is the same size in both states, so it does not move under
-   a person's finger when the step is ticked, and the rows are far enough apart
-   that it cannot reach the step below. */
-volkit-getting-started .gs-box { appearance: none; -webkit-appearance: none; position: absolute; left: calc(var(--theme-space-24, 24px) - var(--theme-indent-step, 58px)); top: 50%; width: var(--theme-shape-tree-leaf-w, 17px); height: var(--theme-shape-tree-sprout-h, 14px); margin: 0; transform: translateY(-50%); border: 0; border-radius: 0; background: none; cursor: pointer; }
+   The box is centred on the plant, where the eye goes, and it is as big as a
+   finger: the plant is small, and a person pressing on it must not miss. The
+   plant's own size does not change — the box is transparent, and only the room
+   it takes around the plant has grown. It is the same size in both states, so
+   it does not move under a person's finger when the step is ticked. */
+volkit-getting-started .gs-box { appearance: none; -webkit-appearance: none; position: absolute; left: calc(var(--theme-space-24, 24px) + var(--theme-shape-tree-leaf-w, 17px) / 2 - var(--theme-control-tap, 36px) / 2); top: 50%; width: var(--theme-control-tap, 36px); height: var(--theme-control-tap, 36px); margin: 0; transform: translateY(-50%); border: 0; border-radius: 0; background: none; cursor: pointer; }
 volkit-getting-started .gs-box:checked + .gs-text { color: var(--theme-ink-2, #4a423a); }
 volkit-getting-started .gs-box:focus-visible { outline: 0; }
 /* A finished list is a reference, not a checklist: the steps are read, not

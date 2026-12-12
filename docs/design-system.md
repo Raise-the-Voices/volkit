@@ -190,6 +190,7 @@ Leading: `--theme-leading` 1.45, `--theme-leading-tight` 1.3.
 | `--theme-control-check` | 16px | a checkbox |
 | `--theme-control-avatar` | 26px | the badge on a post |
 | `--theme-control-seal` | 46px | the round mark beside a certificate's name |
+| `--theme-control-tap` | 36px | the room around a small mark that a finger presses |
 | `--theme-size-dot` | 8px | the dot that marks an entry's kind |
 | `--theme-size-meter` | 8px | the height of a meter |
 

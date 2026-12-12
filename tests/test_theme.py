@@ -308,6 +308,20 @@ def test_the_placeholder_s_bars_are_widths_in_percent():
 DESIGN_SYSTEM = ROOT / "docs" / "design-system.md"
 
 
+def test_a_tap_target_is_big_enough_for_a_finger():
+    """A finger is about this wide. A mark smaller than this is pressed by
+    accident or missed, and the onboarding list is nothing but marks to press."""
+    tokens = theme_tokens()
+
+    def size(name):
+        return float(tokens[name].replace("px", ""))
+
+    assert size("--theme-control-tap") >= 36
+    # The target fits inside the row it belongs to, so it cannot tick the step
+    # below it by accident.
+    assert size("--theme-control-tap") <= size("--theme-height-step")
+
+
 def test_the_design_system_names_every_token():
     """The doc is the design system in writing. A token the theme holds and the
     doc does not name is a token nobody can find."""
