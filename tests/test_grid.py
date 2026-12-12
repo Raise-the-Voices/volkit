@@ -28,6 +28,7 @@ PARTS = [
     "tabs.js",
     "card.js",
     "watchers.js",
+    "frames.js",
     "dom.js",
     "styles.js",
 ]
@@ -110,6 +111,22 @@ def test_the_controls_go_in_the_place_the_page_marks():
     element = (GRID / "element.js").read_text()
     assert "[data-grid-tools]" in element, "the grid does not look for the page's place"
     assert "slot.appendChild(this.toolbar.el)" in element, "the controls stay in the grid"
+
+
+def test_the_grid_does_its_work_on_a_frame():
+    """The cards come at different moments, as their data arrives, and each one
+    that arrives changes what the grid should show. Packing the grid for each
+    of them packs it and repacks it many times over, and the page moves under
+    the person's eye while they watch it.
+
+    So the grid asks for a frame instead: the work is done once, on the next
+    frame, however many cards arrive together."""
+    element = (GRID / "element.js").read_text()
+    assert "this.reveal.ask()" in element, "the grid packs the cards straight away"
+    assert "this.rows.ask()" in element, "the grid measures the rows straight away"
+    # The card that arrives asks for the work; it does not do it there and then.
+    sync = element.split("syncCard(c) {")[1].split("}")[0]
+    assert "relayout()" not in sync, "the grid packs the cards straight away"
 
 
 def test_the_door_names_every_part():

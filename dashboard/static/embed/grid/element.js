@@ -27,6 +27,7 @@ import { Toolbar } from './toolbar.js';
 import { ViewTabs } from './tabs.js';
 import { cardTitle, decorateHead } from './card.js';
 import { CardWatchers } from './watchers.js';
+import { Frame } from './frames.js';
 
 // The directory the script was served from: the stylesheet and GridStack are there.
 var BASE = '';
@@ -195,6 +196,14 @@ class DashboardGrid extends HTMLElement {
     // The height each row was last measured at, so a row whose cards are all
     // still coming keeps the room it had.
     this.rowHeights = {};
+    // The work the grid does again and again, asked for many times over as
+    // the cards arrive: each is done once, on the next frame.
+    this.reveal = new Frame(function () { self.relayout(); });
+    this.rows = new Frame(function () {
+      if (!self.grid) return;
+      self.alignRows();
+      self.grid.batchUpdate(false);
+    });
     this.watchers = new CardWatchers(
       function (card) { self.syncCard(card); },
       function (card) {
@@ -202,8 +211,7 @@ class DashboardGrid extends HTMLElement {
         self.grid.resizeToContent(card.item);
         // The card is a different height now, so the row it is in is measured
         // again: the cards beside it keep their place beside it.
-        self.alignRows();
-        self.grid.batchUpdate(false);
+        self.scheduleRows();
       }
     );
     this.cards.forEach(function (c) { self.watchers.watch(c); });
@@ -248,7 +256,29 @@ class DashboardGrid extends HTMLElement {
   }
 
   syncCard(c) {
-    if (this.shouldShow(c) !== !!this.present[c.id]) this.relayout();
+    if (this.shouldShow(c) !== !!this.present[c.id]) this.scheduleRelayout();
+  }
+
+  // Measure the rows again, once, on the next frame.
+  //
+  // The cards of a row are given the height of their row, so a card that
+  // grows makes its row taller and the cards beside it grow with it. The
+  // cards are measured one at a time as their data arrives, and each one that
+  // is measured moves the row. Measuring them one at a time moves the row
+  // many times over, and the page moves under the person's eye while they
+  // watch it.
+  scheduleRows() {
+    this.rows.ask();
+  }
+
+  // Lay the cards out again, once, on the next frame.
+  //
+  // The cards come at different moments, as their data arrives, and each one
+  // that arrives changes what the grid should show. Laying the cards out
+  // again for each of them means the grid is packed and repacked many times
+  // over, and the page moves under the person's eye while they watch it.
+  scheduleRelayout() {
+    this.reveal.ask();
   }
 
   // Place every card that should show, in the order it was put (top to bottom,
