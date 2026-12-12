@@ -14,11 +14,24 @@ from pathlib import Path
 import pytest
 from django.test import override_settings
 
+from dashboard import views
+
 ROOT = Path(__file__).resolve().parents[1]
 STATIC = ROOT / "dashboard" / "static"
 HOME = ROOT / "dashboards" / "home.json"
 CASES_JS = STATIC / "cases.js"
 CASES_TEMPLATE = ROOT / "dashboard" / "templates" / "dashboard" / "cases.html"
+
+
+@pytest.fixture
+def cases_there(monkeypatch):
+    """The cases app says there are cases waiting for a voice.
+
+    The server reads the cases before it writes the page, so that a card with
+    nothing to show is never on the page. The read is stubbed here, so the test
+    does not need the cases app to be up."""
+    monkeypatch.setattr(views, "stale_cases",
+                        lambda: [{"id": 1, "display_name": "A case"}])
 
 
 @pytest.fixture(scope="module")
@@ -35,7 +48,7 @@ def component_tests():
 # --- the section is on the page --------------------------------------------
 
 @override_settings(VOLKIT_CASES_URL="https://cases.example")
-def test_the_section_is_a_card_of_the_grid(client, person):
+def test_the_section_is_a_card_of_the_grid(client, person, cases_there):
     """It brings its own body, so it is a card of its own. Its name is on the
     rail above it, in the band's heading, so the card does not say it again."""
     client.force_login(person)
@@ -46,14 +59,14 @@ def test_the_section_is_a_card_of_the_grid(client, person):
 
 
 @override_settings(VOLKIT_CASES_URL="https://cases.example")
-def test_the_section_says_where_the_cases_come_from(client, person):
+def test_the_section_says_where_the_cases_come_from(client, person, cases_there):
     client.force_login(person)
     body = client.get("/").content.decode()
     assert "from the cases database, and who works them with you" in body
 
 
 @override_settings(VOLKIT_CASES_URL="https://cases.example")
-def test_the_section_says_what_a_report_does(client, person):
+def test_the_section_says_what_a_report_does(client, person, cases_there):
     """The note under the list: what a report does for a case."""
     client.force_login(person)
     body = client.get("/").content.decode()
@@ -61,17 +74,26 @@ def test_the_section_says_what_a_report_does(client, person):
 
 
 @override_settings(VOLKIT_CASES_URL="https://cases.example")
-def test_the_section_is_hidden_until_there_is_something_to_show(client, person):
-    """A card with nothing to show is not on the page. The element says so when
-    it has nothing, so the card starts hidden."""
+def test_the_section_is_not_on_the_page_when_there_are_no_cases(client, person):
+    """The server reads the cases before it writes the page, so a card with
+    nothing to show is never on the page: it does not flash a placeholder and
+    then go."""
     client.force_login(person)
     body = client.get("/").content.decode()
-    tag = re.search(r'<section class="card cases-section"[^>]*>', body).group(0)
-    assert "hidden" in tag
+    assert 'data-card="cases"' not in body
+    assert "<volkit-cases" not in body
 
 
 @override_settings(VOLKIT_CASES_URL="https://cases.example")
-def test_the_element_asks_this_app_for_the_cases(client, person):
+def test_the_section_is_on_the_page_when_there_are_cases(client, person, cases_there):
+    client.force_login(person)
+    body = client.get("/").content.decode()
+    assert 'data-card="cases"' in body
+    assert "<volkit-cases" in body
+
+
+@override_settings(VOLKIT_CASES_URL="https://cases.example")
+def test_the_element_asks_this_app_for_the_cases(client, person, cases_there):
     client.force_login(person)
     body = client.get("/").content.decode()
     assert '<volkit-cases data-up="http://testserver" data-skeleton="cases"></volkit-cases>' in body
@@ -88,12 +110,6 @@ def test_the_section_is_off_when_the_cases_app_is_not_set(client, person, settin
     settings.VOLKIT_CASES_URL = ""
     client.force_login(person)
     assert 'data-card="cases"' not in client.get("/").content.decode()
-
-
-@override_settings(VOLKIT_CASES_URL="https://cases.example")
-def test_the_section_is_on_when_the_cases_app_is_set(client, person):
-    client.force_login(person)
-    assert 'data-card="cases"' in client.get("/").content.decode()
 
 
 # --- where the section sits ------------------------------------------------

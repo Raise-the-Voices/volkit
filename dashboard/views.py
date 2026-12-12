@@ -13,12 +13,14 @@ from django.urls import reverse
 from ghost import client as ghost_client
 
 from .cards import cards_for, load_dashboard
-from .certificates import case_advocate_progress
+from .cases import stale_cases
+from .certificates import case_advocate_progress, certificates
 from .models import (App, CompanyAsk, OnboardingState, PostShare, ShareablePost,
                      Task, TaskClaim)
 from .net import url_host, url_origin
 from .people import add_person, board_on, crm_on, parse_emails
 from .session import name_of
+from .team import my_team
 from . import tasks as task_views
 from .tasks import board_url
 
@@ -81,6 +83,16 @@ def dashboard(request, dashboard="home"):
         # The "Ask a company to help" card inside the Amplify section: it is
         # there only when there is an ask to put to a company.
         "ask_count": CompanyAsk.objects.filter(active=True).count(),
+        # The cards that say what is waiting: the certificates this person has
+        # earned or is working toward, the cases that need a voice, and the
+        # team they are on. The server says which of them have something to
+        # show, so a card with nothing never flashes a placeholder and then
+        # goes.
+        "has_certificates": bool(certificates(request.user)),
+        "has_cases": bool(stale_cases()),
+        # An editor keeps the team card with an empty team: the card is where
+        # the first member is put on it.
+        "has_team": bool(my_team(request)) or request.user.is_staff,
         # The "What happened" section: it is there when there is something to
         # read — the site's own posts, the other apps' own components, or
         # something this person has done.

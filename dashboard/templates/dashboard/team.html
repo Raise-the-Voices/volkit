@@ -4,10 +4,14 @@ and the role each one has. It is a card of the grid, in the narrow column
 beside "Cases that need a voice". The rows come from this app's own backend,
 given as data-up; the task board keeps the members and says who they are.
 
-The card is hidden until the team is there: a card with nothing to show is not
-on the page. The element says so when it has nothing.
+The server says whether there is a team to show, and the card is only on the
+page when there is: a card with nothing to show never flashes a placeholder
+and then goes. An editor keeps the card even with an empty team, because the
+card is where the first member is put on it. The element says so too, for when
+the answer changes between the server's read and its own.
 {% endcomment %}
-<section class="card team-section" data-card="{{ card.id }}" data-w="{{ card.w }}" aria-labelledby="team-heading" hidden>
+{% if has_team %}
+<section class="card team-section" data-card="{{ card.id }}" data-w="{{ card.w }}" aria-labelledby="team-heading">
   <div class="team-head">
     <div class="team-head-text">
       <h2 class="team-heading" id="team-heading">Your team</h2>
@@ -16,3 +20,4 @@ on the page. The element says so when it has nothing.
   </div>
   <volkit-team data-up="{{ app_origin }}"{% if card.skeleton %} data-skeleton="{{ card.skeleton }}"{% endif %}></volkit-team>
 </section>
+{% endif %}

@@ -4,10 +4,13 @@ far they are on the way to what is next. It is a card of the grid, in the top
 row beside "Do this next". The rows come from this app's own backend, given as
 data-up: this app keeps the person's own record of what they did.
 
-The card is hidden until there is something to show: a card with nothing to
-show is not on the page. The element says so when it has nothing.
+The server says whether there is anything to show, and the card is only on the
+page when there is: a card with nothing to show never flashes a placeholder
+and then goes. The element says so too, for when the answer changes between
+the server's read and its own.
 {% endcomment %}
-<section class="card cert-section" data-card="{{ card.id }}" data-w="{{ card.w }}" aria-labelledby="cert-heading" hidden>
+{% if has_certificates %}
+<section class="card cert-section" data-card="{{ card.id }}" data-w="{{ card.w }}" aria-labelledby="cert-heading">
   <div class="cert-head">
     <div class="cert-head-text">
       <h2 class="cert-heading" id="cert-heading">Your certificates</h2>
@@ -16,3 +19,4 @@ show is not on the page. The element says so when it has nothing.
   </div>
   <volkit-certificates data-up="{{ app_origin }}"{% if card.skeleton %} data-skeleton="{{ card.skeleton }}"{% endif %}></volkit-certificates>
 </section>
+{% endif %}
