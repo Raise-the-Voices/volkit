@@ -201,6 +201,21 @@ def test_the_card_that_heads_a_band_is_marked(client, editor, settings):
     assert 'aria-labelledby="band-amplify-title"' in page
 
 
+def test_a_band_whose_name_the_card_carries_is_marked(client, editor, settings):
+    """A band whose name is carried by one of its own cards says so.
+
+    The grid needs to know: the band still holds the cards of its band
+    together, but it takes no row of its own, so there is no empty row above
+    the band for the cards to stand clear of."""
+    settings.VOLKIT_CASES_URL = "https://cases.example"
+    client.force_login(editor)
+    page = client.get("/").content.decode()
+    # "Do this next" carries its own band's name, so its band takes no row.
+    assert 'data-card="band-next" data-w="12" data-band-heading data-band-in-card' in page
+    # The other bands say their name on the rail, so they keep their row.
+    assert 'data-card="band-cases" data-w="12" data-band-heading>' in page
+
+
 def test_the_name_and_the_controls_share_a_row(client, person):
     """The page's name on the left, the grid's controls on the right. On a
     narrow screen the controls wrap to a row of their own, still at the right."""

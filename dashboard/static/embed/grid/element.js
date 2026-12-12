@@ -21,7 +21,7 @@
 
 import { el, button } from './dom.js';
 import { ensureStyles } from './styles.js';
-import { LayoutState, COLS, rows as gridRows, holes as gridHoles, holeTops as gridHoleTops } from './state.js';
+import { LayoutState, COLS, takesRow, rows as gridRows, holes as gridHoles, holeTops as gridHoleTops } from './state.js';
 import { LayoutApi } from './api.js';
 import { Toolbar } from './toolbar.js';
 import { ViewTabs } from './tabs.js';
@@ -74,7 +74,16 @@ class DashboardGrid extends HTMLElement {
       // whole width of the grid, so it is a row of its own and the cards of the
       // band come under it.
       var band = n.hasAttribute('data-band-heading');
-      var card = { id: n.dataset.card, node: n, w: band ? COLS : (w > 0 && w <= COLS ? w : 4), band: band };
+      // A band whose name is carried by one of its own cards has no heading of
+      // its own to show: the card says the name, in its own heading row. The
+      // band still exists — the grid needs to know which cards belong to it —
+      // but it takes no row of its own, so there is no empty row above the
+      // band for the cards to collide with.
+      var titled = band && n.hasAttribute('data-band-in-card');
+      var card = {
+        id: n.dataset.card, node: n, w: band ? COLS : (w > 0 && w <= COLS ? w : 4),
+        band: band, titled: titled,
+      };
       // Where the card sits by default: the column and the row the page gives
       // it. A card without them is packed into the row after the ones that do.
       var x = parseInt(n.dataset.x, 10);
@@ -211,6 +220,11 @@ class DashboardGrid extends HTMLElement {
   // A card is on the grid when it is still in the page, not hidden by itself, and
   // not hidden by the person.
   shouldShow(c) {
+    // A card that takes no row is not on the grid: a band whose name is
+    // carried by one of its own cards. The card says the name, in its own
+    // heading row, so a row of the grid saying it again would be an empty row
+    // above the band for the cards to stand clear of.
+    if (!takesRow(c)) return false;
     // A band heading is always there: it is the name of the band, and a band
     // whose name is gone is a band of nothing.
     if (c.band) {

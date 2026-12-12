@@ -5,6 +5,21 @@
 // The grid is twelve columns wide.
 export var COLS = 12;
 
+// Whether a card takes a row of the grid.
+//
+// A card that is not on the grid is not there to be looked at: it is parked,
+// and the page's own scripts can still find it. A band whose name is carried
+// by one of its own cards is such a card: the card says the name, in its own
+// heading row, so a row of the grid saying it again would be an empty row
+// above the band for the cards to stand clear of.
+//
+// The band still exists — the cards of the band are still its cards, and the
+// grid needs to know that — but it takes no row.
+export function takesRow(card) {
+  if (card.band && card.titled) return false;
+  return true;
+}
+
 // Default positions: the cards that say where they go sit there, in the column
 // and the row the page gives them. The rest are packed left to right in page
 // order, below them, 12 columns a row. y is only an ordering key; heights come

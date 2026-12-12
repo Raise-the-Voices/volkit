@@ -142,6 +142,33 @@ def test_the_grid_puts_a_card_where_the_file_says():
     assert got["d"] == {"x": 0, "y": 2, "w": 4}, "a card that says nothing is not packed after the rest"
 
 
+def test_a_band_whose_name_the_card_carries_takes_no_row():
+    """A band whose name is carried by one of its own cards takes no row.
+
+    The card says the name, in its own heading row. A row of the grid saying
+    it again would be an empty row above the band, and the cards of the band
+    would have to stand clear of it — which they cannot do while their data is
+    still coming, and their heights are still changing.
+
+    The band still holds the cards of its band together: it is the band, and
+    the grid needs to know which cards belong to it."""
+    script = (
+        "import { takesRow } from './dashboard/static/embed/grid/state.js';\n"
+        "console.log(JSON.stringify([\n"
+        "  takesRow({ id: 'band-next', w: 12, band: true, titled: true }),\n"
+        "  takesRow({ id: 'band-cases', w: 12, band: true }),\n"
+        "  takesRow({ id: 'cases', w: 7 }),\n"
+        "]));\n"
+    )
+    out = subprocess.run(["node", "--input-type=module", "-e", script], cwd=ROOT,
+                         capture_output=True, text=True)
+    assert out.returncode == 0, out.stderr
+    titled, plain, card = json.loads(out.stdout)
+    assert titled is False, "a band whose name the card carries takes a row of its own"
+    assert plain is True, "a band that says its own name takes no row"
+    assert card is True, "an ordinary card takes no row"
+
+
 def test_a_band_heading_stands_above_the_cards_it_heads():
     """A band heading is a row of its own, above the cards of the band.
 
