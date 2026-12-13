@@ -216,6 +216,12 @@
   --theme-space-20: 20px;
   --theme-space-24: 24px;
   --theme-space-32: 32px;
+  /* The height of a thing a finger presses. The platforms say 44px is the
+     least a finger can hit without missing (iOS), and 48px is what Android
+     asks for; the larger of the two is the one that works on both. A control
+     that is smaller than this is a control people miss, so a button that is
+     the only way into something gets this as its height. */
+  --theme-space-44: 44px;
   --theme-space-48: 48px;
   /* The widths of the things the page holds. */
   --theme-width-page: 1400px;     /* the page itself */

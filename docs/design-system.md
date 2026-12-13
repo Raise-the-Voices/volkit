@@ -193,6 +193,7 @@ wherever it is used.
 | `--theme-space-20` | 20px | |
 | `--theme-space-24` | 24px | |
 | `--theme-space-32` | 32px | |
+| `--theme-space-44` | 44px | the height of a thing a finger presses: the least a finger can hit without missing |
 | `--theme-space-48` | 48px | |
 
 ## Shapes
