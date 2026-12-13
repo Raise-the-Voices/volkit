@@ -287,6 +287,12 @@ are named as themselves.
 | `--theme-shape-check-tick-h` | 8px | the tick's own height |
 | `--theme-shape-check-tick-stroke` | 2px | the thickness of the tick's stroke |
 | `--theme-shape-sprout-nudge` | 0.5px | the plant's half-pixel nudge off the branch's centre |
+| `--theme-shape-toggle-sun` | 15px | the sun on the theme button |
+| `--theme-shape-toggle-sun-disc` | 8px | the disc in the middle of the sun |
+| `--theme-shape-toggle-ray` | 1.5px | the thickness of a ray |
+| `--theme-shape-toggle-moon` | 13px | the moon on the theme button |
+| `--theme-shape-toggle-moon-bite` | 4px | how far the bite is set from the moon's centre |
+| `--theme-shape-toggle-moon-bite-disc` | 15px | the size of the disc that bites into the moon |
 
 The round marks: `--theme-shape-badge` 26px (an author), `--theme-shape-badge-post` 28px (a
 post), `--theme-shape-badge-team` 30px (a team member), `--theme-shape-clock` 12px (a case's
