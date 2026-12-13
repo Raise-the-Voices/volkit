@@ -183,10 +183,18 @@ VOLKIT_CRM_USER = env("VOLKIT_CRM_USER", default="").strip()
 VOLKIT_CRM_KEY = env("VOLKIT_CRM_KEY", default="").strip()
 # The task board's Authorization header for a project admin ("Bearer <token>" or
 # "Application <token>"), and the role a new member gets (unset: the project's first role).
+# It speaks to the board's own API as a project admin, and writes a membership
+# straight to Taiga. This is what /people/ uses.
 VOLKIT_TASK_BOARD_AUTH = env("VOLKIT_TASK_BOARD_AUTH", default="").strip()
 VOLKIT_TASK_BOARD_ROLE = env("VOLKIT_TASK_BOARD_ROLE", default="").strip()
 # The shared secret this app and the task board were given, for putting a person
-# on the team. Unset: nobody may be added to a team, and the board is only read.
+# on the team from the "Your team" card: it is sent as X-Volkit-Token, and the
+# board writes the membership itself. Unset: nobody may be added to a team, and
+# the board is only read.
+#
+# The two are different things and both are wanted: AUTH speaks to the board's
+# API as a project admin and writes to Taiga itself, TOKEN asks the board to do
+# the writing on our behalf.
 VOLKIT_TASK_BOARD_TOKEN = env("VOLKIT_TASK_BOARD_TOKEN", default="").strip()
 # This app's public address, for the link an admin sends a new person. Unset: this request's own.
 VOLKIT_PUBLIC_URL = env("VOLKIT_PUBLIC_URL", default="").rstrip("/")
