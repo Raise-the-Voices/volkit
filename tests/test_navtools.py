@@ -290,15 +290,17 @@ def test_the_places_take_the_focus_and_the_button_takes_it_back():
 
 
 def test_the_button_that_opens_the_places_sits_beside_the_person():
-    """The two controls a volunteer reaches for are together at the right of
-    the row: the button that opens the places, and the person's own initials.
-    The button is put in the bar before the account, and where the button is
-    shown the account follows it with a small gap, so the two are side by side."""
+    """The controls a volunteer reaches for are together at the right of
+    the row: the button that opens the places, the button that switches the
+    page between the light and the dark, and the person's own initials.
+
+    They stand in a group of their own, so the group's room puts them side by
+    side and the row's room keeps the group at the right of the bar."""
     js = (STATIC / "embed" / "nav.js").read_text()
-    assert "if (burger) bar.appendChild(burger);" in js
-    assert js.index("if (burger) bar.appendChild(burger);") < js.index("bar.appendChild(this.account("), \
+    assert "if (burger) right.appendChild(burger);" in js
+    assert js.index("if (burger) right.appendChild(burger);") < js.index("right.appendChild(this.account("), \
         "the button is not in front of the person"
-    assert "site-nav .bn-bar > .bn-burger { margin-left: var(--theme-space-8, 8px); }" in js, \
+    assert "site-nav .bn-right { display: flex; align-items: center; gap: var(--theme-space-8, 8px); flex: none; }" in js, \
         "the person is not beside the button"
     assert "site-nav .bn-bar > .bn-account { margin-left: auto; }" not in js, \
         "the room is asked for twice"
@@ -309,19 +311,18 @@ def test_the_person_who_is_signed_in_is_at_the_right_of_the_row():
     person who is signed in at the right of it.
 
     The room that puts them there is the row's own: the row spreads what it
-    holds, so the name is at one end and the person at the other. The account
+    holds, so the name is at one end and the group at the other. The account
     asks for no room of its own, because asking twice would take the person's
     place away from it.
 
-    The gap that puts the two controls side by side belongs to the narrow
-    screen, where the button is there to sit beside; on a wide screen the
-    button is not there, and the account is at the far right on its own."""
+    The gap that puts the controls side by side belongs to the group they
+    stand in."""
     js = (STATIC / "embed" / "nav.js").read_text()
     account = [ln for ln in js.splitlines() if "site-nav .bn-account {" in ln][0]
     assert "margin-left: auto" not in account, "the room is asked for twice"
     bar = [ln for ln in js.splitlines() if "site-nav .bn-bar {" in ln][0]
     assert "justify-content: space-between" in bar, "the row does not spread"
-    gap = "site-nav .bn-bar > .bn-burger { margin-left: var(--theme-space-8, 8px); }"
+    gap = "site-nav .bn-bar > .bn-right { margin-left: auto; }"
     assert js.count(gap) == 1, \
         "the gap between the button and the person is asked for twice"
 

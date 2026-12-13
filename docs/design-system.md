@@ -10,6 +10,29 @@ The palette and the type are the Raise the Voices volunteer dashboard mock's
 `demos.linkedtrust.us/i/rtv-volunteer-dash/`, Taiga #1). The values below were read off that
 mock: each was sampled from the artwork and compared with the theme.
 
+## The light and the dark
+
+Each colour of the page has two values: the one on the light page and the one on the dark
+page. Both are written down once, in `theme.css`:
+
+- the **light half** is the `:root` block, under the `--theme-*` names;
+- the **dark half** is the same block, under the `--theme-dark-*` names.
+
+Two rules put the dark half in place:
+
+- `:root[data-theme="dark"]` — the person chose the dark page;
+- `@media (prefers-color-scheme: dark)` with `:root:not([data-theme="light"])` — the reader's
+  own system asks for the dark page and the person has not said otherwise.
+
+So the dark page follows the reader's system until the person chooses, and a choice is kept
+whatever the system asks for afterwards. The choice is held in the browser's own storage and
+read before the page is painted, so there is no flash of the light page on the way to the
+dark one.
+
+The dark half's names carry the prefix `theme-dark-` and the light half's do not: a rule that
+names `--theme-bg` is a rule that reads whichever page is on, and a rule that names
+`--theme-dark-bg` is a rule that reads the dark half itself.
+
 ## Colours
 
 ### Surfaces and ink
@@ -24,6 +47,18 @@ mock: each was sampled from the artwork and compared with the theme.
 | `--theme-border` | `rgba(31, 26, 22, 0.12)` | `rgba(243, 239, 233, 0.12)` | a border that is barely there |
 | `--theme-border-strong` | `#e8e1d6` | `#322c26` | a border you can see |
 | `--theme-neutral-soft` | `#f2ede4` | `#2a2521` | the ground of a pressed row, a skeleton's bar |
+
+### The theme switch
+
+The button in the nav bar that switches the page between the light and the dark. Its mark is
+drawn, not a character, so the reader's own fonts need not have it: a sun and a moon, in the
+ink of the bar.
+
+| Token | Light | Dark | What it is |
+|---|---|---|---|
+| `--theme-toggle-ink` | `#4a423a` | `#c8c1b6` | the mark on the button |
+| `--theme-toggle-ink-hover` | `#1f1a16` | `#f5eee5` | the mark when a finger is on it |
+| `--theme-toggle-bg-hover` | `#f2ede4` | `#322c26` | the ground under the button when a finger is on it |
 
 ### The accent
 
@@ -252,6 +287,12 @@ are named as themselves.
 | `--theme-shape-check-tick-h` | 8px | the tick's own height |
 | `--theme-shape-check-tick-stroke` | 2px | the thickness of the tick's stroke |
 | `--theme-shape-sprout-nudge` | 0.5px | the plant's half-pixel nudge off the branch's centre |
+| `--theme-shape-toggle-sun` | 15px | the sun on the theme button |
+| `--theme-shape-toggle-sun-disc` | 8px | the disc in the middle of the sun |
+| `--theme-shape-toggle-ray` | 1.5px | the thickness of a ray |
+| `--theme-shape-toggle-moon` | 13px | the moon on the theme button |
+| `--theme-shape-toggle-moon-bite` | 4px | how far the bite is set from the moon's centre |
+| `--theme-shape-toggle-moon-bite-disc` | 15px | the size of the disc that bites into the moon |
 
 The round marks: `--theme-shape-badge` 26px (an author), `--theme-shape-badge-post` 28px (a
 post), `--theme-shape-badge-team` 30px (a team member), `--theme-shape-clock` 12px (a case's
