@@ -15,10 +15,15 @@ and the one link to send them. A plain form: the page needs no script.
     <textarea id="people-emails" name="emails" rows="4" required>{{ typed }}</textarea>
     <label class="people-admin"><input type="checkbox" name="admin"> Make them admins: they can add people too</label>
     <button type="submit" class="btn">Add</button>
+    <p class="people-note">Up to {{ batch_limit }} at a time.</p>
   </form>
 
   {% if rejected %}
   <p class="people-bad">Not an email, not added: {{ rejected|join:", " }}</p>
+  {% endif %}
+
+  {% if over %}
+  <p class="people-bad">Over the limit of {{ batch_limit }}, not added: {{ over|join:", " }}</p>
   {% endif %}
 
   {% if results %}
