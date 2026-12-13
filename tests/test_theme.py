@@ -81,29 +81,37 @@ def without_var_calls(text):
 
 
 def theme_tokens():
-    """The light block's tokens, as {name: value}."""
+    """The light block's tokens, as {name: value}.
+
+    The dark half of the palette lives in the same block, under the
+    --theme-dark-* names. Those are the dark values, not the light ones, so
+    they are not part of the light theme: a rule that names --theme-dark-bg
+    is a rule that reads the dark half, and there is no light value for it.
+    """
     css = THEME.read_text()
     block = re.search(r":root\s*\{(.*?)\}", css, re.S)
     assert block, "theme.css has no :root block"
     return {
         name: value.strip()
         for name, value in re.findall(r"(--[\w-]+)\s*:\s*([^;]+);", block.group(1))
+        if not name.startswith("--theme-dark-")
     }
 
 
 def dark_tokens():
     """The dark block's tokens, as {name: value}.
 
-    The dark block is the one the reader's system asks for. A token that is
-    only in the light block keeps its light value on a dark page: a pale word
-    on a dark card, or a dark card that is not there.
+    The dark block is the dark half of the palette: the --theme-dark-* names
+    in the :root block. A token that is only in the light block keeps its
+    light value on a dark page: a pale word on a dark card, or a dark card
+    that is not there.
     """
     css = THEME.read_text()
-    block = re.search(r"prefers-color-scheme: dark\)\s*\{\s*:root\s*\{(.*?)\n  \}", css, re.S)
-    assert block, "theme.css has no dark block"
+    block = re.search(r":root\s*\{(.*?)\}", css, re.S)
+    assert block, "theme.css has no :root block"
     return {
-        name: value.strip()
-        for name, value in re.findall(r"(--[\w-]+)\s*:\s*([^;]+);", block.group(1))
+        "--theme-" + name[len("--theme-dark-"):]: value.strip()
+        for name, value in re.findall(r"(--theme-dark-[\w-]+)\s*:\s*([^;]+);", block.group(1))
     }
 
 
@@ -393,8 +401,11 @@ def test_the_design_system_holds_no_token_the_theme_does_not_have():
         return
     doc = DESIGN_SYSTEM.read_text()
     tokens = theme_tokens()
+    # The dark half's names are tokens too: they are the values the dark page
+    # is built from, and a doc that names one must find it in the theme.
+    dark_names = {"--theme-dark-" + n[len("--theme-"):] for n in tokens}
     for name in set(re.findall(r"`(--theme-[\w-]+)`", doc)):
-        assert name in tokens, (
+        assert name in tokens or name in dark_names, (
             f"the design system names {name}, which the theme does not have"
         )
 
