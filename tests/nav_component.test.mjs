@@ -126,10 +126,14 @@ class ClassList {
 function makePage({ nav, at = 'http://testserver/d/' } = {}) {
   const head = new Node('head');
   const body = new Node('body');
+  // The root of the page. It carries the page's theme, so the bar can say
+  // which page is on and change it.
+  const root = new Node('html');
   const document = {
     currentScript: { src: 'http://testserver/static/embed/nav.js' },
     head,
     body,
+    documentElement: root,
     createElement: (tag) => new Node(tag),
     createTextNode: (text) => {
       const node = new Node('#text');
@@ -150,9 +154,16 @@ function makePage({ nav, at = 'http://testserver/d/' } = {}) {
     get(tag) { defined[tag]; },
   };
   const asked = [];
+  // The browser's own storage, where the choice of the page is kept.
+  const kept = new Map();
+  const localStorage = {
+    getItem: (key) => (kept.has(key) ? kept.get(key) : null),
+    setItem: (key, value) => { kept.set(key, String(value)); },
+    removeItem: (key) => { kept.delete(key); },
+  };
   const context = vm.createContext({
     document,
-    window: { customElements },
+    window: { customElements, localStorage },
     console,
     customElements,
     HTMLElement,
@@ -213,14 +224,23 @@ test('the bar asks its own backend for the places', async () => {
 test('the bar is one row: the name, the places, the person', async () => {
   const { element } = await mounted(NAV);
   const bar = element.querySelector('.bn-bar');
-  // One row: the name of the site, the places, and the person. The places are
-  // in the bar itself, not on a row of their own.
+  // One row: the name of the site, the places, and the group of controls at
+  // the right. The places are in the bar itself, not on a row of their own.
   assert.deepEqual(bar.children.map((c) => c.className),
-    ['bn-site', 'bn-places', 'bn-burger', 'bn-account']);
+    ['bn-site', 'bn-places', 'bn-right']);
   const places = element.querySelector('.bn-places');
   assert.ok(places, 'the places are not in the bar');
   assert.equal(places.parentNode.className, 'bn-bar');
   assert.equal(places.children.length, 5);
+});
+
+test('the controls at the right of the bar stand together', async () => {
+  const { element } = await mounted(NAV);
+  const right = element.querySelector('.bn-right');
+  // The button that opens the places, the button that switches the page
+  // between the light and the dark, and the person.
+  assert.deepEqual(right.children.map((c) => c.className),
+    ['bn-burger', 'bn-theme', 'bn-account']);
 });
 
 test('the places carry no mark of their own', async () => {
@@ -313,9 +333,9 @@ test('the gap between the button and the person is asked for once',
     const { head } = await mounted(NAV);
     const style = head.all().find((n) => n.getAttribute('id') === 'site-nav-styles');
     const css = style.textContent;
-    assert.ok(css.includes('.bn-bar > .bn-burger { margin-left: var(--theme-space-8, 8px); }'),
-      'the two controls are not side by side');
-    assert.equal(css.split('.bn-bar > .bn-burger { margin-left').length - 1, 1,
+    assert.ok(css.includes('site-nav .bn-right { display: flex; align-items: center; gap: var(--theme-space-8, 8px); flex: none; }'),
+      'the controls are not side by side');
+    assert.equal(css.split('site-nav .bn-right {').length - 1, 1,
       'the gap is asked for twice');
   });
 

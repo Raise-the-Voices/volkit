@@ -6,6 +6,7 @@
    Taiga #1): PT Sans for the text, PT Serif for the headings.
    The names here are published: only their values change. */
 :root {
+
   color-scheme: light;
   /* The page: a warm beige, close to white. The cards are white on it. */
   --theme-bg: #faf7f2;
@@ -240,6 +241,23 @@
      The mark itself keeps its own size; this is the room around it that takes
      the touch. */
   --theme-control-tap: 36px;
+  /* The button that switches the page between the light and the dark: the
+     ground it sits on, the colour of its mark, and the ground it takes when
+     a finger is on it. The mark is drawn, not a character, so the reader's
+     own fonts need not have it: a sun and a moon, in the ink of the bar. */
+  --theme-toggle-ink: #4a423a;
+  --theme-toggle-ink-hover: #1f1a16;
+  --theme-toggle-bg-hover: #f2ede4;
+  /* The mark of the sun and the mark of the moon, drawn by the button: the
+     size of the sun, the size of its disc, the thickness of its rays, the
+     size of the moon, the size of the disc that bites into it and how far
+     that disc is set from it. */
+  --theme-shape-toggle-sun: 15px;
+  --theme-shape-toggle-sun-disc: 8px;
+  --theme-shape-toggle-ray: 1.5px;
+  --theme-shape-toggle-moon: 13px;
+  --theme-shape-toggle-moon-bite: 4px;
+  --theme-shape-toggle-moon-bite-disc: 15px;
   --theme-hairline: 1px;          /* a border between things */
   --theme-hairline-strong: 1.5px; /* an emphasised border, on the section's card */
   --theme-focus-ring: 2px;        /* the ring around the thing being used */
@@ -258,107 +276,262 @@
   --theme-radius-mark: 3px;
   --theme-shadow: 0 1px 3px rgba(31, 26, 22, 0.09);
   --theme-shadow-menu: 0 6px 20px rgba(31, 26, 22, 0.10);
+
+  /* The dark half of the palette: the same names read the other way round:
+     a warm dark page, a card a shade lighter than it, warm off-white ink.
+     The mock's own dark page: #1b1612 on the page, #2a211b on a card.
+     Every colour of the page has a value here, and each one is written
+     once. The rules below put them in place — the one for a person who
+     chose the dark page, and the one for a reader whose own system asks
+     for it — so there is one place to change a colour, not two. */
+  --theme-dark-bg: #1b1612;
+  --theme-dark-surface: #2a211b;
+  --theme-dark-ink: #f5eee5;
+  --theme-dark-ink-2: #c8c1b6;
+  --theme-dark-muted: #a49b8d;
+  --theme-dark-border: rgba(243, 239, 233, 0.12);
+  --theme-dark-border-strong: #322c26;
+  --theme-dark-neutral-soft: #2a2521;
+  /* The button that switches the page between the light and the dark: the
+     same three, read for the dark bar. */
+  --theme-dark-toggle-ink: #c8c1b6;
+  --theme-dark-toggle-ink-hover: #f5eee5;
+  --theme-dark-toggle-bg-hover: #322c26;
+  /* The purple, turned for the dark: the fill is the light one now, and the
+     deep one is lighter still, because a dark purple on a dark page cannot
+     be read. */
+  --theme-dark-accent: #b18ae0;
+  /* The accent as a block of colour, on the dark card: the mock's own dark
+     accent, the fill of its nav dot. Lighter than the deep one it uses for
+     words, so a bar of it does not glare on a dark card. */
+  --theme-dark-accent-edge: #b18ae0;
+  --theme-dark-accent-deep: #cbb0ef;
+  --theme-dark-accent-soft: #2c2338;
+  --theme-dark-on-accent: #151210;
+  /* The callout under a task: the mock sets it apart with a rule down its
+     left side and nothing else, so the ground is the card's own. */
+  --theme-dark-note-bg: transparent;
+  --theme-dark-note-ink: #c8c1b6;
+  --theme-dark-note-rule: #443642;
+  /* The chip grounds, read the other way round. */
+  --theme-dark-chip-sand: #3d3021;
+  --theme-dark-chip-moss: #363126;
+  --theme-dark-chip-lilac: #382e2d;
+  --theme-dark-chip-peach: #3c2d25;
+  /* The plain chip's ground: the badge and the pill of a row, and the
+     nav bar's own pills. The mock's dark ground for them. */
+  --theme-dark-chip-ground: #33271f;
+  --theme-dark-chip-ink: #a09488;
+  /* A chip's own hairline. The mock draws the light chips with a line round
+     them and the dark ones with none, so the line here is the chip's own
+     ground: it is there, but it does not show as an edge on the dark card. */
+  --theme-dark-chip-time-line: #3d3021;
+  --theme-dark-chip-cert-line: #382e2d;
+  --theme-dark-chip-team-line: #363126;
+  /* The chips of a task, on the dark card: the same three kinds of fact,
+     each on its own ground, with its words lifted to be read on it. A chip
+     that keeps its pale ground would be a light pill on a dark card. */
+  --theme-dark-chip-team-bg: #363126;
+  --theme-dark-chip-team-ink: #a9c58e;
+  --theme-dark-chip-time-bg: #3d3021;
+  --theme-dark-chip-time-ink: #e8b65d;
+  --theme-dark-chip-cert-bg: #382e2d;
+  --theme-dark-chip-cert-ink: #bca9d1;
+  /* The ground of the nav bar's pill that stands for the page you are on:
+     the pale lavender, turned for the dark. */
+  --theme-dark-pill-active: #2c2338;
+  /* The badge on a team member, on the dark card: the same four hues, each
+     lifted so the badge keeps its shape on the dark card. The mock's own
+     dark badges, read off its dark half. */
+  --theme-dark-team-ra: #e8b65d;
+  --theme-dark-team-nk: #a9c58e;
+  --theme-dark-team-sb: #e2a17d;
+  --theme-dark-team-you: #aa84d6;
+  /* The tan of the mock's own frame, read for the dark: the rail the
+     sections sit on, and the hairlines that hold a card and a row. */
+  --theme-dark-rail: #816638;
+  --theme-dark-rail-cap: #816638;
+  --theme-dark-rail-tick: #816638;
+  --theme-dark-rail-rule: #594638;
+  --theme-dark-tan-hairline: #594638;
+  --theme-dark-tan-rule: #2f241d;
+  --theme-dark-accent-line: #594638;
+  /* The plant of the mock's own mark, read for the dark. */
+  --theme-dark-tree-leaf: #a9c58e;
+  --theme-dark-tree-sprout: #e8b65d;
+  --theme-dark-tree-stem: #4a5a42;
+  /* The ground of a quote, read for the dark. */
+  --theme-dark-quote-bg: #2f241d;
+  --theme-dark-quote-ink: #d1c6b9;
+  /* The cases' own marks, read for the dark. */
+  --theme-dark-cases-urgent: #d78071;
+  --theme-dark-cases-warn: #e8b65d;
+  --theme-dark-cases-rail: #9b7a42;
+  /* The seal of a certificate, read for the dark. */
+  --theme-dark-cert-seal-bg: #372b2f;
+  --theme-dark-cert-seal-line: #524156;
+  --theme-dark-cert-seal-dash: #4a3a2f;
+  /* The same hue families as the light page, lightened to hold their shape
+     on a dark card. */
+  --theme-dark-cat-0: #5399cf; --theme-dark-cat-1: #e66e82; --theme-dark-cat-2: #55a36f;
+  --theme-dark-cat-3: #d46ed0; --theme-dark-cat-4: #e07828; --theme-dark-cat-5: #4aa195;
+  --theme-dark-ok: #2cba22; --theme-dark-warn: #bf9d13; --theme-dark-bad: #fc7147;
+  /* The shadow under a card: none in the dark, because the mock's dark card
+     sits on the page with its hairline and nothing else. */
+  --theme-dark-shadow: none;
+  /* The shadow under a menu. A menu floats over the page, so it needs to be
+     told apart from what is under it: on a dark page that is a shadow
+     spreading out into the dark, not a light one. */
+  --theme-dark-shadow-menu: 0 6px 20px rgba(0, 0, 0, 0.45);
 }
 
+/* The dark page: the values of the dark half above, read here. The person
+   chose the dark page, so this is the page they get. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --theme-bg: var(--theme-dark-bg);
+  --theme-surface: var(--theme-dark-surface);
+  --theme-ink: var(--theme-dark-ink);
+  --theme-ink-2: var(--theme-dark-ink-2);
+  --theme-muted: var(--theme-dark-muted);
+  --theme-border: var(--theme-dark-border);
+  --theme-border-strong: var(--theme-dark-border-strong);
+  --theme-neutral-soft: var(--theme-dark-neutral-soft);
+  --theme-toggle-ink: var(--theme-dark-toggle-ink);
+  --theme-toggle-ink-hover: var(--theme-dark-toggle-ink-hover);
+  --theme-toggle-bg-hover: var(--theme-dark-toggle-bg-hover);
+  --theme-accent: var(--theme-dark-accent);
+  --theme-accent-edge: var(--theme-dark-accent-edge);
+  --theme-accent-deep: var(--theme-dark-accent-deep);
+  --theme-accent-soft: var(--theme-dark-accent-soft);
+  --theme-on-accent: var(--theme-dark-on-accent);
+  --theme-note-bg: var(--theme-dark-note-bg);
+  --theme-note-ink: var(--theme-dark-note-ink);
+  --theme-note-rule: var(--theme-dark-note-rule);
+  --theme-chip-sand: var(--theme-dark-chip-sand);
+  --theme-chip-moss: var(--theme-dark-chip-moss);
+  --theme-chip-lilac: var(--theme-dark-chip-lilac);
+  --theme-chip-peach: var(--theme-dark-chip-peach);
+  --theme-chip-ground: var(--theme-dark-chip-ground);
+  --theme-chip-ink: var(--theme-dark-chip-ink);
+  --theme-chip-time-line: var(--theme-dark-chip-time-line);
+  --theme-chip-cert-line: var(--theme-dark-chip-cert-line);
+  --theme-chip-team-line: var(--theme-dark-chip-team-line);
+  --theme-chip-team-bg: var(--theme-dark-chip-team-bg);
+  --theme-chip-team-ink: var(--theme-dark-chip-team-ink);
+  --theme-chip-time-bg: var(--theme-dark-chip-time-bg);
+  --theme-chip-time-ink: var(--theme-dark-chip-time-ink);
+  --theme-chip-cert-bg: var(--theme-dark-chip-cert-bg);
+  --theme-chip-cert-ink: var(--theme-dark-chip-cert-ink);
+  --theme-pill-active: var(--theme-dark-pill-active);
+  --theme-team-ra: var(--theme-dark-team-ra);
+  --theme-team-nk: var(--theme-dark-team-nk);
+  --theme-team-sb: var(--theme-dark-team-sb);
+  --theme-team-you: var(--theme-dark-team-you);
+  --theme-rail: var(--theme-dark-rail);
+  --theme-rail-cap: var(--theme-dark-rail-cap);
+  --theme-rail-tick: var(--theme-dark-rail-tick);
+  --theme-rail-rule: var(--theme-dark-rail-rule);
+  --theme-tan-hairline: var(--theme-dark-tan-hairline);
+  --theme-tan-rule: var(--theme-dark-tan-rule);
+  --theme-accent-line: var(--theme-dark-accent-line);
+  --theme-tree-leaf: var(--theme-dark-tree-leaf);
+  --theme-tree-sprout: var(--theme-dark-tree-sprout);
+  --theme-tree-stem: var(--theme-dark-tree-stem);
+  --theme-quote-bg: var(--theme-dark-quote-bg);
+  --theme-quote-ink: var(--theme-dark-quote-ink);
+  --theme-cases-urgent: var(--theme-dark-cases-urgent);
+  --theme-cases-warn: var(--theme-dark-cases-warn);
+  --theme-cases-rail: var(--theme-dark-cases-rail);
+  --theme-cert-seal-bg: var(--theme-dark-cert-seal-bg);
+  --theme-cert-seal-line: var(--theme-dark-cert-seal-line);
+  --theme-cert-seal-dash: var(--theme-dark-cert-seal-dash);
+  --theme-cat-0: var(--theme-dark-cat-0);
+  --theme-cat-1: var(--theme-dark-cat-1);
+  --theme-cat-2: var(--theme-dark-cat-2);
+  --theme-cat-3: var(--theme-dark-cat-3);
+  --theme-cat-4: var(--theme-dark-cat-4);
+  --theme-cat-5: var(--theme-dark-cat-5);
+  --theme-ok: var(--theme-dark-ok);
+  --theme-warn: var(--theme-dark-warn);
+  --theme-bad: var(--theme-dark-bad);
+  --theme-shadow: var(--theme-dark-shadow);
+  --theme-shadow-menu: var(--theme-dark-shadow-menu);
+}
+
+/* The reader's own system asks for the dark page and the person has not
+   said otherwise: the page follows the system. A person who has chosen the
+   light page keeps it, whatever their system asks for. */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
     color-scheme: dark;
-    /* The same palette, read the other way round: a warm dark page, a card a
-       shade lighter than it, warm off-white ink. The mock's own dark page:
-       #1b1612 on the page, #2a211b on a card. */
-    --theme-bg: #1b1612;
-    --theme-surface: #2a211b;
-    --theme-ink: #f5eee5;
-    --theme-ink-2: #c8c1b6;
-    --theme-muted: #a49b8d;
-    --theme-border: rgba(243, 239, 233, 0.12);
-    --theme-border-strong: #322c26;
-    --theme-neutral-soft: #2a2521;
-    /* The purple, turned for the dark: the fill is the light one now, and the
-       deep one is lighter still, because a dark purple on a dark page cannot
-       be read. */
-    --theme-accent: #b18ae0;
-    /* The accent as a block of colour, on the dark card: the mock's own dark
-       accent, the fill of its nav dot. Lighter than the deep one it uses for
-       words, so a bar of it does not glare on a dark card. */
-    --theme-accent-edge: #b18ae0;
-    --theme-accent-deep: #cbb0ef;
-    --theme-accent-soft: #2c2338;
-    --theme-on-accent: #151210;
-    /* The callout under a task: the mock sets it apart with a rule down its
-       left side and nothing else, so the ground is the card's own. */
-    --theme-note-bg: transparent;
-    --theme-note-ink: #c8c1b6;
-    --theme-note-rule: #443642;
-    /* The chip grounds, read the other way round. */
-    --theme-chip-sand: #3d3021;
-    --theme-chip-moss: #363126;
-    --theme-chip-lilac: #382e2d;
-    --theme-chip-peach: #3c2d25;
-    /* The plain chip's ground: the badge and the pill of a row, and the
-       nav bar's own pills. The mock's dark ground for them. */
-    --theme-chip-ground: #33271f;
-    --theme-chip-ink: #a09488;
-    /* A chip's own hairline. The mock draws the light chips with a line round
-       them and the dark ones with none, so the line here is the chip's own
-       ground: it is there, but it does not show as an edge on the dark card. */
-    --theme-chip-time-line: #3d3021;
-    --theme-chip-cert-line: #382e2d;
-    --theme-chip-team-line: #363126;
-    /* The chips of a task, on the dark card: the same three kinds of fact,
-       each on its own ground, with its words lifted to be read on it. A chip
-       that keeps its pale ground would be a light pill on a dark card. */
-    --theme-chip-team-bg: #363126;
-    --theme-chip-team-ink: #a9c58e;
-    --theme-chip-time-bg: #3d3021;
-    --theme-chip-time-ink: #e8b65d;
-    --theme-chip-cert-bg: #382e2d;
-    --theme-chip-cert-ink: #bca9d1;
-    /* The ground of the nav bar's pill that stands for the page you are on:
-       the pale lavender, turned for the dark. */
-    --theme-pill-active: #2c2338;
-    /* The badge on a team member, on the dark card: the same four hues, each
-       lifted so the badge keeps its shape on the dark card. The mock's own
-       dark badges, read off its dark half. */
-    --theme-team-ra: #e8b65d;
-    --theme-team-nk: #a9c58e;
-    --theme-team-sb: #e2a17d;
-    --theme-team-you: #aa84d6;
-    /* The tan of the mock's own frame, read for the dark: the rail the
-       sections sit on, and the hairlines that hold a card and a row. */
-    --theme-rail: #816638;
-    --theme-rail-cap: #816638;
-    --theme-rail-tick: #816638;
-    --theme-rail-rule: #594638;
-    --theme-tan-hairline: #594638;
-    --theme-tan-rule: #2f241d;
-    --theme-accent-line: #594638;
-    /* The plant of the mock's own mark, read for the dark. */
-    --theme-tree-leaf: #a9c58e;
-    --theme-tree-sprout: #e8b65d;
-    --theme-tree-stem: #4a5a42;
-    /* The ground of a quote, read for the dark. */
-    --theme-quote-bg: #2f241d;
-    --theme-quote-ink: #d1c6b9;
-    /* The cases' own marks, read for the dark. */
-    --theme-cases-urgent: #d78071;
-    --theme-cases-warn: #e8b65d;
-    --theme-cases-rail: #9b7a42;
-    /* The seal of a certificate, read for the dark. */
-    --theme-cert-seal-bg: #372b2f;
-    --theme-cert-seal-line: #524156;
-    --theme-cert-seal-dash: #4a3a2f;
-    /* The same hue families as the light page, lightened to hold their shape
-       on a dark card. */
-    --theme-cat-0: #5399cf; --theme-cat-1: #e66e82; --theme-cat-2: #55a36f;
-    --theme-cat-3: #d46ed0; --theme-cat-4: #e07828; --theme-cat-5: #4aa195;
-    --theme-ok: #2cba22; --theme-warn: #bf9d13; --theme-bad: #fc7147;
-    /* The shadow under a card: none in the dark, because the mock's dark card
-       sits on the page with its hairline and nothing else. */
-    --theme-shadow: none;
-    /* The shadow under a menu. A menu floats over the page, so it needs to be
-       told apart from what is under it: on a dark page that is a shadow
-       spreading out into the dark, not a light one. */
-    --theme-shadow-menu: 0 6px 20px rgba(0, 0, 0, 0.45);
+    --theme-bg: var(--theme-dark-bg);
+    --theme-surface: var(--theme-dark-surface);
+    --theme-ink: var(--theme-dark-ink);
+    --theme-ink-2: var(--theme-dark-ink-2);
+    --theme-muted: var(--theme-dark-muted);
+    --theme-border: var(--theme-dark-border);
+    --theme-border-strong: var(--theme-dark-border-strong);
+    --theme-neutral-soft: var(--theme-dark-neutral-soft);
+    --theme-toggle-ink: var(--theme-dark-toggle-ink);
+    --theme-toggle-ink-hover: var(--theme-dark-toggle-ink-hover);
+    --theme-toggle-bg-hover: var(--theme-dark-toggle-bg-hover);
+    --theme-accent: var(--theme-dark-accent);
+    --theme-accent-edge: var(--theme-dark-accent-edge);
+    --theme-accent-deep: var(--theme-dark-accent-deep);
+    --theme-accent-soft: var(--theme-dark-accent-soft);
+    --theme-on-accent: var(--theme-dark-on-accent);
+    --theme-note-bg: var(--theme-dark-note-bg);
+    --theme-note-ink: var(--theme-dark-note-ink);
+    --theme-note-rule: var(--theme-dark-note-rule);
+    --theme-chip-sand: var(--theme-dark-chip-sand);
+    --theme-chip-moss: var(--theme-dark-chip-moss);
+    --theme-chip-lilac: var(--theme-dark-chip-lilac);
+    --theme-chip-peach: var(--theme-dark-chip-peach);
+    --theme-chip-ground: var(--theme-dark-chip-ground);
+    --theme-chip-ink: var(--theme-dark-chip-ink);
+    --theme-chip-time-line: var(--theme-dark-chip-time-line);
+    --theme-chip-cert-line: var(--theme-dark-chip-cert-line);
+    --theme-chip-team-line: var(--theme-dark-chip-team-line);
+    --theme-chip-team-bg: var(--theme-dark-chip-team-bg);
+    --theme-chip-team-ink: var(--theme-dark-chip-team-ink);
+    --theme-chip-time-bg: var(--theme-dark-chip-time-bg);
+    --theme-chip-time-ink: var(--theme-dark-chip-time-ink);
+    --theme-chip-cert-bg: var(--theme-dark-chip-cert-bg);
+    --theme-chip-cert-ink: var(--theme-dark-chip-cert-ink);
+    --theme-pill-active: var(--theme-dark-pill-active);
+    --theme-team-ra: var(--theme-dark-team-ra);
+    --theme-team-nk: var(--theme-dark-team-nk);
+    --theme-team-sb: var(--theme-dark-team-sb);
+    --theme-team-you: var(--theme-dark-team-you);
+    --theme-rail: var(--theme-dark-rail);
+    --theme-rail-cap: var(--theme-dark-rail-cap);
+    --theme-rail-tick: var(--theme-dark-rail-tick);
+    --theme-rail-rule: var(--theme-dark-rail-rule);
+    --theme-tan-hairline: var(--theme-dark-tan-hairline);
+    --theme-tan-rule: var(--theme-dark-tan-rule);
+    --theme-accent-line: var(--theme-dark-accent-line);
+    --theme-tree-leaf: var(--theme-dark-tree-leaf);
+    --theme-tree-sprout: var(--theme-dark-tree-sprout);
+    --theme-tree-stem: var(--theme-dark-tree-stem);
+    --theme-quote-bg: var(--theme-dark-quote-bg);
+    --theme-quote-ink: var(--theme-dark-quote-ink);
+    --theme-cases-urgent: var(--theme-dark-cases-urgent);
+    --theme-cases-warn: var(--theme-dark-cases-warn);
+    --theme-cases-rail: var(--theme-dark-cases-rail);
+    --theme-cert-seal-bg: var(--theme-dark-cert-seal-bg);
+    --theme-cert-seal-line: var(--theme-dark-cert-seal-line);
+    --theme-cert-seal-dash: var(--theme-dark-cert-seal-dash);
+    --theme-cat-0: var(--theme-dark-cat-0);
+    --theme-cat-1: var(--theme-dark-cat-1);
+    --theme-cat-2: var(--theme-dark-cat-2);
+    --theme-cat-3: var(--theme-dark-cat-3);
+    --theme-cat-4: var(--theme-dark-cat-4);
+    --theme-cat-5: var(--theme-dark-cat-5);
+    --theme-ok: var(--theme-dark-ok);
+    --theme-warn: var(--theme-dark-warn);
+    --theme-bad: var(--theme-dark-bad);
+    --theme-shadow: var(--theme-dark-shadow);
+    --theme-shadow-menu: var(--theme-dark-shadow-menu);
   }
 }
