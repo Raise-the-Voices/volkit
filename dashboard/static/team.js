@@ -370,9 +370,16 @@
             // from it, so the person is on the list at once.
             if (answer && answer.members) host.members = answer.members;
             var added = (answer && answer.added) || {};
-            var said = added.name && added.role_name
-              ? added.name + ' is on the team as ' + added.role_name + '.'
-              : 'They are on the team.';
+            var who = added.name && added.role_name
+              ? added.name + ' is on the team as ' + added.role_name
+              : 'They are on the team';
+            // The person is on the board, and they can sign in here too. If
+            // the account could not be made, that is said plainly: an add
+            // that did not finish is not a quiet success.
+            var account = (answer && answer.account) || {};
+            var said = account.ok === false
+              ? who + ', but they cannot sign in here yet: ' + (account.said || 'try again in a moment') + '.'
+              : who + ' and can sign in here.';
             // The form is let go and the list is painted first, so the message
             // has somewhere to stand: it belongs to the card, not to the form.
             host.closeEditor();

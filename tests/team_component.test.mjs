@@ -602,6 +602,7 @@ test('the card says who was added and as what', async () => {
     write: () => ({
       members: [aMember({ name: 'Muthoni' })],
       added: { name: 'Muthoni', role_name: 'UX' },
+      account: { ok: true, said: 'added' },
     }),
   });
   host.querySelector('.team-add').click();
@@ -611,7 +612,31 @@ test('the card says who was added and as what', async () => {
   await new Promise((resolve) => setTimeout(resolve, 0));
   const message = host.querySelector('.team-message');
   assert.ok(message, 'the card said nothing');
-  assert.equal(message.textContent, 'Muthoni is on the team as UX.');
+  assert.equal(message.textContent, 'Muthoni is on the team as UX and can sign in here.');
+});
+
+test('the card says when the person cannot sign in here yet', async () => {
+  // The person is on the team, but the account was not made: that is said
+  // plainly, because an add that did not finish is not a quiet success.
+  const { host } = await mount({
+    team: aTeam([], true),
+    write: () => ({
+      members: [aMember({ name: 'Muthoni' })],
+      added: { name: 'Muthoni', role_name: 'UX' },
+      account: { ok: false, said: 'two accounts have this email' },
+    }),
+  });
+  host.querySelector('.team-add').click();
+  host.fields.email.value = 'muthoni@example.org';
+  host.querySelector('.team-editor-row').children[0].click();
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  const message = host.querySelector('.team-message');
+  assert.ok(message, 'the card said nothing');
+  assert.equal(
+    message.textContent,
+    'Muthoni is on the team as UX, but they cannot sign in here yet: two accounts have this email.'
+  );
 });
 
 test("the board's own message is shown when it refuses", async () => {
