@@ -139,6 +139,13 @@ The roster is found by the person's own email address, and only when the sign-in
 email is verified. A write lets the roster this app holds go, so the card never shows a
 list that has gone stale — and so does a write from the **Add people** page.
 
+The **Add a member** button is the control the person presses, and the page changes under
+their finger when they do. Two rules keep that press from being missed: the button is made
+once and kept, and stays on the page while the form is open (out of the way, but whole),
+because a browser that sees the pressed control leave the page mid-press can drop the tap;
+and the form is brought into view and given the keyboard after the press is finished, not
+during it.
+
 ## The frontend components
 
 - `dashboard/static/embed/*.js` is vanilla JavaScript: no framework, no build step, no shadow
