@@ -248,6 +248,16 @@
   --theme-toggle-ink: #4a423a;
   --theme-toggle-ink-hover: #1f1a16;
   --theme-toggle-bg-hover: #f2ede4;
+  /* The mark of the sun and the mark of the moon, drawn by the button: the
+     size of the sun, the size of its disc, the thickness of its rays, the
+     size of the moon, the size of the disc that bites into it and how far
+     that disc is set from it. */
+  --theme-shape-toggle-sun: 15px;
+  --theme-shape-toggle-sun-disc: 8px;
+  --theme-shape-toggle-ray: 1.5px;
+  --theme-shape-toggle-moon: 13px;
+  --theme-shape-toggle-moon-bite: 4px;
+  --theme-shape-toggle-moon-bite-disc: 15px;
   --theme-hairline: 1px;          /* a border between things */
   --theme-hairline-strong: 1.5px; /* an emphasised border, on the section's card */
   --theme-focus-ring: 2px;        /* the ring around the thing being used */
