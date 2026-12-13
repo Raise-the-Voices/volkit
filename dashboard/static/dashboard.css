@@ -645,6 +645,14 @@ volkit-team { display: grid; gap: var(--theme-space-12); }
 /* Putting someone on the team: the button an editor opens the form with, the
    form itself, and what the card says afterwards. */
 .team-add { display: block; width: fit-content; margin-top: var(--theme-space-8); }
+/* The button that opens the form is the only way into it, so it is a target a
+   finger can hit: as tall as a finger can reach without missing. */
+.team-add.btn { min-height: var(--theme-space-44); display: inline-flex; align-items: center; }
+/* It does not move when it is pressed. The other controls settle a little
+   under the finger, which reads as "it took the press"; this one opens a form
+   in the same place, and a button that slides out from under the finger as
+   it is pressed is a button people press twice. */
+.team-add.btn:active { transform: none; }
 .team-editor { display: grid; gap: var(--theme-space-8); padding: var(--theme-space-12) var(--theme-space-16); border: var(--theme-hairline) solid var(--theme-accent); border-radius: var(--theme-radius); background: var(--theme-surface); }
 .team-editor-label { display: grid; gap: var(--theme-space-4); font: var(--theme-weight-bold) var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink-2); }
 .team-editor-field { font: var(--theme-size-row)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink); background: var(--theme-surface); border: var(--theme-hairline) solid var(--theme-border-strong); border-radius: var(--theme-radius); padding: var(--theme-space-8) var(--theme-space-10); }

@@ -6,6 +6,11 @@ role each one has. This app does not keep a copy: it asks the board to write
 the membership, and then shows the roster the board answers with. Taiga stays
 the one owner of that record.
 
+A person put on the team also gets an account here, so they can sign in and
+start. The account is one thing this app owns, and it is made the same way
+whether the person was added from this card or from the page at /people/
+(dashboard.people.ensure_account).
+
 A write is for the editors of this app. A volunteer reads the team and does
 not change it.
 
@@ -26,6 +31,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from .people import ensure_account
 from .security import IsEditor
 from .team import forget, projected, team_for
 
@@ -154,12 +160,22 @@ class MemberAddView(APIView):
         # The roster this app holds for that person is the old one: the write
         # changed it, so it is let go and read again.
         forget(email)
+
+        # The person is on the board. Now they can start here as well: the
+        # account is made the same way /people/ makes it, so there is one way
+        # to make an account, not two. The board write came first: if it
+        # failed, no half-made person was left behind.
+        account = ensure_account(email)
+
         return Response({
             "team": rows,
             "added": added if isinstance(added, dict) else {},
             # The roster as this app shows it, so the card repaints from the
             # answer and does not ask a second time.
             "members": rows["members"],
+            # Whether the person can sign in here. The card says it, so an
+            # add that did not finish is not a quiet success.
+            "account": {"ok": account.ok, "said": account.said},
         }, status=status.HTTP_201_CREATED)
 
 

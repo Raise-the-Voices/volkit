@@ -18,7 +18,7 @@ from .models import (App, CompanyAsk, OnboardingState, PostShare, ShareablePost,
                      Task, TaskClaim)
 from .net import url_host, url_origin
 from .onboarding import onboarding
-from .people import add_person, board_on, crm_on, parse_emails
+from .people import BATCH_LIMIT, add_person, board_on, crm_on, parse_emails
 from .session import name_of
 from . import tasks as task_views
 from .tasks import board_url
@@ -223,18 +223,19 @@ def people_page(request):
         return redirect_to_login(request.get_full_path(), "/auth/login/")
     if not request.user.is_staff:
         raise PermissionDenied
-    results, rejected, typed = [], [], ""
+    results, rejected, over, typed = [], [], [], ""
     if request.method == "POST":
         typed = request.POST.get("emails", "")
         admin = request.POST.get("admin") == "on"
-        emails, rejected = parse_emails(typed)
+        emails, rejected, over = parse_emails(typed)
         results = [{"email": e, "steps": add_person(e, admin=admin)} for e in emails]
-        if not rejected:
+        if not rejected and not over:
             typed = ""
     start = settings.VOLKIT_PUBLIC_URL or request.build_absolute_uri("/").rstrip("/")
     return render(request, "dashboard/people.html", {
-        "results": results, "rejected": rejected, "typed": typed,
+        "results": results, "rejected": rejected, "over": over, "typed": typed,
         "start_url": start + "/",
+        "batch_limit": BATCH_LIMIT,
         "places": [p for p, on in (("CRM (Elm)", crm_on()), ("Task board", board_on())) if on],
         "admins": get_user_model().objects.filter(is_staff=True).order_by("email"),
     })

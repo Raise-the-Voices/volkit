@@ -11,7 +11,7 @@ from unittest import mock
 import pytest
 from django.contrib.auth import get_user_model
 
-from dashboard import members, team
+from dashboard import members, people, team
 
 URL = "/api/members/"
 
@@ -268,6 +268,79 @@ def test_the_roster_comes_back_with_the_add(client, editor, board):
         answer = client.post(URL, {"email": "m@example.org"})
     assert answer.json()["members"][1]["name"] == "Muthoni"
     assert answer.json()["added"]["role_name"] == "UX"
+
+
+# --- the account the person signs in with ------------------------------------
+
+
+def test_the_add_makes_an_account_here(client, editor, board):
+    """A person put on the team can start here as well: the card makes the
+    account the same way /people/ makes one."""
+    client.force_login(editor)
+    with mock.patch.object(members, "_post", FakeBoard()):
+        answer = client.post(URL, {"email": "m@example.org"})
+    assert answer.json()["account"]["ok"] is True
+    user = get_user_model().objects.get(email="m@example.org")
+    assert not user.has_usable_password()
+
+
+def test_the_account_is_what_the_sign_in_claims(client, editor, board):
+    """Without the account the person would get a second one at their first
+    sign-in. With it, the sign-in finds the one that is here."""
+    from dashboard.auth import Callback
+    client.force_login(editor)
+    with mock.patch.object(members, "_post", FakeBoard()):
+        client.post(URL, {"email": "m@example.org"})
+    user, _ = Callback().get_or_create_user(
+        {"sub": "1", "email": "m@example.org", "email_verified": True})
+    assert user.email == "m@example.org"
+    assert get_user_model().objects.filter(email="m@example.org").count() == 1
+
+
+def test_the_account_is_not_made_when_the_board_refuses(client, editor, board):
+    """The board write comes first: if it did not happen, no half-made person
+    is left behind."""
+    import urllib.error
+
+    def refuse(payload):
+        raise urllib.error.HTTPError(
+            "http://board.example/api/v1/team/members", 400, "Bad Request",
+            {}, __import__("io").BytesIO(
+                json.dumps({"error": "There is no role called Nonsense."}).encode()))
+
+    client.force_login(editor)
+    with mock.patch.object(members, "_post", refuse):
+        answer = client.post(URL, {"email": "m@example.org", "role": "Nonsense"})
+    assert answer.status_code == 400
+    assert not get_user_model().objects.filter(email="m@example.org").exists()
+
+
+def test_the_account_failing_is_said(client, editor, board):
+    """An add that did not finish is not a quiet success: the answer says the
+    account could not be made."""
+    def down(*a, **k):
+        raise OSError("the database is away")
+    client.force_login(editor)
+    with mock.patch.object(members, "_post", FakeBoard()), \
+            mock.patch.object(people, "_account", down):
+        answer = client.post(URL, {"email": "m@example.org"})
+    assert answer.status_code == 201
+    assert answer.json()["account"]["ok"] is False
+    assert "the database is away" in answer.json()["account"]["said"]
+
+
+def test_no_crm_user_is_made_from_the_card(client, editor, board, settings):
+    """The CRM is added from the page at /people/, which is the place that
+    knows about all three."""
+    settings.VOLKIT_CRM_URL = "http://crm.example"
+    settings.VOLKIT_CRM_DB = "rtv"
+    settings.VOLKIT_CRM_USER = "volkit"
+    settings.VOLKIT_CRM_KEY = "k"
+    called = []
+    with mock.patch.object(members, "_post", FakeBoard()), \
+            mock.patch.object(people, "_crm", lambda *a: called.append(a) or "added"):
+        client.post(URL, {"email": "m@example.org"})
+    assert not called
 
 
 def test_the_old_roster_is_let_go(client, editor, board):

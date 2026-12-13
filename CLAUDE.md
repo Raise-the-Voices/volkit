@@ -23,7 +23,7 @@ another system owns is shown there and linked to by URL.
 | `dashboard/layouts.py`, `dashboard/nav.py`, `dashboard/onboarding.py`, `dashboard/tasks.py`, `dashboard/amplify.py` | The endpoints: `/api/me/layouts/<dashboard>/`, `/api/nav/`, `/api/logout/`, `/api/me/onboarding/`, `/api/tasks/`, `/api/tasks/<id>/`, `/api/tasks/<id>/claim/`, `/api/amplify/`, `/api/amplify/<id>/`, `/api/amplify/<id>/share/` |
 | `dashboard/asks.py` | The "Ask a company to help" endpoints: `/api/asks/`, `/api/asks/<id>/`, `/api/asks/<id>/draft/` |
 | `dashboard/activity.py`, `dashboard/news.py` | The "What happened" endpoints: `/api/activity/mine/` (this app's own record of the person's doings) and `/api/news/` (this app's own site posts, from Ghost) |
-| `dashboard/people.py`, `/people/`, `manage.py add_people` | Adding people: one email makes an account here, an internal user in the CRM Elm reads (Odoo JSON-RPC) and a member of the task board project (Taiga). Admins (`is_staff`) only; each place off when its settings are unset |
+| `dashboard/people.py`, `/people/`, `manage.py add_people` | Adding people: one email makes an account here (`ensure_account`), an internal user in the CRM Elm reads (Odoo JSON-RPC) and a member of the task board project (Taiga). Admins (`is_staff`) only; each place off when its settings are unset. The account is made here for the team card too (`dashboard/members.py`) |
 | `dashboard/board.py` | The task board's tasks, read from Taiga: the read, the strict projection, and the cache. No copy is kept here |
 | `dashboard/navtools.py` | The places in the nav bar: the tools, each from a setting or from the onboarding guide's own URL |
 | `dashboard/footer.py` | The places in the page's footer: the nav places, each with an address a browser follows |
@@ -108,6 +108,43 @@ Ghost holds the articles; VolKit reads them and copies nothing.
 - Ghost unset, or Ghost down: `/api/articles/...` answers `404` and the card hides. A request
   to Ghost times out after five seconds; the Admin key is `id:secret`, its token HS256, five
   minutes. The cases app has its own sign-in; its card is a link until VolKit knows its URL.
+
+The task board (Taiga) is reached in two ways, and each has its own secret. They are
+different things, both are wanted, and unsetting one does not unset the other.
+
+- `VOLKIT_TASK_BOARD_AUTH` is an `Authorization` header for a project admin on the board's
+  own API. It writes a membership straight to Taiga (`POST /api/v1/memberships`).
+  `dashboard/people.py` uses it.
+- `VOLKIT_TASK_BOARD_TOKEN` is a shared secret sent as `X-Volkit-Token`, and the board does
+  the writing (`POST /api/v1/team/members`). `dashboard/members.py` uses it.
+
+## The "Your team" card
+
+A card of the grid: the team the person is on, and — for an editor — the way to put
+someone on it.
+
+The board holds the membership, and this app keeps no copy: the card asks the board for
+the roster and paints what it answers with. A write is `POST /api/members/`, for editors
+(`is_staff`), and it does two things in order. The board write comes first: the board is
+asked to write the membership, and only then is the account made here
+(`dashboard.people.ensure_account`), the same way the **Add people** page makes one. So a
+person put on the team can sign in here as well, and there is one way to make an account,
+not two. The card says both things, and says it when the account could not be made: an add
+that did not finish is not a quiet success.
+
+No CRM user is made from the card. The CRM is added from the **Add people** page, which
+is the place that knows about all three.
+
+The roster is found by the person's own email address, and only when the sign-in said the
+email is verified. A write lets the roster this app holds go, so the card never shows a
+list that has gone stale — and so does a write from the **Add people** page.
+
+The **Add a member** button is the control the person presses, and the page changes under
+their finger when they do. Two rules keep that press from being missed: the button is made
+once and kept, and stays on the page while the form is open (out of the way, but whole),
+because a browser that sees the pressed control leave the page mid-press can drop the tap;
+and the form is brought into view and given the keyboard after the press is finished, not
+during it.
 
 ## The frontend components
 

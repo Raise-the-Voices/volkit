@@ -233,16 +233,22 @@ An admin opens **Add people** in the nav (`/people/`), types emails (one per lin
 The page says what happened in each place, per person, and the link to send them. They open
 it, sign in with LinkedTrust using that email, and start. A place whose settings are unset is
 skipped; a place that is down is named on the page and the others still happen. Adding the
-same email again changes nothing that is already right.
+same email again changes nothing that is already right. Up to 50 addresses at a time.
 
 Emails in `VOLKIT_ADMIN_EMAILS` are admins here from their first sign-in. From a shell on the
-server: `manage.py add_people a@example.org --admin`.
+server: `manage.py add_people a@example.org --admin`. The command also takes `--dry-run`
+(say what would happen, change nothing), `--no-crm` and `--no-board`.
 
 ## Add a member to the team (editors)
 
 An editor on the **Your team** card presses **Add a member**, types an email address — and a
 name and a role if they have them — and presses **Add them**. The person is on the team at
 once: the card repaints from the board's own answer.
+
+The person also gets an account here, so they can sign in and start — the same account the
+**Add people** page makes, made in one place (`dashboard.people.ensure_account`). The card
+says so, and if the account could not be made, it says that too. No CRM user is made from
+the card: the CRM is added from the **Add people** page.
 
 The board is Taiga, and it keeps the record: this app asks the board to write the
 membership and shows the roster the board answers with. Nothing is copied here.
@@ -251,6 +257,17 @@ The write is `POST {VOLKIT_TASK_BOARD_URL}/api/v1/team/members` with the body
 `{email, name?, role?}`, and the shared secret in the `X-Volkit-Token` header. The secret
 is `VOLKIT_TASK_BOARD_TOKEN` here, and `TAIGA_TEAM_WRITE_TOKEN` on Taiga's side; the two
 must be the same string. Unset, nobody may be added and the card's button does not appear.
+
+### The board's two secrets
+
+The task board is reached in two ways, and each has its own secret:
+
+| Setting | What it is | What it writes |
+|---|---|---|
+| `VOLKIT_TASK_BOARD_AUTH` | An `Authorization` header for a project admin on the board's own API | The membership itself, straight to Taiga (`POST /api/v1/memberships`). Used by the **Add people** page. |
+| `VOLKIT_TASK_BOARD_TOKEN` | A shared secret sent as `X-Volkit-Token` | Nothing here: the board does the writing (`POST /api/v1/team/members`). Used by the **Your team** card. |
+
+They are different things and both are wanted. Unsetting one does not unset the other.
 
 A role left blank gets the project's own admin role — onboard by trust, and the answer says
 which role was given, so the editor sees it. A role the project does not have is refused by

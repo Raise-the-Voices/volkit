@@ -214,7 +214,17 @@
       // The editor, when it is open: it stands where the list was, so the
       // card does not grow and shrink under the person typing.
       if (this.editor) parts.push(this.editor);
-      else if (this.canEdit) parts.push(this.addButton());
+      // The button that opened the editor stays on the page while the editor
+      // is open, and is only put away. It was the button the person's finger
+      // was on when the page changed under it: a browser that sees the
+      // pressed control taken out of the page mid-press can drop the tap
+      // altogether, so the form opens on some presses and not on others. The
+      // button is still there, whole, and the tap lands on it every time.
+      if (this.canEdit) {
+        var add = this.addButton();
+        add.hidden = !!this.editor;
+        parts.push(add);
+      }
       // The message, when there is one: it stands under everything else.
       if (this.messageEl && !this.messageEl.hidden) parts.push(this.messageEl);
       this.replaceChildren.apply(this, parts);
@@ -226,13 +236,20 @@
     // The button that opens the form for putting someone on the team. It is
     // here only for an editor of this app: the server is the gate, and this
     // button only says who may try.
+    //
+    // It is made once and kept, because it is the control a person presses
+    // and the page changes under their finger when they do. A button made
+    // afresh on every paint is a different button each time, and the one
+    // under the finger can be taken out of the page mid-press.
     addButton() {
+      if (this.addBtn) return this.addBtn;
       var host = this;
       var button = document.createElement('button');
       button.type = 'button';
       button.className = 'team-add btn';
       button.textContent = 'Add a member';
       button.addEventListener('click', function () { host.openEditor(); });
+      this.addBtn = button;
       return button;
     }
 
@@ -301,7 +318,20 @@
       this.editor = box;
       this.errorEl = error;
       this.paint();
-      fields.email.focus();
+      // The form is brought into view and the field is given the keyboard, but
+      // not in the middle of the press. Doing it here, inside the click, the
+      // page scrolls while the finger is still down and the phone's keyboard
+      // opens over the form the person has not read yet, so the first press
+      // looks like it did nothing. The press is finished first; then the form
+      // is shown whole.
+      setTimeout(function () {
+        if (host.editor !== box) return;
+        if (box.scrollIntoView) {
+          try { box.scrollIntoView({ block: 'nearest' }); }
+          catch (e) { box.scrollIntoView(); }
+        }
+        fields.email.focus();
+      }, 0);
     }
 
     // The form is let go: the card is the card again.
@@ -310,6 +340,8 @@
       this.editor = null;
       this.fields = null;
       this.errorEl = null;
+      // The paint puts the button back out: it was put away when the form
+      // opened, and the paint is the one place that says what is on the page.
       this.paint();
     }
 
@@ -370,9 +402,16 @@
             // from it, so the person is on the list at once.
             if (answer && answer.members) host.members = answer.members;
             var added = (answer && answer.added) || {};
-            var said = added.name && added.role_name
-              ? added.name + ' is on the team as ' + added.role_name + '.'
-              : 'They are on the team.';
+            var who = added.name && added.role_name
+              ? added.name + ' is on the team as ' + added.role_name
+              : 'They are on the team';
+            // The person is on the board, and they can sign in here too. If
+            // the account could not be made, that is said plainly: an add
+            // that did not finish is not a quiet success.
+            var account = (answer && answer.account) || {};
+            var said = account.ok === false
+              ? who + ', but they cannot sign in here yet: ' + (account.said || 'try again in a moment') + '.'
+              : who + ' and can sign in here.';
             // The form is let go and the list is painted first, so the message
             // has somewhere to stand: it belongs to the card, not to the form.
             host.closeEditor();
