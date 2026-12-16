@@ -158,8 +158,9 @@ function aTask(over) {
 // A task from the board: read here, acted on there.
 function aBoardTask(over) {
   return Object.assign({
-    id: 'board:sudan:4',
+    id: 'board:sudan:task:4',
     source: 'board',
+    kind: 'task',
     title: 'confirm with Jihad',
     description: '',
     status: 'New',
@@ -170,6 +171,7 @@ function aBoardTask(over) {
     story_ref: 1,
     story_subject: 'Create cal event',
     project_slug: 'sudan',
+    project_name: 'Sudan',
     modified_date: '2026-05-17T20:50:08.929Z',
     url: 'https://tasks.example/project/sudan/task/4',
   }, over);
@@ -451,6 +453,46 @@ test('a task from the board has no link when neither it nor the board has an add
     answer: anAnswer([], { board_tasks: [aBoardTask({ url: '' })], board_url: '' }),
   });
   assert.equal(linkNamed(host, 'Open it on the task board'), null, 'there is a link to the board');
+});
+
+test('a story from the board draws like a task and has nothing to press', async () => {
+  const { host } = await mount({
+    answer: anAnswer([], {
+      board_tasks: [aBoardTask({
+        id: 'board:sudan:story:1', kind: 'story', ref: 1, story_ref: null, story_subject: '',
+        title: 'Create cal event', url: '',
+      })],
+    }),
+  });
+  const row = host.querySelector('[data-task="board:sudan:story:1"]');
+  assert.ok(row, 'the story is not drawn');
+  assert.equal(row.querySelector('.next-task-title').textContent, 'Create cal event');
+  assert.equal(row.querySelector('.next-claim'), null, 'a story can be claimed here');
+  assert.equal(row.querySelector('.next-done'), null);
+  assert.equal(row.querySelector('.next-release'), null);
+  assert.equal(host.querySelector('.next-empty'), null);
+});
+
+test('a task and a story with one number are two rows', async () => {
+  const { host } = await mount({
+    answer: anAnswer([], {
+      board_tasks: [
+        aBoardTask({ id: 'board:sudan:task:1', kind: 'task', ref: 1 }),
+        aBoardTask({ id: 'board:sudan:story:1', kind: 'story', ref: 1, story_ref: null }),
+      ],
+    }),
+  });
+  assert.equal(host.querySelectorAll('.next-item-board').length, 2);
+  assert.equal(host.querySelectorAll('.next-claim').length, 0);
+});
+
+test('a row from the board is never claimed, even with a number a local task has', async () => {
+  const { host } = await mount({
+    answer: anAnswer([aTask()], { board_tasks: [aBoardTask({ id: 'board:sudan:task:7', ref: 7 })] }),
+  });
+  const board = host.querySelector('[data-task="board:sudan:task:7"]');
+  assert.equal(board.querySelector('button'), null, 'the board row has a button');
+  assert.ok(host.querySelector('.next-claim'), 'the local task lost its claim');
 });
 
 test('a task of this app`s own is still claimed here', async () => {

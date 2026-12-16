@@ -144,7 +144,8 @@ class BoardTaskSerializer(serializers.Serializer):
     The board holds it, and this app only shows it: there is no page here, no
     claim and no completion. The row says which board it came from and which
     project it is on, and it carries the board's own address, so the work is
-    done where the task lives."""
+    done where the task lives. It is a task or a user story, and its `kind`
+    says which."""
 
     id = serializers.SerializerMethodField()
     source = serializers.SerializerMethodField()
@@ -157,13 +158,21 @@ class BoardTaskSerializer(serializers.Serializer):
     tags = serializers.ListField(child=serializers.CharField())
     story_ref = serializers.IntegerField(allow_null=True)
     story_subject = serializers.CharField()
+    kind = serializers.CharField()
     project_slug = serializers.CharField()
+    project_name = serializers.CharField()
     modified_date = serializers.CharField()
     url = serializers.CharField()
 
     def get_id(self, task):
-        """The id of the row, named for where it came from."""
-        return f"{BOARD}:{task.get('project_slug') or ''}:{task.get('ref')}"
+        """The id of the row, named for where it came from, then the project,
+        then whether it is a task or a story, then the project's number for it.
+
+        A task and a story are two counters on the board, so the kind is in the
+        id. It is this app's own, never a link, and nothing addresses a task of
+        this app's own with it: only the number after `local:` does."""
+        return (f"{BOARD}:{task.get('project_slug') or ''}:"
+                f"{task.get('kind')}:{task.get('ref')}")
 
     def get_source(self, task):
         """Where the task came from: the board."""

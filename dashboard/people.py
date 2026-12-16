@@ -31,6 +31,8 @@ from dataclasses import dataclass
 from django.conf import settings
 from django.contrib.auth import get_user_model
 
+from .board import projects
+
 log = logging.getLogger(__name__)
 
 TIMEOUT = 10
@@ -188,8 +190,23 @@ def _crm(email, admin):
 
 # --- The task board: Taiga ---
 
+def members_project():
+    """The one project of the task board that new members are added to: its id
+    or its slug, or nothing.
+
+    The setting for it names it. Unset, a deployment that shows the work of
+    one project adds members to that same project, as it always did. A
+    deployment that shows the work of several has no single project to add to,
+    and this app does not pick one: nobody is added to the board then."""
+    named = settings.VOLKIT_TASK_BOARD_MEMBERS_PROJECT.strip()
+    if named:
+        return named
+    shown = projects()
+    return shown[0] if len(shown) == 1 else ""
+
+
 def board_on():
-    return all([settings.VOLKIT_TASK_BOARD_URL, settings.VOLKIT_TASK_BOARD_PROJECT,
+    return all([settings.VOLKIT_TASK_BOARD_URL, members_project(),
                 settings.VOLKIT_TASK_BOARD_AUTH])
 
 
@@ -209,7 +226,7 @@ def _taiga(method, path, payload=None):
 
 
 def _project_id():
-    ref = settings.VOLKIT_TASK_BOARD_PROJECT
+    ref = members_project()
     if ref.isdigit():
         return int(ref)
     return _taiga("GET", "/api/v1/projects/by_slug?" + urllib.parse.urlencode({"slug": ref}))["id"]

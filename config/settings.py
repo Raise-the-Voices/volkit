@@ -158,11 +158,19 @@ VOLKIT_TASK_BOARD_URL = env("VOLKIT_TASK_BOARD_URL", default="").strip()
 # not the API's address. Unset: a task's link is built from the API's address,
 # so a task always has a link.
 VOLKIT_TASK_BOARD_WEB_URL = env("VOLKIT_TASK_BOARD_WEB_URL", default="").strip()
-# The project on the task board whose tasks this app mirrors: its id, or its
-# slug. The board holds the tasks; this app reads them and shows what they say.
-# Unset: no board tasks are read, and the "Do this next" card shows only this
-# app's own list.
+# The projects on the task board whose tasks this app shows: a comma-separated
+# list, each an id or a slug. The board holds the tasks; this app reads them
+# and shows what they say. Only these projects are read. Unset: no board tasks
+# are read, and the "Do this next" card shows only this app's own list.
 VOLKIT_TASK_BOARD_PROJECT = env("VOLKIT_TASK_BOARD_PROJECT", default="").strip()
+# A tag that narrows the board's work further: optional. Set, only tasks and
+# stories that carry it are shown. Empty, which is the default: no filter on
+# tags, and the list of projects above decides what is shown.
+VOLKIT_TASK_BOARD_TAG = env("VOLKIT_TASK_BOARD_TAG", default="").strip()
+# The one project of the task board that "Add people" and the team card add
+# members to: its id or its slug. Unset: the project in VOLKIT_TASK_BOARD_PROJECT
+# when that holds exactly one; when it holds several, nobody is added to the board.
+VOLKIT_TASK_BOARD_MEMBERS_PROJECT = env("VOLKIT_TASK_BOARD_MEMBERS_PROJECT", default="").strip()
 # The cases app. Its own sign-in; the card is a link until it signs in with LinkedTrust.
 VOLKIT_CASES_URL = env("VOLKIT_CASES_URL", default="").rstrip("/")
 # The cases app's own front page, for a volunteer to go to. The address above is

@@ -31,6 +31,8 @@
     # the board's address above.
     volkit_task_board_web_url: ""
     volkit_task_board_project: ""
+    volkit_task_board_tag: ""
+    volkit_task_board_members_project: ""
     volkit_redis_url: ""
     volkit_help_name: ""
     volkit_team_chat_url: ""

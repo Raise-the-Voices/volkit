@@ -260,3 +260,83 @@ def test_nav_shows_add_people_to_admins_only(client, admin, person):
     assert "Add people" not in [p["label"] for p in client.get("/api/nav/").json()["places"]]
     client.force_login(admin)
     assert "Add people" in [p["label"] for p in client.get("/api/nav/").json()["places"]]
+
+
+# --- the project new members are added to ---------------------------------------
+
+def _added_to(board):
+    """The project a POST of a membership named."""
+    post = [s for s in board.sent if s[0] == "POST"][0]
+    return post[2]["project"]
+
+
+def test_one_project_in_the_list_is_the_one_members_are_added_to(db, places, settings, monkeypatch):
+    """A deployment that shows one project's work adds members to it, as it
+    always did."""
+    settings.VOLKIT_TASK_BOARD_PROJECT = " 6 ,"
+    settings.VOLKIT_TASK_BOARD_MEMBERS_PROJECT = ""
+    board = FakeBoard()
+    monkeypatch.setattr(people, "_taiga", board)
+    monkeypatch.setattr(people, "_crm", lambda *a, **k: "added")
+    steps = people.add_person("v@example.org", False)
+    assert ("Task board", True) in [(s.place, s.ok) for s in steps]
+    assert _added_to(board) == 6
+
+
+def test_several_projects_and_no_members_project_leaves_the_board_out(db, places, settings, monkeypatch):
+    """This app does not guess which of several projects is the one."""
+    settings.VOLKIT_TASK_BOARD_PROJECT = "6,8,10"
+    settings.VOLKIT_TASK_BOARD_MEMBERS_PROJECT = ""
+    board = FakeBoard()
+    monkeypatch.setattr(people, "_taiga", board)
+    monkeypatch.setattr(people, "_crm", lambda *a, **k: "added")
+    assert people.members_project() == ""
+    assert people.board_on() is False
+    steps = people.add_person("v@example.org", False)
+    assert [s.place for s in steps] == ["VolKit", "CRM"]
+    assert board.sent == []
+
+
+def test_a_members_project_given_by_its_number_is_used_among_several(db, places, settings, monkeypatch):
+    settings.VOLKIT_TASK_BOARD_PROJECT = "6,8,10"
+    settings.VOLKIT_TASK_BOARD_MEMBERS_PROJECT = "8"
+    board = FakeBoard()
+    monkeypatch.setattr(people, "_taiga", board)
+    monkeypatch.setattr(people, "_crm", lambda *a, **k: "added")
+    people.add_person("v@example.org", False)
+    assert _added_to(board) == 8
+
+
+def test_a_members_project_given_by_its_slug_is_looked_up(db, places, settings, monkeypatch):
+    settings.VOLKIT_TASK_BOARD_PROJECT = "6,8"
+    settings.VOLKIT_TASK_BOARD_MEMBERS_PROJECT = "sudan"
+    board = FakeBoard()
+    monkeypatch.setattr(people, "_taiga", board)
+    monkeypatch.setattr(people, "_crm", lambda *a, **k: "added")
+    people.add_person("v@example.org", False)
+    assert any("by_slug" in s[1] and "slug=sudan" in s[1] for s in board.sent)
+    assert _added_to(board) == 6
+
+
+def test_the_members_project_wins_over_a_single_entry(db, places, settings):
+    settings.VOLKIT_TASK_BOARD_PROJECT = "6"
+    settings.VOLKIT_TASK_BOARD_MEMBERS_PROJECT = " 9 "
+    assert people.members_project() == "9"
+
+
+def test_no_project_at_all_leaves_the_board_out(db, places, settings):
+    settings.VOLKIT_TASK_BOARD_PROJECT = ""
+    settings.VOLKIT_TASK_BOARD_MEMBERS_PROJECT = ""
+    assert people.members_project() == ""
+    assert people.board_on() is False
+
+
+def test_the_team_card_and_the_members_write_do_not_read_the_project_setting():
+    """The board decides the project on its side for these two: nothing here
+    names it, so a list of projects changes nothing for them."""
+    from pathlib import Path
+    root = Path(people.__file__).parent
+    for name in ("members.py", "team.py"):
+        text = (root / name).read_text()
+        assert "VOLKIT_TASK_BOARD_PROJECT" not in text
+        assert "VOLKIT_TASK_BOARD_MEMBERS_PROJECT" not in text
