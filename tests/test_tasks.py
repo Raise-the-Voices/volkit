@@ -80,7 +80,9 @@ def a_board_task(**over):
         "tags": [],
         "story_ref": 1,
         "story_subject": "Create cal event",
+        "kind": "task",
         "project_slug": "sudan",
+        "project_name": "Sudan",
         "modified_date": "2026-05-17T20:50:08.929Z",
         "description": "",
         "url": "https://tasks.example/project/sudan/task/4",
@@ -150,8 +152,43 @@ def test_the_two_sources_have_ids_of_their_own(client, person):
     client.force_login(person)
     with with_the_board([a_board_task()]):
         got = client.get(LIST).json()
-    assert got["board_tasks"][0]["id"] == "board:sudan:4"
+    assert got["board_tasks"][0]["id"] == "board:sudan:task:4"
     assert got["tasks"][0]["id"].startswith("local:")
+
+
+def test_a_story_is_told_from_a_task_with_the_same_number(client, person):
+    """The board counts tasks and stories apart, so the kind is in the id and
+    two rows with one number are two rows."""
+    client.force_login(person)
+    rows = [a_board_task(ref=1, kind="task"), a_board_task(ref=1, kind="story")]
+    with with_the_board(rows):
+        got = client.get(LIST).json()["board_tasks"]
+    assert [r["id"] for r in got] == ["board:sudan:task:1", "board:sudan:story:1"]
+    assert [r["kind"] for r in got] == ["task", "story"]
+
+
+def test_a_row_says_which_project_it_is_on(client, person):
+    client.force_login(person)
+    with with_the_board([a_board_task(project_name="Sudan")]):
+        row = client.get(LIST).json()["board_tasks"][0]
+    assert row["project_name"] == "Sudan"
+    assert row["project_slug"] == "sudan"
+
+
+@pytest.mark.parametrize("kind", ["task", "story"])
+def test_a_board_id_addresses_nothing_of_this_app_s_own(client, person, kind):
+    """Only a task of this app's own has a page, a claim, a completion: the
+    addresses take its number, and a board's row has none that is the same."""
+    client.force_login(person)
+    mine = Task.objects.create(title="Write the report", description="It is short.")
+    other = f"board:sudan:{kind}:{mine.id}"
+    with with_the_board([a_board_task(ref=mine.id, kind=kind)]):
+        assert client.get(f"/api/tasks/{other}/").status_code == 404
+        for tail in ("claim/", "complete/"):
+            assert client.post(f"/api/tasks/{other}/{tail}", {}, content_type="application/json",
+                               **EMBED).status_code == 404
+        assert client.delete(f"/api/tasks/{other}/claim/", **EMBED).status_code == 404
+    assert not TaskClaim.objects.exists()
 
 
 def test_a_board_task_cannot_be_claimed(client, person):
@@ -468,6 +505,27 @@ def test_the_section_is_there_when_the_board_has_a_task(client, started):
         page = client.get("/").content.decode()
     assert "<volkit-do-this-next" in page
     assert "Do this next" in page
+
+
+def test_the_section_is_there_when_the_board_has_only_a_story(client, started):
+    """The board's work may be a user story: it is something to do as well."""
+    client.force_login(started)
+    from unittest import mock
+
+    from dashboard import tasks as tasks_module
+    with mock.patch.object(tasks_module, "board_tasks",
+                           return_value=[a_board_task(kind="story", ref=1, story_ref=None)]):
+        page = client.get("/").content.decode()
+    assert "<volkit-do-this-next" in page
+
+
+def test_the_section_is_not_there_when_the_board_has_nothing_and_we_have_nothing(client, started):
+    client.force_login(started)
+    from unittest import mock
+
+    from dashboard import tasks as tasks_module
+    with mock.patch.object(tasks_module, "board_tasks", return_value=[]):
+        assert "<volkit-do-this-next" not in client.get("/").content.decode()
 
 
 def test_the_add_button_is_for_the_editor_only(client, started, editor):

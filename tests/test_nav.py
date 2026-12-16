@@ -203,3 +203,73 @@ def test_the_guide_survives_a_place_that_shares_its_address(client, person_signe
     with mock.patch.object(nav, "team_for", return_value=None):
         got = client.get("/api/nav/").json()["tools"]
     assert [t["label"] for t in got] == ["Task board", "Onboarding guide"]
+
+
+# --- the board's items: tasks and stories ----------------------------------------
+
+def _the_board_answers(story_assignee, task_assignee):
+    """A board with one story and one task of it, both tagged and open, as the
+    board answers: the person is named on the one and on the other."""
+    import json
+
+    def person(name):
+        return {"full_name_display": name} if name else None
+
+    story = {"id": 21, "ref": 1, "project": 6, "subject": "s", "tags": [["volunteer", None]],
+             "status_extra_info": {"name": "New", "is_closed": False},
+             "assigned_to_extra_info": person(story_assignee),
+             "project_extra_info": {"name": "Sudan", "slug": "sudan", "id": 6},
+             "modified_date": "2026-05-18T00:00:00Z"}
+    task = {"id": 8, "ref": 4, "project": 6, "subject": "t", "user_story": 21,
+            "tags": [["volunteer", None]],
+            "status_extra_info": {"name": "New", "is_closed": False},
+            "assigned_to_extra_info": person(task_assignee),
+            "project_extra_info": {"name": "Sudan", "slug": "sudan", "id": 6},
+            "modified_date": "2026-05-17T00:00:00Z"}
+
+    class Answer:
+        headers = {}
+
+        def __init__(self, body):
+            self.body = body
+
+        def read(self):
+            return self.body
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+    def _open(req, timeout=None):
+        url = req.full_url
+        if "/userstories/" in url or "/tasks/" in url:
+            return Answer(b'{"description": ""}')
+        return Answer(json.dumps([story] if "/userstories?" in url else [task]).encode())
+
+    return _open
+
+
+@override_settings(VOLKIT_TASK_BOARD_PROJECT="6", **PLACES_ON)
+def test_a_story_and_its_task_are_one_open_item_for_the_person(client, person_signed_in):
+    """The story is replaced by its task in the read, so the person who holds
+    both is counted once."""
+    from dashboard import board
+    me = "Aya Almadhon"
+    with mock.patch.object(board.urllib.request, "urlopen", _the_board_answers(me, me)), \
+            mock.patch.object(nav, "stale_cases", return_value=[]), \
+            mock.patch.object(nav, "team_for", return_value=None):
+        got = client.get("/api/nav/").json()["tools"]
+    notes = {t["label"]: t.get("note", "") for t in got}
+    assert notes["Task board"] == "1 open for you"
+
+
+@override_settings(VOLKIT_TASK_BOARD_PROJECT="6", **PLACES_ON)
+def test_a_story_nobody_is_on_counts_for_nobody(client, person_signed_in):
+    from dashboard import board
+    with mock.patch.object(board.urllib.request, "urlopen", _the_board_answers(None, "Someone Else")), \
+            mock.patch.object(nav, "stale_cases", return_value=[]), \
+            mock.patch.object(nav, "team_for", return_value=None):
+        got = client.get("/api/nav/").json()["tools"]
+    assert {t["label"]: t.get("note", "") for t in got}["Task board"] == ""
