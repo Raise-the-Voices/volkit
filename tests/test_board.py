@@ -329,47 +329,70 @@ def test_the_lines_are_trimmed_and_the_empty_ones_left_out():
     assert board._plain("<p>  One.  </p>\n\n<p>  </p>\n<p>Two.</p>") == "One.\nTwo."
 
 
-# --- the task's own page ------------------------------------------------------
+# --- the item's own page ------------------------------------------------------
 
-@override_settings(VOLKIT_TASK_BOARD_URL=BOARD_URL, VOLKIT_TASK_BOARD_WEB_URL="",
-                   VOLKIT_TASK_BOARD_PROJECT="6")
-def test_without_the_pages_address_the_api_s_address_is_used():
-    """The board's API and its pages are two addresses. Without the setting
-    for the pages, the API's address is the best there is, so a task still has
-    a link."""
-    opener, _ = answering([([a_task()], {})])
+def a_row(**over):
+    row = {"kind": "task", "project_slug": "sudan", "ref": 4}
+    row.update(over)
+    return row
+
+
+@override_settings(VOLKIT_TASK_BOARD_URL=BOARD_URL, VOLKIT_TASK_BOARD_WEB_URL="")
+def test_no_kind_has_a_page_of_its_own_today_so_no_row_has_a_link():
+    """The board's front end keeps the project in the browser and not in the
+    address, has no page for a task, and opens a story for whichever project
+    the viewer has chosen. A link there can open the wrong item, so none is
+    given."""
+    assert board.ITEM_PAGES == {"task": None, "story": None}
+    assert board.item_url(a_row(kind="task")) == ""
+    assert board.item_url(a_row(kind="story")) == ""
+
+
+@override_settings(VOLKIT_TASK_BOARD_PROJECT="6", VOLKIT_TASK_BOARD_URL=BOARD_URL,
+                   VOLKIT_TASK_BOARD_TAG="volunteer")
+def test_a_row_read_from_the_board_has_no_link_today():
+    opener, _ = answering([([a_task()], {})], stories=[([a_story(id=22, ref=2)], {})])
     with mock.patch.object(board.urllib.request, "urlopen", opener):
-        row = board.board_tasks()[0]
-    assert row["url"] == f"{BOARD_URL}/project/sudan/task/4"
+        rows = board.board_tasks()
+    assert {row["kind"] for row in rows} == {"task", "story"}
+    assert [row["url"] for row in rows] == ["", ""]
 
 
 @override_settings(VOLKIT_TASK_BOARD_URL=BOARD_URL,
-                   VOLKIT_TASK_BOARD_WEB_URL="https://tasks.example",
-                   VOLKIT_TASK_BOARD_PROJECT="6")
-def test_the_task_points_at_the_board_s_own_page():
-    """The board holds the task, so the row points there: the work is done
-    where the task lives."""
-    opener, _ = answering([([a_task()], {})])
-    with mock.patch.object(board.urllib.request, "urlopen", opener):
-        row = board.board_tasks()[0]
-    assert row["url"] == "https://tasks.example/project/sudan/task/4"
+                   VOLKIT_TASK_BOARD_WEB_URL="https://tasks.example/")
+def test_a_kind_with_a_page_links_to_it_and_a_kind_without_does_not():
+    """One kind proven, the other not: only the proven one is linked."""
+    pages = {"task": None, "story": "/project/{slug}/us/{ref}"}
+    with mock.patch.dict(board.ITEM_PAGES, pages):
+        assert board.item_url(a_row(kind="story")) == "https://tasks.example/project/sudan/us/4"
+        assert board.item_url(a_row(kind="task")) == ""
 
 
-@override_settings(VOLKIT_TASK_BOARD_URL=BOARD_URL,
-                   VOLKIT_TASK_BOARD_WEB_URL="https://tasks.example/",
-                   VOLKIT_TASK_BOARD_PROJECT="6")
-def test_a_trailing_slash_does_not_double_up():
-    opener, _ = answering([([a_task()], {})])
-    with mock.patch.object(board.urllib.request, "urlopen", opener):
-        row = board.board_tasks()[0]
-    assert row["url"] == "https://tasks.example/project/sudan/task/4"
+@override_settings(VOLKIT_TASK_BOARD_URL=BOARD_URL, VOLKIT_TASK_BOARD_WEB_URL="")
+def test_both_kinds_with_a_page_link_to_it_from_the_api_s_address_without_the_pages_one():
+    pages = {"task": "/project/{slug}/task/{ref}", "story": "/project/{slug}/us/{ref}"}
+    with mock.patch.dict(board.ITEM_PAGES, pages):
+        assert board.item_url(a_row(kind="task")) == f"{BOARD_URL}/project/sudan/task/4"
+        assert board.item_url(a_row(kind="story")) == f"{BOARD_URL}/project/sudan/us/4"
 
 
-def test_a_task_without_a_project_or_a_number_has_no_page():
-    """A row with nowhere to point says nothing rather than pointing at the
-    board's front door."""
-    assert board.task_url({"project_slug": "sudan", "ref": None}) == ""
-    assert board.task_url({"project_slug": "", "ref": 4}) == ""
+@override_settings(VOLKIT_TASK_BOARD_URL=BOARD_URL, VOLKIT_TASK_BOARD_WEB_URL="")
+def test_a_row_with_nowhere_to_point_says_nothing():
+    """A row without a project or a number, or of a kind we do not know, has no
+    link, whatever the pages are."""
+    pages = {"task": "/project/{slug}/task/{ref}", "story": "/project/{slug}/us/{ref}"}
+    with mock.patch.dict(board.ITEM_PAGES, pages):
+        assert board.item_url(a_row(ref=None)) == ""
+        assert board.item_url(a_row(ref=True)) == ""
+        assert board.item_url(a_row(project_slug="")) == ""
+        assert board.item_url(a_row(kind="issue")) == ""
+        assert board.item_url({}) == ""
+
+
+@override_settings(VOLKIT_TASK_BOARD_URL=BOARD_URL, VOLKIT_TASK_BOARD_WEB_URL="")
+def test_a_slug_is_quoted_in_a_link():
+    with mock.patch.dict(board.ITEM_PAGES, {"task": "/project/{slug}/task/{ref}"}):
+        assert board.item_url(a_row(project_slug="a b/c")) == f"{BOARD_URL}/project/a%20b%2Fc/task/4"
 
 
 # --- the cache --------------------------------------------------------------

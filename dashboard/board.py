@@ -12,7 +12,7 @@ and the card shows only this app's own list. It never raises.
 
 A row is not a task of this app's own. It has no page here, no claim and no
 completion: those belong to the board, and the row says so by carrying the
-board's own address. This app's own list is for the extra, urgent task that
+board's own page for it where the board has one. This app's own list is for the extra, urgent task that
 the board does not carry.
 """
 
@@ -54,23 +54,38 @@ def _web_base():
     """Where the board's own pages are: the address a browser follows.
 
     The board's API and its pages are two addresses. The setting for the pages
-    is the one that is right; without it, the API's address is the best there
-    is, so a task still has a link."""
+    is the one that is right; without it, the API's address is used. It is the
+    base of an item's page, for the kinds that have one (see ITEM_PAGES)."""
     web = settings.VOLKIT_TASK_BOARD_WEB_URL.strip().rstrip("/")
     return web or _base()
 
 
-def task_url(task):
-    """Where the board's own page for a task is.
+# The board's own page for one item, by kind: a path under the board's pages,
+# with the project's slug and the item's number in it. A kind with no page of
+# its own is None, and its rows carry no link.
+#
+# No kind has one that is known to work. The board's front end (Marten) keeps
+# the chosen project in the browser and not in the address, has no page for a
+# task at all, and opens a story only as `/board?story=<ref>` for whatever
+# project the viewer has chosen, which can be another one. A link that opens
+# another project's story is worse than none, so the row says nothing. When
+# the board has a page for an item, the path goes here and nowhere else.
+ITEM_PAGES = {"task": None, "story": None}
 
-    The board holds the task, so the row points there: the work is done where
-    the task lives. A task without a project or a number has no page, and the
-    row says nothing rather than pointing at the board's front door."""
-    slug = task.get("project_slug") or ""
-    ref = task.get("ref")
-    if not slug or not isinstance(ref, int):
+
+def item_url(row):
+    """Where the board's own page for an item is, or the empty string.
+
+    The row points where the work is done when the board has such a page. A row
+    of a kind with no page, or without a project or a number, has no link: it
+    says nothing rather than pointing at the board's front door or at a page
+    that does not exist."""
+    pattern = ITEM_PAGES.get(row.get("kind"))
+    slug = row.get("project_slug") or ""
+    ref = row.get("ref")
+    if not pattern or not slug or not isinstance(ref, int) or isinstance(ref, bool):
         return ""
-    return f"{_web_base()}/project/{slug}/task/{ref}"
+    return _web_base() + pattern.format(slug=urllib.parse.quote(slug, safe=""), ref=ref)
 
 
 def _projects():
@@ -349,7 +364,7 @@ def _describe(rows):
         row.pop("_story", None)
         detail = _detail(row.get("kind"), item_id) if number < MAX_DETAILS else {}
         row["description"] = _plain(detail.get("description") or detail.get("description_html"))
-        row["url"] = task_url(row)
+        row["url"] = item_url(row)
     return rows
 
 
