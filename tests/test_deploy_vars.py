@@ -83,3 +83,12 @@ def test_the_example_vars_file_names_every_optional_variable():
         "these variables are in the templates but not in example-vars.yml: "
         f"{', '.join(sorted(missing))}"
     )
+
+
+def test_the_boards_tag_is_empty_in_every_file_that_names_it():
+    """The tag is optional: empty means no filter. A default of any word in the
+    playbook, the example or the environment file would quietly filter."""
+    assert re.search(r'^    volkit_task_board_tag: ""$', PLAYBOOK.read_text(), re.MULTILINE)
+    assert re.search(r'^volkit_task_board_tag: ""$', (ANSIBLE / "example-vars.yml").read_text(), re.MULTILINE)
+    env_example = (PLAYBOOK.parent.parent.parent / ".env.example").read_text()
+    assert re.search(r"^VOLKIT_TASK_BOARD_TAG=$", env_example, re.MULTILINE)

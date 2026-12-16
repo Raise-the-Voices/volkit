@@ -207,7 +207,7 @@ def test_the_guide_survives_a_place_that_shares_its_address(client, person_signe
 
 # --- the board's items: tasks and stories ----------------------------------------
 
-def _the_board_answers(story_assignee, task_assignee):
+def _the_board_answers(story_assignee, task_assignee, tags=("volunteer",)):
     """A board with one story and one task of it, both tagged and open, as the
     board answers: the person is named on the one and on the other."""
     import json
@@ -215,13 +215,13 @@ def _the_board_answers(story_assignee, task_assignee):
     def person(name):
         return {"full_name_display": name} if name else None
 
-    story = {"id": 21, "ref": 1, "project": 6, "subject": "s", "tags": [["volunteer", None]],
+    story = {"id": 21, "ref": 1, "project": 6, "subject": "s", "tags": [[t, None] for t in tags],
              "status_extra_info": {"name": "New", "is_closed": False},
              "assigned_to_extra_info": person(story_assignee),
              "project_extra_info": {"name": "Sudan", "slug": "sudan", "id": 6},
              "modified_date": "2026-05-18T00:00:00Z"}
     task = {"id": 8, "ref": 4, "project": 6, "subject": "t", "user_story": 21,
-            "tags": [["volunteer", None]],
+            "tags": [[t, None] for t in tags],
             "status_extra_info": {"name": "New", "is_closed": False},
             "assigned_to_extra_info": person(task_assignee),
             "project_extra_info": {"name": "Sudan", "slug": "sudan", "id": 6},
@@ -273,3 +273,16 @@ def test_a_story_nobody_is_on_counts_for_nobody(client, person_signed_in):
             mock.patch.object(nav, "team_for", return_value=None):
         got = client.get("/api/nav/").json()["tools"]
     assert {t["label"]: t.get("note", "") for t in got}["Task board"] == ""
+
+
+@override_settings(VOLKIT_TASK_BOARD_PROJECT="6", VOLKIT_TASK_BOARD_TAG="", **PLACES_ON)
+def test_untagged_items_count_when_no_tag_is_set(client, person_signed_in):
+    """With no tag, the projects decide: an open item of a listed project that
+    is the person's counts, and a story with its task counts once."""
+    from dashboard import board
+    me = "Aya Almadhon"
+    with mock.patch.object(board.urllib.request, "urlopen", _the_board_answers(me, me, tags=())), \
+            mock.patch.object(nav, "stale_cases", return_value=[]), \
+            mock.patch.object(nav, "team_for", return_value=None):
+        got = client.get("/api/nav/").json()["tools"]
+    assert {t["label"]: t.get("note", "") for t in got}["Task board"] == "1 open for you"

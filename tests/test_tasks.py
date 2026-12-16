@@ -519,6 +519,18 @@ def test_the_section_is_there_when_the_board_has_only_a_story(client, started):
     assert "<volkit-do-this-next" in page
 
 
+def test_the_section_is_there_for_untagged_board_rows_when_no_tag_is_set(client, started, settings):
+    """With no tag, the listed projects decide: an untagged row is something to do."""
+    settings.VOLKIT_TASK_BOARD_TAG = ""
+    client.force_login(started)
+    from unittest import mock
+
+    from dashboard import tasks as tasks_module
+    with mock.patch.object(tasks_module, "board_tasks", return_value=[a_board_task(tags=[])]):
+        page = client.get("/").content.decode()
+    assert "<volkit-do-this-next" in page
+
+
 def test_the_section_is_not_there_when_the_board_has_nothing_and_we_have_nothing(client, started):
     client.force_login(started)
     from unittest import mock

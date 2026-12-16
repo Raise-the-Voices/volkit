@@ -5,7 +5,7 @@ The Raise the Voices volunteer dashboard: one page, what is next for me.
 | Card | Reads | Off when |
 |---|---|---|
 | Getting started | the person's own onboarding list (`dashboard/onboarding.json`), their ticks, the certificate's state | never |
-| Do this next | the task board's tagged tasks and user stories from the listed Taiga projects, and this app's own tasks; the two lists are kept apart | the board's list is empty when `VOLKIT_TASK_BOARD_PROJECT` or `VOLKIT_TASK_BOARD_TAG` is unset, or when nothing carries the tag |
+| Do this next | the task board's open tasks and user stories from the listed Taiga projects (narrowed by `VOLKIT_TASK_BOARD_TAG` when it is set), and this app's own tasks; the two lists are kept apart | the board's list is empty when `VOLKIT_TASK_BOARD_PROJECT` is unset, or when the listed projects hold nothing open (or nothing with the tag, when one is set) |
 | From the team: a little help? | newest 4 published posts, Ghost Content API | `VOLKIT_GHOST_URL` or `VOLKIT_GHOST_CONTENT_KEY` unset |
 | My articles | the person's own posts incl. drafts, Ghost Admin API, matched by email; only when the sign-in said the email is verified | `VOLKIT_GHOST_ADMIN_KEY` unset |
 | Cases that need a voice | the cases waiting for a report, from the cases app's masked attention endpoint; a partial name, a disclosed location, the case's own page | `VOLKIT_CASES_URL` unset |
@@ -101,21 +101,22 @@ How it is read:
 - **The projects.** `VOLKIT_TASK_BOARD_PROJECT` is a comma-separated list, each entry an id or
   a slug (`6,8,10`, `sudan,speaker-series`); spaces and empty entries are ignored, and one
   value is a list of one. Only these projects are read, each on its own:
-  `GET {VOLKIT_TASK_BOARD_URL}/api/v1/tasks?project=<id>&tags=<tag>` and the same on
+  `GET {VOLKIT_TASK_BOARD_URL}/api/v1/tasks?project=<id>` (with `&tags=<tag>` when a tag is set) and the same on
   `/api/v1/userstories`, following `X-Pagination-Next`. The board ignores a list of
   projects, so VolKit never sends one, and it checks every row it gets back: the row must
-  belong to the project that was asked for, carry the tag and not be closed, or it is left out.
+  belong to the project that was asked for, carry the tag when one is set, and not be closed,
+  or it is left out.
 - **A slug** is looked up once, `GET {VOLKIT_TASK_BOARD_URL}/api/v1/projects/by_slug?slug=…`
   (the board answers a task list given a slug with an error), and its id is kept for an hour.
   A lookup that failed is not kept.
-- **The tag.** `VOLKIT_TASK_BOARD_TAG` (default `volunteer`) is the team's own statement
-  that a volunteer should do this. A task or story without it is never shown; with the
-  setting empty, nothing is read. A board where nothing carries the tag shows nothing, and
-  the board's list is not shown.
+- **The tag is optional.** `VOLKIT_TASK_BOARD_TAG` is empty by default, and then there is no
+  filter on tags: every open task and story of the listed projects is shown, and the list of
+  projects decides who the work is for. Set, it narrows further: it is sent as `tags=<tag>`
+  and checked on every row, case-insensitively, and an item without it is never shown.
 - **Open work only.** A row whose status is closed is left out. A row that someone holds
   shows their name.
-- **The smallest unit.** A tagged story with at least one tagged, open task is replaced by
-  those tasks, each carrying the story's title; a tagged story with none is shown itself, so
+- **The smallest unit.** A story with at least one open task (that carries the tag, when one is
+  set) is replaced by those tasks, each carrying the story's title; a story with none is shown itself, so
   a story and its tasks are never shown, or counted in the nav bar, twice. A row says if it
   is a `task` or a `story` and which project it is on.
 - **The words.** A row's description is read from the item itself, for at most 30 rows a

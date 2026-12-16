@@ -163,9 +163,10 @@ VOLKIT_TASK_BOARD_WEB_URL = env("VOLKIT_TASK_BOARD_WEB_URL", default="").strip()
 # and shows what they say. Only these projects are read. Unset: no board tasks
 # are read, and the "Do this next" card shows only this app's own list.
 VOLKIT_TASK_BOARD_PROJECT = env("VOLKIT_TASK_BOARD_PROJECT", default="").strip()
-# The tag a board task carries when a volunteer is to do it. Only tasks that
-# carry it are shown. Empty: no board tasks are read.
-VOLKIT_TASK_BOARD_TAG = env("VOLKIT_TASK_BOARD_TAG", default="volunteer").strip()
+# A tag that narrows the board's work further: optional. Set, only tasks and
+# stories that carry it are shown. Empty, which is the default: no filter on
+# tags, and the list of projects above decides what is shown.
+VOLKIT_TASK_BOARD_TAG = env("VOLKIT_TASK_BOARD_TAG", default="").strip()
 # The one project of the task board that "Add people" and the team card add
 # members to: its id or its slug. Unset: the project in VOLKIT_TASK_BOARD_PROJECT
 # when that holds exactly one; when it holds several, nobody is added to the board.

@@ -24,8 +24,9 @@ volkit_task_board_web_url: ""
 # list, each an id or a slug (6,8,10 or sudan,speaker-series). Only these are read.
 # Unset: the board's work is not read, and only this app's own list is shown.
 volkit_task_board_project: ""
-# The tag an item carries when a volunteer is to do it. Only tagged items are shown.
-volkit_task_board_tag: "volunteer"
+# A tag that narrows the work further, optional. Set: only items that carry it are
+# shown. Empty: no filter on tags, and the projects above decide what is shown.
+volkit_task_board_tag: ""
 # The one project "Add people" adds new members to: an id or a slug. Unset: the
 # project above when the list holds exactly one; with several, nobody is added.
 volkit_task_board_members_project: ""

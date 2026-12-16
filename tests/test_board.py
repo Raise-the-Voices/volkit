@@ -639,15 +639,6 @@ def test_a_closed_task_is_left_out():
     assert [row["ref"] for row in rows] == [10]
 
 
-@override_settings(VOLKIT_TASK_BOARD_PROJECT="6", VOLKIT_TASK_BOARD_URL=BOARD_URL,
-                   VOLKIT_TASK_BOARD_TAG="")
-def test_without_a_tag_nothing_is_read():
-    opener, calls = answering([([a_task()], {})])
-    with mock.patch.object(board.urllib.request, "urlopen", opener):
-        assert board.board_tasks() == []
-    assert calls == []
-
-
 @override_settings(VOLKIT_TASK_BOARD_PROJECT="6,8", **SETTINGS)
 def test_one_project_failing_does_not_blank_the_others(caplog):
     good = a_task()
@@ -1230,3 +1221,120 @@ def test_a_complete_read_replaces_the_incomplete_one_and_is_kept_a_minute(clock)
         clock.advance(11)                                             # past the minute
         board.board_tasks()
         assert len(inner.seen) > asked
+
+
+# --- the tag is optional ------------------------------------------------------------
+
+NO_TAG = dict(VOLKIT_TASK_BOARD_URL=BOARD_URL, VOLKIT_TASK_BOARD_TAG="")
+
+
+def test_the_tag_is_empty_unless_it_is_set():
+    from pathlib import Path
+    text = (Path(board.__file__).parent.parent / "config" / "settings.py").read_text()
+    assert 'VOLKIT_TASK_BOARD_TAG = env("VOLKIT_TASK_BOARD_TAG", default="")' in text
+
+
+@override_settings(VOLKIT_TASK_BOARD_PROJECT="6,8", **NO_TAG)
+def test_without_a_tag_no_request_carries_one_and_untagged_rows_are_kept():
+    untagged = a_task(tags=[])
+    opener, calls = answering([([untagged], {})], stories=[([a_story(tags=[])], {})])
+    with mock.patch.object(board.urllib.request, "urlopen", opener):
+        rows = board.board_tasks()
+    assert not any("tags=" in url for url in calls + opener.story_calls)
+    assert len(calls) == 2 and len(opener.story_calls) == 2     # each project, each list
+    assert {row["kind"] for row in rows} == {"task", "story"}    # the task's story is another one
+    assert all(row["tags"] == [] for row in rows)
+
+
+@override_settings(VOLKIT_TASK_BOARD_PROJECT="6", **NO_TAG)
+def test_without_a_tag_a_row_of_another_project_is_still_left_out():
+    """The gaza leak case: the board answers with a project that was not asked
+    for, and with no tag to check, the project check is what keeps it out."""
+    stray = a_task(id=9, ref=9, project=9, tags=[],
+                   project_extra_info={"name": "Gaza", "slug": "gaza", "id": 9})
+    stray_story = a_story(id=40, ref=9, project=9, tags=[],
+                          project_extra_info={"name": "Gaza", "slug": "gaza", "id": 9})
+    opener, _ = answering([([a_task(tags=[]), stray], {})], stories=[([stray_story], {})])
+    with mock.patch.object(board.urllib.request, "urlopen", opener):
+        rows = board.board_tasks()
+    assert [row["project_slug"] for row in rows] == ["sudan"]
+    assert len(opener.story_details) == 0
+
+
+@override_settings(VOLKIT_TASK_BOARD_PROJECT="6", **NO_TAG)
+def test_without_a_tag_a_closed_row_is_still_left_out():
+    done = a_task(is_closed=True, tags=[])
+    closed_story = a_story(id=41, ref=7, tags=[], status_extra_info={"name": "Done", "is_closed": True})
+    opener, _ = answering([([done], {})], stories=[([closed_story], {})])
+    with mock.patch.object(board.urllib.request, "urlopen", opener):
+        assert board.board_tasks() == []
+
+
+@override_settings(VOLKIT_TASK_BOARD_PROJECT="6", **NO_TAG)
+def test_without_a_tag_a_story_with_open_tasks_is_replaced_by_them():
+    opener, _ = answering([([a_task(user_story=21, tags=[])], {})],
+                          stories=[([a_story(id=21, tags=[])], {})])
+    with mock.patch.object(board.urllib.request, "urlopen", opener):
+        rows = board.board_tasks()
+    assert [(row["kind"], row["ref"]) for row in rows] == [("task", 4)]
+    assert rows[0]["story_ref"] == 1 and rows[0]["story_subject"] == "Create cal event"
+
+
+@override_settings(VOLKIT_TASK_BOARD_PROJECT="6", **NO_TAG)
+def test_without_a_tag_a_story_with_no_task_is_shown_itself():
+    opener, _ = answering([([], {})], stories=[([a_story(tags=[])], {})])
+    with mock.patch.object(board.urllib.request, "urlopen", opener):
+        rows = board.board_tasks()
+    assert [(row["kind"], row["ref"]) for row in rows] == [("story", 1)]
+
+
+@override_settings(VOLKIT_TASK_BOARD_PROJECT="6", **NO_TAG)
+def test_without_a_tag_a_story_whose_only_task_is_closed_is_shown_itself():
+    opener, _ = answering([([a_task(user_story=21, tags=[], is_closed=True)], {})],
+                          stories=[([a_story(id=21, tags=[])], {})])
+    with mock.patch.object(board.urllib.request, "urlopen", opener):
+        rows = board.board_tasks()
+    assert [(row["kind"], row["ref"]) for row in rows] == [("story", 1)]
+
+
+@override_settings(VOLKIT_TASK_BOARD_PROJECT="6", VOLKIT_TASK_BOARD_URL=BOARD_URL,
+                   VOLKIT_TASK_BOARD_TAG="volunteer")
+def test_with_a_tag_it_is_sent_and_an_untagged_row_is_dropped_even_if_the_board_sent_it():
+    opener, calls = answering([([a_task(tags=[]), a_task(id=9, ref=9)], {})],
+                              stories=[([a_story(tags=[["writing", None]])], {})])
+    with mock.patch.object(board.urllib.request, "urlopen", opener):
+        rows = board.board_tasks()
+    assert all("tags=volunteer" in url for url in calls + opener.story_calls)
+    assert [row["ref"] for row in rows] == [9]
+
+
+@override_settings(VOLKIT_TASK_BOARD_PROJECT="6", VOLKIT_TASK_BOARD_URL=BOARD_URL,
+                   VOLKIT_TASK_BOARD_TAG=" VOLUNTEER ")
+def test_with_a_tag_the_comparison_ignores_case_and_spaces():
+    opener, _ = answering([([a_task(tags=[["Volunteer", None]])], {})])
+    with mock.patch.object(board.urllib.request, "urlopen", opener):
+        assert len(board.board_tasks()) == 1
+
+
+@override_settings(VOLKIT_TASK_BOARD_PROJECT="6", VOLKIT_TASK_BOARD_URL=BOARD_URL)
+def test_the_cache_keeps_a_read_with_a_tag_apart_from_one_without():
+    opener, calls = answering([([a_task()], {})])
+    with mock.patch.object(board.urllib.request, "urlopen", opener):
+        with override_settings(VOLKIT_TASK_BOARD_TAG=""):
+            board.board_tasks()
+            board.board_tasks()
+            assert len(calls) == 1               # kept, with no tag
+        with override_settings(VOLKIT_TASK_BOARD_TAG="volunteer"):
+            board.board_tasks()
+            assert len(calls) == 2               # another tag, another answer
+
+
+@override_settings(VOLKIT_TASK_BOARD_PROJECT="6,8", **NO_TAG)
+def test_a_dead_board_with_no_tag_is_remembered_under_the_projects_alone(clock):
+    opener = a_board_that_takes(clock, 0, fail=lambda url: True)
+    with mock.patch.object(board.urllib.request, "urlopen", opener):
+        assert board.board_tasks() == []
+        asked = len(opener.seen)
+        assert board.board_tasks() == []
+        assert len(opener.seen) == asked
+    assert cache.get(f"volkit:board:partial:{BOARD_URL}:6,8:") == []

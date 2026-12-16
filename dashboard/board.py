@@ -149,8 +149,11 @@ def projects():
 
 
 def _tag():
-    """The tag a task carries when a volunteer is to do it. The tag is the
-    team's own statement; without one nothing is read."""
+    """The tag that narrows what is shown, or the empty string.
+
+    The tag is optional. Set, only items that carry it are shown, and it is
+    sent to the board and checked on every row. Empty, there is no filter on
+    tags: the list of projects is what decides who the work is for."""
     return settings.VOLKIT_TASK_BOARD_TAG.strip()
 
 
@@ -367,24 +370,28 @@ def _wanted(raw, row, project_id, tag):
 
     The board's own filters are not trusted: it ignores some (a list of
     projects) and a mistake in one would show a project this app was never
-    told to read. So each row is held to the three things that decide it: it
-    belongs to the project that was asked for, it carries the tag, and it is
+    told to read. So each row is held to what decides it: it belongs to the
+    project that was asked for, it carries the tag when there is one, and it is
     not closed. Anything else is left out without a word."""
     project = raw.get("project")
     if isinstance(project, bool) or project != project_id:
         return False
-    if tag.lower() not in {name.lower() for name in row["tags"]}:
+    if tag and tag.lower() not in {name.lower() for name in row["tags"]}:
         return False
     return not (row["is_closed"] or raw.get("is_closed") is True)
 
 
 def _read_items(path, make, project_id, tag, budget=None):
-    """The tagged, open items of one project from one list of the board.
+    """The open items of one project from one list of the board, those that
+    carry the tag when there is a tag.
 
     The board's own id of each row rides along, as `_id`, until the row's
     description has been read; a task's story rides along as `_story`, until
     the smallest unit has been chosen."""
-    query = urllib.parse.urlencode({"project": project_id, "tags": tag, "page_size": PAGE_SIZE})
+    params = {"project": project_id, "page_size": PAGE_SIZE}
+    if tag:
+        params["tags"] = tag
+    query = urllib.parse.urlencode(params)
     rows = []
     for raw in _pages(f"{_base()}{path}?{query}", budget):
         row = make(raw)
@@ -397,8 +404,8 @@ def _read_items(path, make, project_id, tag, budget=None):
 
 
 def _read_project(project_id, tag, budget=None):
-    """The work of one project that a volunteer is to do: its tagged, open
-    tasks and its tagged, open user stories.
+    """The work of one project that a volunteer is to do: its open tasks and
+    its open user stories, narrowed by the tag when there is one.
 
     The smallest unit is shown. A story with at least one such task is
     replaced by its tasks, which carry the story's title as context; a story
@@ -479,7 +486,7 @@ def board_tasks():
     raised, not hidden as a missing board."""
     entries = projects()
     tag = _tag()
-    if not settings.VOLKIT_TASK_BOARD_URL or not entries or not tag:
+    if not settings.VOLKIT_TASK_BOARD_URL or not entries:
         return []
     partial_key = (f"volkit:board:partial:{_base()}:"
                    f"{','.join(sorted(set(entries)))}:{tag.lower()}")
