@@ -585,7 +585,7 @@ def keyed(opener):
 ])
 def test_the_list_of_projects_is_read_from_the_setting(given, expected):
     with override_settings(VOLKIT_TASK_BOARD_PROJECT=given):
-        assert board._projects() == expected
+        assert board.projects() == expected
 
 
 @override_settings(VOLKIT_TASK_BOARD_PROJECT="6,8,10", **SETTINGS)

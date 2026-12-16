@@ -88,7 +88,7 @@ def item_url(row):
     return _web_base() + pattern.format(slug=urllib.parse.quote(slug, safe=""), ref=ref)
 
 
-def _projects():
+def projects():
     """The projects whose tasks are read: each an id or a slug, as it is set.
 
     The setting is a comma-separated list. Spaces and empty entries are
@@ -398,7 +398,7 @@ def board_tasks():
     project: unset, unreachable, slow, or answering something we cannot read.
     A mistake in our own code is not swallowed: it is raised, not hidden as a
     missing board."""
-    entries = _projects()
+    entries = projects()
     tag = _tag()
     if not settings.VOLKIT_TASK_BOARD_URL or not entries or not tag:
         return []

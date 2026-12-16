@@ -166,6 +166,10 @@ VOLKIT_TASK_BOARD_PROJECT = env("VOLKIT_TASK_BOARD_PROJECT", default="").strip()
 # The tag a board task carries when a volunteer is to do it. Only tasks that
 # carry it are shown. Empty: no board tasks are read.
 VOLKIT_TASK_BOARD_TAG = env("VOLKIT_TASK_BOARD_TAG", default="volunteer").strip()
+# The one project of the task board that "Add people" and the team card add
+# members to: its id or its slug. Unset: the project in VOLKIT_TASK_BOARD_PROJECT
+# when that holds exactly one; when it holds several, nobody is added to the board.
+VOLKIT_TASK_BOARD_MEMBERS_PROJECT = env("VOLKIT_TASK_BOARD_MEMBERS_PROJECT", default="").strip()
 # The cases app. Its own sign-in; the card is a link until it signs in with LinkedTrust.
 VOLKIT_CASES_URL = env("VOLKIT_CASES_URL", default="").rstrip("/")
 # The cases app's own front page, for a volunteer to go to. The address above is
