@@ -32,6 +32,7 @@ TIMEOUT = 5
 CACHE_SECONDS = 60  # a task changes now and then; a minute is soon enough
 TASKS_PATH = "/api/v1/tasks"
 PAGE_SIZE = 100
+MAX_DETAILS = 30  # the most items whose own page is read in one read
 BY_SLUG_PATH = "/api/v1/projects/by_slug"
 PROJECT_ID_SECONDS = 3600  # a project's id does not change; an hour is plenty
 
@@ -71,10 +72,19 @@ def task_url(task):
     return f"{_web_base()}/project/{slug}/task/{ref}"
 
 
-def _project():
-    """The project whose tasks are read: its id or its slug, as it is set. It
-    is read as an id: a slug is looked up first (see _project_id)."""
-    return settings.VOLKIT_TASK_BOARD_PROJECT.strip()
+def _projects():
+    """The projects whose tasks are read: each an id or a slug, as it is set.
+
+    The setting is a comma-separated list. Spaces and empty entries are
+    ignored, so a single value is a list of one, as it always was."""
+    entries = (entry.strip() for entry in settings.VOLKIT_TASK_BOARD_PROJECT.split(","))
+    return [entry for entry in entries if entry]
+
+
+def _tag():
+    """The tag a task carries when a volunteer is to do it. The tag is the
+    team's own statement; without one nothing is read."""
+    return settings.VOLKIT_TASK_BOARD_TAG.strip()
 
 
 def _project_id(entry):
@@ -222,36 +232,74 @@ def _detail(task_id):
     return data if isinstance(data, dict) else {}
 
 
-def _read(project):
-    """Every task of the project, read from the board.
+def _pages(url):
+    """Every raw row of a list, following the pages.
 
-    Raises when the board is unreachable, answers something we cannot read, or
-    answers a shape we did not expect."""
-    query = urllib.parse.urlencode({"project": project, "page_size": PAGE_SIZE})
-    url = f"{_base()}{TASKS_PATH}?{query}"
+    A board that points at the same page twice would loop for ever, so a page
+    already read stops the loop."""
     rows = []
     seen = set()
     while url:
-        # A board that points at the same page twice would loop for ever.
         if url in seen:
             break
         seen.add(url)
         data, url = _page(url)
-        for raw in data:
-            row = _task(raw)
-            # The board's own id is not shown, but it is where the task's own
-            # page is read from, so it rides along until it has been read.
-            row["_id"] = raw.get("id") if isinstance(raw.get("id"), int) else None
-            rows.append(row)
-    rows = _one_of_each(rows)
-    # The list of a project's tasks carries no description: the board keeps
-    # that on the task itself, so each one is read there. A task whose
-    # description cannot be read is still shown; it just says less.
-    for row in rows:
-        detail = _detail(row.pop("_id", None))
+        rows.extend(data)
+    return rows
+
+
+def _wanted(raw, row, project_id, tag):
+    """Whether a row of the board is one this app shows.
+
+    The board's own filters are not trusted: it ignores some (a list of
+    projects) and a mistake in one would show a project this app was never
+    told to read. So each row is held to the three things that decide it: it
+    belongs to the project that was asked for, it carries the tag, and it is
+    not closed. Anything else is left out without a word."""
+    project = raw.get("project")
+    if isinstance(project, bool) or project != project_id:
+        return False
+    if tag.lower() not in {name.lower() for name in row["tags"]}:
+        return False
+    return not (row["is_closed"] or raw.get("is_closed") is True)
+
+
+def _read_project(project_id, tag):
+    """The tagged, open tasks of one project, read from the board.
+
+    The board's own id of each row rides along, as `_id`, until the row's
+    description has been read. Raises when the board is unreachable, answers
+    something we cannot read, or answers a shape we did not expect."""
+    query = urllib.parse.urlencode({"project": project_id, "tags": tag, "page_size": PAGE_SIZE})
+    rows = []
+    for raw in _pages(f"{_base()}{TASKS_PATH}?{query}"):
+        row = _task(raw)
+        if not _wanted(raw, row, project_id, tag):
+            continue
+        row["_id"] = raw.get("id") if isinstance(raw.get("id"), int) else None
+        rows.append(row)
+    return rows
+
+
+def _describe(rows):
+    """Each row's own words, read from the item itself.
+
+    The list of a project's tasks carries no description: the board keeps that
+    on the task. At most MAX_DETAILS are read, the newest first, so a slow
+    board cannot stretch the page; a row past the cap, or one whose
+    description cannot be read, is still shown, and says less."""
+    for number, row in enumerate(rows):
+        task_id = row.pop("_id", None)
+        detail = _detail(task_id) if number < MAX_DETAILS else {}
         row["description"] = _plain(detail.get("description") or detail.get("description_html"))
         row["url"] = task_url(row)
     return rows
+
+
+def _newest_first(rows):
+    """The newest change first. The sort is stable: rows changed at the same
+    moment keep the order they were read in."""
+    return sorted(rows, key=lambda row: row.get("modified_date") or "", reverse=True)
 
 
 def _one_of_each(rows):
@@ -270,21 +318,41 @@ def board_tasks():
     """The board's tasks, as this app shows them. An empty list when there are
     none, or when the board cannot be read.
 
-    Every failure of the board is the empty list: unset, unreachable, slow, or
-    answering something we cannot read. The card then shows only this app's
-    own list, and it never shows a broken card. A mistake in our own code is
-    not swallowed: it is raised, not hidden as a missing board."""
-    project = _project()
-    if not settings.VOLKIT_TASK_BOARD_URL or not project:
+    Each allowed project is read on its own, so one that fails does not blank
+    the others: it is left out and logged. An answer with a project missing is
+    shown but not kept, so the next read asks again; a complete answer is kept
+    for CACHE_SECONDS. Every failure of the board is an empty list for that
+    project: unset, unreachable, slow, or answering something we cannot read.
+    A mistake in our own code is not swallowed: it is raised, not hidden as a
+    missing board."""
+    entries = _projects()
+    tag = _tag()
+    if not settings.VOLKIT_TASK_BOARD_URL or not entries or not tag:
         return []
-    key = f"volkit:board:tasks:{_base()}:{project}"
-    cached = cache.get(key)
-    if cached is not None:
-        return cached
-    try:
-        rows = _read(_project_id(project))
-    except (OSError, ValueError, KeyError) as error:
-        log.warning("board task read failed: %s", error)
-        return []
-    cache.set(key, rows, CACHE_SECONDS)
+    complete = True
+    ids = []
+    for entry in entries:
+        try:
+            project_id = _project_id(entry)
+        except (OSError, ValueError, KeyError) as error:
+            log.warning("board read failed for project %r: %s", entry, error)
+            complete = False
+            continue
+        if project_id not in ids:
+            ids.append(project_id)
+    key = f"volkit:board:tasks:{_base()}:{','.join(str(i) for i in sorted(ids))}:{tag.lower()}"
+    if complete:
+        cached = cache.get(key)
+        if cached is not None:
+            return cached
+    rows = []
+    for project_id in ids:
+        try:
+            rows.extend(_read_project(project_id, tag))
+        except (OSError, ValueError, KeyError) as error:
+            log.warning("board read failed for project %r: %s", project_id, error)
+            complete = False
+    rows = _describe(_newest_first(_one_of_each(rows)))
+    if complete:
+        cache.set(key, rows, CACHE_SECONDS)
     return rows

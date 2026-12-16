@@ -46,7 +46,7 @@ def a_task(**over):
         "owner_extra_info": {"username": "golda", "full_name_display": "Golda",
                              "photo": None, "big_photo": None,
                              "gravatar_id": "abc", "id": 11},
-        "tags": [],
+        "tags": [["volunteer", "#70728F"]],
         "user_story": 1,
         "user_story_extra_info": {"id": 1, "ref": 1, "subject": "Create cal event",
                                   "epics": None},
@@ -216,25 +216,11 @@ def test_a_task_nobody_has_carries_no_name():
 def test_the_tags_are_their_names():
     """The board sends each tag with its colour, as a pair. The colour is the
     board's business; this app shows the name."""
-    task = a_task(tags=[["writing", "#ff0000"], ["urgent", None]])
+    task = a_task(tags=[["volunteer", None], ["writing", "#ff0000"], ["urgent", None]])
     opener, _ = answering([([task], {})])
     with mock.patch.object(board.urllib.request, "urlopen", opener):
         row = board.board_tasks()[0]
-    assert row["tags"] == ["writing", "urgent"]
-
-
-@override_settings(VOLKIT_TASK_BOARD_URL=BOARD_URL, VOLKIT_TASK_BOARD_PROJECT="6")
-def test_a_finished_task_says_when_it_was_finished():
-    task = a_task(
-        status_extra_info={"name": "Done", "color": "#70728F", "is_closed": True},
-        is_closed=True,
-        finished_date="2026-06-01T10:00:00.000Z",
-    )
-    opener, _ = answering([([task], {})])
-    with mock.patch.object(board.urllib.request, "urlopen", opener):
-        row = board.board_tasks()[0]
-    assert row["is_closed"] is True
-    assert row["finished_date"] == "2026-06-01T10:00:00.000Z"
+    assert row["tags"] == ["volunteer", "writing", "urgent"]
 
 
 # --- the description ---------------------------------------------------------
@@ -390,11 +376,12 @@ def test_the_answer_of_another_project_is_not_mixed_in():
     opener, calls = answering([([a_task()], {})])
     with mock.patch.object(board.urllib.request, "urlopen", opener):
         board.board_tasks()
+    opener, calls = answering([([a_task(project=9)], {})])
     with override_settings(VOLKIT_TASK_BOARD_PROJECT="9"):
         with mock.patch.object(board.urllib.request, "urlopen", opener):
             board.board_tasks()
-    assert len(calls) == 2
-    assert "project=9" in calls[1]
+    assert len(calls) == 1
+    assert "project=9" in calls[0]
 
 
 # --- the failures -----------------------------------------------------------
@@ -532,3 +519,220 @@ def test_a_slug_lookup_sends_no_credentials():
     with mock.patch.object(board.urllib.request, "urlopen", opener):
         board.board_tasks()
     assert not {k.lower() for k in opener.lookups[0].headers} & {"authorization", "x-volkit-token"}
+
+
+# --- the projects, the tag, and what is trusted ----------------------------------
+
+SETTINGS = dict(VOLKIT_TASK_BOARD_URL=BOARD_URL, VOLKIT_TASK_BOARD_TAG="volunteer")
+
+
+def keyed(opener):
+    """The task-list reads, as (project, tags) pairs read from their query."""
+    import urllib.parse
+    found = []
+    for url in opener.calls:
+        query = urllib.parse.parse_qs(urllib.parse.urlparse(url).query)
+        found.append((query["project"][0], query["tags"][0]))
+    return found
+
+
+@pytest.mark.parametrize("given, expected", [
+    ("6", ["6"]),
+    ("6,8,10", ["6", "8", "10"]),
+    ("sudan, 8 ,speaker-series", ["sudan", "8", "speaker-series"]),
+    (" 6 ,, ,8,", ["6", "8"]),
+    ("", []),
+    (" , ", []),
+])
+def test_the_list_of_projects_is_read_from_the_setting(given, expected):
+    with override_settings(VOLKIT_TASK_BOARD_PROJECT=given):
+        assert board._projects() == expected
+
+
+@override_settings(VOLKIT_TASK_BOARD_PROJECT="6,8,10", **SETTINGS)
+def test_each_project_is_read_on_its_own_with_its_own_number_and_the_tag():
+    opener, calls = answering([([], {})])
+    with mock.patch.object(board.urllib.request, "urlopen", opener):
+        board.board_tasks()
+    opener.calls = calls
+    assert keyed(opener) == [("6", "volunteer"), ("8", "volunteer"), ("10", "volunteer")]
+    assert not any("project__in" in url for url in calls)
+
+
+@override_settings(VOLKIT_TASK_BOARD_PROJECT="6,sudan", **SETTINGS)
+def test_a_project_named_twice_is_read_once():
+    opener, calls = answering([([], {})], slugs={"sudan": {"id": 6}})
+    with mock.patch.object(board.urllib.request, "urlopen", opener):
+        board.board_tasks()
+    assert len(calls) == 1
+
+
+@override_settings(VOLKIT_TASK_BOARD_PROJECT="6", **SETTINGS)
+def test_a_row_of_another_project_is_left_out():
+    """The board ignores a filter of its own now and then, and answers with
+    the tasks of every project. A project that was not asked for is never
+    shown."""
+    stray = a_task(id=9, ref=9, project=9, project_extra_info={"name": "Gaza", "slug": "gaza", "id": 9})
+    opener, _ = answering([([a_task(), stray], {})])
+    with mock.patch.object(board.urllib.request, "urlopen", opener):
+        rows = board.board_tasks()
+    assert [row["project_slug"] for row in rows] == ["sudan"]
+    assert len(opener.details) == 1
+
+
+@override_settings(VOLKIT_TASK_BOARD_PROJECT="6", **SETTINGS)
+def test_a_row_without_the_tag_is_left_out_even_if_the_board_sent_it():
+    plain = a_task(id=9, ref=9, tags=[["writing", None]])
+    none = a_task(id=10, ref=10, tags=None)
+    opener, _ = answering([([a_task(), plain, none], {})])
+    with mock.patch.object(board.urllib.request, "urlopen", opener):
+        rows = board.board_tasks()
+    assert [row["ref"] for row in rows] == [4]
+
+
+@override_settings(VOLKIT_TASK_BOARD_PROJECT="6", **{**SETTINGS, "VOLKIT_TASK_BOARD_TAG": " Volunteer "})
+def test_the_tag_is_compared_without_case_or_spaces():
+    task = a_task(tags=[[" VOLUNTEER ", None]])
+    opener, calls = answering([([task], {})])
+    with mock.patch.object(board.urllib.request, "urlopen", opener):
+        assert len(board.board_tasks()) == 1
+    assert "tags=Volunteer" in calls[0]
+
+
+@override_settings(VOLKIT_TASK_BOARD_PROJECT="6", **SETTINGS)
+def test_a_closed_task_is_left_out():
+    done = a_task(
+        status_extra_info={"name": "Done", "color": "#70728F", "is_closed": True},
+        is_closed=True, finished_date="2026-06-01T10:00:00.000Z")
+    flagged = a_task(id=9, ref=9, is_closed=True)
+    opener, _ = answering([([done, flagged, a_task(id=10, ref=10)], {})])
+    with mock.patch.object(board.urllib.request, "urlopen", opener):
+        rows = board.board_tasks()
+    assert [row["ref"] for row in rows] == [10]
+
+
+@override_settings(VOLKIT_TASK_BOARD_PROJECT="6", VOLKIT_TASK_BOARD_URL=BOARD_URL,
+                   VOLKIT_TASK_BOARD_TAG="")
+def test_without_a_tag_nothing_is_read():
+    opener, calls = answering([([a_task()], {})])
+    with mock.patch.object(board.urllib.request, "urlopen", opener):
+        assert board.board_tasks() == []
+    assert calls == []
+
+
+@override_settings(VOLKIT_TASK_BOARD_PROJECT="6,8", **SETTINGS)
+def test_one_project_failing_does_not_blank_the_others(caplog):
+    good = a_task()
+
+    def _open(req, timeout=None):
+        url = req.full_url
+        if "project=8" in url:
+            raise OSError("timed out")
+        if "/api/v1/tasks/" in url:
+            return FakeResponse(json.dumps({"description": ""}).encode(), {})
+        return FakeResponse(json.dumps([good]).encode(), {})
+
+    with mock.patch.object(board.urllib.request, "urlopen", _open):
+        with caplog.at_level("WARNING", logger="dashboard.board"):
+            rows = board.board_tasks()
+    assert [row["ref"] for row in rows] == [4]
+    assert "board read failed for project 8: timed out" in caplog.text
+
+
+@override_settings(VOLKIT_TASK_BOARD_PROJECT="6,8", **SETTINGS)
+def test_an_answer_with_a_project_missing_is_not_kept():
+    def failing(req, timeout=None):
+        if "project=8" in req.full_url:
+            raise OSError("timed out")
+        if "/api/v1/tasks/" in req.full_url:
+            return FakeResponse(json.dumps({"description": ""}).encode(), {})
+        return FakeResponse(json.dumps([a_task()]).encode(), {})
+
+    with mock.patch.object(board.urllib.request, "urlopen", failing):
+        assert len(board.board_tasks()) == 1
+    other = a_task(id=20, ref=7, project=8, project_extra_info={"name": "Cases", "slug": "cases", "id": 8})
+
+    def good(req, timeout=None):
+        if "/api/v1/tasks/" in req.full_url:
+            return FakeResponse(json.dumps({"description": ""}).encode(), {})
+        body = [other] if "project=8" in req.full_url else [a_task()]
+        return FakeResponse(json.dumps(body).encode(), {})
+
+    with mock.patch.object(board.urllib.request, "urlopen", good):
+        assert len(board.board_tasks()) == 2
+
+
+@override_settings(VOLKIT_TASK_BOARD_PROJECT="6,8", **SETTINGS)
+def test_every_project_failing_gives_no_tasks():
+    with mock.patch.object(board.urllib.request, "urlopen", side_effect=OSError("down")):
+        assert board.board_tasks() == []
+
+
+@override_settings(VOLKIT_TASK_BOARD_PROJECT="6,nowhere", **SETTINGS)
+def test_a_slug_the_board_does_not_know_leaves_the_others(caplog):
+    opener, _ = answering([([a_task()], {})], slugs={})
+    with mock.patch.object(board.urllib.request, "urlopen", opener):
+        with caplog.at_level("WARNING", logger="dashboard.board"):
+            assert len(board.board_tasks()) == 1
+    assert "board read failed for project 'nowhere'" in caplog.text
+
+
+@override_settings(VOLKIT_TASK_BOARD_PROJECT="8,6", **SETTINGS)
+def test_a_complete_answer_is_kept_for_a_minute_and_keyed_by_projects_and_tag():
+    opener, calls = answering([([], {})])
+    with mock.patch.object(board.urllib.request, "urlopen", opener):
+        board.board_tasks()
+        board.board_tasks()
+        assert len(calls) == 2  # one read per project, once
+        with override_settings(VOLKIT_TASK_BOARD_PROJECT="6,8"):
+            board.board_tasks()  # the same projects in another order: the same answer
+            assert len(calls) == 2
+        with override_settings(VOLKIT_TASK_BOARD_TAG="other"):
+            board.board_tasks()  # another tag: another answer
+            assert len(calls) == 4
+        with override_settings(VOLKIT_TASK_BOARD_PROJECT="6"):
+            board.board_tasks()  # another set of projects: another answer
+            assert len(calls) == 5
+    assert board.CACHE_SECONDS == 60
+
+
+@override_settings(VOLKIT_TASK_BOARD_PROJECT="6,sudan2", **SETTINGS)
+def test_no_read_sends_credentials():
+    seen = []
+
+    def _open(req, timeout=None):
+        seen.append({k.lower() for k in req.headers})
+        if "by_slug" in req.full_url:
+            return FakeResponse(json.dumps({"id": 6}).encode(), {})
+        if "/api/v1/tasks/" in req.full_url:
+            return FakeResponse(json.dumps({"description": ""}).encode(), {})
+        return FakeResponse(json.dumps([a_task()]).encode(), {})
+
+    with mock.patch.object(board.urllib.request, "urlopen", _open):
+        board.board_tasks()
+    assert seen
+    assert all(h <= {"accept"} for h in seen)
+
+
+@override_settings(VOLKIT_TASK_BOARD_PROJECT="6", **SETTINGS)
+def test_the_newest_change_comes_first():
+    old = a_task(id=1, ref=1, modified_date="2026-01-01T00:00:00.000Z")
+    new = a_task(id=2, ref=2, modified_date="2026-03-01T00:00:00.000Z")
+    mid = a_task(id=3, ref=3, modified_date="2026-02-01T00:00:00.000Z")
+    opener, _ = answering([([old, new, mid], {})])
+    with mock.patch.object(board.urllib.request, "urlopen", opener):
+        assert [row["ref"] for row in board.board_tasks()] == [2, 3, 1]
+
+
+@override_settings(VOLKIT_TASK_BOARD_PROJECT="6", **SETTINGS)
+def test_only_thirty_items_have_their_own_page_read_and_the_rest_say_less():
+    tasks = [a_task(id=100 + n, ref=n + 1, modified_date=f"2026-02-01T00:00:{n:02d}.000Z")
+             for n in range(31)]
+    opener, _ = answering([(tasks, {})], detail={"description": "<p>Words.</p>"})
+    with mock.patch.object(board.urllib.request, "urlopen", opener):
+        rows = board.board_tasks()
+    assert len(rows) == 31
+    assert len(opener.details) == 30 == board.MAX_DETAILS
+    assert rows[0]["ref"] == 31 and rows[0]["description"] == "Words."
+    assert rows[30]["description"] == ""
+    assert rows[30]["title"] == "confirm with Jihad"
