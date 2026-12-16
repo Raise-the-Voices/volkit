@@ -6,6 +6,7 @@ they say. The read is a read and nothing else: no write, no copy kept here.
 """
 
 import json
+import urllib.error
 from unittest import mock
 
 import pytest
@@ -81,18 +82,27 @@ class FakeResponse:
         return False
 
 
-def answering(pages, detail=None):
+def answering(pages, detail=None, slugs=None):
     """The board's answer: a list of (body, headers) per page read.
 
     The list of a project's tasks and the task itself are two reads, so the
     calls are counted apart: `calls` holds the list reads, and `details` the
     reads of a task's own page. `detail` is what a task's own page answers
-    with; it is empty by default, the way a task with no description answers."""
+    with; it is empty by default, the way a task with no description answers.
+    `slugs` maps a slug to the board's answer for it: a project looked up by
+    its slug is a third kind of read, counted apart in `lookups`."""
     calls = []
     details = []
+    lookups = []
 
     def _open(req, timeout=None):
         url = req.full_url
+        if "/api/v1/projects/by_slug" in url:
+            lookups.append(req)
+            answer = (slugs or {}).get(url.split("slug=", 1)[1])
+            if answer is None:
+                raise urllib.error.HTTPError(url, 404, "not found", {}, None)
+            return FakeResponse(json.dumps(answer).encode(), {})
         if "/api/v1/tasks/" in url:
             details.append(url)
             return FakeResponse(json.dumps(detail or {"description": ""}).encode(), {})
@@ -102,6 +112,7 @@ def answering(pages, detail=None):
 
     _open.calls = calls
     _open.details = details
+    _open.lookups = lookups
     return _open, calls
 
 
@@ -442,3 +453,82 @@ def test_a_failure_is_not_kept_in_the_cache():
         rows = board.board_tasks()
     assert len(rows) == 1
     assert len(calls) == 1
+
+
+# --- a project given by its slug ----------------------------------------------
+
+@override_settings(VOLKIT_TASK_BOARD_URL=BOARD_URL, VOLKIT_TASK_BOARD_PROJECT="sudan")
+def test_a_project_given_by_its_slug_is_looked_up_and_read_by_its_number():
+    """The board answers a project given as a slug on its task list with an
+    error, so the slug is turned into the project's number first."""
+    opener, calls = answering([([a_task()], {})], slugs={"sudan": {"id": 6}})
+    with mock.patch.object(board.urllib.request, "urlopen", opener):
+        rows = board.board_tasks()
+    assert len(rows) == 1
+    assert len(opener.lookups) == 1
+    assert opener.lookups[0].full_url == f"{BOARD_URL}/api/v1/projects/by_slug?slug=sudan"
+    assert "project=6&" in calls[0]
+    assert "project=sudan" not in calls[0]
+
+
+@override_settings(VOLKIT_TASK_BOARD_URL=BOARD_URL, VOLKIT_TASK_BOARD_PROJECT="6")
+def test_a_project_given_by_its_number_is_not_looked_up():
+    opener, _ = answering([([a_task()], {})])
+    with mock.patch.object(board.urllib.request, "urlopen", opener):
+        board.board_tasks()
+    assert opener.lookups == []
+
+
+@override_settings(VOLKIT_TASK_BOARD_URL=BOARD_URL)
+def test_the_number_of_a_slug_is_kept_for_an_hour():
+    opener, _ = answering([([], {})], slugs={"sudan": {"id": 6}})
+    with mock.patch.object(board.urllib.request, "urlopen", opener):
+        assert board._project_id("sudan") == 6
+        assert board._project_id("sudan") == 6
+    assert len(opener.lookups) == 1
+    assert board.PROJECT_ID_SECONDS == 3600
+
+
+@override_settings(VOLKIT_TASK_BOARD_URL=BOARD_URL)
+def test_a_slug_that_failed_is_looked_up_again():
+    """A lookup that failed is not kept: the board may be up next time."""
+    opener, _ = answering([([], {})], slugs={})
+    with mock.patch.object(board.urllib.request, "urlopen", opener):
+        with pytest.raises(OSError):
+            board._project_id("sudan")
+    opener, _ = answering([([], {})], slugs={"sudan": {"id": 6}})
+    with mock.patch.object(board.urllib.request, "urlopen", opener):
+        assert board._project_id("sudan") == 6
+
+
+@override_settings(VOLKIT_TASK_BOARD_URL=BOARD_URL)
+def test_a_slug_is_quoted_in_the_request_and_in_the_key():
+    opener, _ = answering([([], {})], slugs={"a%20b%2Fc": {"id": 3}})
+    with mock.patch.object(board.urllib.request, "urlopen", opener):
+        assert board._project_id("a b/c") == 3
+    assert opener.lookups[0].full_url.endswith("?slug=a%20b%2Fc")
+
+
+@override_settings(VOLKIT_TASK_BOARD_URL=BOARD_URL)
+@pytest.mark.parametrize("answer", [{"id": "6"}, {"id": True}, {"id": None}, {}, [6], "6"])
+def test_a_project_whose_number_is_not_a_number_is_refused(answer):
+    opener, _ = answering([([], {})], slugs={"sudan": answer})
+    with mock.patch.object(board.urllib.request, "urlopen", opener):
+        with pytest.raises(ValueError):
+            board._project_id("sudan")
+
+
+@override_settings(VOLKIT_TASK_BOARD_URL=BOARD_URL, VOLKIT_TASK_BOARD_PROJECT="nowhere")
+def test_a_slug_the_board_does_not_know_gives_no_tasks():
+    opener, calls = answering([([a_task()], {})], slugs={})
+    with mock.patch.object(board.urllib.request, "urlopen", opener):
+        assert board.board_tasks() == []
+    assert calls == []
+
+
+@override_settings(VOLKIT_TASK_BOARD_URL=BOARD_URL, VOLKIT_TASK_BOARD_PROJECT="sudan")
+def test_a_slug_lookup_sends_no_credentials():
+    opener, _ = answering([([a_task()], {})], slugs={"sudan": {"id": 6}})
+    with mock.patch.object(board.urllib.request, "urlopen", opener):
+        board.board_tasks()
+    assert not {k.lower() for k in opener.lookups[0].headers} & {"authorization", "x-volkit-token"}

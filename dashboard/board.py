@@ -32,6 +32,8 @@ TIMEOUT = 5
 CACHE_SECONDS = 60  # a task changes now and then; a minute is soon enough
 TASKS_PATH = "/api/v1/tasks"
 PAGE_SIZE = 100
+BY_SLUG_PATH = "/api/v1/projects/by_slug"
+PROJECT_ID_SECONDS = 3600  # a project's id does not change; an hour is plenty
 
 # The board's description is HTML: a paragraph or two, with the odd link in it.
 # The card shows the words, not the markup, so the tags come off and the
@@ -70,8 +72,37 @@ def task_url(task):
 
 
 def _project():
-    """The project whose tasks are read: its id or its slug, as it is set."""
+    """The project whose tasks are read: its id or its slug, as it is set. It
+    is read as an id: a slug is looked up first (see _project_id)."""
     return settings.VOLKIT_TASK_BOARD_PROJECT.strip()
+
+
+def _project_id(entry):
+    """The board's own number for a project, given as an id or as a slug.
+
+    The board answers a project given as a slug with an error (400) on its
+    task list, so a slug is looked up once and its id is kept for an hour. An
+    id is used as it is, with no request. The lookup sends no credentials: the
+    board answers it for a public project. A lookup that failed is not kept:
+    the board may be up next time. Raises ValueError, OSError or KeyError when
+    the board cannot say."""
+    entry = str(entry).strip()
+    if entry.isascii() and entry.isdigit():
+        return int(entry)
+    quoted = urllib.parse.quote(entry, safe="")
+    key = f"volkit:board:project-id:{_base()}:{quoted}"
+    cached = cache.get(key)
+    if isinstance(cached, int) and not isinstance(cached, bool):
+        return cached
+    req = urllib.request.Request(
+        f"{_base()}{BY_SLUG_PATH}?slug={quoted}", headers={"Accept": "application/json"})
+    with urllib.request.urlopen(req, timeout=TIMEOUT) as r:
+        data = json.load(r)
+    found = data.get("id") if isinstance(data, dict) else None
+    if not isinstance(found, int) or isinstance(found, bool):
+        raise ValueError("the board did not answer a project with a number")
+    cache.set(key, found, PROJECT_ID_SECONDS)
+    return found
 
 
 def _initials(name):
@@ -251,7 +282,7 @@ def board_tasks():
     if cached is not None:
         return cached
     try:
-        rows = _read(project)
+        rows = _read(_project_id(project))
     except (OSError, ValueError, KeyError) as error:
         log.warning("board task read failed: %s", error)
         return []
