@@ -123,9 +123,18 @@ How it is read:
   shown with none. Descriptions are never written to the log.
 - **Failure.** Each project is read whole or not at all, and one that fails (an error, a
   timeout, an unreadable answer) is logged and left out; the others still show. If every
-  project fails there are no board rows. An answer with a project missing is not kept; a
-  complete one is kept for a minute, under a key of the sorted project ids and the tag.
-  The board unset, down or slow is never an error here.
+  project fails there are no board rows. The board unset, down or slow is never an error here.
+- **Time.** The page asks for the board up to three times (the page, the nav bar and the
+  card), so one read has 8 seconds in all (`READ_BUDGET`), slug lookups and descriptions
+  included, and no request waits longer than 5 or than what is left. When the time runs out
+  the projects not yet read are skipped, the descriptions not yet read are left empty, and
+  the answer is incomplete.
+- **The cache.** A complete answer is kept for a minute, under the sorted project ids and
+  the tag. An incomplete answer, or an empty one because the board failed, is kept for 15
+  seconds (`INCOMPLETE_SECONDS`), under the projects as they are written in the setting and
+  the tag, so a slug that could not be resolved is not asked about again at once. A hit asks
+  the board nothing. After 15 seconds the board is asked again, and a complete answer
+  replaces the incomplete one.
 - **The link.** The board's front end has no page of its own for a task, and opens a story
   only for the project the viewer has chosen, not the one in the link. So a row carries no
   link today (`ITEM_PAGES` in `dashboard/board.py` is where a real path goes).
