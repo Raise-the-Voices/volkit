@@ -31,6 +31,7 @@ log = logging.getLogger(__name__)
 TIMEOUT = 5
 CACHE_SECONDS = 60  # a task changes now and then; a minute is soon enough
 TASKS_PATH = "/api/v1/tasks"
+STORIES_PATH = "/api/v1/userstories"
 PAGE_SIZE = 100
 MAX_DETAILS = 30  # the most items whose own page is read in one read
 BY_SLUG_PATH = "/api/v1/projects/by_slug"
@@ -194,7 +195,44 @@ def _task(raw):
         "story_ref": story.get("ref") if isinstance(story.get("ref"), int) else None,
         "story_subject": _text(story.get("subject")),
         "project_slug": _text(project.get("slug")),
+        "project_name": _text(project.get("name")),
         "modified_date": _text(raw.get("modified_date")),
+        "kind": "task",
+    }
+
+
+def _story(raw):
+    """One user story, as this app shows it, in the shape of a task's row.
+
+    The board keeps a lot of work as user stories, and a story says what a
+    volunteer is to do just as a task does. It is not part of anything, so it
+    has no story to name; the board writes the day it was finished as
+    `finish_date`, where a task has `finished_date`. A field the board sends
+    that is not one of these is dropped."""
+    if not isinstance(raw, dict):
+        raise ValueError("a story is not an object")
+    status = raw.get("status_extra_info")
+    status = status if isinstance(status, dict) else {}
+    assignee = raw.get("assigned_to_extra_info")
+    assignee = assignee if isinstance(assignee, dict) else {}
+    project = raw.get("project_extra_info")
+    project = project if isinstance(project, dict) else {}
+    name = _text(assignee.get("full_name_display"))
+    ref = raw.get("ref")
+    return {
+        "ref": ref if isinstance(ref, int) else None,
+        "title": _text(raw.get("subject")),
+        "status": _text(status.get("name")),
+        "is_closed": bool(status.get("is_closed")),
+        "finished_date": _text(raw.get("finish_date")),
+        "assignee": {"name": name, "initials": _initials(name)},
+        "tags": _tags(raw.get("tags")),
+        "story_ref": None,
+        "story_subject": "",
+        "project_slug": _text(project.get("slug")),
+        "project_name": _text(project.get("name")),
+        "modified_date": _text(raw.get("modified_date")),
+        "kind": "story",
     }
 
 
@@ -212,22 +250,24 @@ def _page(url):
     return data, (next_url or "").strip()
 
 
-def _detail(task_id):
-    """One task as the board describes it, or nothing.
+def _detail(kind, item_id):
+    """One task or story as the board describes it, or nothing.
 
-    The list of a project's tasks carries no description: the board keeps that
-    on the task itself. This reads it there. A board that cannot be reached, or
+    The list of a project's items carries no description: the board keeps that
+    on the item itself. This reads it there. A board that cannot be reached, or
     answers something we cannot read, leaves the description empty — the card
-    shows the board's own facts instead, and never breaks."""
-    if not isinstance(task_id, int):
+    shows the board's own facts instead, and never breaks. The words are never
+    written to the log."""
+    if not isinstance(item_id, int) or isinstance(item_id, bool):
         return {}
+    path = STORIES_PATH if kind == "story" else TASKS_PATH
     try:
         req = urllib.request.Request(
-            f"{_base()}{TASKS_PATH}/{task_id}", headers={"Accept": "application/json"})
+            f"{_base()}{path}/{item_id}", headers={"Accept": "application/json"})
         with urllib.request.urlopen(req, timeout=TIMEOUT) as r:
             data = json.load(r)
     except (OSError, ValueError, KeyError) as error:
-        log.warning("board task detail read failed: %s", error)
+        log.warning("board %s detail read failed: %s", kind, error)
         return {}
     return data if isinstance(data, dict) else {}
 
@@ -264,21 +304,37 @@ def _wanted(raw, row, project_id, tag):
     return not (row["is_closed"] or raw.get("is_closed") is True)
 
 
-def _read_project(project_id, tag):
-    """The tagged, open tasks of one project, read from the board.
+def _read_items(path, make, project_id, tag):
+    """The tagged, open items of one project from one list of the board.
 
     The board's own id of each row rides along, as `_id`, until the row's
-    description has been read. Raises when the board is unreachable, answers
-    something we cannot read, or answers a shape we did not expect."""
+    description has been read; a task's story rides along as `_story`, until
+    the smallest unit has been chosen."""
     query = urllib.parse.urlencode({"project": project_id, "tags": tag, "page_size": PAGE_SIZE})
     rows = []
-    for raw in _pages(f"{_base()}{TASKS_PATH}?{query}"):
-        row = _task(raw)
+    for raw in _pages(f"{_base()}{path}?{query}"):
+        row = make(raw)
         if not _wanted(raw, row, project_id, tag):
             continue
         row["_id"] = raw.get("id") if isinstance(raw.get("id"), int) else None
+        row["_story"] = raw.get("user_story") if isinstance(raw.get("user_story"), int) else None
         rows.append(row)
     return rows
+
+
+def _read_project(project_id, tag):
+    """The work of one project that a volunteer is to do: its tagged, open
+    tasks and its tagged, open user stories.
+
+    The smallest unit is shown. A story with at least one such task is
+    replaced by its tasks, which carry the story's title as context; a story
+    with none is shown itself. A project is read whole or not at all: raises
+    when the board is unreachable, answers something we cannot read, or
+    answers a shape we did not expect."""
+    tasks = _read_items(TASKS_PATH, _task, project_id, tag)
+    stories = _read_items(STORIES_PATH, _story, project_id, tag)
+    split = {task["_story"] for task in tasks if task["_story"] is not None}
+    return tasks + [story for story in stories if story["_id"] not in split]
 
 
 def _describe(rows):
@@ -289,8 +345,9 @@ def _describe(rows):
     board cannot stretch the page; a row past the cap, or one whose
     description cannot be read, is still shown, and says less."""
     for number, row in enumerate(rows):
-        task_id = row.pop("_id", None)
-        detail = _detail(task_id) if number < MAX_DETAILS else {}
+        item_id = row.pop("_id", None)
+        row.pop("_story", None)
+        detail = _detail(row.get("kind"), item_id) if number < MAX_DETAILS else {}
         row["description"] = _plain(detail.get("description") or detail.get("description_html"))
         row["url"] = task_url(row)
     return rows
@@ -303,14 +360,15 @@ def _newest_first(rows):
 
 
 def _one_of_each(rows):
-    """Each task once.
+    """Each item once.
 
-    A board that answers with the same page twice would show a task twice. The
-    board's own number of a task is what tells two rows apart."""
+    A board that answers with the same page twice would show an item twice. A
+    project's number for an item, and whether it is a task or a story, are what
+    tell two rows apart: the two are kept as separate counters here."""
     rows = [row for row in rows if row.get("ref") is not None]
     unique = {}
     for row in rows:
-        unique.setdefault((row.get("project_slug"), row["ref"]), row)
+        unique.setdefault((row.get("project_slug"), row.get("kind"), row["ref"]), row)
     return list(unique.values())
 
 

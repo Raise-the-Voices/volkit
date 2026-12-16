@@ -82,7 +82,7 @@ class FakeResponse:
         return False
 
 
-def answering(pages, detail=None, slugs=None):
+def answering(pages, detail=None, slugs=None, stories=None, story_detail=None):
     """The board's answer: a list of (body, headers) per page read.
 
     The list of a project's tasks and the task itself are two reads, so the
@@ -90,10 +90,15 @@ def answering(pages, detail=None, slugs=None):
     reads of a task's own page. `detail` is what a task's own page answers
     with; it is empty by default, the way a task with no description answers.
     `slugs` maps a slug to the board's answer for it: a project looked up by
-    its slug is a third kind of read, counted apart in `lookups`."""
+    its slug is a third kind of read, counted apart in `lookups`. The board's
+    user stories are the same two reads again: `stories` is their pages (none
+    by default), counted in `story_calls`, and `story_details` holds the reads
+    of a story's own page, which answers `story_detail`."""
     calls = []
     details = []
     lookups = []
+    story_calls = []
+    story_details = []
 
     def _open(req, timeout=None):
         url = req.full_url
@@ -103,6 +108,13 @@ def answering(pages, detail=None, slugs=None):
             if answer is None:
                 raise urllib.error.HTTPError(url, 404, "not found", {}, None)
             return FakeResponse(json.dumps(answer).encode(), {})
+        if "/api/v1/userstories/" in url:
+            story_details.append(url)
+            return FakeResponse(json.dumps(story_detail or {"description": ""}).encode(), {})
+        if "/api/v1/userstories?" in url:
+            story_calls.append(url)
+            body, headers = (stories or [([], {})])[min(len(story_calls) - 1, len(stories or [1]) - 1)]
+            return FakeResponse(json.dumps(body).encode(), headers)
         if "/api/v1/tasks/" in url:
             details.append(url)
             return FakeResponse(json.dumps(detail or {"description": ""}).encode(), {})
@@ -113,6 +125,8 @@ def answering(pages, detail=None, slugs=None):
     _open.calls = calls
     _open.details = details
     _open.lookups = lookups
+    _open.story_calls = story_calls
+    _open.story_details = story_details
     return _open, calls
 
 
@@ -185,7 +199,7 @@ def test_only_the_fields_the_card_shows_are_kept():
     assert set(row) == {
         "ref", "title", "status", "is_closed", "finished_date", "assignee",
         "tags", "story_ref", "story_subject", "project_slug", "modified_date",
-        "description", "url",
+        "description", "url", "kind", "project_name",
     }
     assert "email" not in str(row)
     assert "owner" not in row
@@ -270,6 +284,8 @@ def test_a_task_that_cannot_be_read_is_still_shown():
         url = req.full_url
         if "/api/v1/tasks/" in url:
             raise OSError("no route to host")
+        if "/userstories" in url:
+            return FakeResponse(b"[]", {})
         calls.append(url)
         return FakeResponse(json.dumps([a_task()]).encode(), {})
 
@@ -628,6 +644,8 @@ def test_one_project_failing_does_not_blank_the_others(caplog):
         url = req.full_url
         if "project=8" in url:
             raise OSError("timed out")
+        if "/userstories" in url:
+            return FakeResponse(b"[]", {})
         if "/api/v1/tasks/" in url:
             return FakeResponse(json.dumps({"description": ""}).encode(), {})
         return FakeResponse(json.dumps([good]).encode(), {})
@@ -644,6 +662,8 @@ def test_an_answer_with_a_project_missing_is_not_kept():
     def failing(req, timeout=None):
         if "project=8" in req.full_url:
             raise OSError("timed out")
+        if "/userstories" in req.full_url:
+            return FakeResponse(b"[]", {})
         if "/api/v1/tasks/" in req.full_url:
             return FakeResponse(json.dumps({"description": ""}).encode(), {})
         return FakeResponse(json.dumps([a_task()]).encode(), {})
@@ -653,6 +673,8 @@ def test_an_answer_with_a_project_missing_is_not_kept():
     other = a_task(id=20, ref=7, project=8, project_extra_info={"name": "Cases", "slug": "cases", "id": 8})
 
     def good(req, timeout=None):
+        if "/userstories" in req.full_url:
+            return FakeResponse(b"[]", {})
         if "/api/v1/tasks/" in req.full_url:
             return FakeResponse(json.dumps({"description": ""}).encode(), {})
         body = [other] if "project=8" in req.full_url else [a_task()]
@@ -704,6 +726,8 @@ def test_no_read_sends_credentials():
         seen.append({k.lower() for k in req.headers})
         if "by_slug" in req.full_url:
             return FakeResponse(json.dumps({"id": 6}).encode(), {})
+        if "/userstories" in req.full_url:
+            return FakeResponse(b"[]", {})
         if "/api/v1/tasks/" in req.full_url:
             return FakeResponse(json.dumps({"description": ""}).encode(), {})
         return FakeResponse(json.dumps([a_task()]).encode(), {})
@@ -736,3 +760,265 @@ def test_only_thirty_items_have_their_own_page_read_and_the_rest_say_less():
     assert rows[0]["ref"] == 31 and rows[0]["description"] == "Words."
     assert rows[30]["description"] == ""
     assert rows[30]["title"] == "confirm with Jihad"
+
+
+# --- the user stories -----------------------------------------------------------
+
+def a_story(**over):
+    """A user story, as the board sends it: the same fields a task has where the
+    board has them, and the noise around them."""
+    story = {
+        "id": 21,
+        "ref": 1,
+        "project": 6,
+        "subject": "Create cal event",
+        "status": 3,
+        "status_extra_info": {"name": "In progress", "color": "#E44057", "is_closed": False},
+        "assigned_to": None,
+        "assigned_to_extra_info": None,
+        "owner": 11,
+        "owner_extra_info": {"username": "golda", "full_name_display": "Golda", "id": 11},
+        "tags": [["volunteer", "#70728F"]],
+        "project_extra_info": {"name": "Sudan", "slug": "sudan", "id": 6},
+        "created_date": "2026-05-17T14:49:30.354Z",
+        "modified_date": "2026-05-18T20:50:08.929Z",
+        "finish_date": None,
+        "is_closed": False,
+        "tasks": [],
+        "points": {"1": 2},
+        "total_comments": 0,
+        "version": 2,
+    }
+    story.update(over)
+    return story
+
+
+@override_settings(VOLKIT_TASK_BOARD_PROJECT="6,8", **SETTINGS)
+def test_the_stories_of_each_project_are_read_on_their_own_with_the_tag():
+    import urllib.parse
+    opener, _ = answering([([], {})])
+    with mock.patch.object(board.urllib.request, "urlopen", opener):
+        board.board_tasks()
+    queries = [urllib.parse.parse_qs(urllib.parse.urlparse(url).query) for url in opener.story_calls]
+    assert [(q["project"][0], q["tags"][0]) for q in queries] == [("6", "volunteer"), ("8", "volunteer")]
+    assert all(url.startswith(f"{BOARD_URL}/api/v1/userstories?") for url in opener.story_calls)
+    assert not any("project__in" in url for url in opener.story_calls)
+
+
+@override_settings(VOLKIT_TASK_BOARD_PROJECT="6", **SETTINGS)
+def test_a_story_carries_what_the_card_shows():
+    story = a_story(assigned_to=11, assigned_to_extra_info={
+        "username": "aya", "full_name_display": "Aya Ahmad", "id": 11}, finish_date=None)
+    opener, _ = answering([([], {})], stories=[([story], {})])
+    with mock.patch.object(board.urllib.request, "urlopen", opener):
+        (row,) = board.board_tasks()
+    assert row["kind"] == "story"
+    assert row["ref"] == 1
+    assert row["title"] == "Create cal event"
+    assert row["status"] == "In progress"
+    assert row["is_closed"] is False
+    assert row["assignee"] == {"name": "Aya Ahmad", "initials": "AA"}
+    assert row["tags"] == ["volunteer"]
+    assert row["project_slug"] == "sudan"
+    assert row["project_name"] == "Sudan"
+    assert row["story_ref"] is None and row["story_subject"] == ""
+    assert row["modified_date"] == "2026-05-18T20:50:08.929Z"
+    assert row["finished_date"] == ""
+
+
+@override_settings(VOLKIT_TASK_BOARD_PROJECT="6", **SETTINGS)
+def test_a_story_keeps_only_the_fields_a_task_row_has():
+    opener, _ = answering([([], {})], stories=[([a_story()], {})])
+    with mock.patch.object(board.urllib.request, "urlopen", opener):
+        (story,) = board.board_tasks()
+    opener, _ = answering([([a_task()], {})])
+    with mock.patch.object(board.urllib.request, "urlopen", opener):
+        cache.clear()
+        (task,) = board.board_tasks()
+    assert set(story) == set(task)
+    assert "points" not in story and "tasks" not in story and "owner" not in story
+    assert "id" not in story and "_id" not in story and "_story" not in story
+
+
+@override_settings(VOLKIT_TASK_BOARD_PROJECT="6", **SETTINGS)
+def test_a_story_s_day_of_finishing_is_the_boards_finish_date():
+    """The board names it `finish_date` on a story, `finished_date` on a task."""
+    story = a_story(finish_date="2026-06-01T10:00:00.000Z")
+    opener, _ = answering([([], {})], stories=[([story], {})])
+    with mock.patch.object(board.urllib.request, "urlopen", opener):
+        (row,) = board.board_tasks()
+    assert row["finished_date"] == "2026-06-01T10:00:00.000Z"
+
+
+@override_settings(VOLKIT_TASK_BOARD_PROJECT="6", **SETTINGS)
+def test_a_story_of_another_project_untagged_or_closed_is_left_out():
+    rows = [
+        a_story(id=1, ref=1),
+        a_story(id=2, ref=2, project=9,
+                project_extra_info={"name": "Gaza", "slug": "gaza", "id": 9}),
+        a_story(id=3, ref=3, tags=[["writing", None]]),
+        a_story(id=4, ref=4, tags=[]),
+        a_story(id=5, ref=5, status_extra_info={"name": "Done", "is_closed": True}),
+        a_story(id=6, ref=6, is_closed=True),
+    ]
+    opener, _ = answering([([], {})], stories=[(rows, {})])
+    with mock.patch.object(board.urllib.request, "urlopen", opener):
+        found = board.board_tasks()
+    assert [(row["project_slug"], row["ref"]) for row in found] == [("sudan", 1)]
+    assert len(opener.story_details) == 1
+
+
+@override_settings(VOLKIT_TASK_BOARD_PROJECT="6", **SETTINGS)
+def test_a_story_with_a_task_to_do_is_replaced_by_its_tasks():
+    """The smallest unit a volunteer can do is shown: the task, with the
+    story's title on it for context."""
+    opener, _ = answering([([a_task(user_story=21)], {})], stories=[([a_story(id=21)], {})])
+    with mock.patch.object(board.urllib.request, "urlopen", opener):
+        found = board.board_tasks()
+    assert [(row["kind"], row["ref"]) for row in found] == [("task", 4)]
+    assert found[0]["story_ref"] == 1
+    assert found[0]["story_subject"] == "Create cal event"
+
+
+@override_settings(VOLKIT_TASK_BOARD_PROJECT="6", **SETTINGS)
+def test_a_story_with_no_task_is_shown_itself():
+    opener, _ = answering([([], {})], stories=[([a_story()], {})])
+    with mock.patch.object(board.urllib.request, "urlopen", opener):
+        found = board.board_tasks()
+    assert [(row["kind"], row["ref"]) for row in found] == [("story", 1)]
+
+
+@override_settings(VOLKIT_TASK_BOARD_PROJECT="6", **SETTINGS)
+def test_a_story_whose_tasks_are_not_tagged_is_shown_itself():
+    untagged = a_task(user_story=21, tags=[["writing", None]])
+    opener, _ = answering([([untagged], {})], stories=[([a_story(id=21)], {})])
+    with mock.patch.object(board.urllib.request, "urlopen", opener):
+        found = board.board_tasks()
+    assert [(row["kind"], row["ref"]) for row in found] == [("story", 1)]
+
+
+@override_settings(VOLKIT_TASK_BOARD_PROJECT="6", **SETTINGS)
+def test_a_story_whose_tasks_are_closed_is_shown_itself():
+    closed = a_task(user_story=21, is_closed=True)
+    opener, _ = answering([([closed], {})], stories=[([a_story(id=21)], {})])
+    with mock.patch.object(board.urllib.request, "urlopen", opener):
+        found = board.board_tasks()
+    assert [(row["kind"], row["ref"]) for row in found] == [("story", 1)]
+
+
+@override_settings(VOLKIT_TASK_BOARD_PROJECT="6,8", **SETTINGS)
+def test_a_task_of_one_project_does_not_replace_a_story_of_another():
+    """The story's own number is only the number in its project: a task of
+    another project with the same story number replaces nothing."""
+    other = a_task(id=30, ref=7, project=8, user_story=21,
+                   project_extra_info={"name": "Cases", "slug": "cases", "id": 8})
+
+    def _open(req, timeout=None):
+        url = req.full_url
+        if "/userstories/" in url or "/tasks/" in url:
+            return FakeResponse(b'{"description": ""}', {})
+        if "/userstories" in url:
+            body = [a_story(id=21)] if "project=6" in url else []
+        else:
+            body = [other] if "project=8" in url else []
+        return FakeResponse(json.dumps(body).encode(), {})
+
+    with mock.patch.object(board.urllib.request, "urlopen", _open):
+        found = board.board_tasks()
+    assert sorted((row["project_slug"], row["kind"]) for row in found) == [
+        ("cases", "task"), ("sudan", "story")]
+
+
+@override_settings(VOLKIT_TASK_BOARD_PROJECT="6", **SETTINGS)
+def test_a_task_and_a_story_with_the_same_number_are_two_rows():
+    opener, _ = answering([([a_task(ref=1, user_story=None)], {})],
+                          stories=[([a_story(id=21, ref=1)], {})])
+    with mock.patch.object(board.urllib.request, "urlopen", opener):
+        found = board.board_tasks()
+    assert sorted((row["kind"], row["ref"]) for row in found) == [("story", 1), ("task", 1)]
+
+
+@override_settings(VOLKIT_TASK_BOARD_PROJECT="6", **SETTINGS)
+def test_a_story_the_board_names_twice_is_shown_once():
+    opener, _ = answering([([], {})], stories=[([a_story(), a_story()], {})])
+    with mock.patch.object(board.urllib.request, "urlopen", opener):
+        assert len(board.board_tasks()) == 1
+
+
+@override_settings(VOLKIT_TASK_BOARD_PROJECT="6", **SETTINGS)
+def test_a_story_is_described_from_the_story_itself():
+    opener, _ = answering([([], {})], stories=[([a_story(id=21)], {})],
+                          story_detail={"description": "<p>Write it down.</p>"})
+    with mock.patch.object(board.urllib.request, "urlopen", opener):
+        (row,) = board.board_tasks()
+    assert row["description"] == "Write it down."
+    assert opener.story_details[0].endswith("/api/v1/userstories/21")
+    assert opener.details == []
+
+
+@override_settings(VOLKIT_TASK_BOARD_PROJECT="6", **SETTINGS)
+def test_a_story_that_cannot_be_read_is_still_shown():
+    def _open(req, timeout=None):
+        url = req.full_url
+        if "/userstories/" in url:
+            raise OSError("no route to host")
+        body = [a_story()] if "/userstories?" in url else []
+        return FakeResponse(json.dumps(body).encode(), {})
+
+    with mock.patch.object(board.urllib.request, "urlopen", _open):
+        (row,) = board.board_tasks()
+    assert row["description"] == "" and row["title"] == "Create cal event"
+
+
+@override_settings(VOLKIT_TASK_BOARD_PROJECT="6", **SETTINGS)
+def test_the_thirty_pages_are_counted_across_tasks_and_stories():
+    tasks = [a_task(id=100 + n, ref=n + 10, user_story=None,
+                    modified_date=f"2026-02-01T00:00:{n:02d}.000Z") for n in range(20)]
+    stories = [a_story(id=200 + n, ref=n + 1, modified_date=f"2026-02-02T00:00:{n:02d}.000Z")
+               for n in range(11)]
+    opener, _ = answering([(tasks, {})], stories=[(stories, {})])
+    with mock.patch.object(board.urllib.request, "urlopen", opener):
+        rows = board.board_tasks()
+    assert len(rows) == 31
+    assert len(opener.details) + len(opener.story_details) == 30
+
+
+@override_settings(VOLKIT_TASK_BOARD_PROJECT="6,8", **SETTINGS)
+def test_a_project_whose_stories_fail_is_left_out_whole(caplog):
+    """A project is read whole or not at all, so the card never says half of
+    what a project holds."""
+    def _open(req, timeout=None):
+        url = req.full_url
+        if "project=8" in url and "/userstories?" in url:
+            raise OSError("timed out")
+        if "/tasks/" in url or "/userstories/" in url:
+            return FakeResponse(b'{"description": ""}', {})
+        if "/userstories?" in url:
+            return FakeResponse(b"[]", {})
+        body = [a_task(id=30, ref=7, project=8,
+                       project_extra_info={"name": "Cases", "slug": "cases", "id": 8})] \
+            if "project=8" in url else [a_task()]
+        return FakeResponse(json.dumps(body).encode(), {})
+
+    with mock.patch.object(board.urllib.request, "urlopen", _open):
+        with caplog.at_level("WARNING", logger="dashboard.board"):
+            rows = board.board_tasks()
+    assert [row["project_slug"] for row in rows] == ["sudan"]
+    assert "board read failed for project 8" in caplog.text
+
+
+@override_settings(VOLKIT_TASK_BOARD_PROJECT="6", **SETTINGS)
+def test_no_story_read_sends_credentials():
+    seen = []
+
+    def _open(req, timeout=None):
+        seen.append({k.lower() for k in req.headers})
+        url = req.full_url
+        if "/userstories/" in url:
+            return FakeResponse(b'{"description": ""}', {})
+        body = [a_story()] if "/userstories?" in url else []
+        return FakeResponse(json.dumps(body).encode(), {})
+
+    with mock.patch.object(board.urllib.request, "urlopen", _open):
+        board.board_tasks()
+    assert seen and all(h <= {"accept"} for h in seen)
