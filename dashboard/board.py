@@ -1,25 +1,34 @@
-"""The task board's tasks, as this app shows them.
+"""The task board's work, as this app shows it.
 
-The board holds the tasks a volunteer is given: Taiga keeps the record, and
-this reads it and shows what it says. It is a read and nothing else. A task on
-the board is created, changed, claimed and finished on the board; this app
-never writes to it, and it keeps no copy of its own.
+The board holds the tasks and user stories a volunteer is given: Taiga keeps
+the record, and this reads it and shows what it says. It is a read and nothing
+else. An item on the board is created, changed, claimed and finished on the
+board; this app never writes to it, sends it no credentials, and keeps no copy
+of its own beyond a short cache.
 
 The projection is strict: the row is built key by key, so a field the board
 sends that was not expected is dropped rather than passed on. The board
 unset, down, slow, or answering something we cannot read: there are no tasks,
-and the card shows only this app's own list. It never raises.
+and the card shows only this app's own list. It never raises for the board.
+
+The page asks for the board more than once (the page, the nav bar, the card),
+and a dead board must not be waited for each time. So one read has a budget of
+READ_BUDGET seconds in all, passed down to every request; when it runs out the
+rest is not read. And an answer that is incomplete, or empty because the board
+failed, is remembered for INCOMPLETE_SECONDS, so the next calls do not ask a
+board that has just failed.
 
 A row is not a task of this app's own. It has no page here, no claim and no
 completion: those belong to the board, and the row says so by carrying the
-board's own page for it where the board has one. This app's own list is for the extra, urgent task that
-the board does not carry.
+board's own page for it where the board has one. This app's own list is for the
+extra, urgent task that the board does not carry.
 """
 
 import html
 import json
 import logging
 import re
+import time
 import urllib.parse
 import urllib.request
 
@@ -30,6 +39,16 @@ log = logging.getLogger(__name__)
 
 TIMEOUT = 5
 CACHE_SECONDS = 60  # a task changes now and then; a minute is soon enough
+# One board_tasks() call, whatever it does (slug lookups, every list page, every
+# description), may take this long in all. The page asks for the board up to
+# three times (the page itself, the nav bar and the card), and a worker that is
+# kept longer than gunicorn's 30 seconds is killed, so a dead board must not be
+# waited for request by request.
+READ_BUDGET = 8
+# An answer with a project missing, or an empty one because the board failed, is
+# remembered this long, so the next calls of the same page do not ask a board
+# that has just failed again.
+INCOMPLETE_SECONDS = 15
 TASKS_PATH = "/api/v1/tasks"
 STORIES_PATH = "/api/v1/userstories"
 PAGE_SIZE = 100
@@ -43,6 +62,38 @@ PROJECT_ID_SECONDS = 3600  # a project's id does not change; an hour is plenty
 _BLOCKS = re.compile(r"</\s*(?:p|div|li|h[1-6])\s*>", re.IGNORECASE)
 _BREAKS = re.compile(r"<\s*br\s*/?\s*>", re.IGNORECASE)
 _TAGS = re.compile(r"<[^>]+>")
+
+
+class Budget:
+    """The time one read of the board may still take.
+
+    It is made for one board_tasks() call and passed down, never kept between
+    calls, so two requests or two threads never share one. Every request to the
+    board asks it for its timeout: never more than TIMEOUT, and never more than
+    what is left. With nothing left, it raises TimeoutError, which the readers
+    treat as the board failing for that project."""
+
+    def __init__(self, seconds=READ_BUDGET):
+        self.deadline = time.monotonic() + seconds
+        self.spent = False
+
+    def expired(self):
+        """Whether nothing is left. Once it has said so, the read is marked as
+        cut short."""
+        if time.monotonic() >= self.deadline:
+            self.spent = True
+        return self.spent
+
+    def timeout(self):
+        """The timeout for the next request, or TimeoutError when none is left."""
+        if self.expired():
+            raise TimeoutError("no time left for the request")
+        return min(TIMEOUT, self.deadline - time.monotonic())
+
+
+def _timeout(budget):
+    """The timeout for one request: the budget's, or TIMEOUT with no budget."""
+    return budget.timeout() if budget is not None else TIMEOUT
 
 
 def _base():
@@ -103,7 +154,19 @@ def _tag():
     return settings.VOLKIT_TASK_BOARD_TAG.strip()
 
 
-def _project_id(entry):
+def _known_id(entry):
+    """A project's number when it can be had with no request: an id is its own
+    number, and a slug's number may be kept from an earlier lookup. Otherwise
+    nothing."""
+    entry = str(entry).strip()
+    if entry.isascii() and entry.isdigit():
+        return int(entry)
+    key = f"volkit:board:project-id:{_base()}:{urllib.parse.quote(entry, safe='')}"
+    cached = cache.get(key)
+    return cached if isinstance(cached, int) and not isinstance(cached, bool) else None
+
+
+def _project_id(entry, budget=None):
     """The board's own number for a project, given as an id or as a slug.
 
     The board answers a project given as a slug with an error (400) on its
@@ -112,22 +175,18 @@ def _project_id(entry):
     board answers it for a public project. A lookup that failed is not kept:
     the board may be up next time. Raises ValueError, OSError or KeyError when
     the board cannot say."""
-    entry = str(entry).strip()
-    if entry.isascii() and entry.isdigit():
-        return int(entry)
-    quoted = urllib.parse.quote(entry, safe="")
-    key = f"volkit:board:project-id:{_base()}:{quoted}"
-    cached = cache.get(key)
-    if isinstance(cached, int) and not isinstance(cached, bool):
-        return cached
+    known = _known_id(entry)
+    if known is not None:
+        return known
+    quoted = urllib.parse.quote(str(entry).strip(), safe="")
     req = urllib.request.Request(
         f"{_base()}{BY_SLUG_PATH}?slug={quoted}", headers={"Accept": "application/json"})
-    with urllib.request.urlopen(req, timeout=TIMEOUT) as r:
+    with urllib.request.urlopen(req, timeout=_timeout(budget)) as r:
         data = json.load(r)
     found = data.get("id") if isinstance(data, dict) else None
     if not isinstance(found, int) or isinstance(found, bool):
         raise ValueError("the board did not answer a project with a number")
-    cache.set(key, found, PROJECT_ID_SECONDS)
+    cache.set(f"volkit:board:project-id:{_base()}:{quoted}", found, PROJECT_ID_SECONDS)
     return found
 
 
@@ -251,13 +310,13 @@ def _story(raw):
     }
 
 
-def _page(url):
+def _page(url, budget=None):
     """One page of tasks, and the address of the next page.
 
     The board answers with the tasks and a header naming the next page. The
     header is absent when the last page has been read."""
     req = urllib.request.Request(url, headers={"Accept": "application/json"})
-    with urllib.request.urlopen(req, timeout=TIMEOUT) as r:
+    with urllib.request.urlopen(req, timeout=_timeout(budget)) as r:
         data = json.load(r)
         next_url = r.headers.get("X-Pagination-Next")
     if not isinstance(data, list):
@@ -265,7 +324,7 @@ def _page(url):
     return data, (next_url or "").strip()
 
 
-def _detail(kind, item_id):
+def _detail(kind, item_id, budget=None):
     """One task or story as the board describes it, or nothing.
 
     The list of a project's items carries no description: the board keeps that
@@ -279,7 +338,7 @@ def _detail(kind, item_id):
     try:
         req = urllib.request.Request(
             f"{_base()}{path}/{item_id}", headers={"Accept": "application/json"})
-        with urllib.request.urlopen(req, timeout=TIMEOUT) as r:
+        with urllib.request.urlopen(req, timeout=_timeout(budget)) as r:
             data = json.load(r)
     except (OSError, ValueError, KeyError) as error:
         log.warning("board %s detail read failed: %s", kind, error)
@@ -287,7 +346,7 @@ def _detail(kind, item_id):
     return data if isinstance(data, dict) else {}
 
 
-def _pages(url):
+def _pages(url, budget=None):
     """Every raw row of a list, following the pages.
 
     A board that points at the same page twice would loop for ever, so a page
@@ -298,7 +357,7 @@ def _pages(url):
         if url in seen:
             break
         seen.add(url)
-        data, url = _page(url)
+        data, url = _page(url, budget)
         rows.extend(data)
     return rows
 
@@ -319,7 +378,7 @@ def _wanted(raw, row, project_id, tag):
     return not (row["is_closed"] or raw.get("is_closed") is True)
 
 
-def _read_items(path, make, project_id, tag):
+def _read_items(path, make, project_id, tag, budget=None):
     """The tagged, open items of one project from one list of the board.
 
     The board's own id of each row rides along, as `_id`, until the row's
@@ -327,7 +386,7 @@ def _read_items(path, make, project_id, tag):
     the smallest unit has been chosen."""
     query = urllib.parse.urlencode({"project": project_id, "tags": tag, "page_size": PAGE_SIZE})
     rows = []
-    for raw in _pages(f"{_base()}{path}?{query}"):
+    for raw in _pages(f"{_base()}{path}?{query}", budget):
         row = make(raw)
         if not _wanted(raw, row, project_id, tag):
             continue
@@ -337,7 +396,7 @@ def _read_items(path, make, project_id, tag):
     return rows
 
 
-def _read_project(project_id, tag):
+def _read_project(project_id, tag, budget=None):
     """The work of one project that a volunteer is to do: its tagged, open
     tasks and its tagged, open user stories.
 
@@ -346,23 +405,25 @@ def _read_project(project_id, tag):
     with none is shown itself. A project is read whole or not at all: raises
     when the board is unreachable, answers something we cannot read, or
     answers a shape we did not expect."""
-    tasks = _read_items(TASKS_PATH, _task, project_id, tag)
-    stories = _read_items(STORIES_PATH, _story, project_id, tag)
+    tasks = _read_items(TASKS_PATH, _task, project_id, tag, budget)
+    stories = _read_items(STORIES_PATH, _story, project_id, tag, budget)
     split = {task["_story"] for task in tasks if task["_story"] is not None}
     return tasks + [story for story in stories if story["_id"] not in split]
 
 
-def _describe(rows):
+def _describe(rows, budget=None):
     """Each row's own words, read from the item itself.
 
     The list of a project's tasks carries no description: the board keeps that
     on the task. At most MAX_DETAILS are read, the newest first, so a slow
     board cannot stretch the page; a row past the cap, or one whose
-    description cannot be read, is still shown, and says less."""
+    description cannot be read, is still shown, and says less. When the read's
+    time has run out, the rest are not read at all."""
     for number, row in enumerate(rows):
         item_id = row.pop("_id", None)
         row.pop("_story", None)
-        detail = _detail(row.get("kind"), item_id) if number < MAX_DETAILS else {}
+        read = number < MAX_DETAILS and not (budget is not None and budget.expired())
+        detail = _detail(row.get("kind"), item_id, budget) if read else {}
         row["description"] = _plain(detail.get("description") or detail.get("description_html"))
         row["url"] = item_url(row)
     return rows
@@ -387,45 +448,82 @@ def _one_of_each(rows):
     return list(unique.values())
 
 
+def _ids_without_asking(entries):
+    """The numbers of all the configured projects when every one is known with
+    no request, else None."""
+    ids = [_known_id(entry) for entry in entries]
+    return None if None in ids else ids
+
+
+def _complete_key(ids, tag):
+    return f"volkit:board:tasks:{_base()}:{','.join(str(i) for i in sorted(set(ids)))}:{tag.lower()}"
+
+
 def board_tasks():
     """The board's tasks, as this app shows them. An empty list when there are
     none, or when the board cannot be read.
 
     Each allowed project is read on its own, so one that fails does not blank
-    the others: it is left out and logged. An answer with a project missing is
-    shown but not kept, so the next read asks again; a complete answer is kept
-    for CACHE_SECONDS. Every failure of the board is an empty list for that
-    project: unset, unreachable, slow, or answering something we cannot read.
-    A mistake in our own code is not swallowed: it is raised, not hidden as a
-    missing board."""
+    the others: it is left out and logged. The whole read has READ_BUDGET
+    seconds; when they run out, the projects not yet read are not read, the
+    descriptions not yet read are left empty, and the answer is incomplete.
+
+    A complete answer is kept for CACHE_SECONDS, under the sorted project ids
+    and the tag. An incomplete one (a project failed, or time ran out), and an
+    empty one because the board failed, is kept for INCOMPLETE_SECONDS under the
+    configured entries as they were written and the tag, so it works when a
+    slug could not be resolved. The complete answer is looked for first, then
+    the incomplete one; a hit asks the board nothing. Every failure of the board
+    is an empty list for that project: unset, unreachable, slow, or answering
+    something we cannot read. A mistake in our own code is not swallowed: it is
+    raised, not hidden as a missing board."""
     entries = projects()
     tag = _tag()
     if not settings.VOLKIT_TASK_BOARD_URL or not entries or not tag:
         return []
+    partial_key = (f"volkit:board:partial:{_base()}:"
+                   f"{','.join(sorted(set(entries)))}:{tag.lower()}")
+    known = _ids_without_asking(entries)
+    if known is not None:
+        cached = cache.get(_complete_key(known, tag))
+        if cached is not None:
+            return cached
+    cached = cache.get(partial_key)
+    if cached is not None:
+        return cached
+    budget = Budget()
     complete = True
     ids = []
     for entry in entries:
+        if budget.expired():
+            break
         try:
-            project_id = _project_id(entry)
+            project_id = _project_id(entry, budget)
         except (OSError, ValueError, KeyError) as error:
             log.warning("board read failed for project %r: %s", entry, error)
             complete = False
             continue
         if project_id not in ids:
             ids.append(project_id)
-    key = f"volkit:board:tasks:{_base()}:{','.join(str(i) for i in sorted(ids))}:{tag.lower()}"
-    if complete:
-        cached = cache.get(key)
+    if complete and known is None and not budget.spent:
+        cached = cache.get(_complete_key(ids, tag))
         if cached is not None:
             return cached
     rows = []
     for project_id in ids:
+        if budget.expired():
+            break
         try:
-            rows.extend(_read_project(project_id, tag))
+            rows.extend(_read_project(project_id, tag, budget))
         except (OSError, ValueError, KeyError) as error:
             log.warning("board read failed for project %r: %s", project_id, error)
             complete = False
-    rows = _describe(_newest_first(_one_of_each(rows)))
-    if complete:
-        cache.set(key, rows, CACHE_SECONDS)
+    rows = _describe(_newest_first(_one_of_each(rows)), budget)
+    if budget.spent:
+        log.warning("board read ran out of time")
+    if complete and not budget.spent:
+        cache.set(_complete_key(ids, tag), rows, CACHE_SECONDS)
+        cache.delete(partial_key)
+    else:
+        cache.set(partial_key, rows, INCOMPLETE_SECONDS)
     return rows

@@ -468,17 +468,6 @@ def test_no_project_gives_no_tasks():
     assert board.board_tasks() == []
 
 
-@override_settings(VOLKIT_TASK_BOARD_URL=BOARD_URL, VOLKIT_TASK_BOARD_PROJECT="6")
-def test_a_failure_is_not_kept_in_the_cache():
-    """A board that was down is read again next time: it may be up by then."""
-    with mock.patch.object(board.urllib.request, "urlopen",
-                           side_effect=OSError("no route to host")):
-        assert board.board_tasks() == []
-    opener, calls = answering([([a_task()], {})])
-    with mock.patch.object(board.urllib.request, "urlopen", opener):
-        rows = board.board_tasks()
-    assert len(rows) == 1
-    assert len(calls) == 1
 
 
 # --- a project given by its slug ----------------------------------------------
@@ -678,33 +667,6 @@ def test_one_project_failing_does_not_blank_the_others(caplog):
             rows = board.board_tasks()
     assert [row["ref"] for row in rows] == [4]
     assert "board read failed for project 8: timed out" in caplog.text
-
-
-@override_settings(VOLKIT_TASK_BOARD_PROJECT="6,8", **SETTINGS)
-def test_an_answer_with_a_project_missing_is_not_kept():
-    def failing(req, timeout=None):
-        if "project=8" in req.full_url:
-            raise OSError("timed out")
-        if "/userstories" in req.full_url:
-            return FakeResponse(b"[]", {})
-        if "/api/v1/tasks/" in req.full_url:
-            return FakeResponse(json.dumps({"description": ""}).encode(), {})
-        return FakeResponse(json.dumps([a_task()]).encode(), {})
-
-    with mock.patch.object(board.urllib.request, "urlopen", failing):
-        assert len(board.board_tasks()) == 1
-    other = a_task(id=20, ref=7, project=8, project_extra_info={"name": "Cases", "slug": "cases", "id": 8})
-
-    def good(req, timeout=None):
-        if "/userstories" in req.full_url:
-            return FakeResponse(b"[]", {})
-        if "/api/v1/tasks/" in req.full_url:
-            return FakeResponse(json.dumps({"description": ""}).encode(), {})
-        body = [other] if "project=8" in req.full_url else [a_task()]
-        return FakeResponse(json.dumps(body).encode(), {})
-
-    with mock.patch.object(board.urllib.request, "urlopen", good):
-        assert len(board.board_tasks()) == 2
 
 
 @override_settings(VOLKIT_TASK_BOARD_PROJECT="6,8", **SETTINGS)
@@ -1045,3 +1007,226 @@ def test_no_story_read_sends_credentials():
     with mock.patch.object(board.urllib.request, "urlopen", _open):
         board.board_tasks()
     assert seen and all(h <= {"accept"} for h in seen)
+
+
+# --- the time one read may take, and a board that has just failed ----------------
+
+class Clock:
+    """A clock the test moves by hand. It stands in for both clocks the read
+    uses: the monotonic one that measures the budget, and the wall one the cache
+    expires by."""
+
+    def __init__(self):
+        self.now = 1_000_000.0
+
+    def __call__(self):
+        return self.now
+
+    def advance(self, seconds):
+        self.now += seconds
+
+
+@pytest.fixture
+def clock():
+    clock = Clock()
+    with mock.patch("time.monotonic", clock), mock.patch("time.time", clock):
+        yield clock
+
+
+def a_board_that_takes(clock, cost, by_project=None, fail=lambda url: False, details=None):
+    """A board whose every request takes `cost` seconds of the fake clock.
+
+    `by_project` maps a project number to its tasks. It records, for each
+    request, the url, the timeout it was given and the seconds that were left of
+    the read's budget when it was made."""
+    seen = []
+    start = clock.now
+
+    def _open(req, timeout=None):
+        url = req.full_url
+        seen.append({"url": url, "timeout": timeout, "left": READ_BUDGET - (clock.now - start)})
+        clock.advance(cost)
+        if fail(url):
+            raise OSError("timed out")
+        if "by_slug" in url:
+            return FakeResponse(json.dumps({"id": 6}).encode(), {})
+        if "/userstories?" in url:
+            return FakeResponse(b"[]", {})
+        if "/api/v1/tasks/" in url:
+            return FakeResponse(json.dumps({"description": details or ""}).encode(), {})
+        project = url.split("project=")[1].split("&")[0]
+        return FakeResponse(json.dumps((by_project or {}).get(int(project), [])).encode(), {})
+
+    _open.seen = seen
+    return _open
+
+
+READ_BUDGET = board.READ_BUDGET
+
+
+def a_project_task(project, slug, ref=1, **over):
+    return a_task(id=project * 100 + ref, ref=ref, project=project,
+                  project_extra_info={"name": slug.title(), "slug": slug, "id": project}, **over)
+
+
+def test_the_budget_is_eight_seconds_and_a_failing_board_is_kept_fifteen():
+    assert board.READ_BUDGET == 8
+    assert board.INCOMPLETE_SECONDS == 15
+    assert board.TIMEOUT == 5
+
+
+def test_a_request_is_never_given_more_than_the_timeout_or_the_time_left(clock):
+    budget = board.Budget(8)
+    assert budget.timeout() == 5          # plenty left: the usual timeout
+    clock.advance(6)
+    assert budget.timeout() == pytest.approx(2)  # two seconds left: no more than that
+    clock.advance(2)
+    with pytest.raises(TimeoutError):     # nothing left: no request at all
+        budget.timeout()
+    assert budget.spent is True
+    assert issubclass(TimeoutError, OSError)
+
+
+def test_a_read_without_a_budget_uses_the_usual_timeout():
+    assert board._timeout(None) == board.TIMEOUT
+
+
+@override_settings(VOLKIT_TASK_BOARD_PROJECT="6,8,10", **SETTINGS)
+def test_a_read_that_runs_out_of_time_keeps_what_it_has_and_reads_no_more(clock, caplog):
+    """Each request takes three seconds. The first project is read in six; the
+    second starts with two left, and its stories find nothing left."""
+    opener = a_board_that_takes(clock, 3, {
+        6: [a_project_task(6, "sudan")], 8: [a_project_task(8, "cases")],
+        10: [a_project_task(10, "speakers")]})
+    with mock.patch.object(board.urllib.request, "urlopen", opener):
+        with caplog.at_level("WARNING", logger="dashboard.board"):
+            rows = board.board_tasks()
+    assert [row["project_slug"] for row in rows] == ["sudan"]
+    assert [row["description"] for row in rows] == [""]            # no time to read it
+    urls = [call["url"] for call in opener.seen]
+    assert sum("project=6" in url for url in urls) == 2           # tasks and stories
+    assert sum("project=8" in url for url in urls) == 1           # tasks only: then no time
+    assert not any("project=10" in url for url in urls)           # never reached
+    assert not any("/api/v1/tasks/" in url for url in urls)       # no description read
+    assert caplog.text.count("board read ran out of time") == 1
+
+
+@override_settings(VOLKIT_TASK_BOARD_PROJECT="6,8,10", **SETTINGS)
+def test_no_request_is_given_more_than_the_timeout_or_the_seconds_left(clock):
+    opener = a_board_that_takes(clock, 3, {6: [a_project_task(6, "sudan")]})
+    with mock.patch.object(board.urllib.request, "urlopen", opener):
+        board.board_tasks()
+    assert opener.seen
+    for call in opener.seen:
+        assert call["timeout"] <= board.TIMEOUT
+        assert call["timeout"] <= call["left"] + 1e-9
+        assert call["left"] > 0
+
+
+@override_settings(VOLKIT_TASK_BOARD_PROJECT="6,8,10", **SETTINGS)
+def test_a_cut_short_read_is_incomplete_and_is_kept_briefly(clock):
+    opener = a_board_that_takes(clock, 3, {6: [a_project_task(6, "sudan")]})
+    with mock.patch.object(board.urllib.request, "urlopen", opener):
+        first = board.board_tasks()
+        asked = len(opener.seen)
+        clock.advance(10)
+        assert board.board_tasks() == first
+        assert len(opener.seen) == asked        # kept: nothing asked
+        clock.advance(6)                        # sixteen seconds in all
+        board.board_tasks()
+        assert len(opener.seen) > asked         # asked again
+
+
+@override_settings(VOLKIT_TASK_BOARD_PROJECT="a,b,c", **SETTINGS)
+def test_the_slug_lookups_count_against_the_budget(clock):
+    opener = a_board_that_takes(clock, 4)
+    with mock.patch.object(board.urllib.request, "urlopen", opener):
+        board.board_tasks()
+    lookups = [call for call in opener.seen if "by_slug" in call["url"]]
+    assert len(lookups) == 2                    # the third found nothing left
+    assert all("project=" not in call["url"] for call in opener.seen[len(lookups):])
+
+
+@override_settings(VOLKIT_TASK_BOARD_PROJECT="6", **SETTINGS)
+def test_the_descriptions_count_against_the_budget_and_no_row_is_dropped(clock):
+    tasks = [a_task(id=100 + n, ref=n + 1, modified_date=f"2026-02-01T00:00:{n:02d}.000Z")
+             for n in range(5)]
+    opener = a_board_that_takes(clock, 0, {6: tasks}, details="<p>Words.</p>")
+
+    def slow_details(req, timeout=None):
+        if "/api/v1/tasks/" in req.full_url:
+            clock.advance(3)
+        return opener(req, timeout)
+
+    with mock.patch.object(board.urllib.request, "urlopen", slow_details):
+        rows = board.board_tasks()
+    assert len(rows) == 5                                   # none dropped
+    assert [row["description"] for row in rows] == ["Words.", "Words.", "Words.", "", ""]
+
+
+@override_settings(VOLKIT_TASK_BOARD_PROJECT="6,8,10", **SETTINGS)
+def test_a_dead_board_costs_a_bounded_number_of_requests_and_is_then_left_alone(clock):
+    """Every request times out. The first call asks once for each project; the
+    next ones, for fifteen seconds, ask nobody."""
+    opener = a_board_that_takes(clock, 5, fail=lambda url: True)
+    with mock.patch.object(board.urllib.request, "urlopen", opener):
+        assert board.board_tasks() == []
+        asked = len(opener.seen)
+        assert 0 < asked <= 3
+        for _ in range(3):                      # the nav bar, the page, the card
+            clock.advance(1)
+            assert board.board_tasks() == []
+        assert len(opener.seen) == asked        # ZERO more requests
+        clock.advance(15)
+        assert board.board_tasks() == []
+        assert len(opener.seen) > asked         # fifteen seconds on: asked again
+
+
+@override_settings(VOLKIT_TASK_BOARD_PROJECT="sudan,nowhere", **SETTINGS)
+def test_a_slug_that_cannot_be_resolved_is_remembered_by_what_was_written(clock):
+    """The incomplete answer is kept under the entries as configured, not under
+    resolved numbers, so a slug the board would not resolve is not asked again."""
+    opener = a_board_that_takes(clock, 0, fail=lambda url: "slug=sudan" in url or "slug=nowhere" in url)
+    with mock.patch.object(board.urllib.request, "urlopen", opener):
+        assert board.board_tasks() == []
+        asked = len(opener.seen)
+        assert asked == 2
+        assert board.board_tasks() == []
+        assert len(opener.seen) == asked
+    assert cache.get(f"volkit:board:partial:{BOARD_URL}:nowhere,sudan:volunteer") == []
+
+
+@override_settings(VOLKIT_TASK_BOARD_PROJECT="8,6", **SETTINGS)
+def test_the_partial_key_does_not_depend_on_the_order_written(clock):
+    opener = a_board_that_takes(clock, 0, fail=lambda url: True)
+    with mock.patch.object(board.urllib.request, "urlopen", opener):
+        board.board_tasks()
+        asked = len(opener.seen)
+        with override_settings(VOLKIT_TASK_BOARD_PROJECT="6,8"):
+            board.board_tasks()
+    assert len(opener.seen) == asked
+
+
+@override_settings(VOLKIT_TASK_BOARD_PROJECT="6,8", **SETTINGS)
+def test_a_complete_read_replaces_the_incomplete_one_and_is_kept_a_minute(clock):
+    state = {"down": True}
+    both = {6: [a_project_task(6, "sudan")], 8: [a_project_task(8, "cases")]}
+    inner = a_board_that_takes(clock, 0, both, fail=lambda url: state["down"] and "project=8" in url)
+    with mock.patch.object(board.urllib.request, "urlopen", inner):
+        first = board.board_tasks()
+        assert [r["project_slug"] for r in first] == ["sudan"]       # one project missing
+        state["down"] = False
+        asked = len(inner.seen)
+        assert board.board_tasks() == first                           # kept: not asked
+        assert len(inner.seen) == asked
+        clock.advance(16)
+        second = board.board_tasks()                                  # the board is up
+        assert sorted(r["project_slug"] for r in second) == ["cases", "sudan"]
+        asked = len(inner.seen)
+        clock.advance(50)                                             # 50 s: still kept
+        assert board.board_tasks() == second
+        assert len(inner.seen) == asked
+        assert cache.get(f"volkit:board:partial:{BOARD_URL}:6,8:volunteer") is None
+        clock.advance(11)                                             # past the minute
+        board.board_tasks()
+        assert len(inner.seen) > asked
