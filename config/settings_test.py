@@ -12,6 +12,7 @@ for key, value in {
     "EMBED_ORIGINS": "https://cards.example",
     "ALLOWED_HOSTS": "testserver,dashboard.example",
     "VOLKIT_TASK_BOARD_TAG": "volunteer",
+    "VOLKIT_TASK_BOARD_MEMBERS_PROJECT": "",
 }.items():
     os.environ.setdefault(key, value)
 
