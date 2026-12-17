@@ -164,10 +164,12 @@ during it.
   `dashboard/static/embed/grid/` (see The grid).
 - Build the DOM with `textContent` and `document.createElement`, never `innerHTML`.
 - `kit.js` holds the shared kit: `getJSON`, `post`, `request`, `hide`, `changed`; `kit.hide(host)` hides a card.
-- Look and feel lives in `theme.css` as `--theme-*` variables: the RTV volunteer dashboard
-  mock's palette and type (Taiga `#1`). Newsreader for the headings, Inter for the text, a
-  teal accent `#25646a`, hairlines, a soft shadow under a card, dark mode with the reader's
-  system.
+- Look and feel lives in `theme.css` as `--theme-*` variables, the one place the values are
+  written: a warm light page with white cards, dark brown ink and a purple accent.
+  Newsreader for the headings, Inter for the text, hairlines, a soft shadow under a card.
+  The page is light by default and goes dark only when the person chooses it with the toggle
+  in the nav bar; `theme.js` keeps the choice in `localStorage` (key `volkit-theme`). Only a
+  page that loads no `theme.js` follows the reader's system.
 - **Colours and type come from `theme.css`.** Every colour, surface, border, text, state and
   accent is a `--theme-*` variable there, and so is every size, weight, tracking and leading:
   the scale is the theme's. `dashboard.css` and a component's styles name the variable,
