@@ -32,6 +32,7 @@ def board(settings):
     settings.VOLKIT_TASK_BOARD_URL = "http://board.example"
     settings.VOLKIT_TASK_BOARD_PROJECT = "sudan"
     settings.VOLKIT_TASK_BOARD_TOKEN = "the-secret"
+    settings.VOLKIT_TASK_BOARD_ROLE = "Stakeholder"
 
 
 A_TEAM = {
@@ -96,29 +97,90 @@ def test_the_address_is_what_is_written(client, editor, board):
     assert board.sent[0]["email"] == "m@example.org"
 
 
-def test_the_name_and_the_role_are_written_when_there_are(client, editor, board):
+def test_the_name_is_written_when_there_is_one(client, editor, board):
     board = FakeBoard()
     client.force_login(editor)
     with mock.patch.object(members, "_post", board):
-        client.post(URL, {"email": "m@example.org", "name": " Muthoni ",
-                          "role": " UX "})
+        client.post(URL, {"email": "m@example.org", "name": " Muthoni "})
     assert board.sent[0]["name"] == "Muthoni"
-    assert board.sent[0]["role"] == "UX"
 
 
-def test_the_name_and_the_role_are_left_out_when_there_are_none(client, editor, board):
-    """An empty field is not sent: the board's own default is its own."""
+def test_the_name_is_left_out_when_there_is_none(client, editor, board):
+    """An empty name is not sent: the board's own default is its own."""
     board = FakeBoard()
     client.force_login(editor)
     with mock.patch.object(members, "_post", board):
-        client.post(URL, {"email": "m@example.org", "name": "", "role": ""})
+        client.post(URL, {"email": "m@example.org", "name": ""})
     assert "name" not in board.sent[0]
-    assert "role" not in board.sent[0]
+
+
+# --- the card adds volunteers only -----------------------------------------
+
+WHAT_A_CLIENT_MAY_TRY = [
+    {"role": "Product Owner"},
+    {"role": "owner"},
+    {"role": ""},
+    {"admin": True},
+    {"is_staff": True},
+    {"role": "Product Owner", "admin": True, "is_staff": True, "is_admin": True},
+]
+
+
+@pytest.mark.parametrize("extra", WHAT_A_CLIENT_MAY_TRY)
+def test_the_board_always_gets_the_configured_role(client, editor, board, extra):
+    """Whatever the client sends, the role on the wire is the volunteer role,
+    and nothing else the client sent reaches the board."""
+    fake = FakeBoard()
+    client.force_login(editor)
+    with mock.patch.object(members, "_post", fake):
+        answer = client.post(URL, {"email": "m@example.org", "name": "M", **extra},
+                             content_type="application/json")
+    assert answer.status_code == 201
+    assert fake.sent == [{"email": "m@example.org", "name": "M", "role": "Stakeholder"}]
+
+
+@pytest.mark.parametrize("extra", WHAT_A_CLIENT_MAY_TRY)
+def test_the_account_from_the_card_is_never_staff(client, editor, board, extra):
+    client.force_login(editor)
+    with mock.patch.object(members, "_post", FakeBoard()):
+        client.post(URL, {"email": "m@example.org", **extra},
+                    content_type="application/json")
+    assert get_user_model().objects.get(email="m@example.org").is_staff is False
+
+
+def test_an_account_that_is_staff_already_is_left_as_it_was(client, editor, board):
+    get_user_model().objects.create_user(username="s@example.org",
+                                         email="s@example.org", is_staff=True)
+    client.force_login(editor)
+    with mock.patch.object(members, "_post", FakeBoard()):
+        answer = client.post(URL, {"email": "s@example.org"})
+    assert answer.status_code == 201
+    assert get_user_model().objects.get(email="s@example.org").is_staff is True
+
+
+def test_the_role_is_not_a_field_of_the_form():
+    assert "role" not in members.MemberAddSerializer().fields
+    assert not hasattr(members, "MEMBER_ROLE_MAX")
+
+
+def test_with_no_volunteer_role_nobody_may_be_added(client, editor, board, settings):
+    """The role unset: the write is closed like with no board or no secret.
+    The board is not called and no account is made."""
+    settings.VOLKIT_TASK_BOARD_ROLE = ""
+    fake = FakeBoard()
+    client.force_login(editor)
+    with mock.patch.object(members, "_post", fake):
+        answer = client.post(URL, {"email": "m@example.org", "role": "Product Owner"})
+    assert answer.status_code == 503
+    assert "Nobody may be added" in answer.json()["error"]
+    assert fake.sent == []
+    assert not get_user_model().objects.filter(email="m@example.org").exists()
 
 
 def test_the_secret_is_sent_with_the_write(client, editor, settings):
     settings.VOLKIT_TASK_BOARD_URL = "http://board.example"
     settings.VOLKIT_TASK_BOARD_TOKEN = "the-secret"
+    settings.VOLKIT_TASK_BOARD_ROLE = "Stakeholder"
     sent = {}
 
     def fake_post(payload):
@@ -167,16 +229,11 @@ def test_a_name_that_is_too_long_is_refused(client, editor, board):
     assert client.post(URL, {"email": "m@example.org", "name": long}).status_code == 400
 
 
-def test_a_role_that_is_too_long_is_refused(client, editor, board):
-    client.force_login(editor)
-    long = "r" * (members.MEMBER_ROLE_MAX + 1)
-    assert client.post(URL, {"email": "m@example.org", "role": long}).status_code == 400
-
-
 def test_with_no_secret_nobody_may_be_added(client, editor, settings):
     """The secret unset: the write is closed, and it says so."""
     settings.VOLKIT_TASK_BOARD_URL = "http://board.example"
     settings.VOLKIT_TASK_BOARD_TOKEN = ""
+    settings.VOLKIT_TASK_BOARD_ROLE = "Stakeholder"
     client.force_login(editor)
     answer = client.post(URL, {"email": "m@example.org"})
     assert answer.status_code == 503
@@ -185,6 +242,7 @@ def test_with_no_secret_nobody_may_be_added(client, editor, settings):
 def test_with_no_board_nobody_may_be_added(client, editor, settings):
     settings.VOLKIT_TASK_BOARD_URL = ""
     settings.VOLKIT_TASK_BOARD_TOKEN = "the-secret"
+    settings.VOLKIT_TASK_BOARD_ROLE = "Stakeholder"
     client.force_login(editor)
     assert client.post(URL, {"email": "m@example.org"}).status_code == 503
 

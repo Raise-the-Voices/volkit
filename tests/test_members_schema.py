@@ -6,8 +6,7 @@ import json
 import subprocess
 from pathlib import Path
 
-from dashboard.members import (MEMBER_EMAIL_MAX, MEMBER_NAME_MAX,
-                               MEMBER_ROLE_MAX)
+from dashboard.members import MEMBER_EMAIL_MAX, MEMBER_NAME_MAX
 
 ROOT = Path(__file__).resolve().parents[1]
 SCHEMA = (ROOT / "dashboard" / "static" / "team" / "schema.mjs").as_uri()
@@ -18,20 +17,17 @@ import { memberSchema, fieldErrors } from '%(uri)s';
 const good = {
   email: 'muthoni@example.org',
   name: 'Muthoni',
-  role: 'UX',
 };
 
 const cases = {
   good: good,
-  trimmed: { ...good, email: '  Muthoni@Example.org  ', name: ' Muthoni ', role: ' UX ' },
+  trimmed: { ...good, email: '  Muthoni@Example.org  ', name: ' Muthoni ' },
   noName: { email: good.email },
-  noRole: { email: good.email, name: good.name },
   blankEmail: { ...good, email: '   ' },
   notAnEmail: { ...good, email: 'muthoni' },
   badEmail: { ...good, email: 'muthoni@example' },
   longEmail: { ...good, email: 'x'.repeat(250) + '@example.org' },
   longName: { ...good, name: 'x'.repeat(257) },
-  longRole: { ...good, role: 'x'.repeat(201) },
 };
 
 const out = {};
@@ -69,7 +65,6 @@ def test_the_limits_are_the_servers():
     assert got == {
         "emailMax": MEMBER_EMAIL_MAX,
         "nameMax": MEMBER_NAME_MAX,
-        "roleMax": MEMBER_ROLE_MAX,
     }
 
 
@@ -84,15 +79,13 @@ def test_what_is_written_is_what_is_read():
     assert got["ok"] is True
     assert got["value"]["email"] == "Muthoni@Example.org"
     assert got["value"]["name"] == "Muthoni"
-    assert got["value"]["role"] == "UX"
+    assert "role" not in got["value"]
 
 
-def test_the_name_and_the_role_are_not_needed():
+def test_the_name_is_not_needed():
     got = results()
     assert got["noName"]["ok"] is True
     assert got["noName"]["value"]["name"] == ""
-    assert got["noRole"]["ok"] is True
-    assert got["noRole"]["value"]["role"] == ""
 
 
 def test_the_address_is_needed():
@@ -111,13 +104,10 @@ def test_something_that_is_not_an_address_is_refused():
     assert got["badEmail"]["message"] == "That is not an email address."
 
 
-def test_the_three_fields_are_held_to_their_limits():
+def test_the_two_fields_are_held_to_their_limits():
     got = results()
     assert got["longEmail"]["ok"] is False
     assert got["longEmail"]["message"] == f"At most {MEMBER_EMAIL_MAX} characters."
     assert got["longName"]["ok"] is False
     assert got["longName"]["field"] == "name"
     assert got["longName"]["message"] == f"At most {MEMBER_NAME_MAX} characters."
-    assert got["longRole"]["ok"] is False
-    assert got["longRole"]["field"] == "role"
-    assert got["longRole"]["message"] == f"At most {MEMBER_ROLE_MAX} characters."

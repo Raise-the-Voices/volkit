@@ -684,7 +684,6 @@ volkit-team { display: grid; gap: var(--theme-space-12); }
 .team-editor-field { font: var(--theme-size-row)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink); background: var(--theme-surface); border: var(--theme-hairline) solid var(--theme-border-strong); border-radius: var(--theme-radius); padding: var(--theme-space-8) var(--theme-space-10); }
 .team-editor-field:focus { outline: var(--theme-focus-ring) solid var(--theme-accent); outline-offset: var(--theme-hairline); }
 .team-editor-error { margin: 0; font: var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-bad); }
-.team-editor-hint { font: var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
 .team-editor-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--theme-space-10); }
 .team-editor-row > * { flex: none; }
 .team-quiet { color: var(--theme-ink); background: transparent; border-color: var(--theme-border-strong); }
