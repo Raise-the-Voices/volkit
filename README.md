@@ -75,6 +75,7 @@ Endpoints, scopes and the flow: `trust_claim_backend/docs/sso-integration.md`.
 | `/api/members/` | POST a person onto the task board's team by email (an editor only) |
 | `/api/tasks/<id>/` | GET, PUT, DELETE one task (an editor writes) |
 | `/api/tasks/<id>/claim/` | POST that this person took the task on; DELETE that they let it go (409 once the task is done) |
+| `/api/tasks/<id>/complete/` | POST that the holder marked the task as done; DELETE that they take it back (the holder only; the claim stays) |
 | `/api/amplify/` | GET the posts to share; POST a new one (an editor only) |
 | `/api/amplify/<id>/` | GET, PUT, DELETE one post (an editor writes) |
 | `/api/amplify/<id>/share/` | POST that this person shared the post |
@@ -147,7 +148,7 @@ Tasks and stories are numbered apart on the board, so the kind is in it.
 An editor (the staff of this app) writes it in the page itself; a volunteer reads it,
 claims a task, marks it done, and lets it go until it is done. A task is held by one person at a
 time, and everyone sees who holds it. A task that is done stays done: everyone sees it is done
-and who did it, and it cannot be let go. Open tasks come first, done ones after. The newest
+and who did it, and it cannot be let go. The holder can take back a done they marked by mistake. Open tasks come first, done ones after. The newest
 task is first, unless the editor has given an order.
 
 The list shows three tasks to begin with, so a long list does not stretch the page down.
