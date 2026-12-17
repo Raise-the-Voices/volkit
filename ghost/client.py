@@ -14,6 +14,10 @@ from django.core.cache import cache
 
 TIMEOUT = 5
 TEAM_CACHE_SECONDS = 300  # published posts change rarely; drafts are never cached
+# A read of the Content API that failed is kept this long, so a Ghost that is down
+# or slow is not asked again by every page: the first failure costs TIMEOUT, the
+# next ones nothing. Posts read in time are kept TEAM_CACHE_SECONDS as before.
+FAILED_CACHE_SECONDS = 30
 
 
 def _get(path, params, headers=None):
@@ -23,6 +27,27 @@ def _get(path, params, headers=None):
         return json.load(r)
 
 
+CONTENT_FAILED_KEY = "volkit:ghost:content:failed"
+
+
+def _content(params):
+    """One read of the Content API's posts. Unset, or failed in the last 30
+    seconds: None, with no request. A read that fails is raised once, to the
+    caller that asked, and kept, so the pages after it do not wait for a Ghost
+    that is down."""
+    if cache.get(CONTENT_FAILED_KEY):
+        return None
+    try:
+        data = _get("/ghost/api/content/posts/", {
+            "key": settings.VOLKIT_GHOST_CONTENT_KEY, "order": "published_at desc", **params})
+        posts = data.get("posts", [])
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        cache.set(CONTENT_FAILED_KEY, True, FAILED_CACHE_SECONDS)
+        raise
+    cache.delete(CONTENT_FAILED_KEY)
+    return posts
+
+
 def team_posts(limit):
     """The newest published posts: [{title, url, published_at}]."""
     if not (settings.VOLKIT_GHOST_URL and settings.VOLKIT_GHOST_CONTENT_KEY):
@@ -30,12 +55,11 @@ def team_posts(limit):
     key = f"volkit:ghost:team:{limit}"
     posts = cache.get(key)
     if posts is None:
-        data = _get("/ghost/api/content/posts/", {
-            "key": settings.VOLKIT_GHOST_CONTENT_KEY, "limit": limit,
-            "fields": "title,url,published_at", "order": "published_at desc",
-        })
+        raw = _content({"limit": limit, "fields": "title,url,published_at"})
+        if raw is None:
+            return None
         posts = [{"title": p["title"], "url": p["url"], "published_at": p["published_at"]}
-                 for p in data.get("posts", [])]
+                 for p in raw]
         cache.set(key, posts, TEAM_CACHE_SECONDS)
     return posts
 
@@ -44,24 +68,25 @@ def public_posts(limit):
     """The newest public posts, with what a post to share needs:
     [{id, title, url, published_at, excerpt, tags}]. `excerpt` is the editor's
     own (custom_excerpt) when there is one, else Ghost's; `tags` are names.
-    None when the Content API is off."""
+    None when the Content API is off, and for 30 seconds after a read failed
+    (the failure itself is raised once, to the caller that asked)."""
     if not (settings.VOLKIT_GHOST_URL and settings.VOLKIT_GHOST_CONTENT_KEY):
         return None
     key = f"volkit:ghost:public:{limit}"
     posts = cache.get(key)
     if posts is None:
-        data = _get("/ghost/api/content/posts/", {
-            "key": settings.VOLKIT_GHOST_CONTENT_KEY, "limit": limit,
-            "fields": "id,title,url,published_at,excerpt,custom_excerpt,visibility",
-            "include": "tags", "filter": "visibility:public", "order": "published_at desc",
-        })
+        raw = _content({
+            "limit": limit, "include": "tags", "filter": "visibility:public",
+            "fields": "id,title,url,published_at,excerpt,custom_excerpt,visibility"})
+        if raw is None:
+            return None
         posts = [{
             "id": p["id"], "title": p["title"], "url": p["url"],
             "published_at": p["published_at"],
             "excerpt": p.get("custom_excerpt") or p.get("excerpt") or "",
             "tags": [t["name"] for t in p.get("tags") or []
                      if t.get("name") and t.get("visibility", "public") == "public"],
-        } for p in data.get("posts", []) if p.get("visibility", "public") == "public"]
+        } for p in raw if p.get("visibility", "public") == "public"]
         cache.set(key, posts, TEAM_CACHE_SECONDS)
     return posts
 

@@ -157,3 +157,120 @@ def test_the_cached_read_never_calls_ghost():
         client.public_posts(10)
         assert [p["title"] for p in client.cached_public_posts(10)] == ["One", "Two"]
     assert get.call_count == 1
+
+
+@override_settings(**GHOST)
+def test_a_failed_read_is_asked_once_within_the_window():
+    from django.core.cache import cache
+    from ghost import client
+    cache.clear()
+    with mock.patch("ghost.client._get", side_effect=OSError) as get:
+        with pytest.raises(OSError):
+            client.public_posts(10)
+        assert [client.public_posts(10) for _ in range(5)] == [None] * 5
+        assert client.public_posts(4) is None  # any limit: Ghost is what failed
+    assert get.call_count == 1
+
+
+@override_settings(**GHOST)
+@pytest.mark.parametrize("failure", [OSError, ValueError, KeyError, TypeError])
+def test_every_failure_callers_catch_is_kept(failure):
+    from django.core.cache import cache
+    from ghost import client
+    cache.clear()
+    with mock.patch("ghost.client._get", side_effect=failure) as get:
+        with pytest.raises(failure):
+            client.public_posts(10)
+        assert client.public_posts(10) is None
+    assert get.call_count == 1
+
+
+@override_settings(**GHOST)
+def test_a_failed_read_is_asked_again_after_thirty_seconds():
+    import time
+    from django.core.cache import cache
+    from ghost import client
+    cache.clear()
+    now = time.time()
+    with mock.patch("ghost.client._get", side_effect=OSError) as get:
+        with mock.patch("django.core.cache.backends.locmem.time.time", return_value=now):
+            with pytest.raises(OSError):
+                client.public_posts(10)
+        with mock.patch("django.core.cache.backends.locmem.time.time", return_value=now + 29):
+            assert client.public_posts(10) is None
+        assert get.call_count == 1
+        with mock.patch("django.core.cache.backends.locmem.time.time", return_value=now + 31):
+            with pytest.raises(OSError):
+                client.public_posts(10)
+    assert get.call_count == 2
+
+
+@override_settings(**GHOST)
+def test_a_success_clears_the_failure_and_the_marker_is_not_posts():
+    from django.core.cache import cache
+    from ghost import client
+    cache.clear()
+    with mock.patch("ghost.client._get", side_effect=OSError):
+        with pytest.raises(OSError):
+            client.public_posts(10)
+    assert client.cached_public_posts(10) is None  # the marker is not a list of posts
+    cache.delete(client.CONTENT_FAILED_KEY)
+    with mock.patch("ghost.client._get", return_value=RAW):
+        assert len(client.public_posts(10)) == 2
+    assert cache.get(client.CONTENT_FAILED_KEY) is None
+    assert len(client.cached_public_posts(10)) == 2
+
+
+@override_settings(**GHOST)
+def test_a_success_after_the_window_replaces_the_failure():
+    from django.core.cache import cache
+    from ghost import client
+    cache.clear()
+    cache.set(client.CONTENT_FAILED_KEY, True, 30)
+    with mock.patch("ghost.client._get", return_value=RAW) as get:
+        assert client.public_posts(10) is None  # kept: not asked
+        cache.delete(client.CONTENT_FAILED_KEY)  # the window passed
+        assert len(client.public_posts(10)) == 2
+    assert get.call_count == 1
+
+
+def test_ghost_unset_still_answers_none_even_with_a_failure_kept():
+    from django.core.cache import cache
+    from ghost import client
+    cache.set(client.CONTENT_FAILED_KEY, True, 30)
+    assert client.public_posts(10) is None
+
+
+@override_settings(**GHOST)
+def test_with_ghost_failing_the_home_page_asks_ghost_once_across_requests(client, started):
+    from django.core.cache import cache
+    cache.clear()
+    client.force_login(started)
+    with mock.patch("ghost.client._get", side_effect=OSError) as get:
+        for _ in range(4):
+            assert client.get("/").status_code == 200
+            assert client.get("/api/amplify/").status_code == 200
+    assert get.call_count == 1  # the news check and the Amplify list share one failure
+
+
+@override_settings(**GHOST)
+def test_a_share_with_ghost_failing_is_a_404_without_asking_again(client, started):
+    from django.core.cache import cache
+    cache.clear()
+    client.force_login(started)
+    with mock.patch("ghost.client._get", side_effect=OSError) as get:
+        for _ in range(3):
+            assert client.post(f"/api/amplify/ghost:{'a' * 24}/share/").status_code == 404
+    assert get.call_count == 1
+
+
+@override_settings(**GHOST)
+def test_the_team_read_shares_the_failure_the_amplify_read_kept():
+    from django.core.cache import cache
+    from ghost import client
+    cache.clear()
+    with mock.patch("ghost.client._get", side_effect=OSError) as get:
+        with pytest.raises(OSError):
+            client.team_posts(4)
+        assert client.team_posts(4) is None and client.public_posts(10) is None
+    assert get.call_count == 1
