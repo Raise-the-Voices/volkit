@@ -501,6 +501,91 @@ def test_everyone_sees_who_did_a_done_task(client, person, other):
     assert seen["b"]["claimed_by"]["is_you"] is True
 
 
+# --- Taking a done back. ----------------------------------------------------
+
+def undo(client, task):
+    return client.delete(LIST + f"{task.id}/complete/", **EMBED)
+
+
+def test_the_holder_can_undo_a_done(client, person, other):
+    task = done_task(client, person)
+    assert undo(client, task).status_code == 204
+    claim = TaskClaim.objects.get()
+    assert claim.completed_at is None
+    assert claim.user_id == person.id
+    client.force_login(other)
+    assert client.post(LIST + f"{task.id}/claim/", {}, content_type="application/json", **EMBED).status_code == 409
+
+
+def test_after_an_undo_the_holder_can_release_or_finish_again(client, person):
+    task = done_task(client, person)
+    first = TaskClaim.objects.get().completed_at
+    undo(client, task)
+    client.post(LIST + f"{task.id}/complete/", {}, content_type="application/json", **EMBED)
+    assert TaskClaim.objects.get().completed_at >= first
+    undo(client, task)
+    assert client.delete(LIST + f"{task.id}/claim/", **EMBED).status_code == 204
+    assert TaskClaim.objects.count() == 0
+
+
+def test_an_undo_of_a_task_that_is_not_done_changes_nothing(client, person):
+    task = Task.objects.create(title="Write the report", description="x")
+    client.force_login(person)
+    client.post(LIST + f"{task.id}/claim/", {}, content_type="application/json", **EMBED)
+    assert undo(client, task).status_code == 204
+    claim = TaskClaim.objects.get()
+    assert claim.completed_at is None and claim.user_id == person.id
+
+
+def test_only_the_holder_can_undo_a_done(client, person, other, editor):
+    task = done_task(client, person)
+    for who in (other, editor):
+        client.force_login(who)
+        assert undo(client, task).status_code == 403
+    assert TaskClaim.objects.get().completed_at is not None
+
+
+def test_an_undo_when_nothing_is_held_is_refused(client, person):
+    task = Task.objects.create(title="Write the report", description="x")
+    client.force_login(person)
+    assert undo(client, task).status_code == 403
+
+
+def test_an_undo_needs_a_sign_in(client, person):
+    task = done_task(client, person)
+    client.logout()
+    assert undo(client, task).status_code in (401, 403)
+    assert TaskClaim.objects.get().completed_at is not None
+
+
+def test_after_an_undo_everyone_sees_the_task_open_and_in_order(client, person, other):
+    a, b, c = make_tasks("a", "b", "c")
+    finish(client, person, a)
+    client.force_login(person)
+    assert ids(client) == ["b", "c", "a"]
+    undo(client, a)
+    client.force_login(other)
+    rows = client.get(LIST).json()["tasks"]
+    assert [r["title"] for r in rows] == ["a", "b", "c"]
+    assert rows[0]["completed"] is False
+    assert rows[0]["claimed_by"]["name"] == "a@example.com"
+
+
+def test_an_undo_takes_the_task_out_of_the_completions_and_the_count(client, person, editor):
+    from dashboard.certificates import case_advocate_progress
+    task = done_task(client, person)
+    assert case_advocate_progress(person)["done"] == 1
+    undo(client, task)
+    assert case_advocate_progress(person)["done"] == 0
+    client.force_login(editor)
+    assert task.title not in client.get("/tasks/completions/").content.decode()
+    client.force_login(person)
+    client.post(LIST + f"{task.id}/complete/", {}, content_type="application/json", **EMBED)
+    assert case_advocate_progress(person)["done"] == 1
+    client.force_login(editor)
+    assert task.title in client.get("/tasks/completions/").content.decode()
+
+
 # --- Marking a task as done. --------------------------------------------------
 
 def test_a_task_can_be_marked_as_done(client, person):
