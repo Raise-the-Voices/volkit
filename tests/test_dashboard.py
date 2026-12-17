@@ -255,16 +255,13 @@ def test_a_card_names_the_shape_it_holds_while_it_waits(client, editor, settings
                                                          the_cards_are_there):
     """The shape a card holds while its body is on its way is named on the
     element, so the card holds the shape of the rows that are coming."""
-    from dashboard.models import CompanyAsk, OnboardingState
-    from dashboard.onboarding import onboarding_list
+    from dashboard.models import CompanyAsk
 
     CompanyAsk.objects.create(
         company="A company with business in the region",
         quote="We are asking, politely and publicly, for their help.",
     )
-    # The person has done something, so there is a certificate to show.
-    steps, _ = onboarding_list()
-    OnboardingState.objects.create(user=editor, done=[s["id"] for s in steps])
+    # The editor has finished the list, so there is a certificate to show.
     settings.VOLKIT_CASES_URL = "https://cases.example"
     settings.VOLKIT_TASK_BOARD_URL = "https://tasks.example"
     client.force_login(editor)
@@ -285,20 +282,21 @@ def test_a_card_names_the_shape_it_holds_while_it_waits(client, editor, settings
 
 # --- the server says which cards will be empty ------------------------------
 
-def test_a_card_with_nothing_to_show_is_never_on_the_page(client, person, monkeypatch):
+def test_a_card_with_nothing_to_show_is_never_on_the_page(client, started, monkeypatch):
     """The server reads the cases, the team and the certificates before it
     writes the page, so a card with nothing to show is not on the page at all:
     it never flashes a placeholder and then goes."""
     monkeypatch.setattr(views, "stale_cases", lambda: [])
     monkeypatch.setattr(views, "my_team", lambda request: None)
-    client.force_login(person)
+    monkeypatch.setattr(views, "certificates", lambda user: [])
+    client.force_login(started)
     page = client.get("/").content.decode()
     assert 'data-card="cases"' not in page
     assert 'data-card="team"' not in page
     assert 'data-card="certificates"' not in page
 
 
-def test_a_card_with_something_to_show_is_on_the_page(client, person, monkeypatch, settings):
+def test_a_card_with_something_to_show_is_on_the_page(client, started, monkeypatch, settings):
     """The other way round: the cards that have something are on the page."""
     settings.VOLKIT_CASES_URL = "https://cases.example"
     settings.VOLKIT_TASK_BOARD_URL = "https://tasks.example"
@@ -306,13 +304,13 @@ def test_a_card_with_something_to_show_is_on_the_page(client, person, monkeypatc
                         lambda: [{"id": 1, "display_name": "A case"}])
     monkeypatch.setattr(views, "my_team",
                         lambda request: {"name": "Sudan", "members": [], "next_call": None})
-    client.force_login(person)
+    client.force_login(started)
     page = client.get("/").content.decode()
     assert 'data-card="cases"' in page
     assert 'data-card="team"' in page
 
 
-def test_the_server_reads_the_cards_once(client, person, monkeypatch):
+def test_the_server_reads_the_cards_once(client, started, monkeypatch):
     """The read the server does to write the page is the read the card's own
     endpoint does: the two cannot disagree about the cases that are there."""
     reads = []
@@ -322,7 +320,7 @@ def test_the_server_reads_the_cards_once(client, person, monkeypatch):
         return [{"id": 1, "display_name": "A case"}]
 
     monkeypatch.setattr(views, "stale_cases", read)
-    client.force_login(person)
+    client.force_login(started)
     client.get("/")
     assert reads, "the server did not read the cases"
 
@@ -335,7 +333,7 @@ def test_the_page_still_says_when_a_card_goes(client, person, monkeypatch):
     assert "host.hide()" in cases_js, "the card does not leave the page when it has nothing"
 
 
-def test_the_name_and_the_controls_share_a_row(client, person):
+def test_the_name_and_the_controls_share_a_row(client, started):
     """The page's name on the left, the grid's controls on the right. On a
     narrow screen the controls wrap to a row of their own, still at the right."""
     rules = _rules((STATIC / "dashboard.css").read_text())

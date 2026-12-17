@@ -377,7 +377,7 @@ def test_an_editor_is_not_offered_the_add_when_the_write_is_closed(client, db, s
 # --- the section is on the page --------------------------------------------
 
 @override_settings(VOLKIT_TASK_BOARD_URL="https://tasks.example")
-def test_the_section_is_a_card_of_the_grid(client, person, a_team_there):
+def test_the_section_is_a_card_of_the_grid(client, started, a_team_there):
     """It brings its own heading and body, so it is a card of its own."""
     client.force_login(started)
     body = client.get("/").content.decode()
@@ -386,11 +386,11 @@ def test_the_section_is_a_card_of_the_grid(client, person, a_team_there):
 
 
 @override_settings(VOLKIT_TASK_BOARD_URL="https://tasks.example")
-def test_the_section_is_not_on_the_page_when_there_is_no_team(client, person):
+def test_the_section_is_not_on_the_page_when_there_is_no_team(client, started):
     """The server reads the team before it writes the page, so a card with
     nothing to show is never on the page: it does not flash a placeholder and
     then go."""
-    client.force_login(person)
+    client.force_login(started)
     body = client.get("/").content.decode()
     assert 'data-card="team"' not in body
     assert "<volkit-team " not in body and "<volkit-team>" not in body
@@ -407,8 +407,8 @@ def test_an_editor_keeps_the_card_with_an_empty_team(client, editor):
 
 
 @override_settings(VOLKIT_TASK_BOARD_URL="https://tasks.example")
-def test_the_element_asks_this_app_for_the_team(client, person, a_team_there):
-    client.force_login(person)
+def test_the_element_asks_this_app_for_the_team(client, started, a_team_there):
+    client.force_login(started)
     body = client.get("/").content.decode()
     assert '<volkit-team data-up="http://testserver" data-skeleton="team"></volkit-team>' in body
 
@@ -419,16 +419,16 @@ def test_the_page_brings_the_component(client, started):
     assert '<script src="/static/team.js" defer></script>' in body
 
 
-def test_the_section_is_off_when_the_task_board_is_not_set(client, person, settings):
+def test_the_section_is_off_when_the_task_board_is_not_set(client, started, settings):
     """An unset setting means the card is off, not an error."""
     settings.VOLKIT_TASK_BOARD_URL = ""
-    client.force_login(person)
+    client.force_login(started)
     assert 'data-card="team"' not in client.get("/").content.decode()
 
 
 @override_settings(VOLKIT_TASK_BOARD_URL="https://tasks.example")
-def test_the_section_is_on_when_the_task_board_is_set(client, person, a_team_there):
-    client.force_login(person)
+def test_the_section_is_on_when_the_task_board_is_set(client, started, a_team_there):
+    client.force_login(started)
     assert 'data-card="team"' in client.get("/").content.decode()
 
 

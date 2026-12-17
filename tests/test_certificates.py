@@ -14,7 +14,7 @@ import pytest
 from django.contrib.auth import get_user_model
 from django.utils import timezone
 
-from dashboard import certificates
+from dashboard import certificates, views
 from dashboard.models import OnboardingState, Task, TaskClaim
 from dashboard.onboarding import onboarding_list
 
@@ -69,19 +69,22 @@ def tick(client, step, done=True):
 
 # --- the card on the page ----------------------------------------------------
 
-def test_the_card_is_on_the_page(client, person):
+def test_the_card_is_on_the_page(client, started):
     """The person has done something, so there is a certificate to show."""
-    tick_all(person)
-    client.force_login(person)
+    client.force_login(started)
     page = client.get("/").content.decode()
     assert "Your certificates" in page
     assert "<volkit-certificates" in page
 
 
-def test_the_card_is_not_on_the_page_when_there_is_nothing_to_show(client, person):
+def test_the_card_is_not_on_the_page_when_there_is_nothing_to_show(client, started, monkeypatch):
     """A card with nothing to show is not on the page: the server knows before
-    it writes the page, so the card never flashes a placeholder and then goes."""
-    client.force_login(person)
+    it writes the page, so the card never flashes a placeholder and then goes.
+
+    A person who has finished the list always has a certificate, so the page
+    is told there is none."""
+    monkeypatch.setattr(views, "certificates", lambda user: [])
+    client.force_login(started)
     page = client.get("/").content.decode()
     assert "Your certificates" not in page
     assert "<volkit-certificates" not in page
@@ -89,8 +92,7 @@ def test_the_card_is_not_on_the_page_when_there_is_nothing_to_show(client, perso
 
 def test_the_card_asks_this_app(client, started):
     """The card talks to this app's own backend, and names no host."""
-    tick_all(person)
-    client.force_login(person)
+    client.force_login(started)
     page = client.get("/").content.decode()
     assert "<volkit-certificates data-up=" in page
     js = CERTS_JS.read_text()
