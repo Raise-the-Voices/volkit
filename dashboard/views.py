@@ -146,6 +146,8 @@ def task_status(claim, holder_name, is_holder):
         return "Free. Nobody has taken this task on."
     if is_holder:
         return "You finished this task." if claim.completed_at else "You have this task."
+    if claim.completed_at:
+        return f"Done by {holder_name}." if holder_name else "Done by another volunteer."
     if holder_name:
         return f"Taken by {holder_name}."
     return "Taken by another volunteer."

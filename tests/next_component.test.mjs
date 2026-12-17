@@ -303,6 +303,73 @@ test('the holder of a task can let it go', async () => {
   assert.equal(kit.written[0].path, '/api/tasks/7/claim/');
 });
 
+test('a task another volunteer finished says who did it, not who took it', async () => {
+  const { host } = await mount({
+    answer: anAnswer([aTask({
+      claimed_by: { name: 'Sam Lee', is_you: false },
+      completed: true,
+      completed_by: { name: 'Sam Lee', is_you: false },
+    })]),
+  });
+  const note = host.querySelector('.next-done-note');
+  assert.ok(note, 'the row does not say the task is done');
+  assert.equal(note.textContent, 'Done by Sam Lee');
+  assert.equal(host.querySelector('.next-taken'), null, 'the row still says taken');
+  assert.equal(buttonNamed(host, 'Claim this task'), null);
+  assert.equal(buttonNamed(host, 'release it'), null);
+});
+
+test('a task another volunteer finished with no name says only done', async () => {
+  const { host } = await mount({
+    answer: anAnswer([aTask({
+      claimed_by: { name: '', is_you: false },
+      completed: true,
+      completed_by: { name: '', is_you: false },
+    })]),
+  });
+  assert.equal(host.querySelector('.next-done-note').textContent, 'Done');
+});
+
+test('the holder of a done task has no release button and keeps the done note', async () => {
+  const { host } = await mount({
+    answer: anAnswer([aTask({ claimed: true, completed: true })]),
+  });
+  assert.equal(buttonNamed(host, 'release it'), null, 'there is a release button');
+  assert.equal(host.querySelector('.next-release'), null);
+  assert.equal(host.querySelector('.next-done-note').textContent, 'Done');
+});
+
+test('after marking a task as done the release button goes', async () => {
+  const { host } = await mount({ answer: anAnswer([aTask({ claimed: true })]) });
+  assert.ok(buttonNamed(host, 'release it'), 'there is no release button to begin with');
+  buttonNamed(host, 'Mark as done').click();
+  await settle();
+  assert.equal(buttonNamed(host, 'release it'), null, 'the release button stayed');
+  assert.equal(host.querySelector('.next-done-note').textContent, 'Done');
+});
+
+test('a release the server refuses as done says so and keeps the state', async () => {
+  const { host, kit } = await mount({ answer: anAnswer([aTask({ claimed: true })]) });
+  kit.request = () => Promise.reject({ status: 409, data: { completed: 'True' } });
+  buttonNamed(host, 'release it').click();
+  await settle();
+  assert.equal(host.status.textContent, 'The task is done and stays done.');
+  assert.ok(buttonNamed(host, 'Mark as done'), 'the state changed in memory');
+  assert.ok(buttonNamed(host, 'Claimed by you'));
+});
+
+test('the browser keeps the order it is given', async () => {
+  const { host } = await mount({
+    answer: anAnswer([
+      aTask({ id: 'local:1', title: 'First done', claimed_by: { name: 'S', is_you: false },
+              completed: true, completed_by: { name: 'S', is_you: false } }),
+      aTask({ id: 'local:2', title: 'Second open' }),
+    ]),
+  });
+  const titles = host.querySelectorAll('.next-task-title').map((t) => t.textContent);
+  assert.deepEqual(titles, ['First done', 'Second open']);
+});
+
 test('a task that is taken says so after the server refuses the claim', async () => {
   const { host, kit } = await mount({ answer: anAnswer([aTask()]) });
   // The server refuses: somebody else got there first.

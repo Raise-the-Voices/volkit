@@ -678,6 +678,12 @@ def test_the_task_s_page_says_who_holds_it(client, person, other):
     assert "a@example.com" in page
 
 
+def test_the_task_s_page_says_who_did_a_done_task(client, person, other):
+    task = done_task(client, person)
+    client.force_login(other)
+    assert "Done by a@example.com" in client.get(f"/tasks/{task.id}/").content.decode()
+
+
 def test_the_task_s_page_says_a_task_is_free_when_nobody_holds_it(client, person):
     task = Task.objects.create(title="Write the report", description="It is short.")
     client.force_login(person)
