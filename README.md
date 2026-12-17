@@ -285,8 +285,10 @@ server: `manage.py add_people a@example.org --admin`. The command also takes `--
 ## Add a member to the team (editors)
 
 An editor on the **Your team** card presses **Add a member**, types an email address — and a
-name and a role if they have them — and presses **Add them**. The person is on the team at
-once: the card repaints from the board's own answer.
+name if they have one — and presses **Add them**. The person is on the team at
+once: the card repaints from the board's own answer. The card adds volunteers only: they
+get the role in `VOLKIT_TASK_BOARD_ROLE`, and nothing the editor or the browser sends can
+change that. Only the **Add people** page can make an admin.
 
 The person also gets an account here, so they can sign in and start — the same account the
 **Add people** page makes, made in one place (`dashboard.people.ensure_account`). The card
@@ -297,9 +299,9 @@ The board is Taiga, and it keeps the record: this app asks the board to write th
 membership and shows the roster the board answers with. Nothing is copied here.
 
 The write is `POST {VOLKIT_TASK_BOARD_URL}/api/v1/team/members` with the body
-`{email, name?, role?}`, and the shared secret in the `X-Volkit-Token` header. The secret
+`{email, name?, role}`, where `role` is always `VOLKIT_TASK_BOARD_ROLE`, and the shared secret in the `X-Volkit-Token` header. The secret
 is `VOLKIT_TASK_BOARD_TOKEN` here, and `TAIGA_TEAM_WRITE_TOKEN` on Taiga's side; the two
-must be the same string. Unset, nobody may be added and the card's button does not appear.
+must be the same string. Unset (the board, the secret or the role), nobody may be added and the card's button does not appear.
 
 ### The board's two secrets
 
@@ -319,9 +321,11 @@ nobody is added to the board. The **Your team** card names no project: the board
 
 They are different things and both are wanted. Unsetting one does not unset the other.
 
-A role left blank gets the project's own admin role — onboard by trust, and the answer says
-which role was given, so the editor sees it. A role the project does not have is refused by
-the board, and the board's own message is shown.
+`VOLKIT_TASK_BOARD_ROLE` is the role a new member gets, from the **Add people** page and from
+the **Your team** card. The board gives a blank role the project's admin role, so the card
+never sends a blank one: with the setting unset the card cannot add anyone. (The **Add people**
+page, unset, takes the first role the board lists.) A role the project does not have is
+refused by the board, and the board's own message is shown.
 
 The board down, slow, or answering something unreadable means nobody was added, and the
 card says so. The board's answer is the fresh roster, so the card never shows a list that

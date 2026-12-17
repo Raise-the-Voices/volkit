@@ -11,7 +11,6 @@ import { z } from '../vendor/zod.mjs';
 export const LIMITS = {
   emailMax: 254,
   nameMax: 256,
-  roleMax: 200,
 };
 
 export const memberSchema = z.object({
@@ -23,11 +22,6 @@ export const memberSchema = z.object({
   name: z.string()
     .trim()
     .max(LIMITS.nameMax, `At most ${LIMITS.nameMax} characters.`)
-    .optional()
-    .default(''),
-  role: z.string()
-    .trim()
-    .max(LIMITS.roleMax, `At most ${LIMITS.roleMax} characters.`)
     .optional()
     .default(''),
 });

@@ -6,7 +6,7 @@
 // given and decides nothing about what may be seen.
 //
 // An editor of this app can put someone on the team from here: an email
-// address, and a name and a role if they have them. The board keeps the
+// address, and a name if they have one. The board keeps the
 // record; the card shows the roster the board answers with.
 //
 // The call is a chip of words, and only when the task board sends one. A card
@@ -253,7 +253,8 @@
       return button;
     }
 
-    // The form: an email address, and a name and a role if they have them.
+    // The form: an email address, and a name if they have one. The role is not
+    // asked: the card adds volunteers only, and the server gives the role.
     // It stands where the button was, in the card, with no window over the
     // page.
     openEditor() {
@@ -271,8 +272,7 @@
 
       var fields = {};
       [['email', 'Email address', true],
-       ['name', 'Name', false],
-       ['role', 'Role', false, 'Left empty, they get the team’s admin role']]
+       ['name', 'Name', false]]
         .forEach(function (one) {
           var label = document.createElement('label');
           label.className = 'team-editor-label';
@@ -285,14 +285,6 @@
           if (one[2]) field.setAttribute('required', '');
           fields[one[0]] = field;
           label.appendChild(field);
-          if (one[3]) {
-            // What an empty field means, said where the field is: the person
-            // should not have to find out after they pressed the button.
-            var hint = document.createElement('span');
-            hint.className = 'team-editor-hint';
-            hint.textContent = one[3];
-            label.appendChild(hint);
-          }
           box.appendChild(label);
         });
       // The fields are kept here, not found again by name: the card is asked
@@ -385,13 +377,12 @@
       var values = {
         email: this.fields.email ? this.fields.email.value : '',
         name: this.fields.name ? this.fields.name.value : '',
-        role: this.fields.role ? this.fields.role.value : '',
       };
       this.schema().then(function (schema) {
         var parsed = schema.memberSchema.safeParse(values);
         if (!parsed.success) {
           var messages = schema.fieldErrors(parsed.error);
-          var first = messages.email || messages.name || messages.role;
+          var first = messages.email || messages.name;
           host.say(first, true);
           return;
         }

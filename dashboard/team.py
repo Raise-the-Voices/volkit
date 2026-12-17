@@ -55,6 +55,16 @@ def _base():
     return settings.VOLKIT_TASK_BOARD_URL.rstrip("/")
 
 
+def write_open():
+    """Whether the card may put someone on the team: the board is named, this
+    app holds the secret for the write, and a volunteer role is named. The role
+    is what every person added from the card gets, so without it nobody is
+    added, and the card does not offer the button."""
+    return bool(settings.VOLKIT_TASK_BOARD_URL.strip()
+                and settings.VOLKIT_TASK_BOARD_TOKEN
+                and settings.VOLKIT_TASK_BOARD_ROLE.strip())
+
+
 def _fetch(email):
     """The task board's answer for this email address, as JSON.
 
@@ -283,7 +293,7 @@ class TeamView(APIView):
             # Whether this person may put someone on the team. It is said here
             # and nowhere else: the server is the gate, and the button in the
             # card is a convenience.
-            "can_edit": request.user.is_staff,
+            "can_edit": request.user.is_staff and write_open(),
         })
 
 

@@ -509,6 +509,13 @@ test('a volunteer is not offered the form', async () => {
   assert.equal(host.querySelector('.team-editor'), null);
 });
 
+test('with the write closed the server says so and there is no button', async () => {
+  // The server says can_edit false when the board, the secret or the
+  // volunteer role is unset, even for an editor: the card follows the flag.
+  const { host } = await mount({ team: aTeam([aMember()], false) });
+  assert.equal(host.querySelector('.team-add'), null);
+});
+
 test('an editor is offered the button', async () => {
   const { host } = await mount({ team: aTeam([], true) });
   const button = host.querySelector('.team-add');
@@ -574,26 +581,19 @@ test('the button comes back when the form is cancelled', async () => {
   assert.ok(host.querySelector('.team-editor'), 'the button did not work the second time');
 });
 
-test('the button opens the form, with the three fields', async () => {
+test('the button opens the form, with the email and the name and no role', async () => {
   const { host } = await mount({ team: aTeam([], true) });
   host.querySelector('.team-add').click();
   const editor = host.querySelector('.team-editor');
   assert.ok(editor, 'the form did not open');
-  assert.equal(host.querySelectorAll('.team-editor-field').length, 3);
-  // The address is needed; the name and the role are not.
+  assert.equal(host.querySelectorAll('.team-editor-field').length, 2);
+  // The address is needed; the name is not. The card adds volunteers only, so
+  // there is no field for a role.
   assert.equal(host.fields.email.getAttribute('required'), '');
   assert.equal(host.fields.name.getAttribute('required'), null);
-  assert.equal(host.fields.role.getAttribute('required'), null);
-});
-
-test('the form says what an empty role means', async () => {
-  const { host } = await mount({ team: aTeam([], true) });
-  host.querySelector('.team-add').click();
-  // The person should know what a blank role does before they press the
-  // button, not after.
-  const hint = host.querySelector('.team-editor-hint');
-  assert.ok(hint, 'the form does not say what an empty role means');
-  assert.match(hint.textContent, /admin role/i);
+  assert.equal(host.fields.role, undefined);
+  assert.deepEqual(Object.keys(host.fields).sort(), ['email', 'name']);
+  assert.equal(host.querySelector('.team-editor-hint'), null);
 });
 
 test('the form is in the card, not over it', async () => {
@@ -632,7 +632,7 @@ test('a wrong address is refused before anything is sent', async () => {
   assert.equal(error.textContent, 'That is not an email address.');
 });
 
-test('a good address is written, with the name and the role', async () => {
+test('a good address is written, with the name and no role', async () => {
   const { host, written } = await mount({
     team: aTeam([], true),
     write: () => ({ members: [aMember({ name: 'Muthoni' })], added: {} }),
@@ -640,7 +640,6 @@ test('a good address is written, with the name and the role', async () => {
   host.querySelector('.team-add').click();
   host.fields.email.value = 'muthoni@example.org';
   host.fields.name.value = 'Muthoni';
-  host.fields.role.value = 'UX';
   host.querySelector('.team-editor-row').children[0].click();
   await new Promise((resolve) => setTimeout(resolve, 0));
   await new Promise((resolve) => setTimeout(resolve, 0));
@@ -648,7 +647,8 @@ test('a good address is written, with the name and the role', async () => {
   assert.equal(written[0].path, '/api/members/');
   assert.equal(written[0].body.email, 'muthoni@example.org');
   assert.equal(written[0].body.name, 'Muthoni');
-  assert.equal(written[0].body.role, 'UX');
+  assert.equal('role' in written[0].body, false, 'the card sent a role');
+  assert.deepEqual(Object.keys(written[0].body).sort(), ['email', 'name']);
 });
 
 test('the person is on the list at once, from the answer', async () => {

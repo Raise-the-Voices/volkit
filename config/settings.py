@@ -191,6 +191,7 @@ VOLKIT_CRM_USER = env("VOLKIT_CRM_USER", default="").strip()
 VOLKIT_CRM_KEY = env("VOLKIT_CRM_KEY", default="").strip()
 # The task board's Authorization header for a project admin ("Bearer <token>" or
 # "Application <token>"), and the role a new member gets (unset: the project's first role).
+# The "Your team" card sends this role too, and adds nobody while it is unset.
 # It speaks to the board's own API as a project admin, and writes a membership
 # straight to Taiga. This is what /people/ uses.
 VOLKIT_TASK_BOARD_AUTH = env("VOLKIT_TASK_BOARD_AUTH", default="").strip()
