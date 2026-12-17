@@ -406,6 +406,8 @@ volkit-do-this-next { display: grid; gap: var(--theme-space-8); }
 /* The gap between the posts belongs between the rows, not between the two
    groups: a gap that stayed behind when the list closed would be a jump. */
 .amp-list .vk-list-rows { display: grid; gap: var(--theme-space-12); }
+/* The rest of the list opens as a group of its own, so the gap between the last post on show and the first of the rest is the group's margin. */
+.amp-list .vk-list-rest .amp-post:first-child { margin-top: var(--theme-space-12); }
 /* A post, in its own box: who it is from, what it holds, where it points. */
 .amp-post { display: grid; gap: var(--theme-space-12); padding: var(--theme-space-16); border: var(--theme-hairline) solid var(--theme-tan-hairline); border-radius: var(--theme-radius-card); }
 /* A row of a post takes the room the card has, not the room its longest word
