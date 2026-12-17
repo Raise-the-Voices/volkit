@@ -26,6 +26,26 @@ def test_signed_out_lands_on_the_sign_in_page(client, db):
     assert client.get("/d/home/")["Location"].startswith("/auth/login/")
 
 
+def test_signed_out_front_page_is_a_welcome(client, db):
+    body = client.get("/").content.decode()
+    assert body.count("<h1") == 1
+    assert re.search(r'<a class="btn welcome-btn" href="/auth/login/">Sign in</a>', body)
+    assert not re.search(r"<script(?![^>]*\bsrc=)", body)
+    assert "Private case details" in body
+
+
+def test_signed_in_front_page_is_not_the_welcome(client, started):
+    client.force_login(started)
+    assert "welcome-title" not in client.get("/").content.decode()
+
+
+def test_sign_in_page_with_an_error_keeps_its_note_and_button(client, db):
+    body = client.get("/auth/login/?error=1").content.decode()
+    assert "That sign-in did not finish. Try again." in body
+    assert "Continue with LinkedTrust" in body
+    assert body.count("<h1") == 1
+
+
 def test_signed_in_lands_on_the_home_dashboard(client, started):
     client.force_login(started)
     body = client.get("/").content.decode()
