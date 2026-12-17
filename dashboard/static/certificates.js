@@ -64,7 +64,7 @@
         host.kit = kit;
         // While the answer is on its way, the card holds the shape of the
         // certificates that are coming: the page does not jump when they land.
-        host.replaceChildren(kit.skeleton(host, PLACEHOLDER));
+        host.replaceChildren(kit.skeleton(host, kit.shapeOf(host, PLACEHOLDER)));
         kit.busy(host, true);
         host.show();
         return kit.getJSON(host, '/api/me/certificates/');

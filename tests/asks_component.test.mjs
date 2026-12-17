@@ -213,6 +213,10 @@ function makePage({ asks, kit }) {
   // test's own.
   const real = realKit(context, { '/api/asks/': asks }, { register: false });
   kit.skeleton = real.skeleton;
+  kit.skeletonRow = real.skeletonRow;
+  kit.bar = real.bar;
+  kit.shape = real.shape;
+  kit.shapeOf = real.shapeOf;
   kit.busy = real.busy;
   vm.runInContext(SOURCE, context, { filename: 'asks.js' });
   return { context, document, window, defined };

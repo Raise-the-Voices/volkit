@@ -25,6 +25,8 @@ const SOURCES = {
   next: readFileSync(join(ROOT, 'dashboard/static/next.js'), 'utf8'),
   amplify: readFileSync(join(ROOT, 'dashboard/static/amplify.js'), 'utf8'),
   asks: readFileSync(join(ROOT, 'dashboard/static/asks.js'), 'utf8'),
+  certificates: readFileSync(join(ROOT, 'dashboard/static/certificates.js'), 'utf8'),
+  activity: readFileSync(join(ROOT, 'dashboard/static/activity.js'), 'utf8'),
 };
 
 // --- a small DOM ----------------------------------------------------------
@@ -142,6 +144,8 @@ const COMPONENTS = {
   next: { file: 'next.js', tag: 'volkit-do-this-next', path: '/api/tasks/' },
   amplify: { file: 'amplify.js', tag: 'volkit-amplify', path: '/api/amplify/' },
   asks: { file: 'asks.js', tag: 'volkit-company-ask', path: '/api/asks/' },
+  certificates: { file: 'certificates.js', tag: 'volkit-certificates', path: '/api/me/certificates/' },
+  activity: { file: 'activity.js', tag: 'volkit-news', path: '/api/news/' },
 };
 
 function makePage(which, answers) {
@@ -181,11 +185,15 @@ function makePage(which, answers) {
 }
 
 // Mount the element and let it finish its work.
-async function mount(which, answers) {
+//
+// `skeleton` is the shape the card names: the dashboard file puts it on the
+// element, and the card holds that shape while it waits.
+async function mount(which, answers, { skeleton } = {}) {
   const page = makePage(which, answers);
   const Element = page.defined[page.spec.tag];
   const host = new Element();
   host.dataset.up = 'http://testserver';
+  if (skeleton) host.dataset.skeleton = skeleton;
   // The card the element sits in: the section hides with it.
   const card = new Node('section');
   card.classList.add('card');

@@ -337,7 +337,7 @@
           host.kit = kit;
           // While the answer is on its way, the column holds the shape of the
           // entries that are coming: the page does not jump when they arrive.
-          host.replaceChildren(kit.skeleton(host, PLACEHOLDER));
+          host.replaceChildren(kit.skeleton(host, kit.shapeOf(host, PLACEHOLDER)));
           kit.busy(host, true);
           showColumn(host);
           return kit.getJSON(host, path).then(function (data) {

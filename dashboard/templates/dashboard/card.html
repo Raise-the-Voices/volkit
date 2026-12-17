@@ -6,7 +6,7 @@ the name of the band of cards under it.
 {% endcomment %}
 {% load dashboard_tags %}
 {% if card.band %}
-<section class="dash-band{% if card.band_first %} dash-band-first{% endif %}" data-card="{{ card.id }}" data-w="{{ card.w }}" data-band-heading>
+<section class="dash-band{% if card.band_first %} dash-band-first{% endif %}" data-card="{{ card.id }}" data-w="{{ card.w }}" data-band-heading{% if card.band_title_in_card %} data-band-in-card{% endif %}>
   {% if not card.band_title_in_card %}
   <h2 class="dash-band-title" id="{{ card.id }}-title">{{ card.band_title }}</h2>
   {% if card.band_sub %}<span class="dash-band-sub">{{ card.band_sub }}</span>{% endif %}
