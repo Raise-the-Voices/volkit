@@ -88,3 +88,72 @@ def test_home_shows_volkit_cards_and_cases_only_when_set(client, started):
     assert b"<volkit-team-articles" in page and b"embed/volkit" in page
     with override_settings(VOLKIT_CASES_URL="https://cases.example"):
         assert b"Cases that need a voice" in client.get("/").content
+
+
+RAW = {"posts": [
+    {"id": "a" * 24, "title": "One", "url": "https://ghost.example/one/",
+     "published_at": "2026-12-11T14:04:54.000+00:00", "visibility": "public",
+     "custom_excerpt": "Own words", "excerpt": "From the body",
+     "tags": [{"name": "Justice", "visibility": "public"}, {"name": "#internal", "visibility": "internal"}]},
+    {"id": "b" * 24, "title": "Two", "url": "https://ghost.example/two/",
+     "published_at": "2026-12-05T19:48:27.000+00:00", "visibility": "public",
+     "custom_excerpt": None, "excerpt": "From the body", "tags": []},
+]}
+
+
+def test_public_posts_off_when_ghost_unset():
+    from ghost import client
+    with mock.patch("ghost.client._get") as get:
+        assert client.public_posts(10) is None
+    get.assert_not_called()
+
+
+@override_settings(**GHOST)
+def test_public_posts_ask_for_public_posts_with_tags_and_keep_what_a_post_needs():
+    from django.core.cache import cache
+    from ghost import client
+    cache.clear()
+    with mock.patch("ghost.client._get", return_value=RAW) as get:
+        posts = client.public_posts(10)
+    params = get.call_args[0][1]
+    assert params["filter"] == "visibility:public" and params["include"] == "tags"
+    assert params["limit"] == 10 and params["order"] == "published_at desc"
+    assert posts[0] == {"id": "a" * 24, "title": "One", "url": "https://ghost.example/one/",
+                        "published_at": "2026-12-11T14:04:54.000+00:00",
+                        "excerpt": "Own words", "tags": ["Justice"]}
+    assert posts[1]["excerpt"] == "From the body" and posts[1]["tags"] == []
+
+
+@override_settings(**GHOST)
+def test_public_posts_are_cached_for_five_minutes():
+    from django.core.cache import cache
+    from ghost import client
+    cache.clear()
+    with mock.patch("ghost.client._get", return_value=RAW) as get, \
+            mock.patch.object(cache, "set", wraps=cache.set) as put:
+        client.public_posts(10)
+        client.public_posts(10)
+    assert get.call_count == 1
+    assert put.call_args[0][2] == 300
+
+
+@override_settings(**GHOST)
+def test_public_posts_leave_out_a_post_that_is_not_public():
+    from django.core.cache import cache
+    from ghost import client
+    cache.clear()
+    raw = {"posts": [{**RAW["posts"][0], "visibility": "members"}, RAW["posts"][1]]}
+    with mock.patch("ghost.client._get", return_value=raw):
+        assert [p["title"] for p in client.public_posts(10)] == ["Two"]
+
+
+@override_settings(**GHOST)
+def test_the_cached_read_never_calls_ghost():
+    from django.core.cache import cache
+    from ghost import client
+    cache.clear()
+    with mock.patch("ghost.client._get", return_value=RAW) as get:
+        assert client.cached_public_posts(10) is None
+        client.public_posts(10)
+        assert [p["title"] for p in client.cached_public_posts(10)] == ["One", "Two"]
+    assert get.call_count == 1
