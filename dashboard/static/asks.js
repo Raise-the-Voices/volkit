@@ -77,7 +77,7 @@
         host.kit = kit;
         // While the answer is on its way, the card holds the shape of the ask
         // that is coming: the page does not jump when it arrives.
-        host.replaceChildren(kit.skeleton(host, PLACEHOLDER));
+        host.replaceChildren(kit.skeleton(host, kit.shapeOf(host, PLACEHOLDER)));
         kit.busy(host, true);
         return kit.getJSON(host, '/api/asks/');
       }).then(function (data) {

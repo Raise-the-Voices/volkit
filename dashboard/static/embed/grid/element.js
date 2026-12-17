@@ -21,12 +21,13 @@
 
 import { el, button } from './dom.js';
 import { ensureStyles } from './styles.js';
-import { LayoutState, COLS, rows as gridRows, holes as gridHoles, holeTops as gridHoleTops } from './state.js';
+import { LayoutState, COLS, takesRow, rows as gridRows, holes as gridHoles, holeTops as gridHoleTops, rowHeights as gridRowHeights, rowFloor as gridRowFloor, cells as gridCells } from './state.js';
 import { LayoutApi } from './api.js';
 import { Toolbar } from './toolbar.js';
 import { ViewTabs } from './tabs.js';
 import { cardTitle, decorateHead } from './card.js';
 import { CardWatchers } from './watchers.js';
+import { Frame } from './frames.js';
 
 // The directory the script was served from: the stylesheet and GridStack are there.
 var BASE = '';
@@ -74,7 +75,16 @@ class DashboardGrid extends HTMLElement {
       // whole width of the grid, so it is a row of its own and the cards of the
       // band come under it.
       var band = n.hasAttribute('data-band-heading');
-      var card = { id: n.dataset.card, node: n, w: band ? COLS : (w > 0 && w <= COLS ? w : 4), band: band };
+      // A band whose name is carried by one of its own cards has no heading of
+      // its own to show: the card says the name, in its own heading row. The
+      // band still exists — the grid needs to know which cards belong to it —
+      // but it takes no row of its own, so there is no empty row above the
+      // band for the cards to collide with.
+      var titled = band && n.hasAttribute('data-band-in-card');
+      var card = {
+        id: n.dataset.card, node: n, w: band ? COLS : (w > 0 && w <= COLS ? w : 4),
+        band: band, titled: titled,
+      };
       // Where the card sits by default: the column and the row the page gives
       // it. A card without them is packed into the row after the ones that do.
       var x = parseInt(n.dataset.x, 10);
@@ -183,6 +193,17 @@ class DashboardGrid extends HTMLElement {
     }, this.gridEl);
 
     this.present = {};
+    // The height each row was last measured at, so a row whose cards are all
+    // still coming keeps the room it had.
+    this.rowHeights = {};
+    // The work the grid does again and again, asked for many times over as
+    // the cards arrive: each is done once, on the next frame.
+    this.reveal = new Frame(function () { self.relayout(); });
+    this.rows = new Frame(function () {
+      if (!self.grid) return;
+      self.alignRows();
+      self.grid.batchUpdate(false);
+    });
     this.watchers = new CardWatchers(
       function (card) { self.syncCard(card); },
       function (card) {
@@ -190,8 +211,7 @@ class DashboardGrid extends HTMLElement {
         self.grid.resizeToContent(card.item);
         // The card is a different height now, so the row it is in is measured
         // again: the cards beside it keep their place beside it.
-        self.alignRows();
-        self.grid.batchUpdate(false);
+        self.scheduleRows();
       }
     );
     this.cards.forEach(function (c) { self.watchers.watch(c); });
@@ -211,6 +231,11 @@ class DashboardGrid extends HTMLElement {
   // A card is on the grid when it is still in the page, not hidden by itself, and
   // not hidden by the person.
   shouldShow(c) {
+    // A card that takes no row is not on the grid: a band whose name is
+    // carried by one of its own cards. The card says the name, in its own
+    // heading row, so a row of the grid saying it again would be an empty row
+    // above the band for the cards to stand clear of.
+    if (!takesRow(c)) return false;
     // A band heading is always there: it is the name of the band, and a band
     // whose name is gone is a band of nothing.
     if (c.band) {
@@ -231,7 +256,29 @@ class DashboardGrid extends HTMLElement {
   }
 
   syncCard(c) {
-    if (this.shouldShow(c) !== !!this.present[c.id]) this.relayout();
+    if (this.shouldShow(c) !== !!this.present[c.id]) this.scheduleRelayout();
+  }
+
+  // Measure the rows again, once, on the next frame.
+  //
+  // The cards of a row are given the height of their row, so a card that
+  // grows makes its row taller and the cards beside it grow with it. The
+  // cards are measured one at a time as their data arrives, and each one that
+  // is measured moves the row. Measuring them one at a time moves the row
+  // many times over, and the page moves under the person's eye while they
+  // watch it.
+  scheduleRows() {
+    this.rows.ask();
+  }
+
+  // Lay the cards out again, once, on the next frame.
+  //
+  // The cards come at different moments, as their data arrives, and each one
+  // that arrives changes what the grid should show. Laying the cards out
+  // again for each of them means the grid is packed and repacked many times
+  // over, and the page moves under the person's eye while they watch it.
+  scheduleRelayout() {
+    this.reveal.ask();
   }
 
   // Place every card that should show, in the order it was put (top to bottom,
@@ -328,15 +375,21 @@ class DashboardGrid extends HTMLElement {
       var node = item.gridstackNode;
       var card = node && self.byId[node.id];
       if (!card) return;
-      cards.push({ id: node.id, row: self.state.intended(node.id).y, y: node.y });
+      cards.push({
+        id: node.id, row: self.state.intended(node.id).y, y: node.y, band: card.band,
+      });
       heights[node.id] = self.contentHeight(item);
     });
     var groups = gridRows(cards, heights);
     Object.keys(groups).forEach(function (row) {
       var group = groups[row];
       // A card that is on a row of its own has no row to be the height of.
-      if (group.cards.length < 2 && !narrow) return;
-      var height = narrow ? 0 : group.height;
+      // A band heading is on a row of its own, but it is not that: it heads
+      // the row below it, and it holds the room of its own name. So it keeps
+      // the height it was measured at, and does not drift when the cards of
+      // its band come and go.
+      var height = gridRowFloor(group, narrow);
+      if (height === null) return;
       group.cards.forEach(function (id) {
         var item = self.byId[id].item;
         var node = item.gridstackNode;
@@ -374,8 +427,22 @@ class DashboardGrid extends HTMLElement {
       self.removePlaceholder(id);
     });
     // The height of each row, so a hole stands where the row would have stood.
-    var heights = {};
-    Object.keys(groups).forEach(function (row) { heights[row] = groups[row].height; });
+    //
+    // A row that has no card on the grid right now — every card of it is still
+    // coming — has no height of its own to measure. It is still that high: the
+    // height its cards reserve, or the height it was measured at before.
+    // Without that, the row under it slides up into the empty row, and the
+    // band heading that was above it is left with the next band's cards
+    // underneath it.
+    Object.keys(groups).forEach(function (row) {
+      if (groups[row].height) self.rowHeights[row] = groups[row].height;
+    });
+    var reserved = {};
+    wanted.forEach(function (w) {
+      var said = self.reservedHeight(self.byId[w.id]);
+      if (said) reserved[w.id] = said;
+    });
+    var heights = gridRowHeights(groups, wanted, reserved, self.rowHeights);
     gridHoleTops(want, wanted, heights);
     Object.keys(want).forEach(function (id) {
       var hole = want[id];
@@ -420,6 +487,12 @@ class DashboardGrid extends HTMLElement {
 
   // How many cells high a card's content is: its own height in the page, with
   // the space the grid leaves around it, rounded up to whole cells.
+  //
+  // The height is the outer box, not the border box: a card that carries its
+  // own margin outside it — a band heading does — is drawn that much lower
+  // than the row it was given, and a row that was measured without the margin
+  // is that much too short for it. The card below would then stand where the
+  // band's own room is, and the two would overlap.
   contentHeight(item) {
     var node = item.gridstackNode;
     var card = node && this.byId[node.id];
@@ -429,8 +502,42 @@ class DashboardGrid extends HTMLElement {
     if (!cell) return 0;
     var margin = (parseFloat(style.getPropertyValue('--gs-item-margin-top')) || 0)
       + (parseFloat(style.getPropertyValue('--gs-item-margin-bottom')) || 0);
+    var own = window.getComputedStyle(card.node);
+    var outer = (parseFloat(own.marginTop) || 0) + (parseFloat(own.marginBottom) || 0);
     var px = card.node.getBoundingClientRect().height;
-    return Math.ceil((px + margin) / cell);
+    return gridCells(px, cell, margin, outer);
+  }
+
+  // How many cells high a card says it will be, before it has anything to
+  // show.
+  //
+  // A card that is still coming reserves the room it will need. The room is
+  // measured, not declared: a card is its heading, its own words and its
+  // placeholder, and the heading's height is not something a stylesheet can
+  // say. So the card is measured the way a card that has its content is
+  // measured, and that is the room the grid holds for it.
+  //
+  // Without the reservation the row a card is in would have no height while
+  // the card is empty, and the row under it would slide up into the space —
+  // leaving the band heading above it with the next band's cards underneath
+  // it.
+  reservedHeight(card) {
+    if (!card || !card.node) return 0;
+    var style = window.getComputedStyle(card.node);
+    var cell = parseFloat(style.getPropertyValue('--gs-cell-height')) || 0;
+    if (!cell) return 0;
+    var margin = (parseFloat(style.marginTop) || 0) + (parseFloat(style.marginBottom) || 0);
+    // The card's own height, as it stands on the page now: the placeholder is
+    // in it, so the card is as high as it will be when the answer lands.
+    var px = card.node.getBoundingClientRect().height;
+    if (!px) {
+      // The card is not on the page yet: the stylesheet's own floor is what
+      // it says it will be.
+      px = parseFloat(style.minHeight) || 0;
+      if (!px) return 0;
+      return gridCells(px, cell, 0, margin);
+    }
+    return gridCells(px, cell, 0, margin);
   }
 
   // A narrow screen shows the cards as one column, in the order a person reads

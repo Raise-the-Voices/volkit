@@ -16,7 +16,7 @@ from unittest import mock
 import pytest
 from django.test import override_settings
 
-from dashboard import team
+from dashboard import team, views
 from dashboard.session import EMAIL_VERIFIED
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -31,6 +31,17 @@ def verified(client):
     session = client.session
     session[EMAIL_VERIFIED] = True
     session.save()
+
+
+@pytest.fixture
+def a_team_there(monkeypatch):
+    """The task board says the person is on a team.
+
+    The server reads the team before it writes the page, so that a card with
+    nothing to show is never on the page. The read is stubbed here, so the test
+    does not need the task board to be up."""
+    monkeypatch.setattr(views, "my_team",
+                        lambda request: {"name": "Sudan", "members": [], "next_call": None})
 
 
 @pytest.fixture(scope="module")
@@ -366,7 +377,7 @@ def test_an_editor_is_not_offered_the_add_when_the_write_is_closed(client, db, s
 # --- the section is on the page --------------------------------------------
 
 @override_settings(VOLKIT_TASK_BOARD_URL="https://tasks.example")
-def test_the_section_is_a_card_of_the_grid(client, started):
+def test_the_section_is_a_card_of_the_grid(client, person, a_team_there):
     """It brings its own heading and body, so it is a card of its own."""
     client.force_login(started)
     body = client.get("/").content.decode()
@@ -375,20 +386,31 @@ def test_the_section_is_a_card_of_the_grid(client, started):
 
 
 @override_settings(VOLKIT_TASK_BOARD_URL="https://tasks.example")
-def test_the_section_is_hidden_until_there_is_something_to_show(client, started):
-    """A card with nothing to show is not on the page. The element says so when
-    it has nothing, so the card starts hidden."""
-    client.force_login(started)
+def test_the_section_is_not_on_the_page_when_there_is_no_team(client, person):
+    """The server reads the team before it writes the page, so a card with
+    nothing to show is never on the page: it does not flash a placeholder and
+    then go."""
+    client.force_login(person)
     body = client.get("/").content.decode()
-    tag = re.search(r'<section class="card team-section"[^>]*>', body).group(0)
-    assert "hidden" in tag
+    assert 'data-card="team"' not in body
+    assert "<volkit-team " not in body and "<volkit-team>" not in body
 
 
 @override_settings(VOLKIT_TASK_BOARD_URL="https://tasks.example")
-def test_the_element_asks_this_app_for_the_team(client, started):
-    client.force_login(started)
+def test_an_editor_keeps_the_card_with_an_empty_team(client, editor):
+    """The card is where the first member is put on the team, so an editor
+    keeps it even when there is nobody on the team yet."""
+    client.force_login(editor)
     body = client.get("/").content.decode()
-    assert '<volkit-team data-up="http://testserver"></volkit-team>' in body
+    assert 'data-card="team"' in body
+    assert "<volkit-team" in body
+
+
+@override_settings(VOLKIT_TASK_BOARD_URL="https://tasks.example")
+def test_the_element_asks_this_app_for_the_team(client, person, a_team_there):
+    client.force_login(person)
+    body = client.get("/").content.decode()
+    assert '<volkit-team data-up="http://testserver" data-skeleton="team"></volkit-team>' in body
 
 
 def test_the_page_brings_the_component(client, started):
@@ -405,8 +427,8 @@ def test_the_section_is_off_when_the_task_board_is_not_set(client, person, setti
 
 
 @override_settings(VOLKIT_TASK_BOARD_URL="https://tasks.example")
-def test_the_section_is_on_when_the_task_board_is_set(client, started):
-    client.force_login(started)
+def test_the_section_is_on_when_the_task_board_is_set(client, person, a_team_there):
+    client.force_login(person)
     assert 'data-card="team"' in client.get("/").content.decode()
 
 

@@ -25,6 +25,8 @@ const SOURCES = {
   next: readFileSync(join(ROOT, 'dashboard/static/next.js'), 'utf8'),
   amplify: readFileSync(join(ROOT, 'dashboard/static/amplify.js'), 'utf8'),
   asks: readFileSync(join(ROOT, 'dashboard/static/asks.js'), 'utf8'),
+  certificates: readFileSync(join(ROOT, 'dashboard/static/certificates.js'), 'utf8'),
+  activity: readFileSync(join(ROOT, 'dashboard/static/activity.js'), 'utf8'),
 };
 
 // --- a small DOM ----------------------------------------------------------
@@ -142,6 +144,8 @@ const COMPONENTS = {
   next: { file: 'next.js', tag: 'volkit-do-this-next', path: '/api/tasks/' },
   amplify: { file: 'amplify.js', tag: 'volkit-amplify', path: '/api/amplify/' },
   asks: { file: 'asks.js', tag: 'volkit-company-ask', path: '/api/asks/' },
+  certificates: { file: 'certificates.js', tag: 'volkit-certificates', path: '/api/me/certificates/' },
+  activity: { file: 'activity.js', tag: 'volkit-news', path: '/api/news/' },
 };
 
 function makePage(which, answers) {
@@ -181,11 +185,15 @@ function makePage(which, answers) {
 }
 
 // Mount the element and let it finish its work.
-async function mount(which, answers) {
+//
+// `skeleton` is the shape the card names: the dashboard file puts it on the
+// element, and the card holds that shape while it waits.
+async function mount(which, answers, { skeleton } = {}) {
   const page = makePage(which, answers);
   const Element = page.defined[page.spec.tag];
   const host = new Element();
   host.dataset.up = 'http://testserver';
+  if (skeleton) host.dataset.skeleton = skeleton;
   // The card the element sits in: the section hides with it.
   const card = new Node('section');
   card.classList.add('card');
@@ -255,6 +263,118 @@ test('every component that waits shows a placeholder', async () => {
     await settle();
     assert.ok(host.query('.vk-skeleton'), which + ' shows no placeholder');
     assert.equal(host.getAttribute('aria-busy'), 'true', which + ' does not say it is busy');
+  }
+});
+
+// --- the shape the card names ---------------------------------------------
+//
+// A card's body arrives from a backend, and while it is on its way the card
+// holds the shape of the rows that are coming. The dashboard file names the
+// shape, so a card can be added, removed or moved without the shapes
+// changing.
+
+test('the card holds the shape the card names', async () => {
+  const { host, settle } = await mount('team', { '/api/team/': new Promise(() => {}) },
+    { skeleton: 'cases' });
+  await settle();
+  const rows = host.queryAll('.vk-skeleton-row');
+  assert.equal(rows.length, 2, 'the named shape has not the rows it names');
+  // The shape of a case: a name, a line under it. Two lines in a row.
+  assert.equal(rows[0].queryAll('.vk-bars').length, 2, 'the row is not the shape of a case');
+});
+
+test('a card that names a shape the page does not know holds its own', async () => {
+  const { host, settle } = await mount('team', { '/api/team/': new Promise(() => {}) },
+    { skeleton: 'nothing-like-this' });
+  await settle();
+  const rows = host.queryAll('.vk-skeleton-row');
+  assert.equal(rows.length, 3, 'the card does not hold the shape of its own rows');
+});
+
+test('a card that names no shape holds the shape of its own rows', async () => {
+  const { host, settle } = await mount('team', { '/api/team/': new Promise(() => {}) });
+  await settle();
+  assert.equal(host.queryAll('.vk-skeleton-row').length, 3);
+});
+
+test('every shape the dashboard file names is one the kit knows', async () => {
+  // The shape a card holds, and the component that holds it.
+  const shapeOf = {
+    tasks: 'next', certificates: 'certificates', cases: 'cases', team: 'team',
+    posts: 'amplify', asks: 'asks', activity: 'activity',
+  };
+  for (const file of ['home.json', 'activity.json']) {
+    const spec = JSON.parse(readFileSync(join(ROOT, 'dashboards', file), 'utf8'));
+    for (const card of spec.cards) {
+      if (!card.skeleton) continue;
+      const which = shapeOf[card.skeleton];
+      assert.ok(which, card.skeleton + ' is a shape no component holds');
+      // The answer never comes: the card is still holding its shape.
+      const { host, settle } = await mount(which,
+        { [COMPONENTS[which].path]: new Promise(() => {}) }, { skeleton: card.skeleton });
+      await settle();
+      assert.ok(host.query('.vk-skeleton'), card.skeleton + ' holds no placeholder');
+    }
+  }
+});
+
+// --- the height the card holds ---------------------------------------------
+//
+// A card holds the height of the rows that are coming, so the page does not
+// move when they arrive. The row says what kind of row it stands in for, and
+// the stylesheet gives each kind its height.
+
+test('the row says what kind of row it stands in for', async () => {
+  const { host, settle } = await mount('team', { '/api/team/': new Promise(() => {}) },
+    { skeleton: 'team' });
+  await settle();
+  const rows = host.queryAll('.vk-skeleton-row');
+  assert.ok(rows.length, 'the card holds no rows');
+  for (const row of rows) {
+    assert.ok(row.classList.contains('vk-skeleton-kind-row'), 'the row names no kind');
+  }
+});
+
+test('a bar that stands for a title is a title, and one for the text is text', async () => {
+  const { host, settle } = await mount('next', { '/api/tasks/': new Promise(() => {}) },
+    { skeleton: 'tasks' });
+  await settle();
+  const title = host.query('.vk-bar-title');
+  assert.ok(title, 'the title has no bar of its own');
+  const row = host.query('.vk-skeleton-kind-task');
+  assert.ok(row, 'the task has no row of its own');
+  // The bar that stands for the facts under the title is a line of text.
+  const text = row.queryAll('.vk-bar').filter((b) => !b.classList.contains('vk-bar-title'));
+  assert.ok(text.length, 'the row holds no bar of text');
+  for (const bar of text) {
+    assert.equal(bar.classList.contains('vk-bar-title'), false, 'a line of text is a title');
+  }
+});
+
+// The theme says how tall each shape is, and the stylesheet gives the card
+// that height. The shape holds rows, and each row has a height: the height of
+// the shape is the rows, and the room between them.
+
+test('the theme holds the height of every shape the kit knows', async () => {
+  const theme = readFileSync(join(ROOT, 'dashboard/static/embed/theme.css'), 'utf8');
+  const heights = {};
+  for (const match of theme.matchAll(/--theme-height-skeleton-([a-z-]+):\s*([\d.]+)px/g)) {
+    heights[match[1]] = parseFloat(match[2]);
+  }
+  const shapeOf = {
+    tasks: 'next', certificates: 'certificates', cases: 'cases', team: 'team',
+    posts: 'amplify', asks: 'asks', activity: 'activity',
+  };
+  for (const name of Object.keys(shapeOf)) {
+    assert.ok(heights[name], 'the theme holds no height for the shape ' + name);
+  }
+});
+
+test('the stylesheet gives every card the height of its own shape', async () => {
+  const css = readFileSync(join(ROOT, 'dashboard/static/dashboard.css'), 'utf8');
+  for (const name of ['tasks', 'cases', 'certificates', 'team', 'posts', 'asks', 'activity']) {
+    assert.ok(css.includes(`.card[data-skeleton="${name}"]`),
+      'the card that holds the shape ' + name + ' has no height');
   }
 });
 
