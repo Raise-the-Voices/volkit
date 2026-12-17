@@ -19,7 +19,7 @@
 
   // How many cases a page holds. The cases app sends every open case, and a
   // long list stretches the page down; the list is read a page at a time.
-  var PAGE = 10;
+  var PAGE = 6;
 
   // The list's own id, so the button that opens it can point at it.
   var COUNT = 0;
@@ -221,7 +221,7 @@
       var shown = this.showRows();
       if (!this.pager) return;
       var total = this.cases.length;
-      // The range, with an en dash: "11\u201320 of 165".
+      // The range, with an en dash: "7\u201312 of 165".
       this.pager.range.textContent = (first + 1) + '\u2013' + (first + shown.length) + ' of ' + total;
       this.pager.prev.disabled = this.page === 0;
       this.pager.next.disabled = this.page === this.lastPage();
