@@ -8,7 +8,7 @@ The Raise the Voices volunteer dashboard: one page, what is next for me.
 | Do this next | the task board's open tasks and user stories from the listed Taiga projects (narrowed by `VOLKIT_TASK_BOARD_TAG` when it is set), and this app's own tasks; the two lists are kept apart | the board's list is empty when `VOLKIT_TASK_BOARD_PROJECT` is unset, or when the listed projects hold nothing open (or nothing with the tag, when one is set) |
 | From the team: a little help? | newest 4 published posts, Ghost Content API | `VOLKIT_GHOST_URL` or `VOLKIT_GHOST_CONTENT_KEY` unset |
 | My articles | the person's own posts incl. drafts, Ghost Admin API, matched by email; only when the sign-in said the email is verified | `VOLKIT_GHOST_ADMIN_KEY` unset |
-| Cases that need a voice | the cases waiting for a report, from the cases app's masked attention endpoint; a partial name, a disclosed location, the case's own page | `VOLKIT_CASES_URL` unset |
+| Cases that need a voice | the cases waiting for a report, from the cases app's attention endpoint, ten at a time with Previous and Next; the name as the case publishes it, a disclosed location, the case's own page | `VOLKIT_CASES_URL` unset |
 | Posts you can share | this app's own posts: who they are from, the facts they hold, where they point, and the page each one has of its own | never (the card is empty when there is no post to share) |
 
 Not built yet: Upcoming events (Mobilize and Google Calendar, push and pull), Learning,
@@ -216,15 +216,17 @@ do: "Search for news". The name goes to the case's own page in the cases app; "S
 news" goes to the volunteer guide, whose address this app's own backend holds.
 
 The rows come from the cases app, which keeps the records and decides what may be shown:
-a partial name, a disclosed location, no location where the case withholds one. VolKit
-copies nothing and masks nothing twice — the row is built key by key, so a field the cases
+the name at the level the case publishes it (a case whose level is blank publishes the
+full name, as the public case page does), a disclosed location, no location where the case
+withholds one. VolKit copies nothing and masks nothing twice — the row is built key by key, so a field the cases
 app sends that is not one of the seven is dropped. The read is `GET /api/persons/attention/`
 on the cases app, named by `VOLKIT_CASES_URL`; unset, unreachable, slow or answering
 something unreadable, the list is empty and the card hides. A card with nothing to show is
 not on the page.
 
-The list shows three to begin with, so a long list does not stretch the page down.
-"Read more (N more)" opens the rest and "Show fewer" closes it again.
+The list shows ten cases at a time, with "Previous", the range ("11–20 of 165") and "Next"
+under it. The page the person is on is kept in memory only, so a reload starts at the first
+page. With ten cases or fewer there is no pager.
 
 The staleness steps — 30 days without a report is stale, 90 is urgent — are the cases
 app's own, so the card and the app that holds the case say the same thing about it.

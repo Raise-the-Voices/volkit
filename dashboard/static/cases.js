@@ -17,9 +17,9 @@
   var KIT = new URL('embed/kit.js', HERE).href;
   var SLUG = 'volkit-cases';
 
-  // How many cases the list shows before it is opened. A long list stretches
-  // the page down; the rest is one click away.
-  var VISIBLE = 3;
+  // How many cases a page holds. The cases app sends every open case, and a
+  // long list stretches the page down; the list is read a page at a time.
+  var PAGE = 10;
 
   // The list's own id, so the button that opens it can point at it.
   var COUNT = 0;
@@ -113,7 +113,9 @@
       this.started = true;
       var host = this;
       this.cases = [];
-      this.expanded = false;
+      // The page the person is on, counted from 0. It lives on the element and
+      // nowhere else: a reload starts again at the first page.
+      this.page = 0;
       this.guide = '';
       this.listId = 'volkit-cases-list-' + (++COUNT);
       loadKit().then(function (kit) {
@@ -152,60 +154,113 @@
       this.cases = (data && Array.isArray(data.cases)) ? data.cases : [];
     }
 
-    // The cases, one under the other. The first few are on show to begin with,
-    // and the rest is one click away: a long list does not stretch the page
-    // down. With no case to show, the card leaves the page.
+    // The cases, one page of them under the other. Only the rows of the page
+    // the person is on are on the page; the pager under them turns the page.
+    // With no case to show, the card leaves the page, and with a page or less
+    // there is no pager: the card shows nothing it does not need.
     paint() {
-      var host = this;
       var list = document.createElement('ul');
       list.className = 'cases-list';
       list.id = this.listId;
-      // The cases that are on show are always there. The rest is a group of
-      // their own, and the group opens and closes: the list grows and shrinks
-      // smoothly rather than snapping between two sets of rows.
-      var shown = document.createElement('div');
-      shown.className = 'vk-list-rows';
-      this.cases.slice(0, VISIBLE).forEach(function (one) { shown.appendChild(host.item(one)); });
-      list.appendChild(shown);
-      if (this.cases.length > VISIBLE) {
-        var rest = document.createElement('div');
-        rest.className = 'vk-list-rest';
-        var restRows = document.createElement('div');
-        restRows.className = 'vk-list-rows';
-        this.cases.slice(VISIBLE).forEach(function (one) { restRows.appendChild(host.item(one)); });
-        rest.appendChild(restRows);
-        if (this.expanded) rest.classList.add('vk-list-open');
-        list.appendChild(rest);
-      }
+      this.list = list;
       var parts = [list];
-      if (this.cases.length > VISIBLE) parts.push(this.moreButton());
+      this.pager = null;
+      if (this.cases.length > PAGE) {
+        this.pager = this.makePager();
+        parts.push(this.pager.root);
+      }
+      this.fill();
       this.replaceChildren.apply(this, parts);
       if (this.kit) this.kit.busy(this, false);
       this.show();
     }
 
-    // The button that opens the rest of the list, and closes it again. It says
-    // how many cases are waiting.
-    moreButton() {
+    // The last page there is, counted from 0.
+    lastPage() {
+      return Math.max(0, Math.ceil(this.cases.length / PAGE) - 1);
+    }
+
+    // Put the rows of the current page in the list, and bring the pager into
+    // step with it. The pager's own buttons stay where they are: a press that
+    // rebuilt the button under the finger could be lost.
+    fill() {
+      var host = this;
+      // A list that has become shorter since the page was opened: the last
+      // page there is, not an empty one.
+      if (this.page > this.lastPage()) this.page = this.lastPage();
+      var first = this.page * PAGE;
+      var shown = this.cases.slice(first, first + PAGE);
+      this.list.replaceChildren.apply(this.list, shown.map(function (one) { return host.item(one); }));
+      if (!this.pager) return;
+      var total = this.cases.length;
+      // The range, with an en dash: "11\u201320 of 165".
+      this.pager.range.textContent = (first + 1) + '\u2013' + (first + shown.length) + ' of ' + total;
+      this.pager.prev.disabled = this.page === 0;
+      this.pager.next.disabled = this.page === this.lastPage();
+    }
+
+    // The row under the list: Previous, the range, Next. The range is read out
+    // when it changes, so a person who cannot see the list still hears where
+    // they are.
+    makePager() {
+      var root = document.createElement('div');
+      root.className = 'cases-pager';
+      var prev = this.pageButton('Previous', -1);
+      var range = document.createElement('span');
+      range.className = 'cases-range';
+      range.setAttribute('aria-live', 'polite');
+      range.setAttribute('aria-atomic', 'true');
+      var next = this.pageButton('Next', 1);
+      root.appendChild(prev);
+      root.appendChild(range);
+      root.appendChild(next);
+      return { root: root, prev: prev, range: range, next: next };
+    }
+
+    // One of the two buttons. It is a real button, and it points at the list it
+    // turns the pages of.
+    pageButton(text, step) {
       var host = this;
       var button = document.createElement('button');
       button.type = 'button';
-      button.className = 'cases-more';
-      button.setAttribute('aria-expanded', this.expanded ? 'true' : 'false');
+      button.className = 'cases-page-btn';
       button.setAttribute('aria-controls', this.listId);
-      var hidden = this.cases.length - VISIBLE;
-      button.textContent = this.expanded ? 'Show fewer' : 'Read more (' + hidden + ' more)';
-      button.addEventListener('click', function () {
-        host.expanded = !host.expanded;
-        // The group that holds the rest of the rows opens and closes where it
-        // stands: the rows are already on the page, so the list grows and
-        // shrinks rather than being built again.
-        var rest = host.querySelector('.vk-list-rest');
-        if (rest) rest.classList.toggle('vk-list-open', host.expanded);
-        button.setAttribute('aria-expanded', host.expanded ? 'true' : 'false');
-        button.textContent = host.expanded ? 'Show fewer' : 'Read more (' + hidden + ' more)';
-      });
+      button.textContent = text;
+      button.addEventListener('click', function () { host.turn(step); });
       return button;
+    }
+
+    // Turn the page by one. A button that has just become the last one it can
+    // press is disabled, and a disabled button cannot keep the keyboard: focus
+    // goes to the other one, so it is never lost. The card's top stays in view:
+    // when a new page starts above the window, the heading is brought back.
+    turn(step) {
+      var wanted = this.page + step;
+      if (wanted < 0 || wanted > this.lastPage()) return;
+      this.page = wanted;
+      this.fill();
+      var pager = this.pager;
+      var pressed = step < 0 ? pager.prev : pager.next;
+      var other = step < 0 ? pager.next : pager.prev;
+      if (pressed.disabled && typeof other.focus === 'function') other.focus();
+      this.keepInView();
+    }
+
+    // If the top of the card is above the window, bring the card's heading into
+    // view. Otherwise the page does not move.
+    keepInView() {
+      var card = this.closest('.card');
+      if (!card || typeof card.getBoundingClientRect !== 'function') return;
+      if (card.getBoundingClientRect().top >= 0) return;
+      // The heading is the card's own, or, when the card is under a band, the
+      // band's name that the card is labelled by.
+      var heading = card.querySelector('.cases-heading');
+      var labelled = card.getAttribute('aria-labelledby');
+      if (!heading && labelled && typeof document.getElementById === 'function') {
+        heading = document.getElementById(labelled);
+      }
+      var target = heading || card;
+      if (typeof target.scrollIntoView === 'function') target.scrollIntoView({ block: 'nearest' });
     }
 
     // One case: the name, the status and where it is, how long ago it was last
