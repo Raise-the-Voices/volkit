@@ -83,8 +83,9 @@
       });
   }
 
-  // The status and where the case is, in one line. A case that withholds its
-  // location shows its status alone: there is no place to name.
+  // The status and where the case is, in one line: "<status> · <location>". A
+  // case that withholds its location shows its status alone: there is no place
+  // to name, and no separator with nothing on one side of it.
   function whyText(one) {
     var status = one.status_label || one.status || '';
     var place = '';
@@ -92,7 +93,7 @@
     if (location && typeof location === 'object') {
       place = location.display || location.country || '';
     }
-    if (status && place) return status + ', ' + place;
+    if (status && place) return status + ' \u00b7 ' + place;
     return status || place;
   }
 
@@ -234,9 +235,14 @@
       why.textContent = whyText(one);
       li.appendChild(why);
 
-      li.appendChild(this.stale(one));
-
-      li.appendChild(this.actions(one));
+      // The footer holds the days and the action. On a narrow card it is a line
+      // of its own under the status; on a wide one the stylesheet gives up its
+      // box and the two parts stand in the row's own columns.
+      var foot = document.createElement('span');
+      foot.className = 'cases-foot';
+      foot.appendChild(this.stale(one));
+      foot.appendChild(this.actions(one));
+      li.appendChild(foot);
       return li;
     }
 
