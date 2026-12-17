@@ -409,6 +409,62 @@ test('a row seen by someone else never has the undo button', async () => {
   assert.equal(buttonNamed(host, 'undo done'), null);
 });
 
+// The chips of the first row's meta line, in order.
+function chipsOf(host) {
+  return host.querySelectorAll('.next-chip').map((c) => c.textContent);
+}
+
+test('a board row says its kind and its project first', async () => {
+  const { host } = await mount({ answer: anAnswer([], { board_tasks: [
+    aBoardTask({ kind: 'story', project_name: 'Speaker Series' }),
+  ] }) });
+  assert.equal(chipsOf(host)[0], 'Story · Speaker Series');
+  const { host: other } = await mount({ answer: anAnswer([], { board_tasks: [
+    aBoardTask({ kind: 'task', project_name: 'Sudan' }),
+  ] }) });
+  assert.equal(chipsOf(other)[0], 'Task · Sudan');
+});
+
+test('a board row with no project says only its kind', async () => {
+  const { host } = await mount({ answer: anAnswer([], { board_tasks: [
+    aBoardTask({ kind: 'story', project_name: '' }),
+  ] }) });
+  assert.equal(chipsOf(host)[0], 'Story');
+});
+
+test('a board row with no kind has no kind chip, even with a project', async () => {
+  const { host } = await mount({ answer: anAnswer([], { board_tasks: [
+    aBoardTask({ kind: '', project_name: 'Sudan', status: 'New' }),
+  ] }) });
+  const chips = chipsOf(host);
+  assert.equal(chips[0], 'New');
+  assert.ok(!chips.some((c) => c.includes('Sudan')), 'the project is alone in a chip');
+});
+
+test('a task of this app`s own has no kind or project chip', async () => {
+  const { host } = await mount({ answer: anAnswer([aTask()]) });
+  const chips = chipsOf(host);
+  assert.ok(!chips.some((c) => c.includes('·')), 'a local row has a kind chip');
+});
+
+test('the kind and the project are written as text, never as markup', async () => {
+  const { host } = await mount({ answer: anAnswer([], { board_tasks: [
+    aBoardTask({ kind: 'story', project_name: '<b>x</b>' }),
+  ] }) });
+  const first = host.querySelectorAll('.next-chip')[0];
+  assert.equal(first.textContent, 'Story · <b>x</b>');
+  assert.equal(first.children.length, 0, 'the chip was built as markup');
+});
+
+test('the rows keep the order they are given, board and local alike', async () => {
+  const { host } = await mount({ answer: anAnswer(
+    [aTask({ id: 'local:1', title: 'L-one' }), aTask({ id: 'local:2', title: 'L-two' })],
+    { board_tasks: [aBoardTask({ id: 'board:s:task:9', title: 'B-nine' }),
+                    aBoardTask({ id: 'board:s:task:2', title: 'B-two' })] }) });
+  const titles = host.querySelectorAll('.next-task-title').map((t) => t.textContent);
+  assert.deepEqual(titles, ['B-nine', 'B-two', 'L-one', 'L-two']);
+});
+
 test('a task that is taken says so after the server refuses the claim', async () => {
   const { host, kit } = await mount({ answer: anAnswer([aTask()]) });
   // The server refuses: somebody else got there first.

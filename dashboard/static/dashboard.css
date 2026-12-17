@@ -222,6 +222,10 @@ volkit-do-this-next { display: grid; gap: var(--theme-space-8); }
    side, and room around it. The mock's task card. */
 .next-item { display: grid; gap: var(--theme-space-12); margin: 0; padding: var(--theme-space-20); background: var(--theme-surface); border: var(--theme-hairline) solid var(--theme-accent-line); border-left: var(--theme-space-4) solid var(--theme-accent-deep); border-radius: var(--theme-radius-card); }
 .next-item + .next-item { margin-top: var(--theme-space-12); }
+/* The first of the rows kept back sits in a list of its own, so it has no
+   sibling to take the rule above: it takes the same room itself. The group
+   clips it while it is closed, so a closed list leaves no extra space. */
+.next-list .vk-list-rest .next-item:first-child { margin-top: var(--theme-space-12); }
 /* A row of a task takes the room the card has, not the room its longest word
    asks for. */
 .next-item > * { min-width: 0; }
@@ -282,6 +286,9 @@ volkit-do-this-next { display: grid; gap: var(--theme-space-8); }
 .next-item-board .next-task-title { font-weight: var(--theme-weight-medium); }
 .next-board-facts { color: var(--theme-muted); }
 .next-board-link { flex: 1 0 100%; margin-top: var(--theme-space-8); }
+/* Alone in its row, the link has nothing above it to keep apart from: the
+   card's own gap is the room, as it is above a task's first button. */
+.next-actions > .next-board-link:only-child { margin-top: 0; }
 /* "Mark as done": quiet, like the card's other buttons, so it does not
    compete with the claim the volunteer came here for. */
 .next-done { color: var(--theme-accent-deep); background: transparent; border-color: var(--theme-border-strong); }

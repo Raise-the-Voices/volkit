@@ -314,6 +314,12 @@
     // what it is part of. These are facts, so they are quiet grey text.
     boardChips(task) {
       var chips = [];
+      // What the row is, and the project it belongs to: a person sees where it
+      // lives before they open it. No kind, no chip; no project, only the kind.
+      if (typeof task.kind === 'string' && task.kind) {
+        var kind = task.kind.charAt(0).toUpperCase() + task.kind.slice(1);
+        chips.push(chip(task.project_name ? kind + ' · ' + task.project_name : kind));
+      }
       if (task.status) chips.push(chip(task.status));
       if (task.assignee && task.assignee.name) {
         chips.push(chip('With ' + task.assignee.name));
