@@ -422,6 +422,8 @@ volkit-do-this-next { display: grid; gap: var(--theme-space-8); }
 .amp-handle { font: var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
 .amp-spacer { flex: 1; }
 .amp-when { font: var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* Where a post comes from: quiet, no box. */
+.amp-source { font: var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); white-space: nowrap; }
 .amp-post-text { margin: 0; font: var(--theme-size-row)/var(--theme-leading) var(--theme-font-body); }
 /* The facts: short labels, what the post holds. */
 .amp-facts { display: flex; gap: var(--theme-space-8); flex-wrap: wrap; }

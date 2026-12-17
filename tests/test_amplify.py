@@ -445,10 +445,10 @@ def test_a_share_is_written_down():
     assert "kit.changed('shared', postId)" in js
 
 
-def test_two_posts_are_on_show_to_begin_with():
+def test_three_posts_are_on_show_to_begin_with():
     """A long list does not stretch the page down: the rest is one click away."""
     js = (STATIC / "amplify.js").read_text()
-    assert "var VISIBLE = 2;" in js
+    assert "var VISIBLE = 3;" in js
     assert "this.posts.slice(0, VISIBLE)" in js
 
 

@@ -211,3 +211,27 @@ def test_activity_still_lists_a_hand_post_share(client, started):
     client.force_login(started)
     [shared] = [e for e in client.get("/api/activity/mine/").json()["entries"] if e["kind"] == "shared"]
     assert shared["title"] == "a hand post"
+
+
+STATIC = __import__("pathlib").Path(__file__).resolve().parents[1] / "dashboard" / "static"
+
+
+def test_the_card_tags_where_a_post_comes_from():
+    js = (STATIC / "amplify.js").read_text()
+    assert "post.source === 'ghost' ? 'Ghost' : 'By hand'" in js
+    assert ".amp-source" in (STATIC / "dashboard.css").read_text()
+
+
+def test_the_card_carries_the_share_link_the_server_gave():
+    js = (STATIC / "amplify.js").read_text()
+    assert "share.dataset.url = post.share_url" in js
+
+
+def test_the_editor_has_no_controls_on_a_post_that_is_ghosts():
+    js = (STATIC / "amplify.js").read_text()
+    assert "this.canEdit && post.source !== 'ghost'" in js
+
+
+def test_the_card_builds_nothing_from_text():
+    js = (STATIC / "amplify.js").read_text()
+    assert "innerHTML" not in js and "insertAdjacentHTML" not in js

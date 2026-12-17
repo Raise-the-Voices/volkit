@@ -9,6 +9,10 @@
 // the buttons carry: a real page, with the facts on it. It is worked out by the
 // server from the request, so it is right on whatever host this app answers on.
 //
+// The list is the posts written by hand in this app and the site's own latest
+// posts, read from Ghost, in one list: the server merges them, newest first. A
+// post of the site's carries Ghost's own address as its share link.
+//
 // The list of posts and the editor's form are here. The rules of the form live
 // in amplify/schema.mjs; this file shows what the server says, and keeps out of
 // the way of what a person reads.
@@ -20,7 +24,7 @@
   var KIT = new URL('embed/kit.js', HERE).href;
   var SCHEMA = new URL('amplify/schema.mjs', HERE).href;
   var SLUG = 'volkit-amplify';
-  var VISIBLE = 2;  // the posts on show to begin with
+  var VISIBLE = 3;  // the posts on show to begin with
   var COUNT = 0;    // the lists on the page, each with a name of its own
 
   // The placeholder for a post: a badge and a name, the text of the post, and
@@ -447,6 +451,13 @@
       spacer.className = 'amp-spacer';
       head.appendChild(spacer);
 
+      // Where the post comes from, said quietly: the site's own posts are read
+      // from Ghost, the others are written by hand in this app.
+      var source = document.createElement('span');
+      source.className = 'amp-source';
+      source.textContent = post.source === 'ghost' ? 'Ghost' : 'By hand';
+      head.appendChild(source);
+
       var text = when(post.created_at);
       if (text) {
         var time = document.createElement('time');
@@ -491,12 +502,13 @@
       var share = document.createElement('volkit-share');
       share.dataset.up = this.dataset.up || '';
       share.dataset.url = post.share_url || '';
-      share.dataset.title = post.summary || '';
+      share.dataset.title = post.title || post.summary || '';
       share.dataset.postId = post.id;
       row.appendChild(share);
 
-      // The editor's own controls, away from the volunteer's.
-      if (this.canEdit) {
+      // The editor's own controls, away from the volunteer's. A post of the
+      // site's is read from Ghost and is changed there, so it has none.
+      if (this.canEdit && post.source !== 'ghost') {
         var edit = document.createElement('span');
         edit.className = 'amp-post-edit';
         edit.appendChild(this.quiet('Edit this post', function () { host.openForm(post); }));
