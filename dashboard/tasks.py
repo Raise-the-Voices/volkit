@@ -212,6 +212,11 @@ def holders_of(tasks):
     return {row.task_id: row for row in rows}
 
 
+def is_done(claim):
+    """Whether this claim row says its task was marked as done."""
+    return bool(claim and claim.completed_at)
+
+
 class TaskListView(APIView):
     """GET the tasks; POST a new one. A write is for the editors."""
 
@@ -224,10 +229,16 @@ class TaskListView(APIView):
 
     def get(self, request):
         tasks = list(Task.objects.filter(active=True))
+        holders = holders_of(tasks)
+        # What is next stays on top: the open tasks first, the done ones after,
+        # each part in the model's own order. This is the one place that
+        # decides the order; the browser keeps the order it is given.
+        tasks = ([t for t in tasks if not is_done(holders.get(t.id))]
+                 + [t for t in tasks if is_done(holders.get(t.id))])
         local = TaskSerializer(tasks, many=True, context={
             "request": request,
             "claimed": claimed_ids(request.user, tasks),
-            "holders": holders_of(tasks),
+            "holders": holders,
         }).data
         board = BoardTaskSerializer(board_tasks(), many=True).data
         return Response({

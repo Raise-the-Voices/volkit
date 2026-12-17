@@ -444,6 +444,63 @@ def test_the_completions_page_still_sees_a_refused_release(client, person, edito
     assert task.title in client.get("/tasks/completions/").content.decode()
 
 
+def ids(client):
+    return [row["title"] for row in client.get(LIST).json()["tasks"]]
+
+
+def make_tasks(*titles):
+    return [Task.objects.create(title=t, description="x", order=i) for i, t in enumerate(titles)]
+
+
+def finish(client, who, task):
+    client.force_login(who)
+    client.post(LIST + f"{task.id}/claim/", {}, content_type="application/json", **EMBED)
+    client.post(LIST + f"{task.id}/complete/", {}, content_type="application/json", **EMBED)
+
+
+def test_the_open_tasks_come_before_the_done_ones(client, person, other):
+    a, b, c, d = make_tasks("a", "b", "c", "d")
+    finish(client, person, a)
+    finish(client, other, c)
+    client.force_login(person)
+    assert ids(client) == ["b", "d", "a", "c"]
+
+
+def test_a_task_taken_and_not_done_keeps_its_place(client, person):
+    a, b, c = make_tasks("a", "b", "c")
+    client.force_login(person)
+    client.post(LIST + f"{a.id}/claim/", {}, content_type="application/json", **EMBED)
+    assert ids(client) == ["a", "b", "c"]
+
+
+def test_with_no_done_task_the_order_is_the_models(client, person):
+    make_tasks("a", "b", "c")
+    client.force_login(person)
+    assert ids(client) == ["a", "b", "c"]
+
+
+def test_with_only_done_tasks_the_order_is_the_models(client, person):
+    a, b = make_tasks("a", "b")
+    finish(client, person, a)
+    finish(client, person, b)
+    assert ids(client) == ["a", "b"]
+
+
+def test_everyone_sees_who_did_a_done_task(client, person, other):
+    a, b = make_tasks("a", "b")
+    finish(client, person, a)
+    client.force_login(other)
+    client.post(LIST + f"{b.id}/claim/", {}, content_type="application/json", **EMBED)
+    client.force_login(person)
+    client.force_login(other)
+    seen = {r["title"]: r for r in client.get(LIST).json()["tasks"]}
+    assert seen["a"]["completed"] is True
+    assert seen["a"]["completed_by"]["name"] == "a@example.com"
+    assert seen["a"]["completed_by"]["is_you"] is False
+    assert seen["b"]["completed"] is False
+    assert seen["b"]["claimed_by"]["is_you"] is True
+
+
 # --- Marking a task as done. --------------------------------------------------
 
 def test_a_task_can_be_marked_as_done(client, person):
