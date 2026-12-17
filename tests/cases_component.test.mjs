@@ -17,6 +17,9 @@ import { realKit } from './kit_shim.mjs';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SOURCE = readFileSync(join(ROOT, 'dashboard/static/cases.js'), 'utf8');
 
+// The element that has the keyboard, as the page would say.
+let focused = null;
+
 // --- a small DOM ----------------------------------------------------------
 //
 // What the component uses: an element that holds children, a class list, a
@@ -35,6 +38,7 @@ class Node {
     this.href = '';
     this.type = '';
     this.listeners = {};
+    this.disabled = false;
     // A style of its own: the page's own elements have one, and a component
     // that sets a width needs it.
     this.style = {};
@@ -74,7 +78,12 @@ class Node {
   }
 
   addEventListener(name, fn) { (this.listeners[name] = this.listeners[name] || []).push(fn); }
-  click() { for (const fn of this.listeners.click || []) fn({}); }
+  // A disabled button does not answer a press, as in a browser.
+  click() {
+    if (this.disabled) return;
+    for (const fn of this.listeners.click || []) fn({});
+  }
+  focus() { focused = this; }
 
   // The nearest element up the tree that carries the class.
   closest(selector) {
@@ -266,50 +275,179 @@ test('a case reported on today says so', async () => {
   assert.equal(host.query('.cases-stale').textContent, 'Reported today');
 });
 
-test('the list shows three to begin with, and the rest behind a button', async () => {
-  const many = { cases: [1, 2, 3, 4, 5].map((n) => aCase({ id: n })), total: 5 };
-  const { host } = await mount({ cases: many, guide: GUIDE });
-  // The rows that are on show are in a group of their own; the rest are in a
-  // group that is closed until the button opens it.
-  assert.equal(host.query('.vk-list-rows').children.length, 3);
-  const button = host.query('.cases-more');
-  assert.ok(button, 'there is no button to open the list');
-  assert.equal(button.textContent, 'Read more (2 more)');
-  assert.equal(button.getAttribute('aria-expanded'), 'false');
-  assert.equal(button.type, 'button');
+// --- the pager --------------------------------------------------------------
+
+function nCases(n) {
+  return { cases: Array.from({ length: n }, (_, i) => aCase({ id: i + 1, display_name: 'Case ' + (i + 1) })), total: n };
+}
+
+function range(host) { return host.query('.cases-range').textContent; }
+
+function buttons(host) {
+  const all = host.queryAll('.cases-page-btn');
+  return { prev: all.find((b) => b.textContent === 'Previous'), next: all.find((b) => b.textContent === 'Next') };
+}
+
+test('the first page shows ten cases and the range', async () => {
+  const { host } = await mount({ cases: nCases(25), guide: GUIDE });
+  assert.equal(host.queryAll('.cases-row').length, 10);
+  assert.equal(range(host), '1\u201310 of 25');
+  assert.equal(host.queryAll('.cases-name')[0].textContent, 'Case 1');
 });
 
-test('with three or fewer there is no button to open the list', async () => {
-  const { host } = await mount({
-    cases: { cases: [1, 2, 3].map((n) => aCase({ id: n })), total: 3 }, guide: GUIDE,
+test('Next shows the following ten', async () => {
+  const { host } = await mount({ cases: nCases(25), guide: GUIDE });
+  buttons(host).next.click();
+  assert.equal(range(host), '11\u201320 of 25');
+  const names = host.queryAll('.cases-name').map((n) => n.textContent);
+  assert.equal(names.length, 10);
+  assert.equal(names[0], 'Case 11');
+  assert.equal(names[9], 'Case 20');
+});
+
+test('the last page shows what is left, and Next is disabled', async () => {
+  const { host } = await mount({ cases: nCases(25), guide: GUIDE });
+  const { next } = buttons(host);
+  next.click();
+  next.click();
+  assert.equal(host.queryAll('.cases-row').length, 5);
+  assert.equal(range(host), '21\u201325 of 25');
+  assert.equal(next.disabled, true);
+  next.click();
+  assert.equal(range(host), '21\u201325 of 25', 'Next went past the last page');
+});
+
+test('Previous is disabled on the first page and goes back', async () => {
+  const { host } = await mount({ cases: nCases(25), guide: GUIDE });
+  const { prev, next } = buttons(host);
+  assert.equal(prev.disabled, true);
+  assert.equal(next.disabled, false);
+  next.click();
+  assert.equal(prev.disabled, false);
+  prev.click();
+  assert.equal(range(host), '1\u201310 of 25');
+  assert.equal(prev.disabled, true);
+});
+
+test('with ten cases or fewer there is no pager', async () => {
+  for (const n of [1, 7, 10]) {
+    const { host } = await mount({ cases: nCases(n), guide: GUIDE });
+    assert.equal(host.queryAll('.cases-row').length, n);
+    assert.equal(host.queryAll('.cases-page-btn').length, 0, 'a pager for ' + n);
+    assert.equal(host.query('.cases-pager'), null);
+    assert.equal(host.query('.cases-range'), null);
+  }
+});
+
+test('with eleven cases there is a pager, and the second page holds one', async () => {
+  const { host } = await mount({ cases: nCases(11), guide: GUIDE });
+  assert.ok(host.query('.cases-pager'), 'there is no pager');
+  assert.equal(range(host), '1\u201310 of 11');
+  buttons(host).next.click();
+  assert.equal(host.queryAll('.cases-row').length, 1);
+  assert.equal(range(host), '11\u201311 of 11');
+});
+
+test('only the rows of the page are in the DOM', async () => {
+  const { host } = await mount({ cases: nCases(165), guide: GUIDE });
+  assert.equal(host.queryAll('.cases-row').length, 10);
+  const { next } = buttons(host);
+  for (let i = 0; i < 16; i += 1) next.click();
+  assert.equal(host.queryAll('.cases-row').length, 5);
+  assert.equal(range(host), '161\u2013165 of 165');
+  assert.equal(host.queryAll('.cases-name').length, 5);
+});
+
+test('the buttons are real buttons with their words, in the order of the tab', async () => {
+  const { host } = await mount({ cases: nCases(25), guide: GUIDE });
+  const all = host.all();
+  const order = all.filter((n) => n.classList.contains('cases-name') || n.classList.contains('cases-act') || n.classList.contains('cases-page-btn'));
+  const labels = order.map((n) => n.classList.contains('cases-page-btn') ? n.textContent : 'link');
+  assert.deepEqual(labels.slice(-2), ['Previous', 'Next'], 'the links come before the buttons');
+  host.queryAll('.cases-page-btn').forEach((b) => {
+    assert.equal(b.tagName, 'BUTTON');
+    assert.equal(b.type, 'button');
   });
-  assert.equal(host.queryAll('.cases-row').length, 3);
-  assert.equal(host.query('.cases-more'), null);
 });
 
-test('the button opens the list and closes it again', async () => {
-  const many = { cases: [1, 2, 3, 4, 5].map((n) => aCase({ id: n })), total: 5 };
-  const { host } = await mount({ cases: many, guide: GUIDE });
-  const button = host.query('.cases-more');
-  const group = host.query('.vk-list-rest');
-  button.click();
-  assert.equal(group.query('.vk-list-rows').children.length, 2);
-  assert.equal(group.classList.contains('vk-list-open'), true, 'the list did not open');
-  assert.equal(host.query('.cases-more').textContent, 'Show fewer');
-  assert.equal(host.query('.cases-more').getAttribute('aria-expanded'), 'true');
-  host.query('.cases-more').click();
-  assert.equal(group.classList.contains('vk-list-open'), false, 'the list did not close');
-  assert.equal(host.query('.cases-more').textContent, 'Read more (2 more)');
-  assert.equal(host.query('.cases-more').getAttribute('aria-expanded'), 'false');
+test('the range is read out when it changes', async () => {
+  const { host } = await mount({ cases: nCases(25), guide: GUIDE });
+  assert.equal(host.query('.cases-range').getAttribute('aria-live'), 'polite');
 });
 
-test('the button points at the list it opens', async () => {
-  const many = { cases: [1, 2, 3, 4].map((n) => aCase({ id: n })), total: 4 };
-  const { host } = await mount({ cases: many, guide: GUIDE });
-  const button = host.query('.cases-more');
+test('the buttons point at the list they turn', async () => {
+  const { host } = await mount({ cases: nCases(25), guide: GUIDE });
   const list = host.query('.cases-list');
   assert.ok(list.id, 'the list has no id to point at');
-  assert.equal(button.getAttribute('aria-controls'), list.id);
+  host.queryAll('.cases-page-btn').forEach((b) => assert.equal(b.getAttribute('aria-controls'), list.id));
+});
+
+test('the page is kept on the element only, and starts again on a new one', async () => {
+  const first = await mount({ cases: nCases(25), guide: GUIDE });
+  buttons(first.host).next.click();
+  assert.equal(range(first.host), '11\u201320 of 25');
+  const again = await mount({ cases: nCases(25), guide: GUIDE });
+  assert.equal(range(again.host), '1\u201310 of 25');
+});
+
+test('focus goes to the other button when the pressed one is disabled', async () => {
+  const { host } = await mount({ cases: nCases(25), guide: GUIDE });
+  const { prev, next } = buttons(host);
+  focused = next;
+  next.click();
+  assert.equal(next.disabled, false);
+  next.click();
+  assert.equal(next.disabled, true);
+  assert.equal(focused, prev, 'focus was lost with the button that became disabled');
+  prev.click();
+  assert.equal(focused, prev, 'focus moved though the button was still live');
+  prev.click();
+  assert.equal(prev.disabled, true);
+  assert.equal(focused, next);
+});
+
+test('the page does not scroll when the top of the card is in view', async () => {
+  const { host, card } = await mount({ cases: nCases(25), guide: GUIDE });
+  let scrolled = 0;
+  const heading = new Node('h2');
+  heading.classList.add('cases-heading');
+  heading.scrollIntoView = () => { scrolled += 1; };
+  card.appendChild(heading);
+  card.getBoundingClientRect = () => ({ top: 12 });
+  buttons(host).next.click();
+  assert.equal(scrolled, 0);
+});
+
+test('when the top of the card is above the window the heading comes back into view', async () => {
+  const { host, card } = await mount({ cases: nCases(25), guide: GUIDE });
+  const calls = [];
+  const heading = new Node('h2');
+  heading.classList.add('cases-heading');
+  heading.scrollIntoView = (opts) => { calls.push(opts); };
+  card.appendChild(heading);
+  card.getBoundingClientRect = () => ({ top: -300 });
+  buttons(host).next.click();
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].block, 'nearest');
+});
+
+test('a list that is shorter than the page the person was on shows the last page', async () => {
+  const { host } = await mount({ cases: nCases(25), guide: GUIDE });
+  buttons(host).next.click();
+  buttons(host).next.click();
+  assert.equal(range(host), '21\u201325 of 25');
+  host.cases = host.cases.slice(0, 12);
+  host.fill();
+  assert.equal(range(host), '11\u201312 of 12');
+  assert.equal(host.queryAll('.cases-row').length, 2);
+});
+
+test('there is no Read more on the cases card, and no markup is built from text', async () => {
+  assert.ok(!SOURCE.includes('cases-more'), 'the old button is still in the file');
+  assert.ok(!SOURCE.includes('Read more'), 'the old words are still in the file');
+  assert.ok(!SOURCE.includes('innerHTML'), 'the file builds markup from text');
+  assert.ok(!SOURCE.includes('insertAdjacentHTML'), 'the file builds markup from text');
+  assert.match(SOURCE, /var PAGE = 10;/);
 });
 
 test('the row offers the one thing a volunteer can do', async () => {
