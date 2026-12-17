@@ -244,7 +244,7 @@ carry. An editor (the staff of this app, `is_staff`) writes it; a volunteer read
 claims a task, marks it done and lets it go until it is done. A task is held by one person at a
 time: the others see who holds it by name, so nobody works on the same task twice, and only
 the holder can let it go. A task that is done stays done: everyone sees "Done by <name>", the
-server refuses to let it go (409), and the list puts the open tasks first and the done ones
+server refuses to let it go (409), the holder can undo a done they marked by mistake (the task stays theirs and is open again), and the list puts the open tasks first and the done ones
 after, each in the model's order. Each list shows one task to begin with, so a long list does not
 stretch the page, and "Read more (N more)" opens the rest of both.
 

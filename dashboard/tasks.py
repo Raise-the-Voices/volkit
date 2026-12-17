@@ -349,9 +349,11 @@ class TaskClaimView(APIView):
 
 
 class TaskCompleteView(APIView):
-    """POST that the holder of the task marked it as done.
+    """POST that the holder of the task marked it as done; DELETE that they take it back.
 
-    Only the holder can do this: the task is theirs until they let it go."""
+    Only the holder can do either: the task is theirs until they let it go.
+    Undoing a done is not a release: the task stays held by the same person,
+    and is open again."""
 
     permission_classes = [IsAuthenticated]
 
@@ -366,6 +368,17 @@ class TaskCompleteView(APIView):
             held.save(update_fields=["completed_at"])
         return Response({"id": task.id, "completed": True,
                          "completed_by": holder_of(held, request.user)})
+
+    def delete(self, request, pk):
+        """Take back a done that was marked by mistake. The claim stays."""
+        task = get_object_or_404(Task, pk=pk)
+        held = TaskClaim.objects.filter(task=task).first()
+        if held is None or held.user_id != request.user.id:
+            raise PermissionDenied("Only the person who holds the task can undo it.")
+        if held.completed_at:
+            held.completed_at = None
+            held.save(update_fields=["completed_at"])
+        return Response(status=204)
 
 
 urls = [
