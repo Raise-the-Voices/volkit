@@ -8,7 +8,7 @@ The Raise the Voices volunteer dashboard: one page, what is next for me.
 | Do this next | the task board's open tasks and user stories from the listed Taiga projects (narrowed by `VOLKIT_TASK_BOARD_TAG` when it is set), and this app's own tasks; the two lists are kept apart | the board's list is empty when `VOLKIT_TASK_BOARD_PROJECT` is unset, or when the listed projects hold nothing open (or nothing with the tag, when one is set) |
 | From the team: a little help? | newest 4 published posts, Ghost Content API | `VOLKIT_GHOST_URL` or `VOLKIT_GHOST_CONTENT_KEY` unset |
 | My articles | the person's own posts incl. drafts, Ghost Admin API, matched by email; only when the sign-in said the email is verified | `VOLKIT_GHOST_ADMIN_KEY` unset |
-| Cases that need a voice | the cases waiting for a report, from the cases app's attention endpoint, ten at a time with Previous and Next; the name as the case publishes it, a disclosed location, the case's own page | `VOLKIT_CASES_URL` unset |
+| Cases that need a voice | the cases waiting for a report, from the cases app's attention endpoint, six at a time with Previous and Next; the name as the case publishes it, a disclosed location, the case's own page | `VOLKIT_CASES_URL` unset |
 | Posts you can share | this app's own posts: who they are from, the facts they hold, where they point, and the page each one has of its own | never (the card is empty when there is no post to share) |
 
 Not built yet: Upcoming events (Mobilize and Google Calendar, push and pull), Learning,
@@ -224,9 +224,9 @@ on the cases app, named by `VOLKIT_CASES_URL`; unset, unreachable, slow or answe
 something unreadable, the list is empty and the card hides. A card with nothing to show is
 not on the page.
 
-The list shows ten cases at a time, with "Previous", the range ("11–20 of 165") and "Next"
-under it. The page the person is on is kept in memory only, so a reload starts at the first
-page. With ten cases or fewer there is no pager.
+The list shows six cases at a time, with "Previous", the range ("7–12 of 165") and "Next"
+over it, so the pager stays where the pointer is. The page the person is on is kept in
+memory only, so a reload starts at the first page. With six cases or fewer there is no pager.
 
 The staleness steps — 30 days without a report is stale, 90 is urgent — are the cases
 app's own, so the card and the app that holds the case say the same thing about it.

@@ -19,7 +19,7 @@
 
   // How many cases a page holds. The cases app sends every open case, and a
   // long list stretches the page down; the list is read a page at a time.
-  var PAGE = 10;
+  var PAGE = 6;
 
   // The list's own id, so the button that opens it can point at it.
   var COUNT = 0;
@@ -155,24 +155,45 @@
     }
 
     // The cases, one page of them under the other. Only the rows of the page
-    // the person is on are on the page; the pager under them turns the page.
+    // the person is on are on the page; the pager over them turns the page.
     // With no case to show, the card leaves the page, and with a page or less
     // there is no pager: the card shows nothing it does not need.
+    //
+    // The pager is over the list, not under it. The rows of a page are not all
+    // as high (a long name, a place that takes three lines), so the list is a
+    // different height on every page. Under the list, the pager would move on
+    // every turn, and the pointer that pressed Next would no longer be over it.
+    // Over the list, the pager stays where it is: the card's top does not move
+    // when the card's height changes.
     paint() {
       var list = document.createElement('ul');
       list.className = 'cases-list';
       list.id = this.listId;
       this.list = list;
-      var parts = [list];
+      // The list stands in a box of its own, and the box keeps the height (see
+      // settle): the rows stay together at the top of it, and the rail beside
+      // them is as long as the rows are, whatever the box holds under them.
+      var body = document.createElement('div');
+      body.className = 'cases-body';
+      body.appendChild(list);
+      this.body = body;
+      var parts = [];
       this.pager = null;
       if (this.cases.length > PAGE) {
         this.pager = this.makePager();
         parts.push(this.pager.root);
       }
+      parts.push(body);
       this.fill();
       this.replaceChildren.apply(this, parts);
       if (this.kit) this.kit.busy(this, false);
       this.show();
+      // The list is on the page now, so its rows can be measured.
+      this.settle();
+      if (!this.watching) {
+        this.watching = true;
+        this.watchWidth();
+      }
     }
 
     // The last page there is, counted from 0.
@@ -180,26 +201,71 @@
       return Math.max(0, Math.ceil(this.cases.length / PAGE) - 1);
     }
 
+    // The rows of the current page, in the list. The pager is not touched.
+    showRows() {
+      var host = this;
+      var first = this.page * PAGE;
+      var shown = this.cases.slice(first, first + PAGE);
+      this.list.replaceChildren.apply(this.list, shown.map(function (one) { return host.item(one); }));
+      return shown;
+    }
+
     // Put the rows of the current page in the list, and bring the pager into
     // step with it. The pager's own buttons stay where they are: a press that
     // rebuilt the button under the finger could be lost.
     fill() {
-      var host = this;
       // A list that has become shorter since the page was opened: the last
       // page there is, not an empty one.
       if (this.page > this.lastPage()) this.page = this.lastPage();
       var first = this.page * PAGE;
-      var shown = this.cases.slice(first, first + PAGE);
-      this.list.replaceChildren.apply(this.list, shown.map(function (one) { return host.item(one); }));
+      var shown = this.showRows();
       if (!this.pager) return;
       var total = this.cases.length;
-      // The range, with an en dash: "11\u201320 of 165".
+      // The range, with an en dash: "7\u201312 of 165".
       this.pager.range.textContent = (first + 1) + '\u2013' + (first + shown.length) + ' of ' + total;
       this.pager.prev.disabled = this.page === 0;
       this.pager.next.disabled = this.page === this.lastPage();
     }
 
-    // The row under the list: Previous, the range, Next. The range is read out
+    // The list's box is as high as its tallest page, from the first paint on. A page
+    // of short rows would otherwise make the card shorter, and the next page
+    // taller again. The grid measures the card each time its height changes and
+    // sorts the card's place in the page again: a card that changes height on a
+    // turn was seen pushed down the page, and a press that landed while the grid
+    // moved the card was lost. With the height held, a turn changes what is in
+    // the card and not how big the card is, so the grid has nothing to lay out
+    // again. Every page is measured once, here, before the person can press
+    // anything; the width is what changes the rows, so a card of another width is
+    // measured again.
+    settle() {
+      var list = this.list;
+      if (!list || !this.pager || typeof list.getBoundingClientRect !== 'function') return;
+      var keep = this.page;
+      var tallest = 0;
+      this.body.style.minHeight = '';
+      for (var page = 0; page <= this.lastPage(); page += 1) {
+        this.page = page;
+        this.showRows();
+        tallest = Math.max(tallest, list.getBoundingClientRect().height);
+      }
+      this.page = keep;
+      this.showRows();
+      this.body.style.minHeight = tallest + 'px';
+      this.heldWidth = this.getBoundingClientRect().width;
+    }
+
+    // The card's width changed: the rows are laid out again, so the held height
+    // is measured again. A change of height alone is not a reason: the list's own
+    // height is what is held.
+    watchWidth() {
+      var host = this;
+      if (typeof ResizeObserver !== 'function') return;
+      new ResizeObserver(function () {
+        if (host.getBoundingClientRect().width !== host.heldWidth) host.settle();
+      }).observe(this);
+    }
+
+    // The row over the list: Previous, the range, Next. The range is read out
     // when it changes, so a person who cannot see the list still hears where
     // they are.
     makePager() {
@@ -232,8 +298,8 @@
 
     // Turn the page by one. A button that has just become the last one it can
     // press is disabled, and a disabled button cannot keep the keyboard: focus
-    // goes to the other one, so it is never lost. The card's top stays in view:
-    // when a new page starts above the window, the heading is brought back.
+    // goes to the other one, so it is never lost. The page does not scroll: the
+    // pager is where the pointer is, and the new page starts right under it.
     turn(step) {
       var wanted = this.page + step;
       if (wanted < 0 || wanted > this.lastPage()) return;
@@ -243,24 +309,6 @@
       var pressed = step < 0 ? pager.prev : pager.next;
       var other = step < 0 ? pager.next : pager.prev;
       if (pressed.disabled && typeof other.focus === 'function') other.focus();
-      this.keepInView();
-    }
-
-    // If the top of the card is above the window, bring the card's heading into
-    // view. Otherwise the page does not move.
-    keepInView() {
-      var card = this.closest('.card');
-      if (!card || typeof card.getBoundingClientRect !== 'function') return;
-      if (card.getBoundingClientRect().top >= 0) return;
-      // The heading is the card's own, or, when the card is under a band, the
-      // band's name that the card is labelled by.
-      var heading = card.querySelector('.cases-heading');
-      var labelled = card.getAttribute('aria-labelledby');
-      if (!heading && labelled && typeof document.getElementById === 'function') {
-        heading = document.getElementById(labelled);
-      }
-      var target = heading || card;
-      if (typeof target.scrollIntoView === 'function') target.scrollIntoView({ block: 'nearest' });
     }
 
     // One case: the name, the status and where it is, how long ago it was last

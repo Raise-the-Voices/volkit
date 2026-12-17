@@ -288,33 +288,32 @@ function buttons(host) {
   return { prev: all.find((b) => b.textContent === 'Previous'), next: all.find((b) => b.textContent === 'Next') };
 }
 
-test('the first page shows ten cases and the range', async () => {
+test('the first page shows six cases and the range', async () => {
   const { host } = await mount({ cases: nCases(25), guide: GUIDE });
-  assert.equal(host.queryAll('.cases-row').length, 10);
-  assert.equal(range(host), '1\u201310 of 25');
+  assert.equal(host.queryAll('.cases-row').length, 6);
+  assert.equal(range(host), '1\u20136 of 25');
   assert.equal(host.queryAll('.cases-name')[0].textContent, 'Case 1');
 });
 
-test('Next shows the following ten', async () => {
+test('Next shows the following six', async () => {
   const { host } = await mount({ cases: nCases(25), guide: GUIDE });
   buttons(host).next.click();
-  assert.equal(range(host), '11\u201320 of 25');
+  assert.equal(range(host), '7\u201312 of 25');
   const names = host.queryAll('.cases-name').map((n) => n.textContent);
-  assert.equal(names.length, 10);
-  assert.equal(names[0], 'Case 11');
-  assert.equal(names[9], 'Case 20');
+  assert.equal(names.length, 6);
+  assert.equal(names[0], 'Case 7');
+  assert.equal(names[5], 'Case 12');
 });
 
 test('the last page shows what is left, and Next is disabled', async () => {
   const { host } = await mount({ cases: nCases(25), guide: GUIDE });
   const { next } = buttons(host);
-  next.click();
-  next.click();
-  assert.equal(host.queryAll('.cases-row').length, 5);
-  assert.equal(range(host), '21\u201325 of 25');
+  for (let i = 0; i < 4; i += 1) next.click();
+  assert.equal(host.queryAll('.cases-row').length, 1);
+  assert.equal(range(host), '25\u201325 of 25');
   assert.equal(next.disabled, true);
   next.click();
-  assert.equal(range(host), '21\u201325 of 25', 'Next went past the last page');
+  assert.equal(range(host), '25\u201325 of 25', 'Next went past the last page');
 });
 
 test('Previous is disabled on the first page and goes back', async () => {
@@ -325,12 +324,12 @@ test('Previous is disabled on the first page and goes back', async () => {
   next.click();
   assert.equal(prev.disabled, false);
   prev.click();
-  assert.equal(range(host), '1\u201310 of 25');
+  assert.equal(range(host), '1\u20136 of 25');
   assert.equal(prev.disabled, true);
 });
 
-test('with ten cases or fewer there is no pager', async () => {
-  for (const n of [1, 7, 10]) {
+test('with six cases or fewer there is no pager', async () => {
+  for (const n of [1, 4, 6]) {
     const { host } = await mount({ cases: nCases(n), guide: GUIDE });
     assert.equal(host.queryAll('.cases-row').length, n);
     assert.equal(host.queryAll('.cases-page-btn').length, 0, 'a pager for ' + n);
@@ -339,31 +338,32 @@ test('with ten cases or fewer there is no pager', async () => {
   }
 });
 
-test('with eleven cases there is a pager, and the second page holds one', async () => {
-  const { host } = await mount({ cases: nCases(11), guide: GUIDE });
+test('with seven cases there is a pager, and the second page holds one', async () => {
+  const { host } = await mount({ cases: nCases(7), guide: GUIDE });
   assert.ok(host.query('.cases-pager'), 'there is no pager');
-  assert.equal(range(host), '1\u201310 of 11');
+  assert.equal(range(host), '1\u20136 of 7');
   buttons(host).next.click();
   assert.equal(host.queryAll('.cases-row').length, 1);
-  assert.equal(range(host), '11\u201311 of 11');
+  assert.equal(range(host), '7\u20137 of 7');
 });
 
 test('only the rows of the page are in the DOM', async () => {
   const { host } = await mount({ cases: nCases(165), guide: GUIDE });
-  assert.equal(host.queryAll('.cases-row').length, 10);
+  assert.equal(host.queryAll('.cases-row').length, 6);
   const { next } = buttons(host);
-  for (let i = 0; i < 16; i += 1) next.click();
-  assert.equal(host.queryAll('.cases-row').length, 5);
-  assert.equal(range(host), '161\u2013165 of 165');
-  assert.equal(host.queryAll('.cases-name').length, 5);
+  // 165 cases are 28 pages: 27 presses reach the last one.
+  for (let i = 0; i < 27; i += 1) next.click();
+  assert.equal(host.queryAll('.cases-row').length, 3);
+  assert.equal(range(host), '163\u2013165 of 165');
+  assert.equal(host.queryAll('.cases-name').length, 3);
 });
 
-test('the buttons are real buttons with their words, in the order of the tab', async () => {
+test('the buttons are real buttons with their words, and come before the rows in the tab order', async () => {
   const { host } = await mount({ cases: nCases(25), guide: GUIDE });
   const all = host.all();
   const order = all.filter((n) => n.classList.contains('cases-name') || n.classList.contains('cases-act') || n.classList.contains('cases-page-btn'));
   const labels = order.map((n) => n.classList.contains('cases-page-btn') ? n.textContent : 'link');
-  assert.deepEqual(labels.slice(-2), ['Previous', 'Next'], 'the links come before the buttons');
+  assert.deepEqual(labels.slice(0, 2), ['Previous', 'Next'], 'the buttons come after the links');
   host.queryAll('.cases-page-btn').forEach((b) => {
     assert.equal(b.tagName, 'BUTTON');
     assert.equal(b.type, 'button');
@@ -385,60 +385,134 @@ test('the buttons point at the list they turn', async () => {
 test('the page is kept on the element only, and starts again on a new one', async () => {
   const first = await mount({ cases: nCases(25), guide: GUIDE });
   buttons(first.host).next.click();
-  assert.equal(range(first.host), '11\u201320 of 25');
+  assert.equal(range(first.host), '7\u201312 of 25');
   const again = await mount({ cases: nCases(25), guide: GUIDE });
-  assert.equal(range(again.host), '1\u201310 of 25');
+  assert.equal(range(again.host), '1\u20136 of 25');
 });
 
 test('focus goes to the other button when the pressed one is disabled', async () => {
   const { host } = await mount({ cases: nCases(25), guide: GUIDE });
   const { prev, next } = buttons(host);
   focused = next;
-  next.click();
+  for (let i = 0; i < 3; i += 1) next.click();
   assert.equal(next.disabled, false);
   next.click();
   assert.equal(next.disabled, true);
   assert.equal(focused, prev, 'focus was lost with the button that became disabled');
   prev.click();
   assert.equal(focused, prev, 'focus moved though the button was still live');
-  prev.click();
+  for (let i = 0; i < 3; i += 1) prev.click();
   assert.equal(prev.disabled, true);
   assert.equal(focused, next);
 });
 
-test('the page does not scroll when the top of the card is in view', async () => {
+test('a turn never scrolls the page', async () => {
   const { host, card } = await mount({ cases: nCases(25), guide: GUIDE });
   let scrolled = 0;
   const heading = new Node('h2');
   heading.classList.add('cases-heading');
   heading.scrollIntoView = () => { scrolled += 1; };
   card.appendChild(heading);
-  card.getBoundingClientRect = () => ({ top: 12 });
+  card.scrollIntoView = () => { scrolled += 1; };
+  // Even with the top of the card above the window: the pager is over the list,
+  // so the page that follows starts right under the pointer.
+  card.getBoundingClientRect = () => ({ top: -300 });
   buttons(host).next.click();
+  buttons(host).prev.click();
   assert.equal(scrolled, 0);
 });
 
-test('when the top of the card is above the window the heading comes back into view', async () => {
-  const { host, card } = await mount({ cases: nCases(25), guide: GUIDE });
-  const calls = [];
-  const heading = new Node('h2');
-  heading.classList.add('cases-heading');
-  heading.scrollIntoView = (opts) => { calls.push(opts); };
-  card.appendChild(heading);
-  card.getBoundingClientRect = () => ({ top: -300 });
-  buttons(host).next.click();
-  assert.equal(calls.length, 1);
-  assert.equal(calls[0].block, 'nearest');
+// --- the pager stays where the pointer is -------------------------------------
+//
+// What these hold, and what they do not: the browser's layout is not here, so a
+// small model of it stands in. A row is as high as its name says, the list is as
+// high as its rows or its min-height, whichever is more, and the pager's top is
+// the sum of what is over it. That is the part of the layout the component
+// decides: the order of the pager and the list, and the height the list keeps.
+// Whether the grid then leaves the card alone was measured in a browser, with a
+// real mouse, on the real dashboard (the pull request says how).
+
+// The height a row has in the model, from the number in the case's name.
+let scale = 1;
+const rowHeight = (li) => scale * (60 + 40 * (Number(li.query('.cases-name').textContent.replace(/\D/g, '')) % 13));
+
+function withLayout(width, fn) {
+  const saved = Node.prototype.getBoundingClientRect;
+  const state = { width };
+  scale = 1;
+  Object.defineProperty(state, 'scale', { set(v) { scale = v; } });
+  Node.prototype.getBoundingClientRect = function () {
+    // The list is as high as its rows; its box is that or its min-height.
+    const rowsOf = (list) => list.children.reduce((sum, li) => sum + rowHeight(li), 0);
+    if (this.classList.contains('cases-list')) return { top: 0, height: rowsOf(this), width: state.width };
+    if (this.classList.contains('cases-body')) {
+      const min = parseFloat(this.style.minHeight || '0') || 0;
+      return { top: 0, height: Math.max(this.children.reduce((sum, list) => sum + rowsOf(list), 0), min), width: state.width };
+    }
+    return { top: 0, height: 0, width: state.width };
+  };
+  return Promise.resolve(fn(state)).finally(() => {
+    if (saved) Node.prototype.getBoundingClientRect = saved;
+    else delete Node.prototype.getBoundingClientRect;
+  });
+}
+
+// What the card holds over the pager, and what it holds in the list.
+const listHeight = (host) => host.query('.cases-body').getBoundingClientRect().height;
+const aboveThePager = (host) => host.all().slice(0, host.all().indexOf(host.query('.cases-pager'))).filter((n) => n.parentNode === host);
+
+test('the pager is over the list, so no row can move it', async () => {
+  const { host } = await mount({ cases: nCases(25), guide: GUIDE });
+  assert.equal(host.children[0].classList.contains('cases-pager'), true, 'the pager is not the first thing in the card');
+  assert.equal(host.children[1].classList.contains('cases-body'), true);
+  assert.equal(host.children[1].children[0].classList.contains('cases-list'), true);
+  assert.equal(aboveThePager(host).length, 0, 'something stands over the pager');
 });
+
+test('the list is as high as its tallest page from the first paint, so no turn changes the card', () => withLayout(600, async () => {
+  const { host } = await mount({ cases: nCases(165), guide: GUIDE });
+  const { next, prev } = buttons(host);
+  const first = listHeight(host);
+  const seen = [first];
+  for (let i = 0; i < 27; i += 1) { next.click(); seen.push(listHeight(host)); }
+  for (let i = 0; i < 27; i += 1) { prev.click(); seen.push(listHeight(host)); }
+  assert.deepEqual([...new Set(seen)], [first], 'a turn changed the height of the card');
+  assert.ok(first > 0);
+}));
+
+test('the held height is the tallest page, not the first one', () => withLayout(600, async () => {
+  const { host } = await mount({ cases: nCases(165), guide: GUIDE });
+  // Page heights in the model, worked out by hand from the rows' own heights.
+  const heights = [];
+  const names = nCases(165).cases.map((c) => c.display_name);
+  for (let p = 0; p < 28; p += 1) {
+    heights.push(names.slice(p * 6, p * 6 + 6).reduce((sum, n) => sum + 60 + 40 * (Number(n.replace(/\D/g, '')) % 13), 0));
+  }
+  assert.ok(Math.max(...heights) > heights[0], 'the model has no page taller than the first');
+  assert.equal(listHeight(host), Math.max(...heights));
+}));
+
+test('a card of another width measures its pages again', () => withLayout(600, async (state) => {
+  const { host } = await mount({ cases: nCases(165), guide: GUIDE });
+  const held = parseFloat(host.query('.cases-body').style.minHeight);
+  assert.ok(held > 0);
+  // The card's width changes, and the rows with it: the model's rows are shorter.
+  state.width = 300;
+  state.scale = 0.5;
+  host.settle();
+  const now = parseFloat(host.query('.cases-body').style.minHeight);
+  assert.ok(now < held, 'the old width\'s height is still held');
+  assert.equal(host.page, 0, 'measuring moved the page the person is on');
+  assert.equal(range(host), '1\u20136 of 165', 'measuring changed what the pager says');
+}));
 
 test('a list that is shorter than the page the person was on shows the last page', async () => {
   const { host } = await mount({ cases: nCases(25), guide: GUIDE });
-  buttons(host).next.click();
-  buttons(host).next.click();
-  assert.equal(range(host), '21\u201325 of 25');
-  host.cases = host.cases.slice(0, 12);
+  for (let i = 0; i < 4; i += 1) buttons(host).next.click();
+  assert.equal(range(host), '25\u201325 of 25');
+  host.cases = host.cases.slice(0, 8);
   host.fill();
-  assert.equal(range(host), '11\u201312 of 12');
+  assert.equal(range(host), '7\u20138 of 8');
   assert.equal(host.queryAll('.cases-row').length, 2);
 });
 
@@ -447,7 +521,7 @@ test('there is no Read more on the cases card, and no markup is built from text'
   assert.ok(!SOURCE.includes('Read more'), 'the old words are still in the file');
   assert.ok(!SOURCE.includes('innerHTML'), 'the file builds markup from text');
   assert.ok(!SOURCE.includes('insertAdjacentHTML'), 'the file builds markup from text');
-  assert.match(SOURCE, /var PAGE = 10;/);
+  assert.match(SOURCE, /var PAGE = 6;/);
 });
 
 test('the row offers the one thing a volunteer can do', async () => {
