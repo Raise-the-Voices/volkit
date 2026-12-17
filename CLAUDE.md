@@ -289,11 +289,17 @@ section (`"section"` in the dashboard file), so it has a heading of its own and 
 editor's button in the same row. A post says who it is from, the facts it holds and where
 it points. It holds the link and the facts, never words to post: the words are the
 volunteer's, and nothing here is written for them to copy and paste. The list is this
-app's own; an editor (the staff of this app, `is_staff`) writes it in the page or in the
-admin, a volunteer reads it. A post that is not offered is not on the board. With no post
-to share, the section is not there for a volunteer; an editor still sees it, to add one.
-Two posts are on show to begin with; "Read more (N more)" opens the rest, as in "Do this
-next". `dashboard/static/amplify/schema.mjs` holds the rules of the form and exports
+app's own for what is written by hand: an editor (the staff of this app, `is_staff`) writes
+it in the page or in the admin, a volunteer reads it. Beside them are the site's own latest
+public posts, read from Ghost (`ghost.client.public_posts`, the Content API, cached five
+minutes): one list, newest first, the latest ten, each item with a quiet tag, "Ghost" or "By
+hand". Ghost is read only and nothing of it is stored: a Ghost item is from "Raise the
+Voices", its words are Ghost's excerpt cut to 300, its facts the day it was published and
+up to three tags, and its share link is Ghost's own address, never a page of this app (the
+`/amplify/<id>/` page is for hand posts only). Ghost unset or down leaves the hand posts. A
+post that is not offered is not on the board. With no post to share, the section is not
+there for a volunteer; an editor still sees it, to add one. Three posts are on show to
+begin with; "Read more (N more)" opens the rest, as in "Do this next". `dashboard/static/amplify/schema.mjs` holds the rules of the form and exports
 `LIMITS`, which a test holds to the model's own limits; the vendored Zod checks the form
 before it is sent, and the server checks it again.
 
@@ -302,7 +308,10 @@ Every post has a page of its own, `/amplify/<id>/`, and that is the link the sha
 where the post points, and the Open Graph tags a link preview needs. The page is public,
 because a post is made to be shared; the address is built from the request, so it is right
 on whatever host this app is answered on. A share is written down per person (`PostShare`),
-and the card says "Shared" beside a post this person has shared; nobody else sees it.
+and the card says "Shared" beside a post this person has shared; nobody else sees it. A
+share of a Ghost post is the post's id (`ghost:<id>`) in `PostShare.ghost_id`, with no post
+key; exactly one of the two is set, and only an id in the current read of Ghost is accepted.
+`/api/activity/mine/` lists it, titled from the cached read while the post is in it.
 
 ## The "Ask a company to help" card
 

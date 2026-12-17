@@ -76,9 +76,10 @@ Endpoints, scopes and the flow: `trust_claim_backend/docs/sso-integration.md`.
 | `/api/tasks/<id>/` | GET, PUT, DELETE one task (an editor writes) |
 | `/api/tasks/<id>/claim/` | POST that this person took the task on; DELETE that they let it go (409 once the task is done) |
 | `/api/tasks/<id>/complete/` | POST that the holder marked the task as done; DELETE that they take it back (the holder only; the claim stays) |
-| `/api/amplify/` | GET the posts to share; POST a new one (an editor only) |
+| `/api/amplify/` | GET the posts to share: the hand-written ones and the site's latest from Ghost, newest first, ten at most, each with a `source` (`hand` or `ghost`); POST a new hand post (an editor only) |
 | `/api/amplify/<id>/` | GET, PUT, DELETE one post (an editor writes) |
 | `/api/amplify/<id>/share/` | POST that this person shared the post |
+| `/api/amplify/ghost:<ghost id>/share/` | POST that this person shared a post of the site's; the id must be in the current read of Ghost, else 404 |
 | `/api/asks/` | GET the asks to put to a company; POST a new one (an editor only) |
 | `/api/asks/<id>/` | GET, PUT, DELETE one ask (an editor writes) |
 | `/api/asks/<id>/draft/` | GET, POST, DELETE this person's own words for the ask |
@@ -176,14 +177,21 @@ so a post sent on WhatsApp or Bluesky arrives with a proper preview. The address
 out from the request, so it is right on whatever host the app is answered on.
 
 Sharing is written down, one person at a time: a post this person has shared says "Shared"
-beside it. Nobody else sees that, and nobody else can take it away.
+beside it (for a Ghost post the record is its id and nothing else). Nobody else sees that, and nobody else can take it away.
 
-Two posts are on show to begin with, so a long list does not stretch the page down.
+Three posts are on show to begin with, so a long list does not stretch the page down.
 "Read more (N more)" opens the rest and "Show fewer" closes it again.
 
-The list is this app's own. An editor (the staff of this app) writes the posts, in the page
-itself or in the admin; a volunteer reads them. A post that is not offered is not on the
-board. The newest post is first. The count beside the card's title says how many are
+The list is one list of two sources, newest first, ten at most, and each post says which
+in a quiet tag: "By hand" or "Ghost". The hand posts are this app's own: an editor (the
+staff of this app) writes them, in the page itself or in the admin. The others are the
+site's latest public posts, read from Ghost with the Content API
+(`VOLKIT_GHOST_URL`, `VOLKIT_GHOST_CONTENT_KEY`). Ghost is read only and nothing is
+copied: a post is shown while the five-minute read holds it. A Ghost post is from "Raise
+the Voices"; its words are Ghost's own excerpt (cut to 300 characters), its facts the day
+it was published and up to three tags, and every share button carries Ghost's own address
+for it, not a page of this app. Ghost unset, down or slow: the hand posts still show. A
+post that is not offered is not on the board. The count beside the card's title says how many are
 waiting.
 
 The card brings its own section (`"section": "dashboard/amplify.html"` in the dashboard
@@ -482,7 +490,7 @@ backend decides what the viewer may see; this app holds no permissions.
 
 `/`, `/d/<dashboard>/`, `/onboarding/`, `/amplify/<id>/`, `/tasks/<id>/`,
 `/api/articles/team/`, `/api/articles/mine/`, `/api/amplify/`,
-`/api/amplify/<id>/`, `/api/amplify/<id>/share/`, `/api/cases/`, `/api/asks/`,
+`/api/amplify/<id>/`, `/api/amplify/<id>/share/`, `/api/amplify/ghost:<id>/share/`, `/api/cases/`, `/api/asks/`,
 `/api/asks/<id>/`, `/api/asks/<id>/draft/`, `/api/activity/mine/`, `/api/news/`,
 `/static/embed/volkit.js`, `/static/embed/volkit.css`, `/static/embed/grid.js`,
 `/static/amplify.js`, `/static/amplify/schema.mjs`, `/static/cases.js`,
