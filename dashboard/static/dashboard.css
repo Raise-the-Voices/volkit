@@ -674,10 +674,8 @@ volkit-team { display: grid; gap: var(--theme-space-12); }
 .team-badge-you { background: var(--theme-team-you); font-size: var(--theme-size-label); }
 .team-name { flex: 1; font: var(--theme-weight-bold) var(--theme-size-card-title)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink); }
 .team-role { font: var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); text-align: right; }
-/* The pager under the list: Previous at one end, Next at the other, and the
-   range between them. The two buttons have the quiet look of the other text
-   buttons, and a finger's height. A button that cannot be pressed is muted and
-   does not answer the pointer. */
+/* The button that opens the rest of the list, and closes it again: the same
+   quiet look as the other text buttons, on a line of its own under the list. */
 .team-more { display: block; width: fit-content; margin-top: var(--theme-space-8); font: var(--theme-weight-bold) var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-accent-deep); background: transparent; border: var(--theme-hairline) solid var(--theme-border-strong); border-radius: var(--theme-radius); padding: var(--theme-space-8) var(--theme-space-16); cursor: pointer; }
 .team-more:hover { background: var(--theme-neutral-soft); border-color: var(--theme-accent); }
 .team-more:focus-visible { outline: var(--theme-focus-ring) solid var(--theme-accent); outline-offset: var(--theme-focus-ring); }
