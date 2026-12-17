@@ -151,8 +151,8 @@ time, and everyone sees who holds it. A task that is done stays done: everyone s
 and who did it, and it cannot be let go. The holder can take back a done they marked by mistake. Open tasks come first, done ones after. The newest
 task is first, unless the editor has given an order.
 
-The list shows three tasks to begin with, so a long list does not stretch the page down.
-"Read all (N)" opens the rest and "Show fewer" closes it again.
+The list shows one task to begin with, so a long list does not stretch the page down.
+"Read more (N more)" opens the rest and "Show fewer" closes it again.
 
 The card brings its own section (`"section": "dashboard/next.html"` in the dashboard file),
 so it can have a heading of its own and the editor's button in the same row.
