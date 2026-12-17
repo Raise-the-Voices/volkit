@@ -12,6 +12,7 @@ from django.urls import reverse
 
 from ghost import client as ghost_client
 
+from . import amplify
 from .cards import cards_for, load_dashboard
 from .cases import stale_cases
 from .certificates import case_advocate_progress, certificates
@@ -106,7 +107,7 @@ def dashboard(request, dashboard="home"):
         "has_tasks": Task.objects.filter(active=True).exists() or bool(task_views.board_tasks()),
         # The Amplify section: the same shape, with the posts there are to share.
         "can_edit_posts": request.user.is_staff,
-        "post_count": ShareablePost.objects.filter(active=True).count(),
+        "post_count": amplify.waiting(),
         # The "Ask a company to help" card inside the Amplify section: it is
         # there only when there is an ask to put to a company.
         "ask_count": CompanyAsk.objects.filter(active=True).count(),

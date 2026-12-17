@@ -157,6 +157,26 @@ def web_url(url):
     return isinstance(url, str) and url.startswith("https://")
 
 
+def readable_ghost_posts():
+    """The Ghost posts the list can show, each with its time: [(datetime, post)].
+    A post without a date or an https link is left out and logged."""
+    readable = []
+    for post in ghost_posts():
+        when = published(post)
+        if when is None or not web_url(post.get("url")):
+            log.warning("amplify: a ghost post without a date or an https link is left out")
+            continue
+        readable.append((when, post))
+    return readable
+
+
+def waiting():
+    """How many posts the list holds: the hand ones and Ghost's, ten at most.
+    It is what decides whether a volunteer has a section at all."""
+    hand = ShareablePost.objects.filter(active=True)[:LIST_MAX].count()
+    return min(LIST_MAX, hand + len(readable_ghost_posts()))
+
+
 class PostListView(PostsMixin, APIView):
     """GET the posts; POST a new one. A write is for the editors."""
 
@@ -174,12 +194,7 @@ class PostListView(PostsMixin, APIView):
                      .values_list("ghost_id", flat=True))
         dated = [(post.created_at, data) for post, data in
                  zip(posts, PostSerializer(posts, many=True, context=context).data)]
-        for post in ghost_posts():
-            when = published(post)
-            if when is None or not web_url(post.get("url")):
-                log.warning("amplify: a ghost post without a date or an https link is left out")
-                continue
-            dated.append((when, ghost_item(post, when, shared)))
+        dated += [(when, ghost_item(post, when, shared)) for when, post in readable_ghost_posts()]
         dated.sort(key=lambda pair: pair[0], reverse=True)
         return Response({
             "posts": [data for _, data in dated[:LIST_MAX]],

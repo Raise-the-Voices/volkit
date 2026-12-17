@@ -235,3 +235,43 @@ def test_the_editor_has_no_controls_on_a_post_that_is_ghosts():
 def test_the_card_builds_nothing_from_text():
     js = (STATIC / "amplify.js").read_text()
     assert "innerHTML" not in js and "insertAdjacentHTML" not in js
+
+
+def page(client, user):
+    client.force_login(user)
+    return client.get("/").content.decode()
+
+
+@override_settings(**GHOST)
+def test_a_volunteer_has_the_section_when_only_ghost_has_posts(client, started):
+    with ghost(gpost(1, 3), gpost(2, 4)):
+        html = page(client, started)
+    assert "<volkit-amplify" in html and "2 waiting" in html
+
+
+@override_settings(**GHOST)
+def test_the_count_is_the_list_not_the_sum_of_two(client, started):
+    for n in range(1, 8):
+        hand(f"h{n}", n)
+    with ghost(*[gpost(n, 7 + n) for n in range(1, 8)]):
+        assert "10 waiting" in page(client, started)
+
+
+@override_settings(**GHOST)
+def test_a_volunteer_has_no_section_with_nothing_to_share(client, started):
+    with ghost():
+        assert "<volkit-amplify" not in page(client, started)
+
+
+@override_settings(**GHOST)
+def test_an_editor_still_sees_the_section_to_add_one(client, editor):
+    with down():
+        html = page(client, editor)
+    assert "<volkit-amplify" in html and "waiting" not in html
+
+
+@override_settings(**GHOST)
+def test_ghost_down_leaves_the_count_of_the_hand_posts(client, started):
+    hand("h", 1)
+    with down():
+        assert "1 waiting" in page(client, started)
