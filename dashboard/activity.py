@@ -31,6 +31,9 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from ghost import client
+
+from .amplify import GHOST_AUTHOR, GHOST_PREFIX, GHOST_UNTITLED, LIST_MAX
 from .models import OnboardingState, PostShare, ShareablePost, TaskClaim
 from .onboarding import onboarding_list
 
@@ -96,17 +99,20 @@ def entries_of(user, limit):
             claim.created_at.isoformat(),
         ))
 
+    # A Ghost post's title is not kept here: it comes from the cached read of
+    # Ghost while the post is still in it, and is a generic line after that.
+    ghost = {GHOST_PREFIX + p["id"]: p for p in client.cached_public_posts(LIST_MAX) or []}
     for share in (PostShare.objects.filter(user=user)
                   .select_related("post")
                   .order_by("-created_at")[:limit]):
-        entries.append(entry(
-            KIND_SHARED,
-            f"share-{share.id}",
-            share.post.summary,
-            share.post.author,
-            share.post.source_url,
-            share.created_at.isoformat(),
-        ))
+        if share.post_id:
+            title, detail, url = share.post.summary, share.post.author, share.post.source_url
+        else:
+            post = ghost.get(share.ghost_id)
+            title = post["title"] if post else GHOST_UNTITLED
+            detail, url = GHOST_AUTHOR, post["url"] if post else ""
+        entries.append(entry(KIND_SHARED, f"share-{share.id}", title, detail, url,
+                             share.created_at.isoformat()))
 
     entries.extend(onboarding_entries(user, limit))
 

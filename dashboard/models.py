@@ -199,6 +199,10 @@ class TaskClaim(models.Model):
         return f"{self.user} claimed {self.task}"
 
 
+# "ghost:" and a Ghost id (24 characters today), with room to spare.
+GHOST_ID_MAX = 64
+
+
 class ShareablePost(models.Model):
     """A post a volunteer can share: who it is from, what it is about, the facts
     it holds, and where it points.
@@ -242,18 +246,32 @@ class PostShare(models.Model):
     """That one person shared a post. It is nobody else's business.
 
     A share is one person's: nobody else sees it, and nobody else can take it
-    away. It is kept so the card can say the post has been shared."""
+    away. It is kept so the card can say the post has been shared.
+
+    The post is one of this app's own (`post`) or a post of the site's, which
+    Ghost keeps (`ghost_id`, "ghost:<Ghost's id>"). Exactly one is set. Nothing of
+    the Ghost post is copied here: only its id."""
 
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="post_shares")
-    post = models.ForeignKey(ShareablePost, on_delete=models.CASCADE, related_name="shares")
+    post = models.ForeignKey(ShareablePost, on_delete=models.CASCADE, related_name="shares",
+                             null=True, blank=True)
+    ghost_id = models.CharField(max_length=GHOST_ID_MAX, null=True, blank=True,
+                                help_text="The Ghost post's id, as ghost:<id>, when the post is the site's.")
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        constraints = [models.UniqueConstraint(fields=["user", "post"], name="uniq_post_share")]
+        constraints = [
+            models.UniqueConstraint(fields=["user", "post"], name="uniq_post_share"),
+            models.UniqueConstraint(fields=["user", "ghost_id"], name="uniq_ghost_share"),
+            models.CheckConstraint(
+                condition=(models.Q(post__isnull=False, ghost_id__isnull=True)
+                           | models.Q(post__isnull=True, ghost_id__isnull=False)),
+                name="post_share_one_post"),
+        ]
         ordering = ["-created_at"]
 
     def __str__(self):
-        return f"{self.user} shared {self.post}"
+        return f"{self.user} shared {self.post or self.ghost_id}"
 
 
 class CompanyAsk(models.Model):
