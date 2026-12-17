@@ -420,3 +420,18 @@ def test_every_space_step_is_used_somewhere():
     for name in tokens:
         if name.startswith("--theme-space-"):
             assert name in used, f"{name} is in the theme, and no rule names it"
+
+
+def test_the_cards_of_a_list_are_the_same_room_apart_closed_or_open():
+    """The first row kept back sits in a list of its own, so the rule between
+    sibling cards never reaches it: it carries the same room itself. A link
+    alone in a card's actions takes no margin of its own, so a board row's link
+    sits where a task's first button does."""
+    css = (STATIC / "dashboard.css").read_text()
+    sibling = re.search(r"\.next-item \+ \.next-item\s*\{([^}]*)\}", css)
+    first = re.search(r"\.next-list \.vk-list-rest \.next-item:first-child\s*\{([^}]*)\}", css)
+    assert sibling and first, "a rule for the room between cards is missing"
+    assert sibling.group(1).strip() == first.group(1).strip(), "the two rooms differ"
+    assert "var(--theme-space-12)" in first.group(1)
+    alone = re.search(r"\.next-actions > \.next-board-link:only-child\s*\{([^}]*)\}", css)
+    assert alone and "margin-top: 0" in alone.group(1)
