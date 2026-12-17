@@ -177,7 +177,7 @@ during it.
   The type scale is `--theme-size-*`, one step per job, and it is a ladder: the steps go
   down. The spacing scale is `--theme-space-*`; the widths, the hairlines, the focus ring
   and the durations have their own names. A test holds `dashboard.css` to that: it writes
-  no size of its own (a media query takes no `var()`, so it is the one exception).
+  no size of its own (a media or a container query takes no `var()`, so those are the exceptions).
 - **One rule, one place.** A value two files need is written once and read from there; a file
   does one thing. Nothing is copied to keep a file self-contained, except a published
   component's fallbacks: `nav.js`, `grid.css` and `volkit.css` carry the theme's values for a
