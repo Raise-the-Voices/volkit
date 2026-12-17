@@ -336,18 +336,25 @@ A card of the grid, in the top row beside "Do this next": the cases that are
 waiting for a report, and what a volunteer can do about each one. It brings its own
 section (`"section"` in the dashboard file), so it has a heading of its own, a short
 line under it, and a note under the list. The rows come from the cases app, which
-keeps the records and decides what may be shown: a partial name, a disclosed
-location, no location where the case withholds one. VolKit copies nothing and
-decides nothing about what may be seen.
+keeps the records and decides what may be shown: the name at the level the case
+publishes it (a case whose level is blank publishes the full name, as the public case
+page does), a disclosed location, no location where the case withholds one. VolKit
+copies nothing and decides nothing about what may be seen.
 
 Each row says the name, the status and where the case is, how long ago it was last
 reported on, and the one thing a volunteer can do: "Search for news". The name goes
 to the case's own page in the cases app. "Search for news" goes to the volunteer
-guide, whose address this app's own backend holds. The row is one line: a column for
-each part, so every case's days stand in the same place and the eye reads down the
-column. The list shows three to begin with, so a long list does not stretch
-the page, and "Read more (N more)" opens the rest. The card hides when there is
-nothing to show: a card with nothing to show is not on the page.
+guide, whose address this app's own backend holds. In a wide card the row is one line,
+a column for each part, so the days stand at the same edge down the column; in a narrow
+one it is three lines: the name, the status and where the case is, and the days with the
+action. The card, not the window, decides which.
+
+The list shows ten cases at a time, whatever the cases app sends. Under it a row says
+"Previous", the range ("11–20 of 165") and "Next"; Previous is disabled on the first page
+and Next on the last. The page the person is on is kept in memory only: a reload starts
+at the first page, and no address, no storage and no link shape holds it. With ten cases
+or fewer there is no pager. Only the rows of the page are on the page. The card hides
+when there is nothing to show: a card with nothing to show is not on the page.
 
 The staleness steps (a case that has gone 30 days without a report is stale, 90 is
 urgent) are the cases app's own, so the card and the app that holds the case say

@@ -1,9 +1,10 @@
 """The cases app's cases that need a voice, as the dashboard may show them.
 
 The cases app keeps the records; VolKit reads them and copies nothing. The read
-goes to the attention endpoint, which the cases app has already masked: a partial
-name, a disclosed location, no location where the case withholds one. The
-advocate's own record is never read here.
+goes to the attention endpoint, and the cases app decides what it publishes: the
+name at the level each case publishes it (a case whose level is blank publishes
+the full name, as the public case page does), a disclosed location, no location
+where the case withholds one. The advocate's own record is never read here.
 
 The projection below is strict: the row is built key by key, so a field the
 cases app sends that we did not expect is dropped rather than passed on. The
