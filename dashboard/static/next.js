@@ -374,6 +374,10 @@
           finished.className = 'next-done-note';
           finished.textContent = 'Done';
           row.appendChild(finished);
+          // A done marked by mistake can be taken back; the task stays the holder's.
+          var undo = quietButton('undo done', function () { host.undo(task); });
+          undo.classList.add('next-undo');
+          row.appendChild(undo);
         }
       } else if (task.claimed_by) {
         // Somebody else has it: there is nothing to press. It is a fact, so it
@@ -495,6 +499,20 @@
         })
         .catch(function (error) {
           host.say(error.status === 403 ? 'You cannot mark this task as done.' : 'The task was not marked as done.', true);
+        });
+    }
+
+    undo(task) {
+      var host = this;
+      this.kit.request(this, 'DELETE', '/api/tasks/' + pkOf(task) + '/complete/', {})
+        .then(function () {
+          task.completed = false;
+          task.completed_by = null;
+          host.say('The task is not marked as done any more.');
+          host.paint();
+        })
+        .catch(function (error) {
+          host.say(error.status === 403 ? 'You cannot undo this.' : 'The task was not changed.', true);
         });
     }
 

@@ -370,6 +370,45 @@ test('the browser keeps the order it is given', async () => {
   assert.deepEqual(titles, ['First done', 'Second open']);
 });
 
+test('the holder of a done task can take the done back', async () => {
+  const { host, kit } = await mount({
+    answer: anAnswer([aTask({ claimed: true, completed: true, completed_by: { name: 'Me', is_you: true } })]),
+  });
+  assert.ok(buttonNamed(host, 'undo done'), 'there is no undo button');
+  assert.equal(host.querySelector('.next-done-note').textContent, 'Done');
+  assert.equal(buttonNamed(host, 'release it'), null);
+  buttonNamed(host, 'undo done').click();
+  await settle();
+  assert.equal(kit.written.length, 1);
+  assert.equal(kit.written[0].method, 'DELETE');
+  assert.equal(kit.written[0].path, '/api/tasks/7/complete/');
+  assert.equal(host.status.textContent, 'The task is not marked as done any more.');
+  assert.ok(buttonNamed(host, 'release it'), 'no release after the undo');
+  assert.ok(buttonNamed(host, 'Mark as done'), 'no done button after the undo');
+  assert.equal(buttonNamed(host, 'undo done'), null, 'the undo stayed');
+});
+
+test('an undo the server refuses says so and keeps the state', async () => {
+  for (const [status, words] of [[403, 'You cannot undo this.'], [500, 'The task was not changed.']]) {
+    const { host, kit } = await mount({ answer: anAnswer([aTask({ claimed: true, completed: true })]) });
+    kit.request = () => Promise.reject({ status });
+    buttonNamed(host, 'undo done').click();
+    await settle();
+    assert.equal(host.status.textContent, words);
+    assert.ok(host.status.classList.contains('next-status-error'));
+    assert.ok(buttonNamed(host, 'undo done') || host.querySelector('.next-undo'), 'the state changed');
+    assert.equal(host.querySelector('.next-done-note').textContent, 'Done');
+  }
+});
+
+test('a row seen by someone else never has the undo button', async () => {
+  const { host } = await mount({
+    answer: anAnswer([aTask({ claimed_by: { name: 'Sam', is_you: false }, completed: true,
+                              completed_by: { name: 'Sam', is_you: false } })]),
+  });
+  assert.equal(buttonNamed(host, 'undo done'), null);
+});
+
 test('a task that is taken says so after the server refuses the claim', async () => {
   const { host, kit } = await mount({ answer: anAnswer([aTask()]) });
   // The server refuses: somebody else got there first.
