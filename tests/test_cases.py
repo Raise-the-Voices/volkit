@@ -48,7 +48,7 @@ def component_tests():
 # --- the section is on the page --------------------------------------------
 
 @override_settings(VOLKIT_CASES_URL="https://cases.example")
-def test_the_section_is_a_card_of_the_grid(client, person, cases_there):
+def test_the_section_is_a_card_of_the_grid(client, started, cases_there):
     """It brings its own body, so it is a card of its own. Its name is on the
     rail above it, in the band's heading, so the card does not say it again."""
     client.force_login(started)
@@ -59,14 +59,14 @@ def test_the_section_is_a_card_of_the_grid(client, person, cases_there):
 
 
 @override_settings(VOLKIT_CASES_URL="https://cases.example")
-def test_the_section_says_where_the_cases_come_from(client, person, cases_there):
-    client.force_login(person)
+def test_the_section_says_where_the_cases_come_from(client, started, cases_there):
+    client.force_login(started)
     body = client.get("/").content.decode()
     assert "from the cases database, and who works them with you" in body
 
 
 @override_settings(VOLKIT_CASES_URL="https://cases.example")
-def test_the_section_says_what_a_report_does(client, person, cases_there):
+def test_the_section_says_what_a_report_does(client, started, cases_there):
     """The note under the list: what a report does for a case."""
     client.force_login(started)
     body = client.get("/").content.decode()
@@ -74,27 +74,27 @@ def test_the_section_says_what_a_report_does(client, person, cases_there):
 
 
 @override_settings(VOLKIT_CASES_URL="https://cases.example")
-def test_the_section_is_not_on_the_page_when_there_are_no_cases(client, person):
+def test_the_section_is_not_on_the_page_when_there_are_no_cases(client, started):
     """The server reads the cases before it writes the page, so a card with
     nothing to show is never on the page: it does not flash a placeholder and
     then go."""
-    client.force_login(person)
+    client.force_login(started)
     body = client.get("/").content.decode()
     assert 'data-card="cases"' not in body
     assert "<volkit-cases" not in body
 
 
 @override_settings(VOLKIT_CASES_URL="https://cases.example")
-def test_the_section_is_on_the_page_when_there_are_cases(client, person, cases_there):
-    client.force_login(person)
+def test_the_section_is_on_the_page_when_there_are_cases(client, started, cases_there):
+    client.force_login(started)
     body = client.get("/").content.decode()
     assert 'data-card="cases"' in body
     assert "<volkit-cases" in body
 
 
 @override_settings(VOLKIT_CASES_URL="https://cases.example")
-def test_the_element_asks_this_app_for_the_cases(client, person, cases_there):
-    client.force_login(person)
+def test_the_element_asks_this_app_for_the_cases(client, started, cases_there):
+    client.force_login(started)
     body = client.get("/").content.decode()
     assert '<volkit-cases data-up="http://testserver" data-skeleton="cases"></volkit-cases>' in body
 
