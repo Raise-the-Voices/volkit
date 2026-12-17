@@ -10,6 +10,25 @@ h1 { font: var(--theme-weight-bold) var(--theme-size-page)/var(--theme-leading-t
 .btn { display: inline-block; font: var(--theme-weight-bold) var(--theme-size-row)/var(--theme-leading) var(--theme-font-body); color: var(--theme-on-accent); background: var(--theme-accent); border: var(--theme-hairline) solid var(--theme-accent); border-radius: var(--theme-radius); padding: var(--theme-space-8) var(--theme-space-16); text-decoration: none; cursor: pointer; }
 .btn:hover { background: var(--theme-accent-deep); border-color: var(--theme-accent-deep); }
 .note { color: var(--theme-bad); }
+/* The signed-out entrance: the front page and the sign-in page. One calm column,
+   the leaf mark, the heading, one button. */
+.welcome { max-width: var(--theme-width-post); margin: var(--theme-space-48) auto var(--theme-space-24); text-align: center; display: grid; justify-items: center; gap: var(--theme-space-12); }
+.welcome > * { margin: 0; }
+.welcome-leaf { display: block; width: var(--theme-space-44); height: var(--theme-space-44); border-radius: 100% 0 100% 0; background: var(--theme-accent-soft); border: var(--theme-hairline-strong) solid var(--theme-accent); }
+.welcome-title { margin: 0; }
+.welcome-lede { color: var(--theme-ink-2); max-width: var(--theme-width-onboarding); }
+.welcome-act { margin-top: var(--theme-space-12); }
+.welcome-btn { min-height: var(--theme-space-44); padding: var(--theme-space-12) var(--theme-space-32); font-size: var(--theme-size-body); }
+.welcome-btn:focus-visible { outline: var(--theme-focus-ring) solid var(--theme-accent); outline-offset: var(--theme-focus-ring); }
+.welcome-facts { list-style: none; margin: 0 auto var(--theme-space-24); padding: 0; max-width: var(--theme-width-post); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--theme-space-16); }
+.welcome-facts .card > * { margin: 0; }
+.welcome-facts .card > * + * { margin-top: var(--theme-space-8); }
+.welcome-facts p { margin: 0; color: var(--theme-ink-2); font-size: var(--theme-size-row); }
+@media (max-width: 600px) {
+  .welcome { margin-top: var(--theme-space-32); }
+  .welcome-act, .welcome-btn { display: block; width: 100%; }
+  .welcome-facts { grid-template-columns: minmax(0, 1fr); }
+}
 /* The onboarding page: the steps, on a page of their own. One column to work
    through, wider than the sidebar's narrow column, so the step's words have
    room on a phone and on a wide screen alike. */

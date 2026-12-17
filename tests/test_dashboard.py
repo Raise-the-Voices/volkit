@@ -26,6 +26,19 @@ def test_signed_out_lands_on_the_sign_in_page(client, db):
     assert client.get("/d/home/")["Location"].startswith("/auth/login/")
 
 
+def test_signed_out_front_page_is_a_welcome(client, db):
+    body = client.get("/").content.decode()
+    assert body.count("<h1") == 1
+    assert re.search(r'<a class="btn welcome-btn" href="/auth/login/">Sign in</a>', body)
+    assert not re.search(r"<script(?![^>]*\bsrc=)", body)
+    assert "Private case details" in body
+
+
+def test_signed_in_front_page_is_not_the_welcome(client, started):
+    client.force_login(started)
+    assert "welcome-title" not in client.get("/").content.decode()
+
+
 def test_signed_in_lands_on_the_home_dashboard(client, started):
     client.force_login(started)
     body = client.get("/").content.decode()
