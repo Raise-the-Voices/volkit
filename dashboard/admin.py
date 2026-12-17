@@ -16,7 +16,18 @@ class NavPlaceAdmin(admin.ModelAdmin):
     list_editable = ("order",)
 
 
-admin.site.register(Identity)
+@admin.register(Identity)
+class IdentityAdmin(admin.ModelAdmin):
+    """The provider's id for a person, so a staff member can find it.
+
+    The provider's own id (`sub`) is the link back to the sign-in. It is read,
+    not written: a hand-made one points at nothing."""
+    list_display = ("user", "issuer", "sub")
+    search_fields = ("user__email", "user__username", "sub")
+    list_filter = ("issuer",)
+    readonly_fields = ("issuer", "sub")
+
+
 admin.site.register(DashLayout)
 
 

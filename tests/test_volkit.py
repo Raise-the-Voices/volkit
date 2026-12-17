@@ -146,13 +146,31 @@ def test_the_certificate_carries_the_same_plant_as_the_tree():
 
 
 def test_the_tick_covers_the_plant_it_is_under():
-    """The plant is taller than the leaf. The tick is laid over both, so a
-    click on the plant is a click on the tick, and never on the step below."""
+    """The plant is where the eye goes, so the tick is laid over it: a click on
+    the plant is a click on the tick, and never on the step below.
+
+    The tick is centred on the tree's own column, the column the plant stands
+    in, so it covers the plant whole and a finger finds it."""
     css = VOLKIT_CSS.read_text()
     box = re.search(r"\.gs-box\s*\{([^}]*)\}", css)
     assert box, "there is no tick"
-    assert "--theme-shape-tree-sprout-h" in box.group(1), \
-        "the tick does not cover the plant"
+    rule = box.group(1)
+    assert "--theme-shape-tree-leaf-w" in rule, \
+        "the tick is not laid over the tree's column, where the plant stands"
+    assert "--theme-control-tap" in rule, \
+        "the tick is not as big as a finger"
+    # The tick's left is the tree's column plus half its width, less half the
+    # tick: so the tick's middle is the middle of the column the plant stands
+    # in. The order of the three terms is what puts it there.
+    left = re.search(r"left:\s*calc\((.*?)\)\s*;", rule)
+    assert left, "the tick has no place of its own"
+    terms = left.group(1)
+    assert terms.index("--theme-space-24") < terms.index("--theme-shape-tree-leaf-w"), \
+        "the tick does not start from the tree's column"
+    assert terms.index("--theme-shape-tree-leaf-w") < terms.index("--theme-control-tap"), \
+        "the tick is not centred on the column: the tap's own half comes first"
+    assert "+" in terms and "-" in terms, \
+        "the tick is not set from the column's centre"
 
 
 def test_the_leaf_is_the_mocks_leaf():

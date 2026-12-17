@@ -22,16 +22,20 @@ def editor(db):
 
     A superuser, so the admin's own sign-in takes them in: the admin is where
     the asks are written."""
-    return get_user_model().objects.create_superuser(
+    from conftest import finished_list
+    user = get_user_model().objects.create_superuser(
         username="golda@example.com", email="golda@example.com", password="a-password")
+    return finished_list(user)
 
 
 @pytest.fixture
 def volunteer(db):
     """A volunteer, who reads the card and asks in their own words."""
-    return get_user_model().objects.create_user(
+    from conftest import finished_list
+    user = get_user_model().objects.create_user(
         username="volunteer@example.com", email="volunteer@example.com",
         password="a-password")
+    return finished_list(user)
 
 
 def write_an_ask_in_the_admin(client, editor, company, quote):

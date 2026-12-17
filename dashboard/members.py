@@ -1,10 +1,20 @@
-"""Putting a person on the team: one email address, and a name and a role if
-the coordinator has them.
+"""Putting a person on the team: one email address, and a name if the
+coordinator has one.
+
+The card adds volunteers only. The role is not the editor's to choose: it is
+the one in VOLKIT_TASK_BOARD_ROLE, and this app never sends the board a blank
+one, because the board gives a blank role the project's admin role. The only
+place that makes an admin is /people/.
 
 The task board holds the membership — the project, the people on it, and the
 role each one has. This app does not keep a copy: it asks the board to write
 the membership, and then shows the roster the board answers with. Taiga stays
 the one owner of that record.
+
+A person put on the team also gets an account here, so they can sign in and
+start. The account is one thing this app owns, and it is made the same way
+whether the person was added from this card or from the page at /people/
+(dashboard.people.ensure_account).
 
 A write is for the editors of this app. A volunteer reads the team and does
 not change it.
@@ -26,32 +36,31 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from .people import ensure_account
 from .security import IsEditor
-from .team import forget, projected, team_for
+from .team import forget, projected, team_for, write_open
 
 log = logging.getLogger(__name__)
 
 TIMEOUT = 10
 MEMBERS_PATH = "/api/v1/team/members"
 
-# The limits of the three fields. They are the task board's own: an email
-# address is 255 characters there, a name 256, a role's name 200. The email
+# The limits of the two fields. They are the task board's own: an email
+# address is 255 characters there, a name 256. The email
 # address is held a little shorter, the way an address is held everywhere else
 # in this app.
 MEMBER_EMAIL_MAX = 254
 MEMBER_NAME_MAX = 256
-MEMBER_ROLE_MAX = 200
 
 
 class MemberAddSerializer(serializers.Serializer):
-    """The three fields of an add: the address is needed, the other two are
-    not. There is no model: the board keeps the record."""
+    """The two fields of an add: the address is needed, the name is not. There
+    is no model: the board keeps the record. A field the client sends that is
+    not one of these is not read, so no role can come from the client."""
 
     email = serializers.EmailField(max_length=MEMBER_EMAIL_MAX, allow_blank=False,
                                    trim_whitespace=True)
     name = serializers.CharField(max_length=MEMBER_NAME_MAX, required=False,
-                                 allow_blank=True, default="", trim_whitespace=True)
-    role = serializers.CharField(max_length=MEMBER_ROLE_MAX, required=False,
                                  allow_blank=True, default="", trim_whitespace=True)
 
 
@@ -119,16 +128,17 @@ class MemberAddView(APIView):
         values = serializer.validated_data
         email = values["email"].strip().lower()
 
-        if not settings.VOLKIT_TASK_BOARD_URL or not settings.VOLKIT_TASK_BOARD_TOKEN:
-            # Unset: the write is closed, and the card hides its button.
+        if not write_open():
+            # The board, the secret or the volunteer role unset: the write is
+            # closed, and the card hides its button.
             return Response({"error": "Nobody may be added to the team yet."},
                             status=status.HTTP_503_SERVICE_UNAVAILABLE)
 
-        payload = {"email": email}
+        # The role is the volunteer role of this deployment, whatever the
+        # client sent: the card adds volunteers only.
+        payload = {"email": email, "role": settings.VOLKIT_TASK_BOARD_ROLE}
         if values.get("name"):
             payload["name"] = values["name"]
-        if values.get("role"):
-            payload["role"] = values["role"]
 
         try:
             answer = _post(payload)
@@ -154,12 +164,22 @@ class MemberAddView(APIView):
         # The roster this app holds for that person is the old one: the write
         # changed it, so it is let go and read again.
         forget(email)
+
+        # The person is on the board. Now they can start here as well: the
+        # account is made the same way /people/ makes it, so there is one way
+        # to make an account, not two. The board write came first: if it
+        # failed, no half-made person was left behind.
+        account = ensure_account(email)
+
         return Response({
             "team": rows,
             "added": added if isinstance(added, dict) else {},
             # The roster as this app shows it, so the card repaints from the
             # answer and does not ask a second time.
             "members": rows["members"],
+            # Whether the person can sign in here. The card says it, so an
+            # add that did not finish is not a quiet success.
+            "account": {"ok": account.ok, "said": account.said},
         }, status=status.HTTP_201_CREATED)
 
 

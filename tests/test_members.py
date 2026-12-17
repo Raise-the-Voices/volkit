@@ -11,7 +11,7 @@ from unittest import mock
 import pytest
 from django.contrib.auth import get_user_model
 
-from dashboard import members, team
+from dashboard import members, people, team
 
 URL = "/api/members/"
 
@@ -19,9 +19,11 @@ URL = "/api/members/"
 @pytest.fixture
 def editor(db):
     """An editor of this app: a staff member."""
-    return get_user_model().objects.create_user(username="c@example.org",
+    from conftest import finished_list
+    user = get_user_model().objects.create_user(username="c@example.org",
                                                 email="c@example.org",
                                                 is_staff=True)
+    return finished_list(user)
 
 
 @pytest.fixture
@@ -30,6 +32,7 @@ def board(settings):
     settings.VOLKIT_TASK_BOARD_URL = "http://board.example"
     settings.VOLKIT_TASK_BOARD_PROJECT = "sudan"
     settings.VOLKIT_TASK_BOARD_TOKEN = "the-secret"
+    settings.VOLKIT_TASK_BOARD_ROLE = "Stakeholder"
 
 
 A_TEAM = {
@@ -94,29 +97,90 @@ def test_the_address_is_what_is_written(client, editor, board):
     assert board.sent[0]["email"] == "m@example.org"
 
 
-def test_the_name_and_the_role_are_written_when_there_are(client, editor, board):
+def test_the_name_is_written_when_there_is_one(client, editor, board):
     board = FakeBoard()
     client.force_login(editor)
     with mock.patch.object(members, "_post", board):
-        client.post(URL, {"email": "m@example.org", "name": " Muthoni ",
-                          "role": " UX "})
+        client.post(URL, {"email": "m@example.org", "name": " Muthoni "})
     assert board.sent[0]["name"] == "Muthoni"
-    assert board.sent[0]["role"] == "UX"
 
 
-def test_the_name_and_the_role_are_left_out_when_there_are_none(client, editor, board):
-    """An empty field is not sent: the board's own default is its own."""
+def test_the_name_is_left_out_when_there_is_none(client, editor, board):
+    """An empty name is not sent: the board's own default is its own."""
     board = FakeBoard()
     client.force_login(editor)
     with mock.patch.object(members, "_post", board):
-        client.post(URL, {"email": "m@example.org", "name": "", "role": ""})
+        client.post(URL, {"email": "m@example.org", "name": ""})
     assert "name" not in board.sent[0]
-    assert "role" not in board.sent[0]
+
+
+# --- the card adds volunteers only -----------------------------------------
+
+WHAT_A_CLIENT_MAY_TRY = [
+    {"role": "Product Owner"},
+    {"role": "owner"},
+    {"role": ""},
+    {"admin": True},
+    {"is_staff": True},
+    {"role": "Product Owner", "admin": True, "is_staff": True, "is_admin": True},
+]
+
+
+@pytest.mark.parametrize("extra", WHAT_A_CLIENT_MAY_TRY)
+def test_the_board_always_gets_the_configured_role(client, editor, board, extra):
+    """Whatever the client sends, the role on the wire is the volunteer role,
+    and nothing else the client sent reaches the board."""
+    fake = FakeBoard()
+    client.force_login(editor)
+    with mock.patch.object(members, "_post", fake):
+        answer = client.post(URL, {"email": "m@example.org", "name": "M", **extra},
+                             content_type="application/json")
+    assert answer.status_code == 201
+    assert fake.sent == [{"email": "m@example.org", "name": "M", "role": "Stakeholder"}]
+
+
+@pytest.mark.parametrize("extra", WHAT_A_CLIENT_MAY_TRY)
+def test_the_account_from_the_card_is_never_staff(client, editor, board, extra):
+    client.force_login(editor)
+    with mock.patch.object(members, "_post", FakeBoard()):
+        client.post(URL, {"email": "m@example.org", **extra},
+                    content_type="application/json")
+    assert get_user_model().objects.get(email="m@example.org").is_staff is False
+
+
+def test_an_account_that_is_staff_already_is_left_as_it_was(client, editor, board):
+    get_user_model().objects.create_user(username="s@example.org",
+                                         email="s@example.org", is_staff=True)
+    client.force_login(editor)
+    with mock.patch.object(members, "_post", FakeBoard()):
+        answer = client.post(URL, {"email": "s@example.org"})
+    assert answer.status_code == 201
+    assert get_user_model().objects.get(email="s@example.org").is_staff is True
+
+
+def test_the_role_is_not_a_field_of_the_form():
+    assert "role" not in members.MemberAddSerializer().fields
+    assert not hasattr(members, "MEMBER_ROLE_MAX")
+
+
+def test_with_no_volunteer_role_nobody_may_be_added(client, editor, board, settings):
+    """The role unset: the write is closed like with no board or no secret.
+    The board is not called and no account is made."""
+    settings.VOLKIT_TASK_BOARD_ROLE = ""
+    fake = FakeBoard()
+    client.force_login(editor)
+    with mock.patch.object(members, "_post", fake):
+        answer = client.post(URL, {"email": "m@example.org", "role": "Product Owner"})
+    assert answer.status_code == 503
+    assert "Nobody may be added" in answer.json()["error"]
+    assert fake.sent == []
+    assert not get_user_model().objects.filter(email="m@example.org").exists()
 
 
 def test_the_secret_is_sent_with_the_write(client, editor, settings):
     settings.VOLKIT_TASK_BOARD_URL = "http://board.example"
     settings.VOLKIT_TASK_BOARD_TOKEN = "the-secret"
+    settings.VOLKIT_TASK_BOARD_ROLE = "Stakeholder"
     sent = {}
 
     def fake_post(payload):
@@ -165,16 +229,11 @@ def test_a_name_that_is_too_long_is_refused(client, editor, board):
     assert client.post(URL, {"email": "m@example.org", "name": long}).status_code == 400
 
 
-def test_a_role_that_is_too_long_is_refused(client, editor, board):
-    client.force_login(editor)
-    long = "r" * (members.MEMBER_ROLE_MAX + 1)
-    assert client.post(URL, {"email": "m@example.org", "role": long}).status_code == 400
-
-
 def test_with_no_secret_nobody_may_be_added(client, editor, settings):
     """The secret unset: the write is closed, and it says so."""
     settings.VOLKIT_TASK_BOARD_URL = "http://board.example"
     settings.VOLKIT_TASK_BOARD_TOKEN = ""
+    settings.VOLKIT_TASK_BOARD_ROLE = "Stakeholder"
     client.force_login(editor)
     answer = client.post(URL, {"email": "m@example.org"})
     assert answer.status_code == 503
@@ -183,6 +242,7 @@ def test_with_no_secret_nobody_may_be_added(client, editor, settings):
 def test_with_no_board_nobody_may_be_added(client, editor, settings):
     settings.VOLKIT_TASK_BOARD_URL = ""
     settings.VOLKIT_TASK_BOARD_TOKEN = "the-secret"
+    settings.VOLKIT_TASK_BOARD_ROLE = "Stakeholder"
     client.force_login(editor)
     assert client.post(URL, {"email": "m@example.org"}).status_code == 503
 
@@ -266,6 +326,79 @@ def test_the_roster_comes_back_with_the_add(client, editor, board):
         answer = client.post(URL, {"email": "m@example.org"})
     assert answer.json()["members"][1]["name"] == "Muthoni"
     assert answer.json()["added"]["role_name"] == "UX"
+
+
+# --- the account the person signs in with ------------------------------------
+
+
+def test_the_add_makes_an_account_here(client, editor, board):
+    """A person put on the team can start here as well: the card makes the
+    account the same way /people/ makes one."""
+    client.force_login(editor)
+    with mock.patch.object(members, "_post", FakeBoard()):
+        answer = client.post(URL, {"email": "m@example.org"})
+    assert answer.json()["account"]["ok"] is True
+    user = get_user_model().objects.get(email="m@example.org")
+    assert not user.has_usable_password()
+
+
+def test_the_account_is_what_the_sign_in_claims(client, editor, board):
+    """Without the account the person would get a second one at their first
+    sign-in. With it, the sign-in finds the one that is here."""
+    from dashboard.auth import Callback
+    client.force_login(editor)
+    with mock.patch.object(members, "_post", FakeBoard()):
+        client.post(URL, {"email": "m@example.org"})
+    user, _ = Callback().get_or_create_user(
+        {"sub": "1", "email": "m@example.org", "email_verified": True})
+    assert user.email == "m@example.org"
+    assert get_user_model().objects.filter(email="m@example.org").count() == 1
+
+
+def test_the_account_is_not_made_when_the_board_refuses(client, editor, board):
+    """The board write comes first: if it did not happen, no half-made person
+    is left behind."""
+    import urllib.error
+
+    def refuse(payload):
+        raise urllib.error.HTTPError(
+            "http://board.example/api/v1/team/members", 400, "Bad Request",
+            {}, __import__("io").BytesIO(
+                json.dumps({"error": "There is no role called Nonsense."}).encode()))
+
+    client.force_login(editor)
+    with mock.patch.object(members, "_post", refuse):
+        answer = client.post(URL, {"email": "m@example.org", "role": "Nonsense"})
+    assert answer.status_code == 400
+    assert not get_user_model().objects.filter(email="m@example.org").exists()
+
+
+def test_the_account_failing_is_said(client, editor, board):
+    """An add that did not finish is not a quiet success: the answer says the
+    account could not be made."""
+    def down(*a, **k):
+        raise OSError("the database is away")
+    client.force_login(editor)
+    with mock.patch.object(members, "_post", FakeBoard()), \
+            mock.patch.object(people, "_account", down):
+        answer = client.post(URL, {"email": "m@example.org"})
+    assert answer.status_code == 201
+    assert answer.json()["account"]["ok"] is False
+    assert "the database is away" in answer.json()["account"]["said"]
+
+
+def test_no_crm_user_is_made_from_the_card(client, editor, board, settings):
+    """The CRM is added from the page at /people/, which is the place that
+    knows about all three."""
+    settings.VOLKIT_CRM_URL = "http://crm.example"
+    settings.VOLKIT_CRM_DB = "rtv"
+    settings.VOLKIT_CRM_USER = "volkit"
+    settings.VOLKIT_CRM_KEY = "k"
+    called = []
+    with mock.patch.object(members, "_post", FakeBoard()), \
+            mock.patch.object(people, "_crm", lambda *a: called.append(a) or "added"):
+        client.post(URL, {"email": "m@example.org"})
+    assert not called
 
 
 def test_the_old_roster_is_let_go(client, editor, board):

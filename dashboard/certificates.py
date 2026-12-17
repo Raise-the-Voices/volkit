@@ -32,22 +32,20 @@ def _onboarding_certificate(user):
 
     The date is the moment the person finished the list, from this app's own
     row. It is when they earned it, not when it was issued: the issuing is a
-    step a human takes in the volunteer Slack."""
+    step a human takes in the volunteer Slack.
+
+    The words are the ones the onboarding list itself uses, so the two cards
+    that say this say the same thing."""
     facts = onboarding(user)
-    ready = bool(facts["certificate"]["ready"])
+    certificate = facts["certificate"]
+    ready = bool(certificate["ready"])
     state = OnboardingState.objects.filter(user=user).first()
-    earned_at = state.updated_at.isoformat() if (ready and state) else None
-    if ready:
-        note = "All steps done. The certificate is issued in the volunteer Slack."
-    else:
-        left = facts["certificate"]["remaining"]
-        note = ("One step to go. Finish the list to earn it."
-                if left == 1 else f"{left} steps to go. Finish the list to earn it.")
+    earned_at = state.completed_at.isoformat() if (ready and state and state.completed_at) else None
     return {
         "id": "volunteer",
         "name": VOLUNTEER_NAME,
         "state": "earned" if ready else "in_progress",
-        "note": note,
+        "note": certificate["words"],
         "earned_at": earned_at,
         "progress": facts["done"],
         "target": facts["total"],

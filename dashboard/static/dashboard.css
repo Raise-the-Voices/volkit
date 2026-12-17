@@ -10,6 +10,33 @@ h1 { font: var(--theme-weight-bold) var(--theme-size-page)/var(--theme-leading-t
 .btn { display: inline-block; font: var(--theme-weight-bold) var(--theme-size-row)/var(--theme-leading) var(--theme-font-body); color: var(--theme-on-accent); background: var(--theme-accent); border: var(--theme-hairline) solid var(--theme-accent); border-radius: var(--theme-radius); padding: var(--theme-space-8) var(--theme-space-16); text-decoration: none; cursor: pointer; }
 .btn:hover { background: var(--theme-accent-deep); border-color: var(--theme-accent-deep); }
 .note { color: var(--theme-bad); }
+/* The signed-out entrance: the front page and the sign-in page. One calm column,
+   the leaf mark, the heading, one button. */
+.welcome { max-width: var(--theme-width-post); margin: var(--theme-space-48) auto var(--theme-space-24); text-align: center; display: grid; justify-items: center; gap: var(--theme-space-12); }
+.welcome > * { margin: 0; }
+.welcome-leaf { display: block; width: var(--theme-space-44); height: var(--theme-space-44); border-radius: 100% 0 100% 0; background: var(--theme-accent-soft); border: var(--theme-hairline-strong) solid var(--theme-accent); }
+.welcome-title { margin: 0; }
+.welcome-lede { color: var(--theme-ink-2); max-width: var(--theme-width-onboarding); }
+.welcome-act { margin-top: var(--theme-space-12); }
+.welcome-btn { min-height: var(--theme-space-44); padding: var(--theme-space-12) var(--theme-space-32); font-size: var(--theme-size-body); }
+.welcome-btn:focus-visible { outline: var(--theme-focus-ring) solid var(--theme-accent); outline-offset: var(--theme-focus-ring); }
+.welcome-facts { list-style: none; margin: 0 auto var(--theme-space-24); padding: 0; max-width: var(--theme-width-post); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--theme-space-16); }
+.welcome-facts .card > * { margin: 0; }
+.welcome-facts .card > * + * { margin-top: var(--theme-space-8); }
+.welcome-facts p { margin: 0; color: var(--theme-ink-2); font-size: var(--theme-size-row); }
+@media (max-width: 600px) {
+  .welcome { margin-top: var(--theme-space-32); }
+  .welcome-act, .welcome-btn { display: block; width: 100%; }
+  .welcome-facts { grid-template-columns: minmax(0, 1fr); }
+}
+/* The onboarding page: the steps, on a page of their own. One column to work
+   through, wider than the sidebar's narrow column, so the step's words have
+   room on a phone and on a wide screen alike. */
+.onb-page { max-width: var(--theme-width-onboarding); margin: 0 auto; }
+.onb-title { margin: var(--theme-space-16) 0 var(--theme-space-8); }
+.onb-lede { margin: 0 0 var(--theme-space-16); color: var(--theme-muted); }
+.onb-card { padding: var(--theme-space-16); }
+.onb-card .card-header { margin-bottom: var(--theme-space-8); }
 .card { background: var(--theme-surface); border: var(--theme-hairline) solid var(--theme-tan-hairline); border-radius: var(--theme-radius-card); padding: var(--theme-space-20); box-shadow: var(--theme-shadow); }
 .card[hidden] { display: none; }
 .card > * + * { margin-top: var(--theme-space-12); }
@@ -245,6 +272,10 @@ volkit-do-this-next { display: grid; gap: var(--theme-space-8); }
    side, and room around it. The mock's task card. */
 .next-item { display: grid; gap: var(--theme-space-12); margin: 0; padding: var(--theme-space-20); background: var(--theme-surface); border: var(--theme-hairline) solid var(--theme-accent-line); border-left: var(--theme-space-4) solid var(--theme-accent-deep); border-radius: var(--theme-radius-card); }
 .next-item + .next-item { margin-top: var(--theme-space-12); }
+/* The first of the rows kept back sits in a list of its own, so it has no
+   sibling to take the rule above: it takes the same room itself. The group
+   clips it while it is closed, so a closed list leaves no extra space. */
+.next-list .vk-list-rest .next-item:first-child { margin-top: var(--theme-space-12); }
 /* A row of a task takes the room the card has, not the room its longest word
    asks for. */
 .next-item > * { min-width: 0; }
@@ -305,6 +336,9 @@ volkit-do-this-next { display: grid; gap: var(--theme-space-8); }
 .next-item-board .next-task-title { font-weight: var(--theme-weight-medium); }
 .next-board-facts { color: var(--theme-muted); }
 .next-board-link { flex: 1 0 100%; margin-top: var(--theme-space-8); }
+/* Alone in its row, the link has nothing above it to keep apart from: the
+   card's own gap is the room, as it is above a task's first button. */
+.next-actions > .next-board-link:only-child { margin-top: 0; }
 /* "Mark as done": quiet, like the card's other buttons, so it does not
    compete with the claim the volunteer came here for. */
 .next-done { color: var(--theme-accent-deep); background: transparent; border-color: var(--theme-border-strong); }
@@ -543,7 +577,7 @@ volkit-certificates { display: grid; gap: var(--theme-space-8); }
    middle column, under "Do this next". The mock's shape
    (demos.linkedtrust.us/i/rtv-volunteer-dash/). Colours and the type come from
    embed/theme.css. */
-.cases-section { display: grid; gap: var(--theme-space-12); }
+.cases-section { display: grid; gap: var(--theme-space-12); container-type: inline-size; container-name: cases; }
 /* The card's own rhythm of margins is replaced by the section's gap. */
 .card.cases-section > * + * { margin-top: 0; }
 /* The heading row: the section's name, and the line under it. */
@@ -558,12 +592,15 @@ volkit-cases { display: grid; gap: var(--theme-space-8); }
    sees which of them has gone quiet without reading a word. */
 .cases-list { display: grid; margin: 0; padding: 0; list-style: none; position: relative; }
 .cases-list::before { content: ""; position: absolute; left: var(--theme-space-4); top: var(--theme-space-8); bottom: var(--theme-space-8); width: var(--theme-space-2); background: var(--theme-cases-rail); }
-/* One case, on one line: the dot on the rail, the name, the status and where it
-   is, how long ago it was last reported on, and the thing a volunteer can do.
-   The row is a grid with a column for each part, so every case's days stand in
-   the same place and the eye reads down the column. The status takes the room
-   that is left, so a longer status pushes nothing. */
-.cases-row { display: grid; grid-template-columns: var(--theme-size-dot) auto minmax(0, 1fr) auto auto; align-items: baseline; column-gap: var(--theme-space-10); padding: var(--theme-space-12) 0; border-top: var(--theme-hairline) solid var(--theme-tan-rule); }
+/* One case. The row is laid out by the width of the card it is in, not of the
+   window: the card is seven of the grid's twelve columns, so on a wide screen it
+   is narrow and on a narrow screen it is wide. The card is a container (above),
+   and the rule at the end of this block reads it.
+   By default the row is three lines under the dot: the name, the status and where
+   the case is, and a footer with the days and the thing a volunteer can do. A
+   browser that cannot ask the card keeps this layout, which never overlaps.
+   When the card is wide enough the row is one line, a column for each part. */
+.cases-row { display: grid; grid-template-columns: var(--theme-size-dot) minmax(0, 1fr); align-items: baseline; column-gap: var(--theme-space-10); row-gap: var(--theme-space-4); padding: var(--theme-space-12) 0; border-top: var(--theme-hairline) solid var(--theme-tan-rule); }
 .cases-row:first-child { padding-top: 0; border-top: 0; }
 .cases-row > * { min-width: 0; }
 /* The dot on the rail: the case's own mark, in the colour that says how much
@@ -572,15 +609,22 @@ volkit-cases { display: grid; gap: var(--theme-space-8); }
 .cases-dot-urgent { background: var(--theme-cases-urgent); }
 .cases-dot-warn { background: var(--theme-cases-warn); }
 .cases-dot-none { background: var(--theme-cases-rail); }
-.cases-name { font: var(--theme-weight-bold) var(--theme-size-row)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink); text-decoration: none; white-space: nowrap; }
+.cases-name { font: var(--theme-weight-bold) var(--theme-size-row)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink); text-decoration: none; overflow-wrap: anywhere; }
 .cases-name:hover { color: var(--theme-accent-deep); text-decoration: underline; }
 .cases-name:focus-visible { outline: var(--theme-focus-ring) solid var(--theme-accent); outline-offset: var(--theme-space-2); }
-/* The status and where the case is: the mock's own width, so the days that
-   follow it stand in the same place on every row. */
-.cases-why { font: var(--theme-size-nav)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink-2); }
+/* The name and the status are the two parts that come from the cases app and
+   have no length of their own, so they wrap, and a word with no break in it
+   breaks rather than running past the edge of the card. */
+/* The status and where the case is: one muted line. */
+.cases-why { font: var(--theme-size-nav)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink-2); overflow-wrap: anywhere; }
+.cases-why:empty { display: none; }
+/* The footer: the days at the start and the action at the end. When both do not
+   fit on one line the action drops to a line of its own under the days. */
+.cases-name, .cases-why, .cases-foot { grid-column: 2; }
+.cases-foot { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; column-gap: var(--theme-space-16); row-gap: var(--theme-space-4); }
 /* How long ago the case was last reported on, in the colour that says how much
    it needs attention. */
-.cases-stale { display: inline-flex; align-items: center; gap: var(--theme-space-8); font: var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cases-stale { display: inline-flex; align-items: center; gap: var(--theme-space-8); font: var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink-2); font-variant-numeric: tabular-nums; }
 /* The clock, drawn: a round face with two hands on it, in the colour of the
    days beside it. A character would be a mark the reader's own fonts may not
    have. The face is the mock's own size, and the hands are drawn from its
@@ -593,7 +637,7 @@ volkit-cases { display: grid; gap: var(--theme-space-8); }
 .cases-stale-none { color: var(--theme-muted); }
 /* The three things a volunteer can do with a case: they sit at the far end of
    the case's own line, the way the mock puts them. */
-.cases-actions { display: flex; align-items: baseline; gap: var(--theme-space-16); flex-wrap: wrap; justify-content: flex-end; }
+.cases-actions { display: flex; align-items: baseline; gap: var(--theme-space-16); flex-wrap: wrap; justify-content: flex-end; margin-left: auto; }
 .cases-act { font: var(--theme-weight-bold) var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-accent-deep); text-decoration: none; white-space: nowrap; }
 .cases-act:hover { text-decoration: underline; }
 .cases-act:focus-visible { outline: var(--theme-focus-ring) solid var(--theme-accent); outline-offset: var(--theme-space-2); }
@@ -602,12 +646,16 @@ volkit-cases { display: grid; gap: var(--theme-space-8); }
 .cases-more { display: block; width: fit-content; margin-top: var(--theme-space-8); font: var(--theme-weight-bold) var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-accent-deep); background: transparent; border: var(--theme-hairline) solid var(--theme-border-strong); border-radius: var(--theme-radius); padding: var(--theme-space-8) var(--theme-space-16); cursor: pointer; }
 .cases-more:hover { background: var(--theme-neutral-soft); border-color: var(--theme-accent); }
 .cases-more:focus-visible { outline: var(--theme-focus-ring) solid var(--theme-accent); outline-offset: var(--theme-focus-ring); }
-/* On a phone the case's own line is full: the name keeps the first line with
-   the dot, and the status, the days and the actions each take a line of their
-   own under it. */
-@media (max-width: 620px) {
-  .cases-row { grid-template-columns: var(--theme-size-dot) 1fr; }
-  .cases-why, .cases-stale, .cases-actions { grid-column: 2; justify-content: flex-start; }
+/* The card is wide enough for the case on one line: a column for each part, so
+   the days stand at the same edge on every row. The footer gives up its own box
+   and its two parts become the last two columns. The name and the status still
+   wrap in their columns, so a long one pushes nothing. */
+@container cases (min-width: 520px) {
+  .cases-row { grid-template-columns: var(--theme-size-dot) minmax(0, auto) minmax(var(--theme-width-cases-why), 1fr) auto auto; row-gap: 0; }
+  .cases-name, .cases-why { grid-column: auto; }
+  .cases-why:empty { display: block; }
+  .cases-foot { display: contents; }
+  .cases-stale { white-space: nowrap; }
 }
 /* The note under the list: what the cases are for, and where they go next. It
    is set off from the list by a rule of its own. */
@@ -668,12 +716,19 @@ volkit-team { display: grid; gap: var(--theme-space-12); }
 /* Putting someone on the team: the button an editor opens the form with, the
    form itself, and what the card says afterwards. */
 .team-add { display: block; width: fit-content; margin-top: var(--theme-space-8); }
+/* The button that opens the form is the only way into it, so it is a target a
+   finger can hit: as tall as a finger can reach without missing. */
+.team-add.btn { min-height: var(--theme-space-44); display: inline-flex; align-items: center; }
+/* It does not move when it is pressed. The other controls settle a little
+   under the finger, which reads as "it took the press"; this one opens a form
+   in the same place, and a button that slides out from under the finger as
+   it is pressed is a button people press twice. */
+.team-add.btn:active { transform: none; }
 .team-editor { display: grid; gap: var(--theme-space-8); padding: var(--theme-space-12) var(--theme-space-16); border: var(--theme-hairline) solid var(--theme-accent); border-radius: var(--theme-radius); background: var(--theme-surface); }
 .team-editor-label { display: grid; gap: var(--theme-space-4); font: var(--theme-weight-bold) var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink-2); }
 .team-editor-field { font: var(--theme-size-row)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink); background: var(--theme-surface); border: var(--theme-hairline) solid var(--theme-border-strong); border-radius: var(--theme-radius); padding: var(--theme-space-8) var(--theme-space-10); }
 .team-editor-field:focus { outline: var(--theme-focus-ring) solid var(--theme-accent); outline-offset: var(--theme-hairline); }
 .team-editor-error { margin: 0; font: var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-bad); }
-.team-editor-hint { font: var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
 .team-editor-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--theme-space-10); }
 .team-editor-row > * { flex: none; }
 .team-quiet { color: var(--theme-ink); background: transparent; border-color: var(--theme-border-strong); }

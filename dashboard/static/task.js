@@ -74,10 +74,17 @@
           finished.className = 'next-done-note';
           finished.textContent = 'Done';
           this.row.appendChild(finished);
+          // A done marked by mistake can be taken back; the task stays the holder's.
+          var undo = quietButton('undo done', function () { host.undo(); });
+          undo.classList.add('task-undo');
+          this.row.appendChild(undo);
         }
-        var release = quietButton('release it', function () { host.release(); });
-        release.classList.add('task-release');
-        this.row.appendChild(release);
+        if (!this.completed) {
+          // A task that is done stays done: only an open one can be let go.
+          var release = quietButton('release it', function () { host.release(); });
+          release.classList.add('task-release');
+          this.row.appendChild(release);
+        }
         return;
       }
 
@@ -85,8 +92,13 @@
         // Somebody else has it: there is nothing to press. A holder with no
         // name is still a holder, so the button does not come back.
         var taken = document.createElement('span');
-        taken.className = 'next-taken';
-        taken.textContent = 'Taken by ' + (this.holder || 'another volunteer');
+        if (this.completed) {
+          taken.className = 'next-done-note';
+          taken.textContent = this.holder ? 'Done by ' + this.holder : 'Done';
+        } else {
+          taken.className = 'next-taken';
+          taken.textContent = 'Taken by ' + (this.holder || 'another volunteer');
+        }
         this.row.appendChild(taken);
         return;
       }
@@ -133,8 +145,13 @@
           host.say('The task is free again.');
           host.paint();
         })
-        .catch(function () {
-          host.say('The task was not let go.', true);
+        .catch(function (error) {
+          if (error.status === 409) {
+            host.say('The task is done and stays done.', true);
+            host.paint();
+          } else {
+            host.say('The task was not let go.', true);
+          }
         });
     }
 
@@ -149,6 +166,19 @@
         })
         .catch(function () {
           host.say('The task was not marked as done.', true);
+        });
+    }
+
+    undo() {
+      var host = this;
+      this.kit.request(this, 'DELETE', '/api/tasks/' + this.id + '/complete/', {})
+        .then(function () {
+          host.completed = false;
+          host.say('The task is not marked as done any more.');
+          host.paint();
+        })
+        .catch(function (error) {
+          host.say(error.status === 403 ? 'You cannot undo this.' : 'The task was not changed.', true);
         });
     }
 

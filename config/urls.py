@@ -26,6 +26,7 @@ urlpatterns = [
     path("api/", include(news.urls)),
     path("api/", include(ghost_views.urls)),
     path("", views.home, name="home"),
+    path("onboarding/", views.onboarding_page, name="onboarding"),
     path("d/<slug:dashboard>/", views.dashboard, name="dashboard"),
     path("amplify/<int:pk>/", views.amplify_post, name="amplify-post"),
     path("tasks/completions/", views.completions_page, name="task-completions"),

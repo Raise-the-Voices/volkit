@@ -18,7 +18,8 @@ from .certificates import case_advocate_progress, certificates
 from .models import (App, CompanyAsk, OnboardingState, PostShare, ShareablePost,
                      Task, TaskClaim)
 from .net import url_host, url_origin
-from .people import add_person, board_on, crm_on, parse_emails
+from .onboarding import onboarding
+from .people import BATCH_LIMIT, add_person, board_on, crm_on, parse_emails
 from .session import name_of
 from .team import my_team
 from . import tasks as task_views
@@ -51,7 +52,33 @@ def has_news_source(app_cards):
 def home(request):
     if not request.user.is_authenticated:
         return render(request, "dashboard/landing.html")
+    # A volunteer whose list is not finished works through it before the rest of
+    # the page. The rule is read from the ticks, so a volunteer who finished
+    # before this existed lands on the dashboard, with nothing backfilled.
+    if not onboarding(request.user)["certificate"]["ready"]:
+        return redirect("onboarding")
     return dashboard(request)
+
+
+def onboarding_page(request):
+    """The steps of the onboarding list, on a page of their own.
+
+    The volunteer comes here to work through the list, so it is a focused page:
+    the steps, the tree, the boxes and the certificate. The dashboard keeps the
+    steps as a reference, beside the rest of the work.
+
+    The page never sends the volunteer away: whoever comes here stays, whether
+    the list is finished or not. Only `/` decides where a volunteer goes."""
+    if not request.user.is_authenticated:
+        return redirect_to_login(request.get_full_path(), "/auth/login/")
+    facts = onboarding(request.user)
+    return render(request, "dashboard/onboarding.html", {
+        "title": "Getting started",
+        "steps": facts["steps"],
+        "done": facts["done"],
+        "total": facts["total"],
+        "ready": facts["certificate"]["ready"],
+    })
 
 
 def dashboard(request, dashboard="home"):
@@ -131,6 +158,8 @@ def task_status(claim, holder_name, is_holder):
         return "Free. Nobody has taken this task on."
     if is_holder:
         return "You finished this task." if claim.completed_at else "You have this task."
+    if claim.completed_at:
+        return f"Done by {holder_name}." if holder_name else "Done by another volunteer."
     if holder_name:
         return f"Taken by {holder_name}."
     return "Taken by another volunteer."
@@ -208,18 +237,19 @@ def people_page(request):
         return redirect_to_login(request.get_full_path(), "/auth/login/")
     if not request.user.is_staff:
         raise PermissionDenied
-    results, rejected, typed = [], [], ""
+    results, rejected, over, typed = [], [], [], ""
     if request.method == "POST":
         typed = request.POST.get("emails", "")
         admin = request.POST.get("admin") == "on"
-        emails, rejected = parse_emails(typed)
+        emails, rejected, over = parse_emails(typed)
         results = [{"email": e, "steps": add_person(e, admin=admin)} for e in emails]
-        if not rejected:
+        if not rejected and not over:
             typed = ""
     start = settings.VOLKIT_PUBLIC_URL or request.build_absolute_uri("/").rstrip("/")
     return render(request, "dashboard/people.html", {
-        "results": results, "rejected": rejected, "typed": typed,
+        "results": results, "rejected": rejected, "over": over, "typed": typed,
         "start_url": start + "/",
+        "batch_limit": BATCH_LIMIT,
         "places": [p for p, on in (("CRM (Elm)", crm_on()), ("Task board", board_on())) if on],
         "admins": get_user_model().objects.filter(is_staff=True).order_by("email"),
     })

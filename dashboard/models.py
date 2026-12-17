@@ -134,6 +134,9 @@ class OnboardingState(models.Model):
 
     user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="onboarding")
     done = models.JSONField(default=list, help_text="The ids of the steps this person ticked.")
+    completed_at = models.DateTimeField(
+        null=True, blank=True,
+        help_text="When the person finished the list. It is set once and kept.")
     updated_at = models.DateTimeField(auto_now=True)
 
     def __str__(self):

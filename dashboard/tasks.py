@@ -9,7 +9,8 @@ completion and no page of this app's, because those belong to the board.
 
 This app's own list is for the rest: the extra, urgent task that the board
 does not carry. An editor — the staff of this app — writes them; a volunteer
-reads the list, claims one, and lets it go.
+reads the list, claims one, and lets it go until it is done. A task that is
+done stays done: it cannot be let go, and everyone sees who did it.
 
 A task is held by one volunteer at a time, so two people do not work on the same
 task. The holder's name is shown to the others, so nobody duplicates the work.
@@ -144,7 +145,8 @@ class BoardTaskSerializer(serializers.Serializer):
     The board holds it, and this app only shows it: there is no page here, no
     claim and no completion. The row says which board it came from and which
     project it is on, and it carries the board's own address, so the work is
-    done where the task lives."""
+    done where the task lives. It is a task or a user story, and its `kind`
+    says which."""
 
     id = serializers.SerializerMethodField()
     source = serializers.SerializerMethodField()
@@ -157,13 +159,21 @@ class BoardTaskSerializer(serializers.Serializer):
     tags = serializers.ListField(child=serializers.CharField())
     story_ref = serializers.IntegerField(allow_null=True)
     story_subject = serializers.CharField()
+    kind = serializers.CharField()
     project_slug = serializers.CharField()
+    project_name = serializers.CharField()
     modified_date = serializers.CharField()
     url = serializers.CharField()
 
     def get_id(self, task):
-        """The id of the row, named for where it came from."""
-        return f"{BOARD}:{task.get('project_slug') or ''}:{task.get('ref')}"
+        """The id of the row, named for where it came from, then the project,
+        then whether it is a task or a story, then the project's number for it.
+
+        A task and a story are two counters on the board, so the kind is in the
+        id. It is this app's own, never a link, and nothing addresses a task of
+        this app's own with it: only the number after `local:` does."""
+        return (f"{BOARD}:{task.get('project_slug') or ''}:"
+                f"{task.get('kind')}:{task.get('ref')}")
 
     def get_source(self, task):
         """Where the task came from: the board."""
@@ -202,6 +212,11 @@ def holders_of(tasks):
     return {row.task_id: row for row in rows}
 
 
+def is_done(claim):
+    """Whether this claim row says its task was marked as done."""
+    return bool(claim and claim.completed_at)
+
+
 class TaskListView(APIView):
     """GET the tasks; POST a new one. A write is for the editors."""
 
@@ -214,10 +229,16 @@ class TaskListView(APIView):
 
     def get(self, request):
         tasks = list(Task.objects.filter(active=True))
+        holders = holders_of(tasks)
+        # What is next stays on top: the open tasks first, the done ones after,
+        # each part in the model's own order. This is the one place that
+        # decides the order; the browser keeps the order it is given.
+        tasks = ([t for t in tasks if not is_done(holders.get(t.id))]
+                 + [t for t in tasks if is_done(holders.get(t.id))])
         local = TaskSerializer(tasks, many=True, context={
             "request": request,
             "claimed": claimed_ids(request.user, tasks),
-            "holders": holders_of(tasks),
+            "holders": holders,
         }).data
         board = BoardTaskSerializer(board_tasks(), many=True).data
         return Response({
@@ -268,6 +289,8 @@ class TaskDetailView(APIView):
 class TaskClaimView(APIView):
     """POST that this person took the task on; DELETE that they let it go.
 
+    A task that is done cannot be let go: the answer is a conflict.
+
     A task is held by one person at a time. Another volunteer who asks for a
     task that is held is told who holds it, and the answer is a conflict."""
 
@@ -313,14 +336,24 @@ class TaskClaimView(APIView):
             return Response(status=204)
         if held.user_id != request.user.id:
             raise PermissionDenied("This task is held by another volunteer.")
+        if held.completed_at:
+            # A task that is done stays done: letting it go would erase the
+            # completion and the certificate's credit, and free the task again.
+            raise Conflict({
+                "detail": "This task is done; it stays done.",
+                "id": task.id,
+                "completed": True,
+            })
         held.delete()
         return Response(status=204)
 
 
 class TaskCompleteView(APIView):
-    """POST that the holder of the task marked it as done.
+    """POST that the holder of the task marked it as done; DELETE that they take it back.
 
-    Only the holder can do this: the task is theirs until they let it go."""
+    Only the holder can do either: the task is theirs until they let it go.
+    Undoing a done is not a release: the task stays held by the same person,
+    and is open again."""
 
     permission_classes = [IsAuthenticated]
 
@@ -335,6 +368,17 @@ class TaskCompleteView(APIView):
             held.save(update_fields=["completed_at"])
         return Response({"id": task.id, "completed": True,
                          "completed_by": holder_of(held, request.user)})
+
+    def delete(self, request, pk):
+        """Take back a done that was marked by mistake. The claim stays."""
+        task = get_object_or_404(Task, pk=pk)
+        held = TaskClaim.objects.filter(task=task).first()
+        if held is None or held.user_id != request.user.id:
+            raise PermissionDenied("Only the person who holds the task can undo it.")
+        if held.completed_at:
+            held.completed_at = None
+            held.save(update_fields=["completed_at"])
+        return Response(status=204)
 
 
 urls = [

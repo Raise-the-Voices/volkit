@@ -5,7 +5,7 @@ The Raise the Voices volunteer dashboard: one page, what is next for me.
 | Card | Reads | Off when |
 |---|---|---|
 | Getting started | the person's own onboarding list (`dashboard/onboarding.json`), their ticks, the certificate's state | never |
-| Do this next | the task board's tasks, read from Taiga, and this app's own tasks; the two lists are kept apart | the board's list is empty when `VOLKIT_TASK_BOARD_PROJECT` is unset |
+| Do this next | the task board's open tasks and user stories from the listed Taiga projects (narrowed by `VOLKIT_TASK_BOARD_TAG` when it is set), and this app's own tasks; the two lists are kept apart | the board's list is empty when `VOLKIT_TASK_BOARD_PROJECT` is unset, or when the listed projects hold nothing open (or nothing with the tag, when one is set) |
 | From the team: a little help? | newest 4 published posts, Ghost Content API | `VOLKIT_GHOST_URL` or `VOLKIT_GHOST_CONTENT_KEY` unset |
 | My articles | the person's own posts incl. drafts, Ghost Admin API, matched by email; only when the sign-in said the email is verified | `VOLKIT_GHOST_ADMIN_KEY` unset |
 | Cases that need a voice | the cases waiting for a report, from the cases app's masked attention endpoint; a partial name, a disclosed location, the case's own page | `VOLKIT_CASES_URL` unset |
@@ -60,6 +60,7 @@ Endpoints, scopes and the flow: `trust_claim_backend/docs/sso-integration.md`.
 |---|---|
 | `/` | Signed out: sign in. Signed in: the `home` dashboard |
 | `/d/<dashboard>/` | Another dashboard |
+| `/onboarding/` | The four steps of getting started, on a page of their own |
 | `/amplify/<id>/` | One post's own page: public, and the link a volunteer shares |
 | `/auth/login/?next=` | Sign in; `next` may be a path here or a URL on an origin in `EMBED_ORIGINS` |
 | `/static/embed/nav.js` | `<site-nav data-up="<this app>">`: the nav bar, for any other app to mount so everything looks like one place |
@@ -73,7 +74,8 @@ Endpoints, scopes and the flow: `trust_claim_backend/docs/sso-integration.md`.
 | `/api/tasks/` | GET the tasks on offer; POST a new one (an editor only) |
 | `/api/members/` | POST a person onto the task board's team by email (an editor only) |
 | `/api/tasks/<id>/` | GET, PUT, DELETE one task (an editor writes) |
-| `/api/tasks/<id>/claim/` | POST that this person took the task on; DELETE that they let it go |
+| `/api/tasks/<id>/claim/` | POST that this person took the task on; DELETE that they let it go (409 once the task is done) |
+| `/api/tasks/<id>/complete/` | POST that the holder marked the task as done; DELETE that they take it back (the holder only; the claim stays) |
 | `/api/amplify/` | GET the posts to share; POST a new one (an editor only) |
 | `/api/amplify/<id>/` | GET, PUT, DELETE one post (an editor writes) |
 | `/api/amplify/<id>/share/` | POST that this person shared the post |
@@ -88,27 +90,69 @@ Endpoints, scopes and the flow: `trust_claim_backend/docs/sso-integration.md`.
 A card of the grid, at the left of the top row beside the sidebar with Getting started,
 says what a volunteer can do next. It holds two lists, and they are kept apart.
 
-**"From the task board"** is the tasks a volunteer is given. The task board is Taiga: it
+**"From the task board"** is the work a volunteer is given. The task board is Taiga: it
 holds the record, and VolKit reads it and shows what it says. The read is a read and
-nothing else — VolKit never writes to the board and keeps no copy of its own. A task from
-the board is read-only here: there is no claim, no completion and no page of VolKit's,
-because those belong to the board, and each row links to the board where the work is done.
-The board's tasks are all on show.
+nothing else — VolKit never writes to the board, sends no credentials on it and keeps no
+copy of its own. A row from the board is read-only here: there is no claim, no completion
+and no page of VolKit's, because those belong to the board. Only VolKit's own tasks are
+claimed here.
 
-The read is `GET {VOLKIT_TASK_BOARD_URL}/api/v1/tasks?project=…` (Taiga's own endpoint,
-readable without a token for a public project), following `X-Pagination-Next`. Only the
-fields the card shows are kept, a field that was not expected is dropped, and the answer
-is cached for a minute. The board unset, down, slow or answering something unreadable
-means no board tasks — the card then shows only VolKit's own list. Which project is read
-is `VOLKIT_TASK_BOARD_PROJECT` (an id or a slug); unset, nothing is read.
+How it is read:
+
+- **The projects.** `VOLKIT_TASK_BOARD_PROJECT` is a comma-separated list, each entry an id or
+  a slug (`6,8,10`, `sudan,speaker-series`); spaces and empty entries are ignored, and one
+  value is a list of one. Only these projects are read, each on its own:
+  `GET {VOLKIT_TASK_BOARD_URL}/api/v1/tasks?project=<id>` (with `&tags=<tag>` when a tag is set) and the same on
+  `/api/v1/userstories`, following `X-Pagination-Next`. The board ignores a list of
+  projects, so VolKit never sends one, and it checks every row it gets back: the row must
+  belong to the project that was asked for, carry the tag when one is set, and not be closed,
+  or it is left out.
+- **A slug** is looked up once, `GET {VOLKIT_TASK_BOARD_URL}/api/v1/projects/by_slug?slug=…`
+  (the board answers a task list given a slug with an error), and its id is kept for an hour.
+  A lookup that failed is not kept.
+- **The tag is optional.** `VOLKIT_TASK_BOARD_TAG` is empty by default, and then there is no
+  filter on tags: every open task and story of the listed projects is shown, and the list of
+  projects decides who the work is for. Set, it narrows further: it is sent as `tags=<tag>`
+  and checked on every row, case-insensitively, and an item without it is never shown.
+- **Open work only.** A row whose status is closed is left out. A row that someone holds
+  shows their name.
+- **The smallest unit.** A story with at least one open task (that carries the tag, when one is
+  set) is replaced by those tasks, each carrying the story's title; a story with none is shown itself, so
+  a story and its tasks are never shown, or counted in the nav bar, twice. A row says if it
+  is a `task` or a `story` and which project it is on.
+- **The words.** A row's description is read from the item itself, for at most 30 rows a
+  read, the newest change first; a row past the cap, or whose description cannot be read, is
+  shown with none. Descriptions are never written to the log.
+- **Failure.** Each project is read whole or not at all, and one that fails (an error, a
+  timeout, an unreadable answer) is logged and left out; the others still show. If every
+  project fails there are no board rows. The board unset, down or slow is never an error here.
+- **Time.** The page asks for the board up to three times (the page, the nav bar and the
+  card), so one read has 8 seconds in all (`READ_BUDGET`), slug lookups and descriptions
+  included, and no request waits longer than 5 or than what is left. When the time runs out
+  the projects not yet read are skipped, the descriptions not yet read are left empty, and
+  the answer is incomplete.
+- **The cache.** A complete answer is kept for a minute, under the sorted project ids and
+  the tag. An incomplete answer, or an empty one because the board failed, is kept for 15
+  seconds (`INCOMPLETE_SECONDS`), under the projects as they are written in the setting and
+  the tag, so a slug that could not be resolved is not asked about again at once. A hit asks
+  the board nothing. After 15 seconds the board is asked again, and a complete answer
+  replaces the incomplete one.
+- **The link.** The board's front end has no page of its own for a task, and opens a story
+  only for the project the viewer has chosen, not the one in the link. So a row carries no
+  link today (`ITEM_PAGES` in `dashboard/board.py` is where a real path goes).
+
+A row's id is `board:<project slug>:<kind>:<number>`; it is this app's own and is not a link.
+Tasks and stories are numbered apart on the board, so the kind is in it.
 
 **"Added here"** is VolKit's own list: the extra, urgent task the board does not carry.
 An editor (the staff of this app) writes it in the page itself; a volunteer reads it,
-claims a task and lets it go. A claim is one person's: nobody else sees it. The newest task
-is first, unless the editor has given an order.
+claims a task, marks it done, and lets it go until it is done. A task is held by one person at a
+time, and everyone sees who holds it. A task that is done stays done: everyone sees it is done
+and who did it, and it cannot be let go. The holder can take back a done they marked by mistake. Open tasks come first, done ones after. The newest
+task is first, unless the editor has given an order.
 
-The list shows three tasks to begin with, so a long list does not stretch the page down.
-"Read all (N)" opens the rest and "Show fewer" closes it again.
+The list shows one task to begin with, so a long list does not stretch the page down.
+"Read more (N more)" opens the rest and "Show fewer" closes it again.
 
 The card brings its own section (`"section": "dashboard/next.html"` in the dashboard file),
 so it can have a heading of its own and the editor's button in the same row.
@@ -232,28 +276,56 @@ An admin opens **Add people** in the nav (`/people/`), types emails (one per lin
 The page says what happened in each place, per person, and the link to send them. They open
 it, sign in with LinkedTrust using that email, and start. A place whose settings are unset is
 skipped; a place that is down is named on the page and the others still happen. Adding the
-same email again changes nothing that is already right.
+same email again changes nothing that is already right. Up to 50 addresses at a time.
 
 Emails in `VOLKIT_ADMIN_EMAILS` are admins here from their first sign-in. From a shell on the
-server: `manage.py add_people a@example.org --admin`.
+server: `manage.py add_people a@example.org --admin`. The command also takes `--dry-run`
+(say what would happen, change nothing), `--no-crm` and `--no-board`.
 
 ## Add a member to the team (editors)
 
 An editor on the **Your team** card presses **Add a member**, types an email address — and a
-name and a role if they have them — and presses **Add them**. The person is on the team at
-once: the card repaints from the board's own answer.
+name if they have one — and presses **Add them**. The person is on the team at
+once: the card repaints from the board's own answer. The card adds volunteers only: they
+get the role in `VOLKIT_TASK_BOARD_ROLE`, and nothing the editor or the browser sends can
+change that. Only the **Add people** page can make an admin.
+
+The person also gets an account here, so they can sign in and start — the same account the
+**Add people** page makes, made in one place (`dashboard.people.ensure_account`). The card
+says so, and if the account could not be made, it says that too. No CRM user is made from
+the card: the CRM is added from the **Add people** page.
 
 The board is Taiga, and it keeps the record: this app asks the board to write the
 membership and shows the roster the board answers with. Nothing is copied here.
 
 The write is `POST {VOLKIT_TASK_BOARD_URL}/api/v1/team/members` with the body
-`{email, name?, role?}`, and the shared secret in the `X-Volkit-Token` header. The secret
+`{email, name?, role}`, where `role` is always `VOLKIT_TASK_BOARD_ROLE`, and the shared secret in the `X-Volkit-Token` header. The secret
 is `VOLKIT_TASK_BOARD_TOKEN` here, and `TAIGA_TEAM_WRITE_TOKEN` on Taiga's side; the two
-must be the same string. Unset, nobody may be added and the card's button does not appear.
+must be the same string. Unset (the board, the secret or the role), nobody may be added and the card's button does not appear.
 
-A role left blank gets the project's own admin role — onboard by trust, and the answer says
-which role was given, so the editor sees it. A role the project does not have is refused by
-the board, and the board's own message is shown.
+### The board's two secrets
+
+The task board is reached in two ways, and each has its own secret:
+
+| Setting | What it is | What it writes |
+|---|---|---|
+| `VOLKIT_TASK_BOARD_AUTH` | An `Authorization` header for a project admin on the board's own API | The membership itself, straight to Taiga (`POST /api/v1/memberships`). Used by the **Add people** page. |
+| `VOLKIT_TASK_BOARD_TOKEN` | A shared secret sent as `X-Volkit-Token` | Nothing here: the board does the writing (`POST /api/v1/team/members`). Used by the **Your team** card. |
+
+Neither is sent on the read behind "Do this next".
+
+**Add people** adds a member to one project of the board, `VOLKIT_TASK_BOARD_MEMBERS_PROJECT`
+(an id or a slug). Unset, it is the project in `VOLKIT_TASK_BOARD_PROJECT` when that holds
+exactly one, so a deployment that shows one project is unchanged; when it holds several,
+nobody is added to the board. The **Your team** card names no project: the board decides it.
+
+They are different things and both are wanted. Unsetting one does not unset the other.
+
+`VOLKIT_TASK_BOARD_ROLE` is the role a new member gets, from the **Add people** page and from
+the **Your team** card. The board gives a blank role the project's admin role, so the card
+never sends a blank one: with the setting unset the card cannot add anyone. (The **Add people**
+page, unset, takes the first role the board lists.) A role the project does not have is
+refused by the board, and the board's own message is shown.
 
 The board down, slow, or answering something unreadable means nobody was added, and the
 card says so. The board's answer is the fresh roster, so the card never shows a list that
@@ -406,10 +478,10 @@ backend decides what the viewer may see; this app holds no permissions.
 
 ## Links
 
-`/`, `/d/<dashboard>/`, `/amplify/<id>/`, `/tasks/<id>/`, `/api/articles/team/`,
-`/api/articles/mine/`, `/api/amplify/`, `/api/amplify/<id>/`,
-`/api/amplify/<id>/share/`, `/api/cases/`, `/api/asks/`, `/api/asks/<id>/`,
-`/api/asks/<id>/draft/`, `/api/activity/mine/`, `/api/news/`,
+`/`, `/d/<dashboard>/`, `/onboarding/`, `/amplify/<id>/`, `/tasks/<id>/`,
+`/api/articles/team/`, `/api/articles/mine/`, `/api/amplify/`,
+`/api/amplify/<id>/`, `/api/amplify/<id>/share/`, `/api/cases/`, `/api/asks/`,
+`/api/asks/<id>/`, `/api/asks/<id>/draft/`, `/api/activity/mine/`, `/api/news/`,
 `/static/embed/volkit.js`, `/static/embed/volkit.css`, `/static/embed/grid.js`,
 `/static/amplify.js`, `/static/amplify/schema.mjs`, `/static/cases.js`,
 `/static/activity.js`, `/static/asks.js`, `/static/ask/schema.mjs`,

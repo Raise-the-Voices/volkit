@@ -34,7 +34,7 @@ const DOM_METHODS = new Set([
   'appendChild', 'replaceChildren', 'addEventListener', 'removeEventListener',
   'click', 'closest', 'querySelector', 'querySelectorAll',
   'contains', 'remove', 'insertBefore', 'setProperty',
-  'focus', 'replaceWith',
+  'focus', 'replaceWith', 'scrollIntoView',
 ]);
 
 class Node {
@@ -71,10 +71,16 @@ class Node {
   appendChild(child) {
     child.parentNode = this;
     this.children.push(child);
+    // A node that is put back on the page is on the page.
+    child.inThePage = true;
     return child;
   }
 
   replaceChildren(...nodes) {
+    // What was here leaves the page, and what comes takes its place. A node
+    // that comes back is on the page again: the browser does not keep a
+    // removed node out of the document.
+    for (const node of this.children) node.inThePage = false;
     this.children = [];
     for (const node of nodes) this.appendChild(node);
   }
@@ -91,7 +97,12 @@ class Node {
   }
 
   // The keyboard goes here: the person is writing in this one.
-  focus() {}
+  focus() { this.focused = true; }
+
+  // The page is moved so this element is in view. The browser does it when
+  // the element is put where the person can see it; here it is only
+  // remembered, so a test can say the form was brought into view.
+  scrollIntoView() { this.scrolledIntoView = true; }
 
   addEventListener(name, fn) { (this.listeners[name] = this.listeners[name] || []).push(fn); }
   click() { for (const fn of this.listeners.click || []) fn({}); }
@@ -137,8 +148,10 @@ class Node {
 
 // The element answers the DOM's names and refuses the rest, so a component
 // that calls a method the browser does not have fails here as well.
+const RAW = Symbol('raw');
 const guard = (node) => new Proxy(node, {
   get(target, prop, receiver) {
+    if (prop === RAW) return target;
     if (prop in target) return Reflect.get(target, prop, receiver);
     if (typeof prop === 'string' && DOM_METHODS.has(prop)) {
       throw new Error('the page has no method "' + prop + '"');
@@ -146,6 +159,9 @@ const guard = (node) => new Proxy(node, {
     return undefined;
   },
 });
+
+// The node itself, without the guard: the tree holds these.
+const raw = (node) => (node && node[RAW]) || node;
 
 class ClassList {
   constructor(node) { this.node = node; this.names = new Set(); }
@@ -493,6 +509,13 @@ test('a volunteer is not offered the form', async () => {
   assert.equal(host.querySelector('.team-editor'), null);
 });
 
+test('with the write closed the server says so and there is no button', async () => {
+  // The server says can_edit false when the board, the secret or the
+  // volunteer role is unset, even for an editor: the card follows the flag.
+  const { host } = await mount({ team: aTeam([aMember()], false) });
+  assert.equal(host.querySelector('.team-add'), null);
+});
+
 test('an editor is offered the button', async () => {
   const { host } = await mount({ team: aTeam([], true) });
   const button = host.querySelector('.team-add');
@@ -501,26 +524,76 @@ test('an editor is offered the button', async () => {
   assert.equal(button.textContent, 'Add a member');
 });
 
-test('the button opens the form, with the three fields', async () => {
+test('the button is still on the page when the form opens', async () => {
+  // The button the person pressed must not be taken out of the page while
+  // their finger is still on it. A browser that sees the pressed control
+  // disappear mid-press can drop the tap, so the form opens on some presses
+  // and not on others: the button people miss.
+  const { host } = await mount({ team: aTeam([], true) });
+  const button = host.querySelector('.team-add');
+  button.click();
+  assert.ok(host.querySelector('.team-editor'), 'the form did not open');
+  const still = host.querySelector('.team-add');
+  assert.ok(still, 'the button was taken out of the page while it was pressed');
+  assert.equal(raw(still), raw(button), 'the button was replaced by a new one');
+  // It is out of the way, not gone: the person can see the form.
+  assert.equal(still.hidden, true);
+  // And it is still on the page: a node that is put back is on the page, and
+  // a node that is not put back has left it.
+  assert.equal(still.inThePage, true, 'the button left the page under the finger');
+});
+
+test('one press opens the form once', async () => {
+  const { host } = await mount({ team: aTeam([], true) });
+  let opened = 0;
+  const open = host.openEditor.bind(host);
+  host.openEditor = function () { opened++; return open(); };
+  host.querySelector('.team-add').click();
+  assert.equal(opened, 1, 'one press opened the form more than once');
+  assert.equal(host.querySelectorAll('.team-editor').length, 1);
+});
+
+test('the form is brought into view, and not before the press is over', async () => {
+  // The page scrolls and the keyboard opens while the finger is down, and the
+  // form the person has not read yet is under the keyboard. The form is
+  // brought into view after the press is finished.
+  const { host } = await mount({ team: aTeam([], true) });
+  const button = host.querySelector('.team-add');
+  button.click();
+  const editor = host.querySelector('.team-editor');
+  assert.equal(editor.scrolledIntoView, undefined, 'the page moved during the press');
+  // The press is over; now the form is shown.
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.equal(editor.scrolledIntoView, true, 'the form was not brought into view');
+  assert.equal(host.fields.email.focused, true, 'the keyboard was not given to the field');
+});
+
+test('the button comes back when the form is cancelled', async () => {
+  const { host } = await mount({ team: aTeam([], true) });
+  host.querySelector('.team-add').click();
+  assert.equal(host.querySelector('.team-add').hidden, true);
+  host.querySelector('.team-editor-row').children[1].click();
+  const button = host.querySelector('.team-add');
+  assert.ok(button, 'the button did not come back');
+  assert.equal(button.hidden, false, 'the button came back out of sight');
+  // And it opens the form again.
+  button.click();
+  assert.ok(host.querySelector('.team-editor'), 'the button did not work the second time');
+});
+
+test('the button opens the form, with the email and the name and no role', async () => {
   const { host } = await mount({ team: aTeam([], true) });
   host.querySelector('.team-add').click();
   const editor = host.querySelector('.team-editor');
   assert.ok(editor, 'the form did not open');
-  assert.equal(host.querySelectorAll('.team-editor-field').length, 3);
-  // The address is needed; the name and the role are not.
+  assert.equal(host.querySelectorAll('.team-editor-field').length, 2);
+  // The address is needed; the name is not. The card adds volunteers only, so
+  // there is no field for a role.
   assert.equal(host.fields.email.getAttribute('required'), '');
   assert.equal(host.fields.name.getAttribute('required'), null);
-  assert.equal(host.fields.role.getAttribute('required'), null);
-});
-
-test('the form says what an empty role means', async () => {
-  const { host } = await mount({ team: aTeam([], true) });
-  host.querySelector('.team-add').click();
-  // The person should know what a blank role does before they press the
-  // button, not after.
-  const hint = host.querySelector('.team-editor-hint');
-  assert.ok(hint, 'the form does not say what an empty role means');
-  assert.match(hint.textContent, /admin role/i);
+  assert.equal(host.fields.role, undefined);
+  assert.deepEqual(Object.keys(host.fields).sort(), ['email', 'name']);
+  assert.equal(host.querySelector('.team-editor-hint'), null);
 });
 
 test('the form is in the card, not over it', async () => {
@@ -559,7 +632,7 @@ test('a wrong address is refused before anything is sent', async () => {
   assert.equal(error.textContent, 'That is not an email address.');
 });
 
-test('a good address is written, with the name and the role', async () => {
+test('a good address is written, with the name and no role', async () => {
   const { host, written } = await mount({
     team: aTeam([], true),
     write: () => ({ members: [aMember({ name: 'Muthoni' })], added: {} }),
@@ -567,7 +640,6 @@ test('a good address is written, with the name and the role', async () => {
   host.querySelector('.team-add').click();
   host.fields.email.value = 'muthoni@example.org';
   host.fields.name.value = 'Muthoni';
-  host.fields.role.value = 'UX';
   host.querySelector('.team-editor-row').children[0].click();
   await new Promise((resolve) => setTimeout(resolve, 0));
   await new Promise((resolve) => setTimeout(resolve, 0));
@@ -575,7 +647,8 @@ test('a good address is written, with the name and the role', async () => {
   assert.equal(written[0].path, '/api/members/');
   assert.equal(written[0].body.email, 'muthoni@example.org');
   assert.equal(written[0].body.name, 'Muthoni');
-  assert.equal(written[0].body.role, 'UX');
+  assert.equal('role' in written[0].body, false, 'the card sent a role');
+  assert.deepEqual(Object.keys(written[0].body).sort(), ['email', 'name']);
 });
 
 test('the person is on the list at once, from the answer', async () => {
@@ -602,6 +675,7 @@ test('the card says who was added and as what', async () => {
     write: () => ({
       members: [aMember({ name: 'Muthoni' })],
       added: { name: 'Muthoni', role_name: 'UX' },
+      account: { ok: true, said: 'added' },
     }),
   });
   host.querySelector('.team-add').click();
@@ -611,7 +685,31 @@ test('the card says who was added and as what', async () => {
   await new Promise((resolve) => setTimeout(resolve, 0));
   const message = host.querySelector('.team-message');
   assert.ok(message, 'the card said nothing');
-  assert.equal(message.textContent, 'Muthoni is on the team as UX.');
+  assert.equal(message.textContent, 'Muthoni is on the team as UX and can sign in here.');
+});
+
+test('the card says when the person cannot sign in here yet', async () => {
+  // The person is on the team, but the account was not made: that is said
+  // plainly, because an add that did not finish is not a quiet success.
+  const { host } = await mount({
+    team: aTeam([], true),
+    write: () => ({
+      members: [aMember({ name: 'Muthoni' })],
+      added: { name: 'Muthoni', role_name: 'UX' },
+      account: { ok: false, said: 'two accounts have this email' },
+    }),
+  });
+  host.querySelector('.team-add').click();
+  host.fields.email.value = 'muthoni@example.org';
+  host.querySelector('.team-editor-row').children[0].click();
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  const message = host.querySelector('.team-message');
+  assert.ok(message, 'the card said nothing');
+  assert.equal(
+    message.textContent,
+    'Muthoni is on the team as UX, but they cannot sign in here yet: two accounts have this email.'
+  );
 });
 
 test("the board's own message is shown when it refuses", async () => {

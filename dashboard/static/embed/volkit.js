@@ -27,6 +27,11 @@
   // Counts the cards, so each one has an id of its own.
   var SEQ = 0;
 
+  // How long the celebration is held before the dashboard comes by itself.
+  // This is a message's worth of time to read, not an animation's: it is not a
+  // duration of anything, so it is not a theme token.
+  var CELEBRATION_MS = 5000;
+
   // The placeholder for an article: its title, and the time beside it.
   var ARTICLE_PLACEHOLDER = [
     [{ bars: ['58%', '12%'] }],
@@ -154,6 +159,15 @@
     customElements.define('volkit-getting-started', class extends HTMLElement {
       connectedCallback() {
         var host = this;
+        // The celebration is showing. The grid re-connects a card when it
+        // rearranges the page, and the flow must not start over: the words
+        // stay, and the timer that was running keeps its own time.
+        if (host.celebrationBlock) {
+          host.replaceChildren(host.celebrationBlock);
+          kit.busy(host, false);
+          host.hidden = false;
+          return;
+        }
         // While the answer is on its way, the card holds the shape of the
         // checklist that is coming: the page does not jump when it arrives.
         host.replaceChildren(kit.skeleton(host, STEP_PLACEHOLDER));
@@ -163,13 +177,36 @@
           paintGettingStarted(host, data, kit);
         }).catch(function () { kit.hide(host); });
       }
+
+      // The grid re-connects a card when it rearranges the page. A running
+      // timer must not outlive the element it belongs to: the volunteer may
+      // have gone, and a timer that fires into a page they have left is a
+      // surprise. So the timer is cleared here.
+      disconnectedCallback() {
+        clearCelebration(this);
+      }
     });
+  }
+
+  // Which of the two renderings this is. The same four steps are a checklist to
+  // work through on the onboarding page, and a list to read on the dashboard.
+  // A page that says neither keeps the checklist, so a page already loading
+  // this file sees no change.
+  function modeOf(host) {
+    return host.dataset && host.dataset.mode === 'reference' ? 'reference' : 'checklist';
   }
 
   // The list, the certificate and the guide, drawn from what the server says.
   function paintGettingStarted(host, data, kit) {
     var parts = buildCard(host, data, kit);
-    host.replaceChildren(parts.tree, parts.list, parts.certificate.block);
+    if (parts.mode === 'reference') {
+      // A reference is only the list: the steps and their links, to be read.
+      // The tree is the checklist's mark and the certificate is the checklist's
+      // row; a reference carries neither.
+      host.replaceChildren(parts.list);
+    } else {
+      host.replaceChildren(parts.tree, parts.list, parts.certificate.block);
+    }
     if (safeUrl(data.guide_url)) {
       var guide = link('Open the onboarding guide →', data.guide_url);
       guide.className = 'gs-guide';
@@ -185,35 +222,58 @@
   // tick changes the marks in it: the box, the plant on the tree, the count of
   // the step, and the count in the card's heading. The card itself is not
   // built again, so a tick keeps the focus the person gave it.
+  //
+  // A list that is finished is a reference, not a checklist: the steps are
+  // read, not ticked. There is no box to press, so there is nothing that can
+  // be changed by accident, and the links are still there to follow. The
+  // backend still takes a write — this is what the card shows, not what the
+  // server allows.
   function buildCard(host, data, kit) {
+    var mode = modeOf(host);
     var list = document.createElement('ol');
     list.className = 'gs-list';
+    var settled = isSettled(data);
+    if (settled) list.className = 'gs-list gs-list-settled';
+    if (mode === 'reference') list.className = 'gs-list gs-list-reference';
     var steps = [];
     data.steps.forEach(function (step) {
       var li = document.createElement('li');
       li.className = 'gs-step';
-      var box = document.createElement('input');
-      box.type = 'checkbox';
-      box.className = 'gs-box';
-      box.checked = !!step.done;
-      box.setAttribute('aria-label', step.label);
       var text = document.createElement('span');
       text.className = 'gs-text';
       if (safeUrl(step.url)) text.appendChild(link(step.label, step.url));
       else text.textContent = step.label;
+      var box = null;
+      if (!settled && mode !== 'reference') {
+        box = document.createElement('input');
+        box.type = 'checkbox';
+        box.className = 'gs-box';
+        box.checked = !!step.done;
+        box.setAttribute('aria-label', step.label);
+        li.appendChild(box);
+      }
+      li.appendChild(text);
       // How many of the step's own parts are done. A step is one thing here, so
-      // it is 1 of 1 once it is ticked and 0 of 1 before.
+      // it is 1 of 1 once it is ticked and 0 of 1 before. A finished list
+      // leaves the count out: every row of it is 1 of 1, so saying it on every
+      // row says nothing, and the room is better spent on the step's words.
       var count = document.createElement('span');
       count.className = 'gs-count-step';
       count.textContent = step.done ? '1/1' : '0/1';
-      li.appendChild(box);
-      li.appendChild(text);
-      li.appendChild(count);
+      if (!settled && mode !== 'reference') li.appendChild(count);
       list.appendChild(li);
-      steps.push({ id: step.id, box: box, count: count });
+      steps.push({ id: step.id, box: box, count: count, done: !!step.done });
     });
-    var parts = { tree: treeBlock(data), list: list, certificate: certificateBlock(data), steps: steps };
+    var parts = {
+      mode: mode,
+      settled: settled,
+      tree: mode === 'reference' ? null : treeBlock(data),
+      list: list,
+      certificate: certificateBlock(data),
+      steps: steps,
+    };
     steps.forEach(function (one, index) {
+      if (!one.box) return;
       one.box.addEventListener('change', function () {
         tickOne(host, parts, one, index, kit);
       });
@@ -229,6 +289,10 @@
     setMark(parts, index, done);
     one.count.textContent = done ? '1/1' : '0/1';
     countIn(host, countDone(parts), parts.steps.length);
+    // Whether the list was finished before this tick. The celebration is for
+    // the transition into a finished list, so this has to be read before the
+    // write and not after it.
+    var wasSettled = parts.settled;
     // The box is held still while the write is on its way, so a second click
     // cannot write twice. It is let go again as soon as the server has said.
     one.box.disabled = true;
@@ -241,13 +305,21 @@
           fresh.steps.forEach(function (step, at) {
             var mine = parts.steps[at];
             if (!mine || mine.id !== step.id) return;
-            mine.box.checked = !!step.done;
+            if (mine.box) mine.box.checked = !!step.done;
             setMark(parts, at, !!step.done);
+            mine.done = !!step.done;
             mine.count.textContent = step.done ? '1/1' : '0/1';
           });
         }
         if (fresh.certificate) setCertificate(parts.certificate, fresh.certificate);
         countIn(host, countDone(parts), parts.steps.length);
+        // The celebration is for the moment the list is finished, and only for
+        // that moment. The list was not finished before the write and is
+        // finished now, so this is the transition. A volunteer who opens a page
+        // with a finished list sees the list, not a second congratulations.
+        if (parts.mode === 'checklist' && !wasSettled && isSettled(fresh)) {
+          celebrate(host, parts, kit);
+        }
       })
       .catch(function () {
         // The server did not take it. The mark goes back to where it was, so
@@ -323,7 +395,7 @@
     row.appendChild(title);
     var hint = document.createElement('p');
     hint.className = 'gs-hint';
-    hint.textContent = certificateCopy(cert.remaining || 0);
+    hint.textContent = cert.words || '';
     block.appendChild(row);
     block.appendChild(hint);
     return { block: block, seal: seal, hint: hint };
@@ -333,23 +405,126 @@
   function setCertificate(certificate, cert) {
     if (!certificate) return;
     certificate.seal.className = cert.ready ? 'gs-seal gs-done' : 'gs-seal gs-sprout';
-    certificate.hint.textContent = certificateCopy(cert.remaining || 0);
+    certificate.hint.textContent = cert.words || '';
   }
 
-  // The mock's own sentences: what is left, and what it brings. The guide
-  // issues the certificate once the volunteer says they are done, so the
-  // certificate is not issued from here on its own.
-  function certificateCopy(remaining) {
-    if (!remaining) return "All done. Tell us in the volunteer Slack and we'll issue your certificate.";
-    var left = remaining === 1 ? 'One task remains' : remaining + ' tasks remain';
-    return left + '. Finish it to receive your certificate.';
+  // The celebration: the moment the last step is done.
+  //
+  // It takes the place of the checklist, in the same element, so the volunteer
+  // sees the steps they just ticked and then the words: the tree's last leaf
+  // opening is the moment.
+  //
+  // It says four things and no more: that the steps are done, that they are
+  // ready to start on the project, where to go next, and that the certificate
+  // is issued by the team in the volunteer Slack. It does not say a
+  // certificate was issued and it shows no seal with a date on it: the
+  // certificate is the team's to give, not this page's to hand out.
+  //
+  // The dashboard comes by itself after a few seconds. The button is there from
+  // the first moment, so nobody is held against their will.
+  function celebrate(host, parts, kit) {
+    // A re-connected element must not run this again. The grid re-connects a
+    // card when it rearranges the page, and a second run would congratulate
+    // the volunteer a second time for the same work.
+    if (host.celebrationStarted) return;
+    host.celebrationStarted = true;
+
+    var block = document.createElement('div');
+    block.className = 'gs-celebration';
+
+    var title = document.createElement('h2');
+    title.className = 'gs-celebration-title';
+    title.textContent = 'Congratulations. The four steps are done.';
+    block.appendChild(title);
+
+    var said = document.createElement('p');
+    said.className = 'gs-celebration-said';
+    said.textContent =
+      'You are ready to start on the project. The tasks waiting for you are on the dashboard, under “Do this next”.';
+    block.appendChild(said);
+
+    var cert = document.createElement('p');
+    cert.className = 'gs-celebration-cert';
+    cert.textContent =
+      'Your onboarding certificate is issued by the team in the volunteer Slack. Tell them you are done.';
+    block.appendChild(cert);
+
+    // The countdown is said, not shown as a bar: a bar would be a preview of
+    // what is about to happen, and the flow asks for none.
+    var countdown = document.createElement('p');
+    countdown.className = 'gs-countdown';
+    countdown.textContent = 'Taking you to the dashboard in a moment.';
+    block.appendChild(countdown);
+
+    var button = document.createElement('button');
+    button.className = 'gs-celebration-go';
+    button.type = 'button';
+    button.textContent = 'Go to the dashboard';
+    button.addEventListener('click', function () {
+      // The volunteer chooses to go now, so the timer is cleared first: it
+      // must not fire into a page they have left.
+      clearCelebration(host);
+      location.assign('/');
+    });
+    block.appendChild(button);
+
+    // The checklist gives way to the words. The steps are not torn down and
+    // built again: the element swaps what is in it, so what is on the page
+    // when the celebration arrives is the list they just worked through.
+    //
+    // The words are held on the element, so a card that is re-connected — the
+    // grid does that when it rearranges the page — puts them back as they
+    // were, and the flow does not start over.
+    host.celebrationBlock = block;
+    host.replaceChildren(block);
+    host.classList.add('gs-celebrating');
+    kit.busy(host, false);
+    host.hidden = false;
+
+    // The count in the card's heading is the checklist's own: how far the
+    // person got with it. There is no list on the page now, so the count goes
+    // with it.
+    var card = host.closest('.card');
+    var count = card && card.querySelector('.gs-count');
+    if (count) count.textContent = '';
+
+    // The timer is held on the element, so it is cleared when the element goes
+    // away and when it has done its work.
+    host.celebrationTimer = setTimeout(function () {
+      clearCelebration(host);
+      location.assign('/');
+    }, CELEBRATION_MS);
+  }
+
+  // The celebration's timer, let go. It is called when the timer has fired,
+  // when the volunteer chose to go, and when the element is disconnected.
+  function clearCelebration(host) {
+    if (host.celebrationTimer) {
+      clearTimeout(host.celebrationTimer);
+      host.celebrationTimer = null;
+    }
+  }
+
+  // Whether the list is finished: every step of it is done. The same rule the
+  // server uses, read from what the server said.
+  function isSettled(data) {
+    var cert = (data && data.certificate) || {};
+    return cert.ready === true;
   }
 
   // How many of the steps are done. It is counted from the boxes, so it is
-  // right the moment a step is ticked, and does not wait for the server.
+  // right the moment a step is ticked, and does not wait for the server. A
+  // finished list has no boxes to count, so it is counted from the steps the
+  // server said were done.
   function countDone(parts) {
     var done = 0;
-    parts.steps.forEach(function (one) { if (one.box.checked) done++; });
+    parts.steps.forEach(function (one) {
+      if (one.box) {
+        if (one.box.checked) done++;
+      } else if (one.done) {
+        done++;
+      }
+    });
     return done;
   }
 
@@ -379,6 +554,10 @@
     var head = card.querySelector('.card-header');
     if (!head) return;
     if (!host.id) host.id = 'volkit-getting-started-' + (++SEQ);
+    // On the onboarding page the list is the page's own point: the volunteer is
+    // there to work through it, so it starts open. A reference card on the
+    // dashboard folds as it always did.
+    if (modeOf(host) === 'checklist') host.classList.add('gs-open');
     var button = head.querySelector('.gs-toggle');
     if (!button) {
       button = document.createElement('button');

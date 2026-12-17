@@ -104,6 +104,48 @@ test('a claimed task is the holder`s, with a way to let it go', async () => {
   assert.ok(release.className.includes('next-alt'), 'the release button is not a quiet button');
 });
 
+test('a task that is done has no way to let it go', async () => {
+  const { host } = await mount({ claimed: true, completed: true });
+  assert.equal(buttonNamed(host, 'release it'), null, 'there is a release button');
+  assert.equal(row(host).children[0].textContent, 'Done');
+});
+
+test('a task another volunteer finished says who did it', async () => {
+  const { host } = await mount({ holder: 'Sam Lee', completed: true });
+  assert.equal(row(host).children[0].textContent, 'Done by Sam Lee');
+});
+
+test('the holder of a done task can take the done back', async () => {
+  const { host, kit } = await mount({ claimed: true, completed: true });
+  assert.equal(row(host).children[0].textContent, 'Done');
+  assert.equal(buttonNamed(host, 'release it'), null);
+  buttonNamed(host, 'undo done').click();
+  await settle();
+  assert.equal(kit.written.length, 1);
+  assert.equal(kit.written[0].method, 'DELETE');
+  assert.equal(kit.written[0].path, '/api/tasks/7/complete/');
+  assert.equal(host.children[1].textContent, 'The task is not marked as done any more.');
+  assert.ok(buttonNamed(host, 'release it'));
+  assert.ok(buttonNamed(host, 'Mark as done'));
+  assert.equal(buttonNamed(host, 'undo done'), null);
+});
+
+test('an undo the server refuses says so and keeps the state', async () => {
+  for (const [status, words] of [[403, 'You cannot undo this.'], [500, 'The task was not changed.']]) {
+    const { host, kit } = await mount({ claimed: true, completed: true });
+    kit.request = () => Promise.reject({ status });
+    buttonNamed(host, 'undo done').click();
+    await settle();
+    assert.equal(host.children[1].textContent, words);
+    assert.ok(buttonNamed(host, 'undo done'), 'the state changed');
+  }
+});
+
+test('a task another volunteer finished has no undo button', async () => {
+  const { host } = await mount({ holder: 'Sam Lee', completed: true });
+  assert.equal(buttonNamed(host, 'undo done'), null);
+});
+
 test('letting the task go asks the server', async () => {
   const { host, kit } = await mount({ claimed: true });
   buttonNamed(host, 'release it').click();

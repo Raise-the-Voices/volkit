@@ -202,7 +202,7 @@ test('the section shows the cases it is given', async () => {
   const rows = host.queryAll('.cases-row');
   assert.equal(rows.length, 1);
   assert.equal(host.query('.cases-name').textContent, 'Khalid M.');
-  assert.equal(host.query('.cases-why').textContent, 'Detained, Port Sudan');
+  assert.equal(host.query('.cases-why').textContent, 'Detained \u00b7 Port Sudan');
   assert.equal(host.query('.cases-stale').textContent, '94 days since last report');
   assert.equal(host.query('.cases-name').href, 'https://cases.example/persons/12/');
 });
@@ -225,7 +225,31 @@ test('a case that withholds its location shows no place', async () => {
   delete one.location;
   const { host } = await mount({ cases: { cases: [one], total: 1 }, guide: GUIDE });
   assert.equal(host.query('.cases-why').textContent, 'Detained');
-  assert.ok(!host.query('.cases-why').textContent.includes(','), 'there is an empty place');
+  assert.ok(!host.query('.cases-why').textContent.includes('\u00b7'), 'there is an empty place');
+});
+
+test('a part that is missing leaves no separator', async () => {
+  const noStatus = aCase({ id: 1 });
+  noStatus.status_label = '';
+  noStatus.status = '';
+  const emptyPlace = aCase({ id: 2 });
+  emptyPlace.location = { country: '', display: '' };
+  const none = aCase({ id: 3 });
+  none.status_label = '';
+  none.status = '';
+  delete none.location;
+  const { host } = await mount({ cases: { cases: [noStatus, emptyPlace, none], total: 3 }, guide: GUIDE });
+  const why = host.queryAll('.cases-why').map((el) => el.textContent);
+  assert.deepEqual(why, ['Port Sudan', 'Detained', '']);
+});
+
+test('the days and the action are the two parts of one footer', async () => {
+  const { host } = await mount({ cases: { cases: [aCase()], total: 1 }, guide: GUIDE });
+  const row = host.query('.cases-row');
+  const names = row.children.map((c) => c.className.split(' ')[0]);
+  assert.deepEqual(names, ['cases-dot', 'cases-name', 'cases-why', 'cases-foot']);
+  const foot = host.query('.cases-foot');
+  assert.deepEqual(foot.children.map((c) => c.className.split(' ')[0]), ['cases-stale', 'cases-actions']);
 });
 
 test('a case with no days says so, and does not guess', async () => {

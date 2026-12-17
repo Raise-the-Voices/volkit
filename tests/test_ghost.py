@@ -81,8 +81,8 @@ def test_my_articles_need_a_verified_email(client, person):
     get.assert_not_called()
 
 
-def test_home_shows_volkit_cards_and_cases_only_when_set(client, person):
-    client.force_login(person)
+def test_home_shows_volkit_cards_and_cases_only_when_set(client, started):
+    client.force_login(started)
     page = client.get("/").content
     assert b"Cases that need a voice" not in page
     assert b"<volkit-team-articles" in page and b"embed/volkit" in page

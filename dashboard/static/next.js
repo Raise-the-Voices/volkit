@@ -317,6 +317,12 @@
     // what it is part of. These are facts, so they are quiet grey text.
     boardChips(task) {
       var chips = [];
+      // What the row is, and the project it belongs to: a person sees where it
+      // lives before they open it. No kind, no chip; no project, only the kind.
+      if (typeof task.kind === 'string' && task.kind) {
+        var kind = task.kind.charAt(0).toUpperCase() + task.kind.slice(1);
+        chips.push(chip(task.project_name ? kind + ' · ' + task.project_name : kind));
+      }
       if (task.status) chips.push(chip(task.status));
       if (task.assignee && task.assignee.name) {
         chips.push(chip('With ' + task.assignee.name));
@@ -361,10 +367,11 @@
         done.textContent = 'Claimed by you';
         done.disabled = true;
         row.appendChild(done);
-        var release = quietButton('release it', function () { host.release(task); });
-        release.classList.add('next-release');
-        row.appendChild(release);
         if (!task.completed) {
+          // A task that is done stays done: only an open one can be let go.
+          var release = quietButton('release it', function () { host.release(task); });
+          release.classList.add('next-release');
+          row.appendChild(release);
           var finish = document.createElement('button');
           finish.type = 'button';
           finish.className = 'btn next-done';
@@ -376,14 +383,27 @@
           finished.className = 'next-done-note';
           finished.textContent = 'Done';
           row.appendChild(finished);
+          // A done marked by mistake can be taken back; the task stays the holder's.
+          var undo = quietButton('undo done', function () { host.undo(task); });
+          undo.classList.add('next-undo');
+          row.appendChild(undo);
         }
       } else if (task.claimed_by) {
         // Somebody else has it: there is nothing to press. It is a fact, so it
         // is quiet grey text where the button was.
-        var taken = document.createElement('span');
-        taken.className = 'next-taken';
-        taken.textContent = 'Taken by ' + (task.claimed_by.name || 'another volunteer');
-        row.appendChild(taken);
+        // Once it is done, everyone is told so, with the name of who did it.
+        if (task.completed) {
+          var name = task.completed_by && task.completed_by.name;
+          var did = document.createElement('span');
+          did.className = 'next-done-note';
+          did.textContent = name ? 'Done by ' + name : 'Done';
+          row.appendChild(did);
+        } else {
+          var taken = document.createElement('span');
+          taken.className = 'next-taken';
+          taken.textContent = 'Taken by ' + (task.claimed_by.name || 'another volunteer');
+          row.appendChild(taken);
+        }
       } else {
         var claim = document.createElement('button');
         claim.type = 'button';
@@ -491,6 +511,20 @@
         });
     }
 
+    undo(task) {
+      var host = this;
+      this.kit.request(this, 'DELETE', '/api/tasks/' + pkOf(task) + '/complete/', {})
+        .then(function () {
+          task.completed = false;
+          task.completed_by = null;
+          host.say('The task is not marked as done any more.');
+          host.paint();
+        })
+        .catch(function (error) {
+          host.say(error.status === 403 ? 'You cannot undo this.' : 'The task was not changed.', true);
+        });
+    }
+
     release(task) {
       var host = this;
       this.kit.request(this, 'DELETE', '/api/tasks/' + pkOf(task) + '/claim/', {})
@@ -499,8 +533,13 @@
           host.say('The task is free again.');
           host.paint();
         })
-        .catch(function () {
-          host.say('The task was not let go.', true);
+        .catch(function (error) {
+          if (error.status === 409) {
+            host.say('The task is done and stays done.', true);
+            host.paint();
+          } else {
+            host.say('The task was not let go.', true);
+          }
         });
     }
 

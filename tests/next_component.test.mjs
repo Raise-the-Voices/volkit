@@ -158,8 +158,9 @@ function aTask(over) {
 // A task from the board: read here, acted on there.
 function aBoardTask(over) {
   return Object.assign({
-    id: 'board:sudan:4',
+    id: 'board:sudan:task:4',
     source: 'board',
+    kind: 'task',
     title: 'confirm with Jihad',
     description: '',
     status: 'New',
@@ -170,6 +171,7 @@ function aBoardTask(over) {
     story_ref: 1,
     story_subject: 'Create cal event',
     project_slug: 'sudan',
+    project_name: 'Sudan',
     modified_date: '2026-05-17T20:50:08.929Z',
     url: 'https://tasks.example/project/sudan/task/4',
   }, over);
@@ -299,6 +301,168 @@ test('the holder of a task can let it go', async () => {
   assert.equal(kit.written.length, 1);
   assert.equal(kit.written[0].method, 'DELETE');
   assert.equal(kit.written[0].path, '/api/tasks/7/claim/');
+});
+
+test('a task another volunteer finished says who did it, not who took it', async () => {
+  const { host } = await mount({
+    answer: anAnswer([aTask({
+      claimed_by: { name: 'Sam Lee', is_you: false },
+      completed: true,
+      completed_by: { name: 'Sam Lee', is_you: false },
+    })]),
+  });
+  const note = host.querySelector('.next-done-note');
+  assert.ok(note, 'the row does not say the task is done');
+  assert.equal(note.textContent, 'Done by Sam Lee');
+  assert.equal(host.querySelector('.next-taken'), null, 'the row still says taken');
+  assert.equal(buttonNamed(host, 'Claim this task'), null);
+  assert.equal(buttonNamed(host, 'release it'), null);
+});
+
+test('a task another volunteer finished with no name says only done', async () => {
+  const { host } = await mount({
+    answer: anAnswer([aTask({
+      claimed_by: { name: '', is_you: false },
+      completed: true,
+      completed_by: { name: '', is_you: false },
+    })]),
+  });
+  assert.equal(host.querySelector('.next-done-note').textContent, 'Done');
+});
+
+test('the holder of a done task has no release button and keeps the done note', async () => {
+  const { host } = await mount({
+    answer: anAnswer([aTask({ claimed: true, completed: true })]),
+  });
+  assert.equal(buttonNamed(host, 'release it'), null, 'there is a release button');
+  assert.equal(host.querySelector('.next-release'), null);
+  assert.equal(host.querySelector('.next-done-note').textContent, 'Done');
+});
+
+test('after marking a task as done the release button goes', async () => {
+  const { host } = await mount({ answer: anAnswer([aTask({ claimed: true })]) });
+  assert.ok(buttonNamed(host, 'release it'), 'there is no release button to begin with');
+  buttonNamed(host, 'Mark as done').click();
+  await settle();
+  assert.equal(buttonNamed(host, 'release it'), null, 'the release button stayed');
+  assert.equal(host.querySelector('.next-done-note').textContent, 'Done');
+});
+
+test('a release the server refuses as done says so and keeps the state', async () => {
+  const { host, kit } = await mount({ answer: anAnswer([aTask({ claimed: true })]) });
+  kit.request = () => Promise.reject({ status: 409, data: { completed: 'True' } });
+  buttonNamed(host, 'release it').click();
+  await settle();
+  assert.equal(host.status.textContent, 'The task is done and stays done.');
+  assert.ok(buttonNamed(host, 'Mark as done'), 'the state changed in memory');
+  assert.ok(buttonNamed(host, 'Claimed by you'));
+});
+
+test('the browser keeps the order it is given', async () => {
+  const { host } = await mount({
+    answer: anAnswer([
+      aTask({ id: 'local:1', title: 'First done', claimed_by: { name: 'S', is_you: false },
+              completed: true, completed_by: { name: 'S', is_you: false } }),
+      aTask({ id: 'local:2', title: 'Second open' }),
+    ]),
+  });
+  const titles = host.querySelectorAll('.next-task-title').map((t) => t.textContent);
+  assert.deepEqual(titles, ['First done', 'Second open']);
+});
+
+test('the holder of a done task can take the done back', async () => {
+  const { host, kit } = await mount({
+    answer: anAnswer([aTask({ claimed: true, completed: true, completed_by: { name: 'Me', is_you: true } })]),
+  });
+  assert.ok(buttonNamed(host, 'undo done'), 'there is no undo button');
+  assert.equal(host.querySelector('.next-done-note').textContent, 'Done');
+  assert.equal(buttonNamed(host, 'release it'), null);
+  buttonNamed(host, 'undo done').click();
+  await settle();
+  assert.equal(kit.written.length, 1);
+  assert.equal(kit.written[0].method, 'DELETE');
+  assert.equal(kit.written[0].path, '/api/tasks/7/complete/');
+  assert.equal(host.status.textContent, 'The task is not marked as done any more.');
+  assert.ok(buttonNamed(host, 'release it'), 'no release after the undo');
+  assert.ok(buttonNamed(host, 'Mark as done'), 'no done button after the undo');
+  assert.equal(buttonNamed(host, 'undo done'), null, 'the undo stayed');
+});
+
+test('an undo the server refuses says so and keeps the state', async () => {
+  for (const [status, words] of [[403, 'You cannot undo this.'], [500, 'The task was not changed.']]) {
+    const { host, kit } = await mount({ answer: anAnswer([aTask({ claimed: true, completed: true })]) });
+    kit.request = () => Promise.reject({ status });
+    buttonNamed(host, 'undo done').click();
+    await settle();
+    assert.equal(host.status.textContent, words);
+    assert.ok(host.status.classList.contains('next-status-error'));
+    assert.ok(buttonNamed(host, 'undo done') || host.querySelector('.next-undo'), 'the state changed');
+    assert.equal(host.querySelector('.next-done-note').textContent, 'Done');
+  }
+});
+
+test('a row seen by someone else never has the undo button', async () => {
+  const { host } = await mount({
+    answer: anAnswer([aTask({ claimed_by: { name: 'Sam', is_you: false }, completed: true,
+                              completed_by: { name: 'Sam', is_you: false } })]),
+  });
+  assert.equal(buttonNamed(host, 'undo done'), null);
+});
+
+// The chips of the first row's meta line, in order.
+function chipsOf(host) {
+  return host.querySelectorAll('.next-chip').map((c) => c.textContent);
+}
+
+test('a board row says its kind and its project first', async () => {
+  const { host } = await mount({ answer: anAnswer([], { board_tasks: [
+    aBoardTask({ kind: 'story', project_name: 'Speaker Series' }),
+  ] }) });
+  assert.equal(chipsOf(host)[0], 'Story · Speaker Series');
+  const { host: other } = await mount({ answer: anAnswer([], { board_tasks: [
+    aBoardTask({ kind: 'task', project_name: 'Sudan' }),
+  ] }) });
+  assert.equal(chipsOf(other)[0], 'Task · Sudan');
+});
+
+test('a board row with no project says only its kind', async () => {
+  const { host } = await mount({ answer: anAnswer([], { board_tasks: [
+    aBoardTask({ kind: 'story', project_name: '' }),
+  ] }) });
+  assert.equal(chipsOf(host)[0], 'Story');
+});
+
+test('a board row with no kind has no kind chip, even with a project', async () => {
+  const { host } = await mount({ answer: anAnswer([], { board_tasks: [
+    aBoardTask({ kind: '', project_name: 'Sudan', status: 'New' }),
+  ] }) });
+  const chips = chipsOf(host);
+  assert.equal(chips[0], 'New');
+  assert.ok(!chips.some((c) => c.includes('Sudan')), 'the project is alone in a chip');
+});
+
+test('a task of this app`s own has no kind or project chip', async () => {
+  const { host } = await mount({ answer: anAnswer([aTask()]) });
+  const chips = chipsOf(host);
+  assert.ok(!chips.some((c) => c.includes('·')), 'a local row has a kind chip');
+});
+
+test('the kind and the project are written as text, never as markup', async () => {
+  const { host } = await mount({ answer: anAnswer([], { board_tasks: [
+    aBoardTask({ kind: 'story', project_name: '<b>x</b>' }),
+  ] }) });
+  const first = host.querySelectorAll('.next-chip')[0];
+  assert.equal(first.textContent, 'Story · <b>x</b>');
+  assert.equal(first.children.length, 0, 'the chip was built as markup');
+});
+
+test('the rows keep the order they are given, board and local alike', async () => {
+  const { host } = await mount({ answer: anAnswer(
+    [aTask({ id: 'local:1', title: 'L-one' }), aTask({ id: 'local:2', title: 'L-two' })],
+    { board_tasks: [aBoardTask({ id: 'board:s:task:9', title: 'B-nine' }),
+                    aBoardTask({ id: 'board:s:task:2', title: 'B-two' })] }) });
+  const titles = host.querySelectorAll('.next-task-title').map((t) => t.textContent);
+  assert.deepEqual(titles, ['B-nine', 'B-two', 'L-one', 'L-two']);
 });
 
 test('a task that is taken says so after the server refuses the claim', async () => {
@@ -451,6 +615,46 @@ test('a task from the board has no link when neither it nor the board has an add
     answer: anAnswer([], { board_tasks: [aBoardTask({ url: '' })], board_url: '' }),
   });
   assert.equal(linkNamed(host, 'Open it on the task board'), null, 'there is a link to the board');
+});
+
+test('a story from the board draws like a task and has nothing to press', async () => {
+  const { host } = await mount({
+    answer: anAnswer([], {
+      board_tasks: [aBoardTask({
+        id: 'board:sudan:story:1', kind: 'story', ref: 1, story_ref: null, story_subject: '',
+        title: 'Create cal event', url: '',
+      })],
+    }),
+  });
+  const row = host.querySelector('[data-task="board:sudan:story:1"]');
+  assert.ok(row, 'the story is not drawn');
+  assert.equal(row.querySelector('.next-task-title').textContent, 'Create cal event');
+  assert.equal(row.querySelector('.next-claim'), null, 'a story can be claimed here');
+  assert.equal(row.querySelector('.next-done'), null);
+  assert.equal(row.querySelector('.next-release'), null);
+  assert.equal(host.querySelector('.next-empty'), null);
+});
+
+test('a task and a story with one number are two rows', async () => {
+  const { host } = await mount({
+    answer: anAnswer([], {
+      board_tasks: [
+        aBoardTask({ id: 'board:sudan:task:1', kind: 'task', ref: 1 }),
+        aBoardTask({ id: 'board:sudan:story:1', kind: 'story', ref: 1, story_ref: null }),
+      ],
+    }),
+  });
+  assert.equal(host.querySelectorAll('.next-item-board').length, 2);
+  assert.equal(host.querySelectorAll('.next-claim').length, 0);
+});
+
+test('a row from the board is never claimed, even with a number a local task has', async () => {
+  const { host } = await mount({
+    answer: anAnswer([aTask()], { board_tasks: [aBoardTask({ id: 'board:sudan:task:7', ref: 7 })] }),
+  });
+  const board = host.querySelector('[data-task="board:sudan:task:7"]');
+  assert.equal(board.querySelector('button'), null, 'the board row has a button');
+  assert.ok(host.querySelector('.next-claim'), 'the local task lost its claim');
 });
 
 test('a task of this app`s own is still claimed here', async () => {

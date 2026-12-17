@@ -32,10 +32,13 @@ def me_of(user):
 
 
 def open_for_me(user):
-    """How many of the board's tasks are open and are this person's.
+    """How many of the board's items are open and are this person's.
 
-    The board holds the tasks and knows who holds what, so this is a read of
-    the board and a count of what it says. Nothing is copied here.
+    An item is a task or a user story that carries the tag. The board holds
+    them and knows who holds what, so this is a read of the board and a count
+    of what it says. Nothing is copied here. A story that has tasks to do is
+    already replaced by those tasks in the read, so a story and its tasks are
+    never counted twice, and a closed item is not read at all.
 
     A board that cannot be read gives no number at all, rather than a wrong
     one: the place then carries no note."""

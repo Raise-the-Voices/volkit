@@ -23,8 +23,8 @@ another system owns is shown there and linked to by URL.
 | `dashboard/layouts.py`, `dashboard/nav.py`, `dashboard/onboarding.py`, `dashboard/tasks.py`, `dashboard/amplify.py` | The endpoints: `/api/me/layouts/<dashboard>/`, `/api/nav/`, `/api/logout/`, `/api/me/onboarding/`, `/api/tasks/`, `/api/tasks/<id>/`, `/api/tasks/<id>/claim/`, `/api/amplify/`, `/api/amplify/<id>/`, `/api/amplify/<id>/share/` |
 | `dashboard/asks.py` | The "Ask a company to help" endpoints: `/api/asks/`, `/api/asks/<id>/`, `/api/asks/<id>/draft/` |
 | `dashboard/activity.py`, `dashboard/news.py` | The "What happened" endpoints: `/api/activity/mine/` (this app's own record of the person's doings) and `/api/news/` (this app's own site posts, from Ghost) |
-| `dashboard/people.py`, `/people/`, `manage.py add_people` | Adding people: one email makes an account here, an internal user in the CRM Elm reads (Odoo JSON-RPC) and a member of the task board project (Taiga). Admins (`is_staff`) only; each place off when its settings are unset |
-| `dashboard/board.py` | The task board's tasks, read from Taiga: the read, the strict projection, and the cache. No copy is kept here |
+| `dashboard/people.py`, `/people/`, `manage.py add_people` | Adding people: one email makes an account here (`ensure_account`), an internal user in the CRM Elm reads (Odoo JSON-RPC) and a member of the one task board project (Taiga) named by `VOLKIT_TASK_BOARD_MEMBERS_PROJECT`, or the only project in `VOLKIT_TASK_BOARD_PROJECT` (with several and none named, not added to the board). Admins (`is_staff`) only; each place off when its settings are unset. The account is made here for the team card too (`dashboard/members.py`) |
+| `dashboard/board.py` | The task board's work, read from Taiga: the listed projects, tasks and user stories, the strict projection, the time budget and the cache. No copy is kept here |
 | `dashboard/navtools.py` | The places in the nav bar: the tools, each from a setting or from the onboarding guide's own URL |
 | `dashboard/footer.py` | The places in the page's footer: the nav places, each with an address a browser follows |
 | `dashboard/auth.py`, `dashboard/session.py`, `dashboard/security.py` | LinkedTrust sign-in, linking an account only by a verified, unique email; what the sign-in leaves in the session; `EmbedSessionAuthentication` (X-Embed, Origin), `ScriptPolicyMiddleware` (CSP) |
@@ -69,7 +69,7 @@ From baobab, as checks on a diff:
   exception, the project owner's call: adding people (`dashboard/people.py`) makes the person
   a user in the CRM and a member on the task board, so one email lets them start everywhere. VolKit reads
   Ghost and Taiga, both outside the dashboard family, and copies nothing: a title, a link, a
-  status.
+  status, a project's name.
 - **Access comes from the sign-in**, checked by this backend on its own data, every request.
   Never grant access from a mapping of accounts between systems. `data-*` attributes are
   never a permission.
@@ -109,6 +109,51 @@ Ghost holds the articles; VolKit reads them and copies nothing.
   to Ghost times out after five seconds; the Admin key is `id:secret`, its token HS256, five
   minutes. The cases app has its own sign-in; its card is a link until VolKit knows its URL.
 
+The task board (Taiga) is reached in two ways, and each has its own secret. They are
+different things, both are wanted, and unsetting one does not unset the other.
+
+- `VOLKIT_TASK_BOARD_AUTH` is an `Authorization` header for a project admin on the board's
+  own API. It writes a membership straight to Taiga (`POST /api/v1/memberships`).
+  `dashboard/people.py` uses it.
+- `VOLKIT_TASK_BOARD_TOKEN` is a shared secret sent as `X-Volkit-Token`, and the board does
+  the writing (`POST /api/v1/team/members`). `dashboard/members.py` uses it.
+
+## The "Your team" card
+
+A card of the grid: the team the person is on, and — for an editor — the way to put
+someone on it.
+
+The board holds the membership, and this app keeps no copy: the card asks the board for
+the roster and paints what it answers with. A write is `POST /api/members/`, for editors
+(`is_staff`), and it does two things in order. The board write comes first: the board is
+asked to write the membership, and only then is the account made here
+(`dashboard.people.ensure_account`), the same way the **Add people** page makes one. So a
+person put on the team can sign in here as well, and there is one way to make an account,
+not two. The card says both things, and says it when the account could not be made: an add
+that did not finish is not a quiet success.
+
+The card adds volunteers only. The role is not the editor's to choose: every person added
+from the card gets the role in `VOLKIT_TASK_BOARD_ROLE`, and a role or any other field in the
+request body is ignored. This app never sends the board a blank role, because the board gives
+a blank role the project's admin role. With `VOLKIT_TASK_BOARD_ROLE` unset, the board URL or
+the secret unset, the write answers 503 and the card does not offer **Add a member**. The
+**Add people** page (`/people/`) is the only place in the UI that can make an admin; a person
+who signs in with no role is a volunteer, and admins are named by the developer.
+
+No CRM user is made from the card. The CRM is added from the **Add people** page, which
+is the place that knows about all three.
+
+The roster is found by the person's own email address, and only when the sign-in said the
+email is verified. A write lets the roster this app holds go, so the card never shows a
+list that has gone stale — and so does a write from the **Add people** page.
+
+The **Add a member** button is the control the person presses, and the page changes under
+their finger when they do. Two rules keep that press from being missed: the button is made
+once and kept, and stays on the page while the form is open (out of the way, but whole),
+because a browser that sees the pressed control leave the page mid-press can drop the tap;
+and the form is brought into view and given the keyboard after the press is finished, not
+during it.
+
 ## The frontend components
 
 - `dashboard/static/embed/*.js` is vanilla JavaScript: no framework, no build step, no shadow
@@ -119,10 +164,12 @@ Ghost holds the articles; VolKit reads them and copies nothing.
   `dashboard/static/embed/grid/` (see The grid).
 - Build the DOM with `textContent` and `document.createElement`, never `innerHTML`.
 - `kit.js` holds the shared kit: `getJSON`, `post`, `request`, `hide`, `changed`; `kit.hide(host)` hides a card.
-- Look and feel lives in `theme.css` as `--theme-*` variables: the RTV volunteer dashboard
-  mock's palette and type (Taiga `#1`). Newsreader for the headings, Inter for the text, a
-  teal accent `#25646a`, hairlines, a soft shadow under a card, dark mode with the reader's
-  system.
+- Look and feel lives in `theme.css` as `--theme-*` variables, the one place the values are
+  written: a warm light page with white cards, dark brown ink and a purple accent.
+  Newsreader for the headings, Inter for the text, hairlines, a soft shadow under a card.
+  The page is light by default and goes dark only when the person chooses it with the toggle
+  in the nav bar; `theme.js` keeps the choice in `localStorage` (key `volkit-theme`). Only a
+  page that loads no `theme.js` follows the reader's system.
 - **Colours and type come from `theme.css`.** Every colour, surface, border, text, state and
   accent is a `--theme-*` variable there, and so is every size, weight, tracking and leading:
   the scale is the theme's. `dashboard.css` and a component's styles name the variable,
@@ -130,7 +177,7 @@ Ghost holds the articles; VolKit reads them and copies nothing.
   The type scale is `--theme-size-*`, one step per job, and it is a ladder: the steps go
   down. The spacing scale is `--theme-space-*`; the widths, the hairlines, the focus ring
   and the durations have their own names. A test holds `dashboard.css` to that: it writes
-  no size of its own (a media query takes no `var()`, so it is the one exception).
+  no size of its own (a media or a container query takes no `var()`, so those are the exceptions).
 - **One rule, one place.** A value two files need is written once and read from there; a file
   does one thing. Nothing is copied to keep a file self-contained, except a published
   component's fallbacks: `nav.js`, `grid.css` and `volkit.css` carry the theme's values for a
@@ -164,26 +211,51 @@ row (`"band_title_in_card"` in the dashboard file), so the name and the editor's
 are read together on one row, inside the section's own width. The band's row above it
 holds the rule and the mark on the rail, and the name is said once, not twice.
 
-**"From the task board"** holds the tasks a volunteer is given. The task board is Taiga:
-it holds the record, and this app reads it and shows what it says. It is a read and
-nothing else — this app never writes to the board, and keeps no copy of its own. A task
-from the board is read-only here: there is no claim, no completion and no page of this
-app's, because those belong to the board, and the row says where the work is done.
-`dashboard/board.py` is the read: `GET {VOLKIT_TASK_BOARD_URL}/api/v1/tasks?project=…`,
-following `X-Pagination-Next`, with a strict projection (a field that was not expected is
-dropped, not passed on), kept for a minute in the cache, and never raising: the board
-unset, down, slow or unreadable means no board tasks, not an error. Which project is read
-is `VOLKIT_TASK_BOARD_PROJECT`; unset, nothing is read. A task carries the board's own
-words for it (its description, read from the task itself, since the list of a project's
-tasks holds none) and the address of its own page on the board, which
-`VOLKIT_TASK_BOARD_WEB_URL` names; without that setting the address is built from the
-API's address, so a task always has a link.
+**"From the task board"** holds the work a volunteer is given: the open tasks and user stories
+of the projects in `VOLKIT_TASK_BOARD_PROJECT`, a comma-separated list of ids or slugs. The
+task board is Taiga: it holds the record, and this app reads it and shows what it says. It is
+a read and nothing else: no write, no credentials on the read (no `Authorization`, no
+`X-Volkit-Token`), no copy kept here beyond a short cache. A row from the board is read-only
+here: there is no claim, no completion and no page of this app's, because those belong to
+the board. `dashboard/board.py` is the read:
+
+- Each project is read on its own, by its number: `GET {VOLKIT_TASK_BOARD_URL}/api/v1/tasks`
+  and `/api/v1/userstories` with `project=<id>&page_size=100`, following `X-Pagination-Next`.
+  The board ignores a list of projects (`project__in`), so one is never sent, and no server
+  filter is trusted: every row is checked here for its project, an open status and the tag.
+- The tag is optional. `VOLKIT_TASK_BOARD_TAG` is empty by default and then there is no
+  filter on tags: the projects decide who the work is for. Set, it is sent as `tags=<tag>`
+  and checked on every row, case-insensitively.
+- A slug is looked up once (`/api/v1/projects/by_slug`; the board answers a task list given a
+  slug with an error) and its id is kept for an hour.
+- The smallest unit is shown: a story with at least one open task is replaced by those
+  tasks, which carry the story's title; a story with none is shown itself. A row says if it
+  is a `task` or a `story` and names its project; its id is `board:<slug>:<kind>:<ref>`, this
+  app's own and never a link.
+- Strict projection: the row is built key by key; a field that was not expected is dropped.
+  A description is read from the item itself for at most 30 rows a read, the newest first,
+  and is never logged.
+- One read has 8 seconds in all (`READ_BUDGET`), and no request waits more than 5 or than
+  what is left. A project is read whole or not at all; one that fails is logged and left out
+  and the others still show. A complete answer is kept for a minute (the sorted ids and the
+  tag); an incomplete one, or an empty one because the board failed, for 15 seconds (the
+  projects as written and the tag), so a dead board is not asked again at once.
+  `board_tasks()` never raises for a board problem: unset, down, slow or unreadable means no
+  board rows. A mistake in this app's own code is raised.
+- A board item has no page of its own on the board's front end, and no real path is known
+  (`ITEM_PAGES` in `board.py` is where one goes), so a row carries no link of its own. Until
+  one is known, the row's button in `next.js` goes to the board's front page (`board_url`).
+  The settings: `VOLKIT_TASK_BOARD_URL`, `VOLKIT_TASK_BOARD_PROJECT`, `VOLKIT_TASK_BOARD_TAG`,
+  `VOLKIT_TASK_BOARD_MEMBERS_PROJECT`, and `VOLKIT_TASK_BOARD_WEB_URL` for an item's page when
+  there is one.
 
 **"Added here"** holds this app's own list: the extra, urgent task the board does not
 carry. An editor (the staff of this app, `is_staff`) writes it; a volunteer reads it,
-claims a task, marks it done and lets it go. A task is held by one person at a time: the
-others see who holds it by name, so nobody works on the same task twice, and only the
-holder can let it go. Each list shows one task to begin with, so a long list does not
+claims a task, marks it done and lets it go until it is done. A task is held by one person at a
+time: the others see who holds it by name, so nobody works on the same task twice, and only
+the holder can let it go. A task that is done stays done: everyone sees "Done by <name>", the
+server refuses to let it go (409), the holder can undo a done they marked by mistake (the task stays theirs and is open again), and the list puts the open tasks first and the done ones
+after, each in the model's order. Each list shows one task to begin with, so a long list does not
 stretch the page, and "Read more (N more)" opens the rest of both.
 
 The number on that button is the tasks that are waiting behind the ones on show, counted
@@ -191,7 +263,7 @@ from the groups that build the rows, so it follows a task that is added, deleted
 opened. A heading is not a task, and only a task row is counted. One click opens every
 group, so the button and the page always agree about what is open.
 
-A row's id says where it came from: `local:<n>` for this app's own, `board:<slug>:<ref>`
+A row's id says where it came from: `local:<n>` for this app's own, `board:<slug>:<kind>:<ref>`
 for the board's. Only the number after the colon addresses a task of this app's own, so
 one can never be taken for the other.
 `dashboard/static/next/schema.mjs` holds the rules of the form and exports `LIMITS`, which a
@@ -335,7 +407,7 @@ Below 1100px the places would not fit in that row, so they go behind a "Menu" bu
 open under the bar.
 A place is words on the bar's own ground: its name, and no box, no fill, no icon, no mark
 of what it is and no arrow. Beside the name is the place's note, on the same line: how many
-of the board's tasks are open and are this person's, how many cases need attention, the
+of the board's items (an open task, or a story with no task to do) are this person's, how many cases need attention, the
 channel the team talks in, the name of the person to ask. The page you are on has a ground
 of its own.
 Its facts come from `GET /api/nav/`: `site`, `places`, `me`, `login_url`, `tools`.

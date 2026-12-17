@@ -10,6 +10,29 @@ The palette and the type are the Raise the Voices volunteer dashboard mock's
 `demos.linkedtrust.us/i/rtv-volunteer-dash/`, Taiga #1). The values below were read off that
 mock: each was sampled from the artwork and compared with the theme.
 
+## The light and the dark
+
+Each colour of the page has two values: the one on the light page and the one on the dark
+page. Both are written down once, in `theme.css`:
+
+- the **light half** is the `:root` block, under the `--theme-*` names;
+- the **dark half** is the same block, under the `--theme-dark-*` names.
+
+Two rules put the dark half in place:
+
+- `:root[data-theme="dark"]` — the person chose the dark page;
+- `@media (prefers-color-scheme: dark)` with `:root:not([data-theme="light"])` — the reader's
+  own system asks for the dark page and the person has not said otherwise.
+
+So the dark page follows the reader's system until the person chooses, and a choice is kept
+whatever the system asks for afterwards. The choice is held in the browser's own storage and
+read before the page is painted, so there is no flash of the light page on the way to the
+dark one.
+
+The dark half's names carry the prefix `theme-dark-` and the light half's do not: a rule that
+names `--theme-bg` is a rule that reads whichever page is on, and a rule that names
+`--theme-dark-bg` is a rule that reads the dark half itself.
+
 ## Colours
 
 ### Surfaces and ink
@@ -24,6 +47,18 @@ mock: each was sampled from the artwork and compared with the theme.
 | `--theme-border` | `rgba(31, 26, 22, 0.12)` | `rgba(243, 239, 233, 0.12)` | a border that is barely there |
 | `--theme-border-strong` | `#e8e1d6` | `#322c26` | a border you can see |
 | `--theme-neutral-soft` | `#f2ede4` | `#2a2521` | the ground of a pressed row, a skeleton's bar |
+
+### The theme switch
+
+The button in the nav bar that switches the page between the light and the dark. Its mark is
+drawn, not a character, so the reader's own fonts need not have it: a sun and a moon, in the
+ink of the bar.
+
+| Token | Light | Dark | What it is |
+|---|---|---|---|
+| `--theme-toggle-ink` | `#4a423a` | `#c8c1b6` | the mark on the button |
+| `--theme-toggle-ink-hover` | `#1f1a16` | `#f5eee5` | the mark when a finger is on it |
+| `--theme-toggle-bg-hover` | `#f2ede4` | `#322c26` | the ground under the button when a finger is on it |
 
 ### The accent
 
@@ -141,19 +176,25 @@ Leading: `--theme-leading` 1.45, `--theme-leading-tight` 1.3.
 
 ## Space
 
-| Token | Value |
-|---|---|
-| `--theme-space-2` | 2px |
-| `--theme-space-4` | 4px |
-| `--theme-space-8` | 8px |
-| `--theme-space-10` | 10px |
-| `--theme-space-12` | 12px |
-| `--theme-space-16` | 16px |
-| `--theme-space-20` | 20px |
-| `--theme-space-24` | 24px |
-| `--theme-space-28` | 28px |
-| `--theme-space-32` | 32px |
-| `--theme-space-48` | 48px |
+The steps go up, so a step is found by how big it is. The same step means the same room
+wherever it is used.
+
+| Token | Value | What it is |
+|---|---|---|
+| `--theme-space-2` | 2px | |
+| `--theme-space-4` | 4px | |
+| `--theme-space-6` | 6px | the block padding of a menu item |
+| `--theme-space-8` | 8px | |
+| `--theme-space-9` | 9px | the block padding of an article row, a badge |
+| `--theme-space-10` | 10px | |
+| `--theme-space-12` | 12px | |
+| `--theme-space-14` | 14px | the row gap of the grid's own controls |
+| `--theme-space-16` | 16px | |
+| `--theme-space-20` | 20px | |
+| `--theme-space-24` | 24px | |
+| `--theme-space-32` | 32px | |
+| `--theme-space-44` | 44px | the height of a thing a finger presses: the least a finger can hit without missing |
+| `--theme-space-48` | 48px | |
 
 ## Shapes
 
@@ -177,17 +218,23 @@ Leading: `--theme-leading` 1.45, `--theme-leading-tight` 1.3.
 | `--theme-width-gutter` | 30px | the room at the page's edge |
 | `--theme-width-dialog` | 520px | the editor's form |
 | `--theme-width-post` | 640px | the post's own page |
+| `--theme-width-onboarding` | 520px | the onboarding page's own column |
 | `--theme-width-field` | 130px | the short field beside a long one |
 | `--theme-width-act-date` | 46px | the date column of an activity row |
 | `--theme-width-fact` | 100px | the label column of a task's facts |
 | `--theme-width-cases-why` | 110px | the status column of a case's row |
+| `--theme-width-menu` | 12rem | the add menu of the grid's controls |
+| `--theme-width-menu-account` | 9rem | the menu under the person's own initials |
 | `--theme-height-bar` | 48px | the nav bar's height |
+| `--theme-height-tools` | 22px | the row of the grid's own controls |
 | `--theme-height-step` | 44px | a row of the getting-started list |
 | `--theme-indent-step` | 58px | the room at the left of a step's row |
+| `--theme-indent-step-settled` | 46px | the room at the left of a step's row in a finished list |
 | `--theme-control-box` | 28px | a square control |
 | `--theme-control-check` | 16px | a checkbox |
 | `--theme-control-avatar` | 26px | the badge on a post |
 | `--theme-control-seal` | 46px | the round mark beside a certificate's name |
+| `--theme-control-tap` | 36px | the room around a small mark that a finger presses |
 | `--theme-size-dot` | 8px | the dot that marks an entry's kind |
 | `--theme-size-meter` | 8px | the height of a meter |
 
@@ -261,6 +308,18 @@ are named as themselves.
 | `--theme-shape-tree-sprout-stem-x` | 5px | the stem, across the plant |
 | `--theme-shape-tree-ground-w` | 12px | the line of ground under it |
 | `--theme-shape-tree-ground-h` | 2px | the ground's own thickness |
+| `--theme-shape-check-tick-x` | 4.5px | the tick on an earned seal, across it |
+| `--theme-shape-check-tick-y` | 1.5px | the tick, down the seal |
+| `--theme-shape-check-tick-w` | 4px | the tick's own width |
+| `--theme-shape-check-tick-h` | 8px | the tick's own height |
+| `--theme-shape-check-tick-stroke` | 2px | the thickness of the tick's stroke |
+| `--theme-shape-sprout-nudge` | 0.5px | the plant's half-pixel nudge off the branch's centre |
+| `--theme-shape-toggle-sun` | 15px | the sun on the theme button |
+| `--theme-shape-toggle-sun-disc` | 8px | the disc in the middle of the sun |
+| `--theme-shape-toggle-ray` | 1.5px | the thickness of a ray |
+| `--theme-shape-toggle-moon` | 13px | the moon on the theme button |
+| `--theme-shape-toggle-moon-bite` | 4px | how far the bite is set from the moon's centre |
+| `--theme-shape-toggle-moon-bite-disc` | 15px | the size of the disc that bites into the moon |
 
 The round marks: `--theme-shape-badge` 26px (an author), `--theme-shape-badge-post` 28px (a
 post), `--theme-shape-badge-team` 30px (a team member), `--theme-shape-clock` 12px (a case's
@@ -294,8 +353,14 @@ A value two files need is written once and read from there. So:
 
 - a new colour, size, space or duration goes in `theme.css`, as a `--theme-*` variable with a
   comment saying what it is, and the rule names it;
+- a new room is a step of the spacing ladder (`--theme-space-*`), and it goes in the ladder
+  between the steps it sits between; a new drawn shape's own size is a `--theme-shape-*`
+  token, and a new width or height of something is a `--theme-width-*` or `--theme-height-*`
+  token;
 - a published component (`embed/nav.js`, `embed/grid/grid.css`, `embed/volkit.css`) carries the
   theme's value as a `var()` fallback, because a page may load the component and no theme.css;
+- `embed/grid/grid.css` and `embed/grid/styles.js` keep the same rules: the script's copy is
+  for a page that loads only the script, so a change to one of those rules is made in both;
 - `tests/test_theme.py` then holds the fallback to the theme's value, holds every stylesheet
-  to naming tokens rather than writing colours or sizes, and holds the type scale to being a
-  ladder.
+  to naming tokens rather than writing colours or sizes, and holds the type scale and the
+  spacing ladder to being ladders.

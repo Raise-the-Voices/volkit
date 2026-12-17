@@ -42,7 +42,7 @@
     });
   }
 
-  // When a certificate was earned, the way a person reads it: "Earned March
+  // When a certificate was earned, the way a person reads it: "Finished March
   // 2026". A date that cannot be read is no date: the line is left out.
   function earnedOn(iso) {
     if (typeof iso !== 'string' || !iso) return '';
@@ -134,7 +134,7 @@
       if (when) {
         var line = document.createElement('span');
         line.className = 'cert-when';
-        line.textContent = 'Earned ' + when;
+        line.textContent = 'Finished ' + when;
         body.appendChild(line);
       }
 

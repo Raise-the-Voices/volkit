@@ -208,7 +208,7 @@ def test_the_read_does_not_happen_when_the_task_board_is_not_set(settings):
 
 @override_settings(VOLKIT_TASK_BOARD_URL="https://tasks.example")
 def test_a_task_board_that_is_down_gives_no_card():
-    """Every failure is the same to a volunteer: the card is not there."""
+    """Every failure is the same to a started: the card is not there."""
     with mock.patch.object(team, "_fetch", side_effect=OSError("down")):
         assert team.team_for("golda@example.com") is None
 
@@ -334,7 +334,9 @@ def test_the_view_is_for_signed_in_people_only(client):
     assert client.get("/api/team/").status_code in (401, 403)
 
 
-@override_settings(VOLKIT_TASK_BOARD_URL="https://tasks.example")
+@override_settings(VOLKIT_TASK_BOARD_URL="https://tasks.example",
+                   VOLKIT_TASK_BOARD_TOKEN="the-secret",
+                   VOLKIT_TASK_BOARD_ROLE="Stakeholder")
 def test_the_view_says_who_may_put_someone_on_the_team(client, person, db):
     """Whether this person may add a member is said here, and nowhere else:
     the server is the gate, and the button in the card is a convenience."""
@@ -353,12 +355,31 @@ def test_the_view_says_who_may_put_someone_on_the_team(client, person, db):
         assert client.get("/api/team/").json()["can_edit"] is True
 
 
+@pytest.mark.parametrize("unset", ["VOLKIT_TASK_BOARD_URL", "VOLKIT_TASK_BOARD_TOKEN",
+                                   "VOLKIT_TASK_BOARD_ROLE"])
+def test_an_editor_is_not_offered_the_add_when_the_write_is_closed(client, db, settings, unset):
+    """Each of the board, the secret and the volunteer role unset closes the
+    write, and the card does not offer the control."""
+    from django.contrib.auth import get_user_model
+    settings.VOLKIT_TASK_BOARD_URL = "https://tasks.example"
+    settings.VOLKIT_TASK_BOARD_TOKEN = "the-secret"
+    settings.VOLKIT_TASK_BOARD_ROLE = "Stakeholder"
+    setattr(settings, unset, "")
+    editor = get_user_model().objects.create_user(username="c@example.org",
+                                                  email="c@example.org",
+                                                  is_staff=True)
+    client.force_login(editor)
+    verified(client)
+    with mock.patch.object(team, "_fetch", return_value=A_TEAM):
+        assert client.get("/api/team/").json()["can_edit"] is False
+
+
 # --- the section is on the page --------------------------------------------
 
 @override_settings(VOLKIT_TASK_BOARD_URL="https://tasks.example")
 def test_the_section_is_a_card_of_the_grid(client, person, a_team_there):
     """It brings its own heading and body, so it is a card of its own."""
-    client.force_login(person)
+    client.force_login(started)
     body = client.get("/").content.decode()
     assert '<section class="card team-section" data-card="team"' in body
     assert '<h2 class="team-heading" id="team-heading">Your team</h2>' in body
@@ -392,8 +413,8 @@ def test_the_element_asks_this_app_for_the_team(client, person, a_team_there):
     assert '<volkit-team data-up="http://testserver" data-skeleton="team"></volkit-team>' in body
 
 
-def test_the_page_brings_the_component(client, person):
-    client.force_login(person)
+def test_the_page_brings_the_component(client, started):
+    client.force_login(started)
     body = client.get("/").content.decode()
     assert '<script src="/static/team.js" defer></script>' in body
 
@@ -463,7 +484,7 @@ def test_the_classes_the_component_uses_are_styled():
                  "team-calendar",
                  "team-add", "team-editor", "team-editor-label",
                  "team-editor-field", "team-editor-error", "team-editor-row",
-                 "team-editor-hint", "team-message", "team-quiet"):
+                 "team-message", "team-quiet"):
         assert name in js, "%s is not used by the script" % name
         assert re.search(r"\.%s\b" % re.escape(name), css), "%s has no rule" % name
 

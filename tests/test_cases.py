@@ -51,7 +51,7 @@ def component_tests():
 def test_the_section_is_a_card_of_the_grid(client, person, cases_there):
     """It brings its own body, so it is a card of its own. Its name is on the
     rail above it, in the band's heading, so the card does not say it again."""
-    client.force_login(person)
+    client.force_login(started)
     body = client.get("/").content.decode()
     assert '<section class="card cases-section" data-card="cases"' in body
     assert '<h2 class="dash-band-title" id="band-cases-title">Cases that need a voice</h2>' in body
@@ -68,7 +68,7 @@ def test_the_section_says_where_the_cases_come_from(client, person, cases_there)
 @override_settings(VOLKIT_CASES_URL="https://cases.example")
 def test_the_section_says_what_a_report_does(client, person, cases_there):
     """The note under the list: what a report does for a case."""
-    client.force_login(person)
+    client.force_login(started)
     body = client.get("/").content.decode()
     assert "When a case goes quiet, it can surface as a volunteer task. Each report helps keep its story visible." in body
 
@@ -99,8 +99,8 @@ def test_the_element_asks_this_app_for_the_cases(client, person, cases_there):
     assert '<volkit-cases data-up="http://testserver" data-skeleton="cases"></volkit-cases>' in body
 
 
-def test_the_page_brings_the_component(client, person):
-    client.force_login(person)
+def test_the_page_brings_the_component(client, started):
+    client.force_login(started)
     body = client.get("/").content.decode()
     assert '<script src="/static/cases.js" defer></script>' in body
 
@@ -161,7 +161,7 @@ def test_the_classes_the_component_uses_are_styled():
     """A class the script puts on the page has a rule in the stylesheet."""
     js = CASES_JS.read_text()
     css = (STATIC / "dashboard.css").read_text()
-    for name in ("cases-list", "cases-row", "cases-name", "cases-why",
+    for name in ("cases-list", "cases-row", "cases-name", "cases-why", "cases-foot",
                  "cases-stale", "cases-actions", "cases-act", "cases-more"):
         assert name in js, "%s is not used by the script" % name
         assert re.search(r"\.%s\b" % re.escape(name), css), "%s has no rule" % name
@@ -189,25 +189,23 @@ def test_the_staleness_colours_come_from_the_theme():
         assert "var(%s)" % token in decls[0], "%s does not name %s" % (name, token)
 
 
-def test_the_row_of_a_case_is_one_line():
-    """The case's row is one line: the dot on the rail, the name, the status
-    and where it is, the days since the last report, and the one thing a
-    volunteer can do.
+def test_the_row_of_a_case_is_one_line_when_the_card_is_wide():
+    """On a wide card the case's row is one line: the dot on the rail, the name,
+    the status and where it is, the days since the last report, and the one thing
+    a volunteer can do.
 
-    Each part has a column of its own, so every case's days stand in the same
-    place and the eye reads down the column. The status takes the room that is
-    left, the way the mock's row does, so a longer status pushes nothing."""
+    Each part has a column of its own, so every case's days stand at the same
+    edge and the eye reads down the column. The status takes the room that is
+    left, with a floor of its own, so a longer status pushes nothing."""
     css = (STATIC / "dashboard.css").read_text()
-    decls = [d for s, d in rules(css) if s == ".cases-row"]
-    assert decls
-    row = decls[0].replace(" ", "")
-    assert "display:grid" in row
-    assert "grid-template-columns:" in row
-    assert "column-gap:var(--theme-space-10)" in row
-    # The status takes the room that is left; the days and the one action keep
-    # the size of their own words.
-    assert "minmax(0,1fr)" in row
+    head, body = blocks(css, "@container cases")[0]
+    row = [d for s, d in rules(body) if s == ".cases-row"][0].replace(" ", "")
+    assert "grid-template-columns:var(--theme-size-dot)" in row
+    assert "minmax(var(--theme-width-cases-why),1fr)" in row
     assert row.count("auto") == 3, "the name, the days and the action keep their own size"
+    base = [d for s, d in rules(css) if s == ".cases-row"][0].replace(" ", "")
+    assert "display:grid" in base
+    assert "column-gap:var(--theme-space-10)" in base
     # The type of the row's parts is the theme's, and it is the mock's.
     why = [d for s, d in rules(css) if s == ".cases-why"][0].replace(" ", "")
     assert "var(--theme-size-nav)" in why
@@ -217,27 +215,20 @@ def test_the_row_of_a_case_is_one_line():
     assert "var(--theme-size-row)" in name
 
 
-def test_the_row_of_a_case_wraps_on_a_phone():
-    """On a narrow screen the row breaks where it must: the status, the days
-    and the actions go on lines of their own under the name, and nothing runs
-    off the side.
-
-    On a wide screen the parts sit on the one line, and the actions stand at
-    the far end of it."""
+def test_the_row_of_a_case_is_three_lines_when_the_card_is_narrow():
+    """By default, and on any card too narrow for one line, the name has the
+    first line with the dot, the status and where it is has the second, and the
+    footer, the days and the action, has the third. The action stands at the end
+    of its line, and drops to a line of its own when the days leave no room."""
     css = (STATIC / "dashboard.css").read_text()
-    row = [d for s, d in rules(css) if s == ".cases-row"][0]
+    base = [d for s, d in rules(css) if s == ".cases-row"][0].replace(" ", "")
+    assert "grid-template-columns:var(--theme-size-dot)minmax(0,1fr)" in base
+    stacked = [d for s, d in rules(css) if s == ".cases-name, .cases-why, .cases-foot"]
+    assert stacked and "grid-column: 2" in stacked[0], \
+        "the name, the status and the footer do not share the second column"
     actions = [d for s, d in rules(css) if s == ".cases-actions"][0]
-    assert "grid-template-columns:" in row.replace(" ", "")
-    assert "justify-content:flex-end" in actions.replace(" ", ""), \
-        "the actions do not sit at the end of the case's line"
-    # The phone's own rule: the parts go under the name.
-    phone = re.search(r"@media \(max-width: 620px\) \{(.*?)\n\}", css, flags=re.S)
-    assert phone, "there is no rule for the phone"
-    block = phone.group(1).replace(" ", "")
-    for part in (".cases-why", ".cases-stale", ".cases-actions"):
-        assert part in block, f"{part} does not go under the name on the phone"
-    assert "grid-column:2;" in block, \
-        "the parts do not go under the name on the phone"
+    assert "justify-content: flex-end" in actions
+    assert "margin-left: auto" in actions, "the action does not sit at the end of its line"
 
 
 def test_no_size_or_colour_of_the_section_is_written_outside_the_theme():
@@ -262,3 +253,78 @@ def test_the_component_does_what_a_person_needs(component_tests):
     shows, the button that opens the rest of the list, and the card hiding
     when there is nothing to show."""
     assert component_tests is None
+
+
+# --- the row follows the card's width, not the window's ---------------------
+
+ROW_CLASSES = (".cases-row", ".cases-name", ".cases-why", ".cases-foot",
+               ".cases-stale", ".cases-actions", ".cases-act", ".cases-dot")
+
+
+def blocks(css, at):
+    """The bodies of the `at` blocks of a stylesheet (`@media`, `@container`)."""
+    css = re.sub(r"/\*.*?\*/", "", css, flags=re.S)
+    found = []
+    for match in re.finditer(re.escape(at) + r"[^{]*\{", css):
+        depth, i = 1, match.end()
+        while i < len(css) and depth:
+            depth += {"{": 1, "}": -1}.get(css[i], 0)
+            i += 1
+        found.append((match.group(0), css[match.end():i - 1]))
+    return found
+
+
+def test_the_section_is_a_named_size_container():
+    """The card asks itself how wide it is: the row reads the card, not the
+    window, because the card is seven of the grid's twelve columns."""
+    css = (STATIC / "dashboard.css").read_text()
+    decls = [d for s, d in rules(css) if s == ".cases-section"]
+    assert decls, ".cases-section has no rule"
+    assert "container-type: inline-size" in decls[0]
+    assert "container-name: cases" in decls[0]
+
+
+def test_the_row_is_one_line_only_when_the_card_is_wide():
+    """One grid line, a column for each part, inside a container rule that reads
+    the card; by default the row is the narrow, three-line layout."""
+    css = (STATIC / "dashboard.css").read_text()
+    wide = [body for head, body in blocks(css, "@container cases")]
+    assert len(wide) == 1, "one container rule for the case row"
+    assert "(min-width:" in blocks(css, "@container cases")[0][0]
+    row = [d for s, d in rules(wide[0]) if s == ".cases-row"][0]
+    assert "grid-template-columns: var(--theme-size-dot) minmax(0, auto)" in row
+    foot = [d for s, d in rules(wide[0]) if s == ".cases-foot"][0]
+    assert "display: contents" in foot
+    base = [d for s, d in rules(re.sub(r"@container[^{]*\{.*?\}\s*\}", "", css, flags=re.S))
+            if s == ".cases-row"][0]
+    assert "grid-template-columns: var(--theme-size-dot) minmax(0, 1fr)" in base
+
+
+def test_no_rule_for_the_row_reads_the_window():
+    """A viewport rule breaks the row at the wrong moment: the card is narrower
+    than the window by a different amount at every width."""
+    css = (STATIC / "dashboard.css").read_text()
+    for head, body in blocks(css, "@media"):
+        if "width" not in head:
+            continue  # reduced motion and the like do not lay anything out
+        for selector, _ in rules(body):
+            for part in selector.split(","):
+                assert not any(part.strip().startswith(c) for c in ROW_CLASSES), (
+                    "%s is set by %s" % (part.strip(), head.strip()))
+
+
+def test_the_footer_keeps_the_action_under_the_days_when_they_do_not_fit():
+    css = (STATIC / "dashboard.css").read_text()
+    foot = [d for s, d in rules(css) if s == ".cases-foot"]
+    assert foot and "display: flex" in foot[0] and "flex-wrap: wrap" in foot[0]
+
+
+def test_the_name_and_the_status_wrap_and_nothing_is_cut():
+    css = (STATIC / "dashboard.css").read_text()
+    for name in (".cases-name", ".cases-why"):
+        decls = [d for s, d in rules(css) if s == name][0]
+        assert "overflow-wrap: anywhere" in decls, name
+        assert "white-space: nowrap" not in decls, name
+    for selector, decls in rules(css):
+        if selector.startswith(".cases-"):
+            assert "text-overflow" not in decls, selector

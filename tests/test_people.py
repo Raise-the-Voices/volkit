@@ -68,9 +68,21 @@ class FakeBoard:
 
 
 def test_emails_are_split_and_checked():
-    good, bad = people.parse_emails("A@x.org, b@y.org\n\nnot-an-email a@x.org")
+    good, bad, over = people.parse_emails("A@x.org, b@y.org\n\nnot-an-email a@x.org")
     assert good == ["a@x.org", "b@y.org"]
     assert bad == ["not-an-email"]
+    assert over == []
+
+
+def test_more_than_the_limit_is_not_taken():
+    """A page of names is a page of names; a thousand is a script."""
+    text = " ".join(f"a{i}@example.org" for i in range(people.BATCH_LIMIT + 5))
+    good, bad, over = people.parse_emails(text)
+    assert len(good) == people.BATCH_LIMIT
+    assert len(over) == 5
+    # They are real addresses that did not go in, not addresses that were
+    # never one: the page says which.
+    assert bad == []
 
 
 def test_with_no_places_set_only_this_app(db):
@@ -130,6 +142,68 @@ def test_one_place_down_the_others_still_happen(db, places, monkeypatch):
     assert "connection refused" in steps[1].said
 
 
+def test_this_app_down_the_others_still_happen(db, places, monkeypatch):
+    """This app is a place like any other: if it is down, it is named, and the
+    others still happen."""
+    def down(*a, **k):
+        raise OSError("the database is away")
+    monkeypatch.setattr(people, "_account", down)
+    monkeypatch.setattr(people, "_rpc", FakeCRM())
+    monkeypatch.setattr(people, "_taiga", FakeBoard())
+    steps = people.add_person("v@example.org")
+    assert [(s.place, s.ok) for s in steps] == [("VolKit", False), ("CRM", True), ("Task board", True)]
+    assert "the database is away" in steps[0].said
+
+
+def test_a_place_can_be_left_out(db, places, monkeypatch):
+    crm, board = FakeCRM(), FakeBoard()
+    monkeypatch.setattr(people, "_rpc", crm)
+    monkeypatch.setattr(people, "_taiga", board)
+    steps = people.add_person("v@example.org", skip_crm=True)
+    assert [s.place for s in steps] == ["VolKit", "Task board"]
+    assert not crm.created
+    assert get_user_model().objects.filter(email="v@example.org").exists()
+
+
+def test_the_roster_is_let_go_after_a_board_add(db, places, monkeypatch):
+    """The board changed, so the copy this app holds is the old one, and is
+    let go: the team card must not show a roster that has gone stale."""
+    from django.core.cache import cache
+    from dashboard import team
+    cache.set(team._cache_key("v@example.org"), {"members": []})
+    monkeypatch.setattr(people, "_rpc", FakeCRM())
+    monkeypatch.setattr(people, "_taiga", FakeBoard())
+    people.add_person("v@example.org")
+    assert cache.get(team._cache_key("v@example.org")) is None
+
+
+# --- the account, and the sign-in that claims it -----------------------------
+
+
+def test_the_account_makes_the_person_able_to_sign_in(db):
+    """The account is what the sign-in claims: without it the person would
+    get a second, unrelated account on their first sign-in."""
+    people.ensure_account("v@example.org")
+    user, _ = Callback().get_or_create_user(
+        {"sub": "1", "email": "v@example.org", "email_verified": True})
+    assert user.email == "v@example.org"
+    # One account, not two.
+    assert get_user_model().objects.filter(email="v@example.org").count() == 1
+
+
+def test_the_account_has_no_password(db):
+    """The only way in is the sign-in."""
+    people.ensure_account("v@example.org")
+    assert not get_user_model().objects.get(email="v@example.org").has_usable_password()
+
+
+def test_the_account_is_made_once(db):
+    people.ensure_account("v@example.org")
+    step = people.ensure_account("v@example.org")
+    assert step.ok and step.said == "already here"
+    assert get_user_model().objects.filter(email="v@example.org").count() == 1
+
+
 def test_page_is_for_admins_only(client, person):
     client.force_login(person)
     assert client.get(PAGE).status_code == 403
@@ -153,6 +227,19 @@ def test_admin_adds_and_sees_the_link(client, admin):
     assert get_user_model().objects.filter(email="v@example.org").exists()
 
 
+def test_over_the_limit_is_said_as_what_it_is(client, admin):
+    """The addresses over the limit are real addresses that did not go in.
+    They are not addresses that were never one."""
+    many = "\n".join(f"a{i}@example.org" for i in range(people.BATCH_LIMIT + 2))
+    client.force_login(admin)
+    r = client.post(PAGE, {"emails": many})
+    body = r.content.decode()
+    assert r.status_code == 200
+    assert "Over the limit of 50, not added" in body
+    assert "Not an email" not in body
+    assert get_user_model().objects.filter(email__startswith="a").count() == people.BATCH_LIMIT
+
+
 def test_admin_emails_become_admins_at_sign_in(db, settings):
     settings.VOLKIT_ADMIN_EMAILS = ["c@example.org"]
     cb = Callback()
@@ -173,3 +260,83 @@ def test_nav_shows_add_people_to_admins_only(client, admin, person):
     assert "Add people" not in [p["label"] for p in client.get("/api/nav/").json()["places"]]
     client.force_login(admin)
     assert "Add people" in [p["label"] for p in client.get("/api/nav/").json()["places"]]
+
+
+# --- the project new members are added to ---------------------------------------
+
+def _added_to(board):
+    """The project a POST of a membership named."""
+    post = [s for s in board.sent if s[0] == "POST"][0]
+    return post[2]["project"]
+
+
+def test_one_project_in_the_list_is_the_one_members_are_added_to(db, places, settings, monkeypatch):
+    """A deployment that shows one project's work adds members to it, as it
+    always did."""
+    settings.VOLKIT_TASK_BOARD_PROJECT = " 6 ,"
+    settings.VOLKIT_TASK_BOARD_MEMBERS_PROJECT = ""
+    board = FakeBoard()
+    monkeypatch.setattr(people, "_taiga", board)
+    monkeypatch.setattr(people, "_crm", lambda *a, **k: "added")
+    steps = people.add_person("v@example.org", False)
+    assert ("Task board", True) in [(s.place, s.ok) for s in steps]
+    assert _added_to(board) == 6
+
+
+def test_several_projects_and_no_members_project_leaves_the_board_out(db, places, settings, monkeypatch):
+    """This app does not guess which of several projects is the one."""
+    settings.VOLKIT_TASK_BOARD_PROJECT = "6,8,10"
+    settings.VOLKIT_TASK_BOARD_MEMBERS_PROJECT = ""
+    board = FakeBoard()
+    monkeypatch.setattr(people, "_taiga", board)
+    monkeypatch.setattr(people, "_crm", lambda *a, **k: "added")
+    assert people.members_project() == ""
+    assert people.board_on() is False
+    steps = people.add_person("v@example.org", False)
+    assert [s.place for s in steps] == ["VolKit", "CRM"]
+    assert board.sent == []
+
+
+def test_a_members_project_given_by_its_number_is_used_among_several(db, places, settings, monkeypatch):
+    settings.VOLKIT_TASK_BOARD_PROJECT = "6,8,10"
+    settings.VOLKIT_TASK_BOARD_MEMBERS_PROJECT = "8"
+    board = FakeBoard()
+    monkeypatch.setattr(people, "_taiga", board)
+    monkeypatch.setattr(people, "_crm", lambda *a, **k: "added")
+    people.add_person("v@example.org", False)
+    assert _added_to(board) == 8
+
+
+def test_a_members_project_given_by_its_slug_is_looked_up(db, places, settings, monkeypatch):
+    settings.VOLKIT_TASK_BOARD_PROJECT = "6,8"
+    settings.VOLKIT_TASK_BOARD_MEMBERS_PROJECT = "sudan"
+    board = FakeBoard()
+    monkeypatch.setattr(people, "_taiga", board)
+    monkeypatch.setattr(people, "_crm", lambda *a, **k: "added")
+    people.add_person("v@example.org", False)
+    assert any("by_slug" in s[1] and "slug=sudan" in s[1] for s in board.sent)
+    assert _added_to(board) == 6
+
+
+def test_the_members_project_wins_over_a_single_entry(db, places, settings):
+    settings.VOLKIT_TASK_BOARD_PROJECT = "6"
+    settings.VOLKIT_TASK_BOARD_MEMBERS_PROJECT = " 9 "
+    assert people.members_project() == "9"
+
+
+def test_no_project_at_all_leaves_the_board_out(db, places, settings):
+    settings.VOLKIT_TASK_BOARD_PROJECT = ""
+    settings.VOLKIT_TASK_BOARD_MEMBERS_PROJECT = ""
+    assert people.members_project() == ""
+    assert people.board_on() is False
+
+
+def test_the_team_card_and_the_members_write_do_not_read_the_project_setting():
+    """The board decides the project on its side for these two: nothing here
+    names it, so a list of projects changes nothing for them."""
+    from pathlib import Path
+    root = Path(people.__file__).parent
+    for name in ("members.py", "team.py"):
+        text = (root / name).read_text()
+        assert "VOLKIT_TASK_BOARD_PROJECT" not in text
+        assert "VOLKIT_TASK_BOARD_MEMBERS_PROJECT" not in text

@@ -13,6 +13,11 @@ know the person, each in its own records:
 Each place is optional: its settings unset means that place is skipped, not an
 error. A place that fails is reported by name and the others still happen. The
 same email added twice changes nothing that is already right.
+
+The account here is one place of its own: `ensure_account` is what makes a
+person able to sign in, and the team card uses it too (dashboard.members). So a
+person put on the team can start here as well, and there is one way to make an
+account, not two.
 """
 
 import json
@@ -26,10 +31,16 @@ from dataclasses import dataclass
 from django.conf import settings
 from django.contrib.auth import get_user_model
 
+from .board import projects
+
 log = logging.getLogger(__name__)
 
 TIMEOUT = 10
 EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+
+# How many addresses one add may carry. A page of names is a page of names;
+# a thousand is a script wearing a page's clothes.
+BATCH_LIMIT = 50
 
 # The CRM's groups, by Odoo's own names for them.
 CRM_GROUPS = ["base.group_user", "sales_team.group_sale_salesman_all_leads"]
@@ -43,24 +54,33 @@ class Step:
     said: str
 
 
-def parse_emails(text):
+def parse_emails(text, limit=BATCH_LIMIT):
     """The emails in what an admin typed: one per line, or split by commas or spaces.
-    Returns (emails, rejected)."""
+    Returns (emails, rejected, over).
+
+    At most `limit` addresses are taken. What is over the limit is `over`: they
+    are real addresses that did not go in, which is a different thing from an
+    address that was never one, and the page says so."""
     good, bad = [], []
     for part in re.split(r"[\s,;]+", text or ""):
         part = part.strip().strip("<>").lower()
         if not part:
             continue
         (good if EMAIL.match(part) else bad).append(part)
-    return list(dict.fromkeys(good)), bad
+    good = list(dict.fromkeys(good))
+    over = good[limit:]
+    return good[:limit], bad, over
 
 
-def add_person(email, admin=False):
-    """Make `email` a member everywhere this app knows of. Returns one Step per place."""
+def add_person(email, admin=False, skip_crm=False, skip_board=False):
+    """Make `email` a member everywhere this app knows of. Returns one Step per place.
+
+    A place can be left out on purpose (`skip_crm`, `skip_board`), and a place
+    whose settings are unset is left out on its own."""
     email = email.strip().lower()
-    steps = [_here(email, admin)]
+    steps = [ensure_account(email, admin)]
     for place, fn, on in (("CRM", _crm, crm_on()), ("Task board", _board, board_on())):
-        if not on:
+        if not on or (place == "CRM" and skip_crm) or (place == "Task board" and skip_board):
             continue
         try:
             steps.append(Step(place, True, fn(email, admin)))
@@ -76,7 +96,25 @@ def _short(e):
 
 # --- This app ---
 
-def _here(email, admin):
+def ensure_account(email, admin=False):
+    """Make `email` able to sign in here, and say what happened.
+
+    An account is made here, and the person's first LinkedTrust sign-in links
+    to it by verified email (auth.person_for). No password is set, so the only
+    way in is the sign-in.
+
+    This is one place, and it is the place both ways of adding a person come
+    through: the page at /people/ and the team card. A person put on the team
+    can start here too.
+    """
+    try:
+        return _account(email, admin)
+    except Exception as e:  # this place down must not stop the others
+        log.warning("adding %s to VolKit failed: %s", email, e)
+        return Step("VolKit", False, _short(e))
+
+
+def _account(email, admin):
     User = get_user_model()
     users = list(User.objects.filter(email__iexact=email)[:2])
     if len(users) > 1:
@@ -152,8 +190,23 @@ def _crm(email, admin):
 
 # --- The task board: Taiga ---
 
+def members_project():
+    """The one project of the task board that new members are added to: its id
+    or its slug, or nothing.
+
+    The setting for it names it. Unset, a deployment that shows the work of
+    one project adds members to that same project, as it always did. A
+    deployment that shows the work of several has no single project to add to,
+    and this app does not pick one: nobody is added to the board then."""
+    named = settings.VOLKIT_TASK_BOARD_MEMBERS_PROJECT.strip()
+    if named:
+        return named
+    shown = projects()
+    return shown[0] if len(shown) == 1 else ""
+
+
 def board_on():
-    return all([settings.VOLKIT_TASK_BOARD_URL, settings.VOLKIT_TASK_BOARD_PROJECT,
+    return all([settings.VOLKIT_TASK_BOARD_URL, members_project(),
                 settings.VOLKIT_TASK_BOARD_AUTH])
 
 
@@ -173,7 +226,7 @@ def _taiga(method, path, payload=None):
 
 
 def _project_id():
-    ref = settings.VOLKIT_TASK_BOARD_PROJECT
+    ref = members_project()
     if ref.isdigit():
         return int(ref)
     return _taiga("GET", "/api/v1/projects/by_slug?" + urllib.parse.urlencode({"slug": ref}))["id"]
@@ -186,6 +239,7 @@ def _board(email, admin):
         if (m.get("user_email") or m.get("email") or "").lower() == email:
             if admin and not m.get("is_admin"):
                 _taiga("PATCH", f"/api/v1/memberships/{m['id']}", {"is_admin": True})
+                _forget_roster(email)
                 return "made a project admin"
             return "already a member"
     roles = _taiga("GET", f"/api/v1/roles?project={project}")
@@ -195,4 +249,16 @@ def _board(email, admin):
         raise RuntimeError("the project has no roles")
     _taiga("POST", "/api/v1/memberships", {
         "project": project, "role": role["id"], "username": email, "is_admin": bool(admin)})
+    _forget_roster(email)
     return f"added as {role['name']}" + (", project admin" if admin else "")
+
+
+def _forget_roster(email):
+    """Let go of the roster this app holds for this address.
+
+    The board changed: the copy this app holds is the old one, and is let go
+    so the next read asks the board again. Without this the team card shows
+    the roster as it was, for as long as the cache keeps it.
+    """
+    from .team import forget
+    forget(email)

@@ -1,4 +1,15 @@
 {% extends "dashboard/base.html" %}
 {% block content %}
-<p><a class="btn" href="{% url 'login' %}">Sign in</a></p>
+<section class="welcome">
+  <span class="welcome-leaf" aria-hidden="true"></span>
+  <p class="eyebrow">Volunteer Workspace</p>
+  <h1 class="welcome-title">Welcome to {{ site_name }}</h1>
+  <p class="welcome-lede">One page that shows what is next for you: tasks to do, posts to share and companies to ask for help.</p>
+  <p class="welcome-act"><a class="btn welcome-btn" href="{% url 'login' %}">Sign in</a></p>
+</section>
+<ul class="welcome-facts">
+  <li class="card"><h2 class="card-title">What to do next</h2><p>See the tasks that are waiting for a volunteer.</p></li>
+  <li class="card"><h2 class="card-title">Posts to share</h2><p>Share a post with the people you know.</p></li>
+  <li class="card"><h2 class="card-title">Ask a company to help</h2><p>Start from a prepared message and make it your own.</p></li>
+</ul>
 {% endblock %}

@@ -10,6 +10,7 @@ import logging
 from pathlib import Path
 
 from django.urls import path
+from django.utils import timezone
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -48,18 +49,35 @@ def ticks_of(user):
     return {s for s in done if isinstance(s, str)} if isinstance(done, list) else set()
 
 
+def certificate_words(ready, remaining):
+    """What the certificate's state reads like, in words.
+
+    The words live here, in the one place that knows what "done" means, so the
+    two cards that say it say the same thing. The certificate itself is issued
+    by the team in the volunteer Slack: nothing here says it has been issued.
+    """
+    if ready:
+        return "All done. Tell us in the volunteer Slack and we'll issue your certificate."
+    if remaining == 1:
+        return "One step remains. Finish it to receive your certificate."
+    return f"{remaining} steps remain. Finish it to receive your certificate."
+
+
 def onboarding(user):
     """The list, the person's ticks, and the certificate's state."""
     steps, guide = onboarding_list()
     done = ticks_of(user)
     count = sum(1 for s in steps if s["id"] in done)
     total = len(steps)
+    ready = total > 0 and count == total
+    remaining = total - count
     return {
         "steps": [{"id": s["id"], "label": s["label"], "url": web_url(s.get("url", "")), "done": s["id"] in done}
                   for s in steps],
         "done": count,
         "total": total,
-        "certificate": {"ready": total > 0 and count == total, "remaining": total - count},
+        "certificate": {"ready": ready, "remaining": remaining,
+                        "words": certificate_words(ready, remaining)},
         "guide_url": guide,
     }
 
@@ -87,7 +105,13 @@ class OnboardingView(APIView):
         if done:
             ticked.append(step)
         state.done = ticked
-        state.save(update_fields=["done", "updated_at"])
+        # The moment the list is finished is written down once and kept. A later
+        # tick or untick does not move it, and an untick does not take it away:
+        # the person did finish, and that happened when it happened.
+        finished = bool(steps) and {s["id"] for s in steps} == set(ticked)
+        if finished and state.completed_at is None:
+            state.completed_at = timezone.now()
+        state.save(update_fields=["done", "completed_at", "updated_at"])
         return Response(onboarding(request.user))
 
 

@@ -32,6 +32,38 @@
     return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
   }
 
+  // The page's theme: the light page and the dark page. The page's own file
+  // (theme.js) holds the choice and puts the page on it before the page is
+  // drawn. A page that does not load that file has no choice of its own, so
+  // the bar offers the switch anyway and keeps the choice for the page.
+  function themeApi() {
+    var api = window.volkitTheme;
+    if (!api) {
+      // The page did not bring the theme's own file: the bar keeps the choice
+      // itself, under the same name, so the two agree when the page does have
+      // the file later.
+      var KEY = 'volkit-theme';
+      api = {
+        light: 'light',
+        dark: 'dark',
+        current: function () {
+          var attr = document.documentElement.getAttribute('data-theme');
+          return attr === 'dark' ? 'dark' : 'light';
+        },
+        set: function (value) {
+          var next = value === 'dark' ? 'dark' : 'light';
+          document.documentElement.setAttribute('data-theme', next);
+          try { window.localStorage.setItem(KEY, next); } catch (e) {}
+          return next;
+        },
+      };
+      api.toggle = function () {
+        return api.set(api.current() === 'dark' ? 'light' : 'dark');
+      };
+    }
+    return api;
+  }
+
   // The dashboard app that served this file; data-up overrides it.
   var ORIGIN = document.currentScript ? new URL(document.currentScript.src).origin : '';
 
@@ -88,12 +120,44 @@
       'site-nav .bn-me { display: inline-flex; align-items: center; justify-content: center; width: var(--theme-shape-badge, 26px); height: var(--theme-shape-badge, 26px); flex: none; font-family: var(--theme-font-body, system-ui, sans-serif); font-size: var(--theme-size-label, 11.5px); font-weight: var(--theme-weight-bold, 700); color: var(--theme-accent-deep, #5b2d91); background: var(--theme-surface, #ffffff); border: var(--theme-hairline-strong, 1.5px) solid var(--theme-accent, #6b3fa0); border-radius: 50%; padding: 0; cursor: pointer; white-space: nowrap; transition: background-color var(--theme-duration-quick, 150ms) var(--theme-ease, cubic-bezier(0.2, 0, 0, 1)); }',
       'site-nav .bn-me:hover { background: var(--theme-accent-soft, #efe6f7); }',
       'site-nav .bn-me:focus-visible { outline: var(--theme-focus-ring, 2px) solid var(--theme-accent, #6b3fa0); outline-offset: var(--theme-focus-ring, 2px); }',
-      'site-nav .bn-menu { position: absolute; right: 0; top: 100%; z-index: 50; min-width: 9rem; padding: var(--theme-space-4, 4px) 0; background: var(--theme-surface, #ffffff); border: var(--theme-hairline, 1px) solid var(--theme-border, rgba(31, 26, 22, 0.12)); border-radius: var(--theme-radius, 7px); box-shadow: var(--theme-shadow-menu, 0 6px 20px rgba(31, 26, 22, 0.10)); }',
+      'site-nav .bn-menu { position: absolute; right: 0; top: 100%; z-index: 50; min-width: var(--theme-width-menu-account, 9rem); padding: var(--theme-space-4, 4px) 0; background: var(--theme-surface, #ffffff); border: var(--theme-hairline, 1px) solid var(--theme-border, rgba(31, 26, 22, 0.12)); border-radius: var(--theme-radius, 7px); box-shadow: var(--theme-shadow-menu, 0 6px 20px rgba(31, 26, 22, 0.10)); }',
       'site-nav .bn-menu[hidden] { display: none; }',
       'site-nav .bn-menu-note { padding: var(--theme-space-8, 8px) var(--theme-space-12, 12px); font: var(--theme-size-meta, 12px)/1.4 var(--theme-font-body, system-ui, sans-serif); color: var(--theme-muted, #6d6459); border-bottom: var(--theme-hairline, 1px) solid var(--theme-border, rgba(31, 26, 22, 0.12)); }',
       'site-nav .bn-menu button { display: block; width: 100%; text-align: left; font-family: inherit; font-size: inherit; font-weight: inherit; color: var(--theme-ink, #1f1a16); background: none; border: 0; padding: var(--theme-space-8, 8px) var(--theme-space-12, 12px); cursor: pointer; }',
       'site-nav .bn-menu button:hover { background: var(--theme-neutral-soft, #f2ede4); }',
-      'site-nav .bn-signin { margin-left: auto; }',
+      'site-nav .bn-signin { white-space: nowrap; }',
+
+      // --- the button that switches the page between the light and the dark ---
+      // It stands at the right of the bar, before the person, for everyone:
+      // the page is the light or the dark page whoever is looking at it. The
+      // mark is drawn by the button itself, so the reader's own fonts need
+      // not have a sun or a moon in them.
+      // The controls at the right of the row stand in a group of their own, so
+      // the row's own room keeps them together at the right of the bar and the
+      // name of the site at the left.
+      'site-nav .bn-right { display: flex; align-items: center; gap: var(--theme-space-8, 8px); flex: none; }',
+      'site-nav .bn-theme { display: inline-flex; align-items: center; justify-content: center; width: var(--theme-control-tap, 36px); height: var(--theme-control-tap, 36px); flex: none; padding: 0; background: none; border: 0; border-radius: var(--theme-radius-pill, 999px); color: var(--theme-toggle-ink, #4a423a); cursor: pointer; transition: background-color var(--theme-duration-quick, 150ms) var(--theme-ease, cubic-bezier(0.2, 0, 0, 1)), color var(--theme-duration-quick, 150ms) var(--theme-ease, cubic-bezier(0.2, 0, 0, 1)); }',
+      'site-nav .bn-theme:hover { color: var(--theme-toggle-ink-hover, #1f1a16); background: var(--theme-toggle-bg-hover, #f2ede4); }',
+      'site-nav .bn-theme:focus-visible { outline: var(--theme-focus-ring, 2px) solid var(--theme-accent, #6b3fa0); outline-offset: var(--theme-focus-ring, 2px); }',
+      // The sun: a disc with four rays, one at each side. The rays are two
+      // thin bars crossing in the middle of the mark — one standing upright,
+      // one lying down — and the disc sits on top of them. The mark's own
+      // ground carries them, so the rays travel on the ink of the bar.
+      'site-nav .bn-theme-sun { position: relative; display: block; width: var(--theme-shape-toggle-sun, 15px); height: var(--theme-shape-toggle-sun, 15px); background: linear-gradient(currentColor, currentColor) center / var(--theme-shape-toggle-ray, 1.5px) 100% no-repeat, linear-gradient(currentColor, currentColor) center / 100% var(--theme-shape-toggle-ray, 1.5px) no-repeat; }',
+      'site-nav .bn-theme-sun::before { content: ""; position: absolute; inset: calc((var(--theme-shape-toggle-sun, 15px) - var(--theme-shape-toggle-sun-disc, 8px)) / 2); border-radius: 50%; background: currentColor; }',
+      // The moon: a disc with a bite taken out of it, the way a crescent is
+      // drawn. The bite is a second disc of the page's own ground, set over
+      // the moon's upper right and a little larger than the moon itself, so
+      // that its edge crosses the moon's edge and no rim of the old outline
+      // is left behind. What is left of the ink is a crescent with its horns
+      // pointing up and to the right.
+      'site-nav .bn-theme-moon { position: relative; display: block; width: var(--theme-shape-toggle-moon, 13px); height: var(--theme-shape-toggle-moon, 13px); border-radius: 50%; background: currentColor; overflow: hidden; }',
+      'site-nav .bn-theme-moon::after { content: ""; position: absolute; top: calc(var(--theme-shape-toggle-moon-bite, 4px) * -1); right: calc(var(--theme-shape-toggle-moon-bite, 4px) * -1); width: var(--theme-shape-toggle-moon-bite-disc, 15px); height: var(--theme-shape-toggle-moon-bite-disc, 15px); border-radius: 50%; background: var(--theme-bg, #faf7f2); }',
+      // One mark at a time: the sun on the light page, the moon on the dark
+      // one. The button says which one it is offering.
+      'site-nav .bn-theme-sun, site-nav .bn-theme-moon { display: none; }',
+      'site-nav .bn-theme[data-theme="light"] .bn-theme-sun { display: block; }',
+      'site-nav .bn-theme[data-theme="dark"] .bn-theme-moon { display: block; }',
 
       // --- the button that opens the places on a narrow screen ---
       'site-nav .bn-burger { display: none; align-items: center; gap: var(--theme-space-8, 8px); flex: none; font: var(--theme-weight-medium, 600) var(--theme-size-nav, 13px)/1 var(--theme-font-body, system-ui, sans-serif); color: var(--theme-ink-2, #4a423a); background: none; border: 0; padding: var(--theme-space-8, 8px) var(--theme-space-10, 10px); border-radius: var(--theme-radius-pill, 999px); cursor: pointer; white-space: nowrap; }',
@@ -101,12 +165,12 @@
       'site-nav .bn-burger:focus-visible { outline: var(--theme-focus-ring, 2px) solid var(--theme-accent, #6b3fa0); outline-offset: var(--theme-focus-ring, 2px); }',
       'site-nav .bn-burger-bars { display: grid; gap: var(--theme-space-4, 4px); width: var(--theme-space-12, 12px); }',
       'site-nav .bn-burger-bars span { display: block; height: var(--theme-space-2, 2px); background: currentColor; border-radius: var(--theme-radius-pill, 999px); }',
-      // The button that opens the places and the person are together at the
-      // right of the bar: the two controls a volunteer reaches for.
-      // The gap between the two belongs to the narrow screen, where the button
-      // is there to sit beside. On a wide screen the button is not there, and
-      // the person is at the far right of the row on their own.
-      'site-nav .bn-bar > .bn-burger { margin-left: var(--theme-space-8, 8px); }',
+      // The controls at the right of the row stand in a group of their own: the
+      // button that opens the places, the button that switches the page
+      // between the light and the dark, and the person. The group's own room
+      // puts them side by side, and the row's own room keeps the group at the
+      // right of the bar.
+      'site-nav .bn-bar > .bn-right { margin-left: auto; }',
 
       // --- the narrow screen: the places open under the bar ---
       // Below this width the places do not fit in one row with the name and the
@@ -194,18 +258,26 @@
       // The places go in the middle of the row, between the name of the site
       // and the person. The row's own room keeps them there.
       if (this.places) bar.appendChild(this.places);
-      // The two controls a volunteer reaches for are together at the right of
-      // the row: the button that opens the places, and the person's own
-      // initials. On a wide screen the button is not there, so the initials
-      // stand alone at the right.
+      // The controls a volunteer reaches for are together at the right of the
+      // row: the button that opens the places, the button that switches the
+      // page between the light and the dark, and the person's own initials.
+      // They stand in a group of their own, so the row's own room keeps them
+      // at the right and the name of the site at the left.
+      var right = document.createElement('div');
+      right.className = 'bn-right';
       var burger = this.burger(bar, this.places);
-      if (burger) bar.appendChild(burger);
+      if (burger) right.appendChild(burger);
+      // The button that switches the page between the light and the dark. It
+      // is there for everyone, signed in or out: the page is the light or
+      // the dark page whoever is looking at it.
+      right.appendChild(this.themeButton());
       if (nav.me) {
-        bar.appendChild(this.account(nav.me, nav.site.url));
+        right.appendChild(this.account(nav.me, nav.site.url));
       } else if (location.href !== nav.site.url) {
         // The dashboard app's front page carries its own Sign in; say it once.
-        bar.appendChild(link(nav.login_url + '?next=' + encodeURIComponent(location.href), 'Sign in', 'bn-signin'));
+        right.appendChild(link(nav.login_url + '?next=' + encodeURIComponent(location.href), 'Sign in', 'bn-signin'));
       }
+      bar.appendChild(right);
       return bar;
     }
 
@@ -217,6 +289,43 @@
       a.href = site.url;
       a.appendChild(document.createTextNode(site.name));
       return a;
+    }
+
+    // The button that switches the page between the light and the dark.
+    //
+    // It is drawn, not a character: a sun on the light page and a moon on
+    // the dark one, each in the ink of the bar. The mark says which page the
+    // button will bring, and the button's own name says it in words, for a
+    // reader who cannot see the mark.
+    themeButton() {
+      var api = themeApi();
+      var button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'bn-theme';
+      var sun = document.createElement('span');
+      sun.className = 'bn-theme-sun';
+      sun.setAttribute('aria-hidden', 'true');
+      var moon = document.createElement('span');
+      moon.className = 'bn-theme-moon';
+      moon.setAttribute('aria-hidden', 'true');
+      button.appendChild(sun);
+      button.appendChild(moon);
+
+      // The mark follows the page, and the button's name says what it does
+      // from where the page is now.
+      function paint() {
+        var now = api.current();
+        button.setAttribute('data-theme', now);
+        button.setAttribute('aria-label', now === api.dark ? 'Switch to the light page' : 'Switch to the dark page');
+      }
+      paint();
+
+      button.addEventListener('click', function (e) {
+        e.stopPropagation();
+        api.toggle();
+        paint();
+      });
+      return button;
     }
 
     // The places: the row of pills under the bar, on their own row between

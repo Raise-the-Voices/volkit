@@ -8,7 +8,7 @@ export var FALLBACK_CSS = [
   ':where(dashboard-grid) .bg-out { display: none; }',
   ':where(dashboard-grid) .grid-stack-item-content { overflow: visible !important; }',
   ':where(dashboard-grid).bg-static .bg-hide { display: none; }',
-  ':where(dashboard-grid).bg-narrow .grid-stack { display: flex; flex-direction: column; gap: 12px; height: auto !important; min-height: 0 !important; }',
+  ':where(dashboard-grid).bg-narrow .grid-stack { display: flex; flex-direction: column; gap: var(--theme-space-12, 12px); height: auto !important; min-height: 0 !important; }',
   ':where(dashboard-grid).bg-narrow .grid-stack-item { position: relative !important; top: auto !important; left: auto !important; width: 100% !important; height: auto !important; transform: none !important; }',
   ':where(dashboard-grid).bg-narrow .grid-stack-item > .grid-stack-item-content { position: relative !important; inset: auto !important; }',
   ':where(dashboard-grid).bg-narrow .ui-resizable-handle { display: none !important; }',

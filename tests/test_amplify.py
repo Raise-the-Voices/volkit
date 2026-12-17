@@ -1,6 +1,6 @@
-"""The posts a volunteer can share: the list, the editor's changes, the post's
+"""The posts a started can share: the list, the editor's changes, the post's
 own page, and the card they sit in. An editor is the staff of this app; a
-volunteer reads."""
+started reads."""
 
 import json
 import re
@@ -27,8 +27,10 @@ SCHEMA = (STATIC / "amplify" / "schema.mjs").as_uri()
 @pytest.fixture
 def editor(db):
     """Someone who may change the posts."""
-    return get_user_model().objects.create_user(
+    from conftest import finished_list
+    user = get_user_model().objects.create_user(
         username="e@example.com", email="e@example.com", is_staff=True)
+    return finished_list(user)
 
 
 @pytest.fixture
@@ -130,7 +132,7 @@ def test_a_link_to_share_has_to_be_https(client, editor):
 
 
 def test_a_post_may_have_no_link_of_its_own(client, editor):
-    """The post's own page is what a volunteer shares; a source is a bonus."""
+    """The post's own page is what a started shares; a source is a bonus."""
     client.force_login(editor)
     assert client.post(LIST, body(source_url=""), content_type="application/json", **EMBED).status_code == 201
     assert ShareablePost.objects.get().source_url == ""
@@ -185,7 +187,7 @@ def test_the_newest_post_comes_first(client, person):
     assert [p["summary"] for p in got["posts"]] == ["The newer one", "The older one"]
 
 
-# --- The link a volunteer shares: the post's own page. ---
+# --- The link a started shares: the post's own page. ---
 
 def test_the_link_to_share_is_the_post_s_own_page(client, person, post):
     """The link the buttons carry is a page of this app, not the post's source."""
@@ -234,7 +236,7 @@ def test_a_post_that_is_not_offered_cannot_be_shared(client, person):
                        **EMBED).status_code == 404
 
 
-# --- The post's own page: the one a volunteer shares. ---
+# --- The post's own page: the one a started shares. ---
 
 def test_the_post_s_own_page_is_public(client, post):
     """A post is made to be shared: the link has to work for whoever it is sent
@@ -290,20 +292,20 @@ def test_the_section_is_not_there_when_there_is_no_post(client, person):
     assert "<volkit-amplify" not in client.get("/").content.decode()
 
 
-def test_the_section_is_there_when_there_is_a_post(client, person):
+def test_the_section_is_there_when_there_is_a_post(client, started):
     ShareablePost.objects.create(author="Raise the Voices", summary="Leyla A.",
                                  source_url="https://raisethevoices.org/leyla")
-    client.force_login(person)
+    client.force_login(started)
     page = client.get("/").content.decode()
     assert "<volkit-amplify" in page
     assert "Posts you can share" in page
     assert "1 waiting" in page
 
 
-def test_the_add_button_is_for_the_editor_only(client, person, editor):
+def test_the_add_button_is_for_the_editor_only(client, started, editor):
     ShareablePost.objects.create(author="Raise the Voices", summary="Leyla A.",
                                  source_url="https://raisethevoices.org/leyla")
-    client.force_login(person)
+    client.force_login(started)
     assert "data-amplify-add" not in client.get("/").content.decode()
     client.force_login(editor)
     editor_page = client.get("/").content.decode()
