@@ -645,11 +645,11 @@ volkit-cases { display: grid; gap: var(--theme-space-8); }
 .cases-act { font: var(--theme-weight-bold) var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-accent-deep); text-decoration: none; white-space: nowrap; }
 .cases-act:hover { text-decoration: underline; }
 .cases-act:focus-visible { outline: var(--theme-focus-ring) solid var(--theme-accent); outline-offset: var(--theme-space-2); }
-/* The pager under the list: Previous at one end, Next at the other, and the
+/* The pager over the list: Previous at one end, Next at the other, and the
    range between them. The two buttons have the quiet look of the other text
    buttons, and a finger's height. A button that cannot be pressed is muted and
    does not answer the pointer. */
-.cases-pager { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--theme-space-8) var(--theme-space-12); margin-top: var(--theme-space-8); }
+.cases-pager { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--theme-space-8) var(--theme-space-12); }
 .cases-range { flex: 1 1 auto; text-align: center; font: var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink-2); font-variant-numeric: tabular-nums; }
 .cases-page-btn { min-height: var(--theme-space-44); font: var(--theme-weight-bold) var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-accent-deep); background: transparent; border: var(--theme-hairline) solid var(--theme-border-strong); border-radius: var(--theme-radius); padding: var(--theme-space-8) var(--theme-space-16); cursor: pointer; }
 .cases-page-btn:hover:not(:disabled) { background: var(--theme-neutral-soft); border-color: var(--theme-accent); }

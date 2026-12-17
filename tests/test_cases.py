@@ -335,9 +335,9 @@ def test_the_name_and_the_status_wrap_and_nothing_is_cut():
 PAGER_CLASSES = (".cases-pager", ".cases-range", ".cases-page-btn")
 
 
-def test_the_list_is_paged_ten_at_a_time_by_one_constant():
+def test_the_list_is_paged_six_at_a_time_by_one_constant():
     js = CASES_JS.read_text()
-    assert re.search(r"^  var PAGE = 10;$", js, flags=re.M), "the page size is not one constant"
+    assert re.search(r"^  var PAGE = 6;$", js, flags=re.M), "the page size is not one constant"
     assert "VISIBLE" not in js
 
 

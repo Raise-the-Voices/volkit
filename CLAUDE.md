@@ -359,11 +359,16 @@ a column for each part, so the days stand at the same edge down the column; in a
 one it is three lines: the name, the status and where the case is, and the days with the
 action. The card, not the window, decides which.
 
-The list shows ten cases at a time, whatever the cases app sends. Under it a row says
-"Previous", the range ("11–20 of 165") and "Next"; Previous is disabled on the first page
-and Next on the last. The page the person is on is kept in memory only: a reload starts
-at the first page, and no address, no storage and no link shape holds it. With ten cases
-or fewer there is no pager. Only the rows of the page are on the page. The card hides
+The list shows six cases at a time, whatever the cases app sends. Over it a row says
+"Previous", the range ("7–12 of 165") and "Next"; Previous is disabled on the first page
+and Next on the last. The pager is over the list, not under it: the rows of a page are not
+all as high, so a pager under them would move on every turn, and the pointer that pressed
+Next would no longer be over it. The list also keeps the height of the tallest page it has
+shown (and measures again when the card's width changes), so a turn does not change the
+card's height and the grid has nothing to lay out again. The page does not scroll on a
+turn. The page the person is on is kept in memory only: a reload starts at the first page,
+and no address, no storage and no link shape holds it. With six cases or fewer there is no
+pager. Only the rows of the page are on the page. The card hides
 when there is nothing to show: a card with nothing to show is not on the page.
 
 The staleness steps (a case that has gone 30 days without a report is stale, 90 is
