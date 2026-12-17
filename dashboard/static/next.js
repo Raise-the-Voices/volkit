@@ -358,10 +358,11 @@
         done.textContent = 'Claimed by you';
         done.disabled = true;
         row.appendChild(done);
-        var release = quietButton('release it', function () { host.release(task); });
-        release.classList.add('next-release');
-        row.appendChild(release);
         if (!task.completed) {
+          // A task that is done stays done: only an open one can be let go.
+          var release = quietButton('release it', function () { host.release(task); });
+          release.classList.add('next-release');
+          row.appendChild(release);
           var finish = document.createElement('button');
           finish.type = 'button';
           finish.className = 'btn next-done';
@@ -377,10 +378,19 @@
       } else if (task.claimed_by) {
         // Somebody else has it: there is nothing to press. It is a fact, so it
         // is quiet grey text where the button was.
-        var taken = document.createElement('span');
-        taken.className = 'next-taken';
-        taken.textContent = 'Taken by ' + (task.claimed_by.name || 'another volunteer');
-        row.appendChild(taken);
+        // Once it is done, everyone is told so, with the name of who did it.
+        if (task.completed) {
+          var name = task.completed_by && task.completed_by.name;
+          var did = document.createElement('span');
+          did.className = 'next-done-note';
+          did.textContent = name ? 'Done by ' + name : 'Done';
+          row.appendChild(did);
+        } else {
+          var taken = document.createElement('span');
+          taken.className = 'next-taken';
+          taken.textContent = 'Taken by ' + (task.claimed_by.name || 'another volunteer');
+          row.appendChild(taken);
+        }
       } else {
         var claim = document.createElement('button');
         claim.type = 'button';
@@ -496,8 +506,13 @@
           host.say('The task is free again.');
           host.paint();
         })
-        .catch(function () {
-          host.say('The task was not let go.', true);
+        .catch(function (error) {
+          if (error.status === 409) {
+            host.say('The task is done and stays done.', true);
+            host.paint();
+          } else {
+            host.say('The task was not let go.', true);
+          }
         });
     }
 

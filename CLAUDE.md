@@ -241,9 +241,11 @@ the board. `dashboard/board.py` is the read:
 
 **"Added here"** holds this app's own list: the extra, urgent task the board does not
 carry. An editor (the staff of this app, `is_staff`) writes it; a volunteer reads it,
-claims a task, marks it done and lets it go. A task is held by one person at a time: the
-others see who holds it by name, so nobody works on the same task twice, and only the
-holder can let it go. Each list shows one task to begin with, so a long list does not
+claims a task, marks it done and lets it go until it is done. A task is held by one person at a
+time: the others see who holds it by name, so nobody works on the same task twice, and only
+the holder can let it go. A task that is done stays done: everyone sees "Done by <name>", the
+server refuses to let it go (409), and the list puts the open tasks first and the done ones
+after, each in the model's order. Each list shows one task to begin with, so a long list does not
 stretch the page, and "Read more (N more)" opens the rest of both.
 
 The number on that button is the tasks that are waiting behind the ones on show, counted

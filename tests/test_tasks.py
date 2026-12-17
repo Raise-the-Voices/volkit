@@ -402,6 +402,105 @@ def test_releasing_a_task_nobody_holds_is_fine(client, person):
     assert TaskClaim.objects.count() == 0
 
 
+def done_task(client, person):
+    """A task its holder has claimed and marked as done."""
+    task = Task.objects.create(title="Write the report", description="It is short.")
+    client.force_login(person)
+    client.post(LIST + f"{task.id}/claim/", {}, content_type="application/json", **EMBED)
+    client.post(LIST + f"{task.id}/complete/", {}, content_type="application/json", **EMBED)
+    return task
+
+
+def test_a_task_that_is_done_cannot_be_let_go(client, person):
+    task = done_task(client, person)
+    got = client.delete(LIST + f"{task.id}/claim/", **EMBED)
+    assert got.status_code == 409
+    # The conflict's body is strings, as the claim's own refusal is.
+    assert got.json()["completed"] == "True"
+    assert got.json()["detail"] == "This task is done; it stays done."
+    claim = TaskClaim.objects.get()
+    assert claim.completed_at is not None
+
+
+def test_a_task_that_is_done_is_still_not_free(client, person, other):
+    task = done_task(client, person)
+    client.delete(LIST + f"{task.id}/claim/", **EMBED)
+    client.force_login(other)
+    assert client.post(LIST + f"{task.id}/claim/", {}, content_type="application/json", **EMBED).status_code == 409
+
+
+def test_the_staff_cannot_let_a_done_task_go_either(client, person, editor):
+    task = done_task(client, person)
+    client.force_login(editor)
+    # Not the holder: refused as before. The staff remove a task from the completions page.
+    assert client.delete(LIST + f"{task.id}/claim/", **EMBED).status_code == 403
+    assert TaskClaim.objects.get().completed_at is not None
+
+
+def test_the_completions_page_still_sees_a_refused_release(client, person, editor):
+    task = done_task(client, person)
+    client.delete(LIST + f"{task.id}/claim/", **EMBED)
+    client.force_login(editor)
+    assert task.title in client.get("/tasks/completions/").content.decode()
+
+
+def ids(client):
+    return [row["title"] for row in client.get(LIST).json()["tasks"]]
+
+
+def make_tasks(*titles):
+    return [Task.objects.create(title=t, description="x", order=i) for i, t in enumerate(titles)]
+
+
+def finish(client, who, task):
+    client.force_login(who)
+    client.post(LIST + f"{task.id}/claim/", {}, content_type="application/json", **EMBED)
+    client.post(LIST + f"{task.id}/complete/", {}, content_type="application/json", **EMBED)
+
+
+def test_the_open_tasks_come_before_the_done_ones(client, person, other):
+    a, b, c, d = make_tasks("a", "b", "c", "d")
+    finish(client, person, a)
+    finish(client, other, c)
+    client.force_login(person)
+    assert ids(client) == ["b", "d", "a", "c"]
+
+
+def test_a_task_taken_and_not_done_keeps_its_place(client, person):
+    a, b, c = make_tasks("a", "b", "c")
+    client.force_login(person)
+    client.post(LIST + f"{a.id}/claim/", {}, content_type="application/json", **EMBED)
+    assert ids(client) == ["a", "b", "c"]
+
+
+def test_with_no_done_task_the_order_is_the_models(client, person):
+    make_tasks("a", "b", "c")
+    client.force_login(person)
+    assert ids(client) == ["a", "b", "c"]
+
+
+def test_with_only_done_tasks_the_order_is_the_models(client, person):
+    a, b = make_tasks("a", "b")
+    finish(client, person, a)
+    finish(client, person, b)
+    assert ids(client) == ["a", "b"]
+
+
+def test_everyone_sees_who_did_a_done_task(client, person, other):
+    a, b = make_tasks("a", "b")
+    finish(client, person, a)
+    client.force_login(other)
+    client.post(LIST + f"{b.id}/claim/", {}, content_type="application/json", **EMBED)
+    client.force_login(person)
+    client.force_login(other)
+    seen = {r["title"]: r for r in client.get(LIST).json()["tasks"]}
+    assert seen["a"]["completed"] is True
+    assert seen["a"]["completed_by"]["name"] == "a@example.com"
+    assert seen["a"]["completed_by"]["is_you"] is False
+    assert seen["b"]["completed"] is False
+    assert seen["b"]["claimed_by"]["is_you"] is True
+
+
 # --- Marking a task as done. --------------------------------------------------
 
 def test_a_task_can_be_marked_as_done(client, person):
@@ -577,6 +676,12 @@ def test_the_task_s_page_says_who_holds_it(client, person, other):
     page = client.get(f"/tasks/{task.id}/").content.decode()
     assert "Taken by" in page
     assert "a@example.com" in page
+
+
+def test_the_task_s_page_says_who_did_a_done_task(client, person, other):
+    task = done_task(client, person)
+    client.force_login(other)
+    assert "Done by a@example.com" in client.get(f"/tasks/{task.id}/").content.decode()
 
 
 def test_the_task_s_page_says_a_task_is_free_when_nobody_holds_it(client, person):

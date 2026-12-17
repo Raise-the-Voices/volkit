@@ -9,7 +9,8 @@ completion and no page of this app's, because those belong to the board.
 
 This app's own list is for the rest: the extra, urgent task that the board
 does not carry. An editor — the staff of this app — writes them; a volunteer
-reads the list, claims one, and lets it go.
+reads the list, claims one, and lets it go until it is done. A task that is
+done stays done: it cannot be let go, and everyone sees who did it.
 
 A task is held by one volunteer at a time, so two people do not work on the same
 task. The holder's name is shown to the others, so nobody duplicates the work.
@@ -211,6 +212,11 @@ def holders_of(tasks):
     return {row.task_id: row for row in rows}
 
 
+def is_done(claim):
+    """Whether this claim row says its task was marked as done."""
+    return bool(claim and claim.completed_at)
+
+
 class TaskListView(APIView):
     """GET the tasks; POST a new one. A write is for the editors."""
 
@@ -223,10 +229,16 @@ class TaskListView(APIView):
 
     def get(self, request):
         tasks = list(Task.objects.filter(active=True))
+        holders = holders_of(tasks)
+        # What is next stays on top: the open tasks first, the done ones after,
+        # each part in the model's own order. This is the one place that
+        # decides the order; the browser keeps the order it is given.
+        tasks = ([t for t in tasks if not is_done(holders.get(t.id))]
+                 + [t for t in tasks if is_done(holders.get(t.id))])
         local = TaskSerializer(tasks, many=True, context={
             "request": request,
             "claimed": claimed_ids(request.user, tasks),
-            "holders": holders_of(tasks),
+            "holders": holders,
         }).data
         board = BoardTaskSerializer(board_tasks(), many=True).data
         return Response({
@@ -277,6 +289,8 @@ class TaskDetailView(APIView):
 class TaskClaimView(APIView):
     """POST that this person took the task on; DELETE that they let it go.
 
+    A task that is done cannot be let go: the answer is a conflict.
+
     A task is held by one person at a time. Another volunteer who asks for a
     task that is held is told who holds it, and the answer is a conflict."""
 
@@ -322,6 +336,14 @@ class TaskClaimView(APIView):
             return Response(status=204)
         if held.user_id != request.user.id:
             raise PermissionDenied("This task is held by another volunteer.")
+        if held.completed_at:
+            # A task that is done stays done: letting it go would erase the
+            # completion and the certificate's credit, and free the task again.
+            raise Conflict({
+                "detail": "This task is done; it stays done.",
+                "id": task.id,
+                "completed": True,
+            })
         held.delete()
         return Response(status=204)
 

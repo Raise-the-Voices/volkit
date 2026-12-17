@@ -104,6 +104,17 @@ test('a claimed task is the holder`s, with a way to let it go', async () => {
   assert.ok(release.className.includes('next-alt'), 'the release button is not a quiet button');
 });
 
+test('a task that is done has no way to let it go', async () => {
+  const { host } = await mount({ claimed: true, completed: true });
+  assert.equal(buttonNamed(host, 'release it'), null, 'there is a release button');
+  assert.equal(row(host).children[0].textContent, 'Done');
+});
+
+test('a task another volunteer finished says who did it', async () => {
+  const { host } = await mount({ holder: 'Sam Lee', completed: true });
+  assert.equal(row(host).children[0].textContent, 'Done by Sam Lee');
+});
+
 test('letting the task go asks the server', async () => {
   const { host, kit } = await mount({ claimed: true });
   buttonNamed(host, 'release it').click();
