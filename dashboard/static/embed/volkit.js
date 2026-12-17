@@ -75,6 +75,13 @@
     if (customElements.get(tag)) return;
     customElements.define(tag, class extends HTMLElement {
       connectedCallback() {
+        // The grid moves a card when it arranges the page, and a card that moves
+        // is connected again. The work is done once: the list is already there
+        // the second time, and a card that hid itself stays hidden. Without
+        // this, every move built the skeleton and asked for the list again, and
+        // the change of height made the grid move the card once more.
+        if (this.started) return;
+        this.started = true;
         var host = this;
         // While the answer is on its way, the card holds the shape of the list
         // that is coming: the page does not jump when it arrives.
