@@ -402,6 +402,48 @@ def test_releasing_a_task_nobody_holds_is_fine(client, person):
     assert TaskClaim.objects.count() == 0
 
 
+def done_task(client, person):
+    """A task its holder has claimed and marked as done."""
+    task = Task.objects.create(title="Write the report", description="It is short.")
+    client.force_login(person)
+    client.post(LIST + f"{task.id}/claim/", {}, content_type="application/json", **EMBED)
+    client.post(LIST + f"{task.id}/complete/", {}, content_type="application/json", **EMBED)
+    return task
+
+
+def test_a_task_that_is_done_cannot_be_let_go(client, person):
+    task = done_task(client, person)
+    got = client.delete(LIST + f"{task.id}/claim/", **EMBED)
+    assert got.status_code == 409
+    # The conflict's body is strings, as the claim's own refusal is.
+    assert got.json()["completed"] == "True"
+    assert got.json()["detail"] == "This task is done; it stays done."
+    claim = TaskClaim.objects.get()
+    assert claim.completed_at is not None
+
+
+def test_a_task_that_is_done_is_still_not_free(client, person, other):
+    task = done_task(client, person)
+    client.delete(LIST + f"{task.id}/claim/", **EMBED)
+    client.force_login(other)
+    assert client.post(LIST + f"{task.id}/claim/", {}, content_type="application/json", **EMBED).status_code == 409
+
+
+def test_the_staff_cannot_let_a_done_task_go_either(client, person, editor):
+    task = done_task(client, person)
+    client.force_login(editor)
+    # Not the holder: refused as before. The staff remove a task from the completions page.
+    assert client.delete(LIST + f"{task.id}/claim/", **EMBED).status_code == 403
+    assert TaskClaim.objects.get().completed_at is not None
+
+
+def test_the_completions_page_still_sees_a_refused_release(client, person, editor):
+    task = done_task(client, person)
+    client.delete(LIST + f"{task.id}/claim/", **EMBED)
+    client.force_login(editor)
+    assert task.title in client.get("/tasks/completions/").content.decode()
+
+
 # --- Marking a task as done. --------------------------------------------------
 
 def test_a_task_can_be_marked_as_done(client, person):
