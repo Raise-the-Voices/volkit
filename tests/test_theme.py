@@ -214,7 +214,7 @@ def test_no_font_size_is_written_outside_the_theme():
 #   0px   the origin of a background position: the same place as 0 and as 0%
 #          (embed/volkit.css, the plant's line of ground)
 #   1em   a height that follows the text beside it (dashboard.css, a status row)
-# A media query takes no var(), so a breakpoint is not a size either.
+# A media or a container query takes no var(), so a breakpoint is not a size either.
 ALLOWED_WRITTEN_SIZES = {"0px", "1em"}
 
 
@@ -230,15 +230,18 @@ def test_no_size_is_written_outside_the_theme():
 
 
 def without_media(css):
-    """The stylesheet without its media queries: a size inside one cannot be a
-    variable, because a media query takes no var()."""
+    """The stylesheet without its media queries and its container queries: a size
+    inside one cannot be a variable, because neither kind of query takes a
+    var()."""
     out = []
     i = 0
     while True:
-        start = css.find("@media", i)
-        if start == -1:
+        starts = [css.find(at, i) for at in ("@media", "@container")]
+        starts = [at for at in starts if at != -1]
+        if not starts:
             out.append(css[i:])
             break
+        start = min(starts)
         out.append(css[i:start])
         depth, j = 1, css.find("{", start) + 1
         while j < len(css) and depth:
