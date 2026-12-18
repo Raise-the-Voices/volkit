@@ -3,10 +3,15 @@
    Every colour and every size comes from embed/theme.css.
    The cards that are published carry their own rules: embed/volkit.css. */
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--theme-bg); color: var(--theme-ink); font: var(--theme-size-body)/var(--theme-leading) var(--theme-font-body); -webkit-font-smoothing: antialiased; }
+/* The page is a column as tall as the window, and the content takes what is
+   left, so the footer stands at the bottom of a short page and follows the
+   content on a long one. 100dvh follows the window where the address bar comes
+   and goes; 100vh is for a browser that does not know it. */
+body { display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; margin: 0; background: var(--theme-bg); color: var(--theme-ink); font: var(--theme-size-body)/var(--theme-leading) var(--theme-font-body); -webkit-font-smoothing: antialiased; }
 a { color: var(--theme-accent); }
 h1 { font: var(--theme-weight-bold) var(--theme-size-page)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-tight); margin: var(--theme-space-8) 0 var(--theme-space-16); }
-.page { max-width: var(--theme-width-page); margin: 0 auto; padding: 0 var(--theme-width-gutter) var(--theme-space-48); }
+.page { width: 100%; max-width: var(--theme-width-page); margin: 0 auto; padding: 0 var(--theme-width-gutter) var(--theme-space-48); }
+main.page { flex: 1 0 auto; }
 .btn { display: inline-block; font: var(--theme-weight-bold) var(--theme-size-row)/var(--theme-leading) var(--theme-font-body); color: var(--theme-on-accent); background: var(--theme-accent); border: var(--theme-hairline) solid var(--theme-accent); border-radius: var(--theme-radius); padding: var(--theme-space-8) var(--theme-space-16); text-decoration: none; cursor: pointer; }
 .btn:hover { background: var(--theme-accent-deep); border-color: var(--theme-accent-deep); }
 .note { color: var(--theme-bad); }
