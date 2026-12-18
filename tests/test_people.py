@@ -430,3 +430,19 @@ def test_the_message_uses_the_site_name(client, admin, settings):
     client.force_login(admin)
     [message] = _messages(client.post(PAGE, {"emails": "s@example.invalid"}).content.decode())
     assert "added to Our Place" in message
+
+
+# --- The way back, and who may be here ---
+
+def test_the_page_has_a_way_back_to_the_dashboard(client, admin):
+    client.force_login(admin)
+    body = client.get(PAGE).content.decode()
+    assert 'class="people-back" href="/"' in body
+    assert "Back to the dashboard" in body
+
+
+def test_a_volunteer_is_refused_and_sees_no_page(client, person):
+    client.force_login(person)
+    r = client.get(PAGE)
+    assert r.status_code == 403
+    assert "Back to the dashboard" not in r.content.decode()

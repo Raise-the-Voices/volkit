@@ -6,6 +6,7 @@ and a message to send them, ready to copy. A plain form: the page needs no scrip
 {% block title %}Add people · {{ site_name }}{% endblock %}
 {% block content %}
 <section class="card people-page">
+  <a class="people-back" href="/">&larr; Back to the dashboard</a>
   <h1 class="people-title">Add people</h1>
   <p class="people-lede">Each email gets VolKit{% for p in places %}, {{ p }}{% endfor %}. Send them <a href="{{ start_url }}">{{ start_url }}</a>: they sign in with LinkedTrust using that exact email. {{ exact_email }}</p>
 
