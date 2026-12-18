@@ -360,7 +360,7 @@ volkit-do-this-next { display: grid; gap: var(--theme-space-8); }
 .next-dialog-heading, .amplify-dialog-heading { display: grid; gap: var(--theme-space-2); }
 .next-dialog-title, .amplify-dialog-title { margin: 0; font: var(--theme-weight-bold) var(--theme-size-dialog-title)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-tight); }
 .next-dialog-sub, .amplify-dialog-sub { margin: 0; font: var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
-.next-close, .amplify-close { flex: none; display: grid; place-items: center; width: var(--theme-control-box); height: var(--theme-control-box); font: var(--theme-weight-medium) var(--theme-size-section)/var(--theme-leading-tight) var(--theme-font-body); color: var(--theme-muted); background: transparent; border: var(--theme-hairline) solid transparent; border-radius: var(--theme-radius); cursor: pointer; }
+.next-close, .amplify-close { flex: none; display: grid; place-items: center; width: var(--theme-control-box); height: var(--theme-control-box); font: var(--theme-weight-medium) var(--theme-size-card-title)/var(--theme-leading-tight) var(--theme-font-body); color: var(--theme-muted); background: transparent; border: var(--theme-hairline) solid transparent; border-radius: var(--theme-radius); cursor: pointer; }
 .next-close:hover, .amplify-close:hover { color: var(--theme-ink); background: var(--theme-neutral-soft); }
 .next-close:focus-visible, .amplify-close:focus-visible { outline: var(--theme-focus-ring) solid var(--theme-accent); outline-offset: var(--theme-focus-ring); }
 .next-fields, .amplify-fields { display: grid; gap: var(--theme-space-12); }

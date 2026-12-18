@@ -108,10 +108,10 @@
   --theme-font-mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
   /* The type scale, from the mock's sizes: one step per job, so a rule says what
      the text is, not how big it is. */
+  --theme-size-section: 24px;     /* the dashboard's title, a section's heading */
   --theme-size-page: 20px;        /* a page's own heading */
   --theme-size-wordmark: 17px;    /* the site name in the nav bar */
   --theme-size-dialog-title: 17px;/* the editor form's own title */
-  --theme-size-section: 16.5px;   /* the dashboard's title, a section's heading */
   --theme-size-card-title: 16.5px; /* a card's title */
   --theme-size-task-title: 16.5px; /* the title of a task: its own card's heading */
   --theme-size-body: 14.5px;      /* the page's text */
