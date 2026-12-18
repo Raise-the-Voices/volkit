@@ -358,12 +358,13 @@ test('only the rows of the page are in the DOM', async () => {
   assert.equal(host.queryAll('.cases-name').length, 3);
 });
 
-test('the buttons are real buttons with their words, and come before the rows in the tab order', async () => {
+test('the buttons are real buttons with their words, and come after the rows in the tab order', async () => {
   const { host } = await mount({ cases: nCases(25), guide: GUIDE });
   const all = host.all();
   const order = all.filter((n) => n.classList.contains('cases-name') || n.classList.contains('cases-act') || n.classList.contains('cases-page-btn'));
   const labels = order.map((n) => n.classList.contains('cases-page-btn') ? n.textContent : 'link');
-  assert.deepEqual(labels.slice(0, 2), ['Previous', 'Next'], 'the buttons come after the links');
+  assert.deepEqual(labels.slice(-2), ['Previous', 'Next'], 'the buttons do not come after the links');
+  assert.ok(labels.slice(0, -2).every((l) => l === 'link') && labels.length > 2, 'the rows are not before the buttons');
   host.queryAll('.cases-page-btn').forEach((b) => {
     assert.equal(b.tagName, 'BUTTON');
     assert.equal(b.type, 'button');
@@ -422,89 +423,46 @@ test('a turn never scrolls the page', async () => {
   assert.equal(scrolled, 0);
 });
 
-// --- the pager stays where the pointer is -------------------------------------
+// --- the pager is under the list ---------------------------------------------
 //
-// What these hold, and what they do not: the browser's layout is not here, so a
-// small model of it stands in. A row is as high as its name says, the list is as
-// high as its rows or its min-height, whichever is more, and the pager's top is
-// the sum of what is over it. That is the part of the layout the component
-// decides: the order of the pager and the list, and the height the list keeps.
-// Whether the grid then leaves the card alone was measured in a browser, with a
-// real mouse, on the real dashboard (the pull request says how).
+// The rows of a page are not all as high, so the pager moves a little from one
+// page to the next. That was chosen over a list that holds the height of its
+// tallest page, which left an empty space under a short page. What the
+// component decides is the order of the card and that nothing holds a height;
+// the browser's layout was measured with a real mouse on the real dashboard
+// (the pull request says how).
 
-// The height a row has in the model, from the number in the case's name.
-let scale = 1;
-const rowHeight = (li) => scale * (60 + 40 * (Number(li.query('.cases-name').textContent.replace(/\D/g, '')) % 13));
-
-function withLayout(width, fn) {
-  const saved = Node.prototype.getBoundingClientRect;
-  const state = { width };
-  scale = 1;
-  Object.defineProperty(state, 'scale', { set(v) { scale = v; } });
-  Node.prototype.getBoundingClientRect = function () {
-    // The list is as high as its rows; its box is that or its min-height.
-    const rowsOf = (list) => list.children.reduce((sum, li) => sum + rowHeight(li), 0);
-    if (this.classList.contains('cases-list')) return { top: 0, height: rowsOf(this), width: state.width };
-    if (this.classList.contains('cases-body')) {
-      const min = parseFloat(this.style.minHeight || '0') || 0;
-      return { top: 0, height: Math.max(this.children.reduce((sum, list) => sum + rowsOf(list), 0), min), width: state.width };
-    }
-    return { top: 0, height: 0, width: state.width };
-  };
-  return Promise.resolve(fn(state)).finally(() => {
-    if (saved) Node.prototype.getBoundingClientRect = saved;
-    else delete Node.prototype.getBoundingClientRect;
-  });
-}
-
-// What the card holds over the pager, and what it holds in the list.
-const listHeight = (host) => host.query('.cases-body').getBoundingClientRect().height;
-const aboveThePager = (host) => host.all().slice(0, host.all().indexOf(host.query('.cases-pager'))).filter((n) => n.parentNode === host);
-
-test('the pager is over the list, so no row can move it', async () => {
+test('the pager is under the list, right under the last row', async () => {
   const { host } = await mount({ cases: nCases(25), guide: GUIDE });
-  assert.equal(host.children[0].classList.contains('cases-pager'), true, 'the pager is not the first thing in the card');
-  assert.equal(host.children[1].classList.contains('cases-body'), true);
-  assert.equal(host.children[1].children[0].classList.contains('cases-list'), true);
-  assert.equal(aboveThePager(host).length, 0, 'something stands over the pager');
+  assert.equal(host.children.length, 2);
+  assert.equal(host.children[0].classList.contains('cases-list'), true, 'the list is not the first thing in the card');
+  assert.equal(host.children[1].classList.contains('cases-pager'), true, 'the pager is not right under the list');
 });
 
-test('the list is as high as its tallest page from the first paint, so no turn changes the card', () => withLayout(600, async () => {
-  const { host } = await mount({ cases: nCases(165), guide: GUIDE });
-  const { next, prev } = buttons(host);
-  const first = listHeight(host);
-  const seen = [first];
-  for (let i = 0; i < 27; i += 1) { next.click(); seen.push(listHeight(host)); }
-  for (let i = 0; i < 27; i += 1) { prev.click(); seen.push(listHeight(host)); }
-  assert.deepEqual([...new Set(seen)], [first], 'a turn changed the height of the card');
-  assert.ok(first > 0);
-}));
+test('with six cases or fewer there is no pager, and the list is all there is', async () => {
+  const { host } = await mount({ cases: nCases(6), guide: GUIDE });
+  assert.equal(host.children.length, 1);
+  assert.equal(host.children[0].classList.contains('cases-list'), true);
+});
 
-test('the held height is the tallest page, not the first one', () => withLayout(600, async () => {
+test('nothing holds the height of the list, on the first page or after any turn', async () => {
   const { host } = await mount({ cases: nCases(165), guide: GUIDE });
-  // Page heights in the model, worked out by hand from the rows' own heights.
-  const heights = [];
-  const names = nCases(165).cases.map((c) => c.display_name);
-  for (let p = 0; p < 28; p += 1) {
-    heights.push(names.slice(p * 6, p * 6 + 6).reduce((sum, n) => sum + 60 + 40 * (Number(n.replace(/\D/g, '')) % 13), 0));
+  const { next } = buttons(host);
+  const holds = () => host.all().filter((n) => n.style && n.style.minHeight);
+  assert.equal(holds().length, 0, 'a height is held on the first page');
+  for (let i = 0; i < 27; i += 1) {
+    next.click();
+    assert.equal(holds().length, 0, 'a turn held a height');
   }
-  assert.ok(Math.max(...heights) > heights[0], 'the model has no page taller than the first');
-  assert.equal(listHeight(host), Math.max(...heights));
-}));
+  assert.equal(host.query('.cases-body'), null, 'the box that held the height is still there');
+  assert.equal(typeof host.settle, 'undefined', 'the measuring of every page is still there');
+});
 
-test('a card of another width measures its pages again', () => withLayout(600, async (state) => {
-  const { host } = await mount({ cases: nCases(165), guide: GUIDE });
-  const held = parseFloat(host.query('.cases-body').style.minHeight);
-  assert.ok(held > 0);
-  // The card's width changes, and the rows with it: the model's rows are shorter.
-  state.width = 300;
-  state.scale = 0.5;
-  host.settle();
-  const now = parseFloat(host.query('.cases-body').style.minHeight);
-  assert.ok(now < held, 'the old width\'s height is still held');
-  assert.equal(host.page, 0, 'measuring moved the page the person is on');
-  assert.equal(range(host), '1\u20136 of 165', 'measuring changed what the pager says');
-}));
+test('the file measures nothing: no held height and no watching of the width', () => {
+  assert.ok(!SOURCE.includes('minHeight'), 'the file sets a minimum height');
+  assert.ok(!SOURCE.includes('getBoundingClientRect'), 'the file measures the page');
+  assert.ok(!SOURCE.includes('ResizeObserver'), 'the file watches the card\'s width');
+});
 
 test('a list that is shorter than the page the person was on shows the last page', async () => {
   const { host } = await mount({ cases: nCases(25), guide: GUIDE });
