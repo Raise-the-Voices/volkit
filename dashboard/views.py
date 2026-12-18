@@ -20,7 +20,7 @@ from .models import (CERT_LINK_MAX, App, CertificateRequest, CompanyAsk,
                      OnboardingState, PostShare, ShareablePost, Task, TaskClaim)
 from .net import url_host, url_origin
 from .onboarding import onboarding
-from .people import BATCH_LIMIT, add_person, board_on, crm_on, parse_emails
+from .people import BATCH_LIMIT, EXACT_EMAIL, add_person, board_on, crm_on, handoff_message, parse_emails
 from .session import name_of
 from .team import my_team
 from . import tasks as task_views
@@ -282,10 +282,16 @@ def people_page(request):
         if not rejected and not over:
             typed = ""
     start = settings.VOLKIT_PUBLIC_URL or request.build_absolute_uri("/").rstrip("/")
+    for r in results:
+        # A message only for a person who can sign in here: the VolKit step is
+        # the first, and it is the one that makes that so.
+        r["message"] = (handoff_message(settings.SITE_NAME, start + "/", r["email"])
+                        if r["steps"][0].ok else "")
     return render(request, "dashboard/people.html", {
         "results": results, "rejected": rejected, "over": over, "typed": typed,
         "start_url": start + "/",
         "batch_limit": BATCH_LIMIT,
+        "exact_email": EXACT_EMAIL,
         "places": [p for p, on in (("CRM (Elm)", crm_on()), ("Task board", board_on())) if on],
         "admins": get_user_model().objects.filter(is_staff=True).order_by("email"),
     })

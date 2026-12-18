@@ -340,3 +340,93 @@ def test_the_team_card_and_the_members_write_do_not_read_the_project_setting():
         text = (root / name).read_text()
         assert "VOLKIT_TASK_BOARD_PROJECT" not in text
         assert "VOLKIT_TASK_BOARD_MEMBERS_PROJECT" not in text
+
+
+# --- The message to send, and the warning about the exact email ---
+
+def _messages(body):
+    """The text of each read-only message box on the page."""
+    import html
+    import re
+    return [html.unescape(m) for m in re.findall(r'<textarea class="people-message"[^>]*>(.*?)</textarea>', body, re.S)]
+
+
+def test_a_new_person_gets_a_message_with_the_link_and_the_exact_email(client, admin):
+    client.force_login(admin)
+    body = client.post(PAGE, {"emails": "new@example.invalid"}).content.decode()
+    [message] = _messages(body)
+    assert "new@example.invalid" in message
+    assert "http://testserver/" in message
+    assert "VolKit" in message
+    assert "different email" in message and "separate account" in message
+
+
+def test_a_person_already_here_gets_the_message_too(client, admin):
+    get_user_model().objects.create_user(username="here", email="here@example.invalid")
+    client.force_login(admin)
+    body = client.post(PAGE, {"emails": "here@example.invalid"}).content.decode()
+    assert "VolKit: already here" in body
+    [message] = _messages(body)
+    assert "here@example.invalid" in message
+
+
+def test_each_added_person_has_their_own_message(client, admin):
+    client.force_login(admin)
+    body = client.post(PAGE, {"emails": "a@example.invalid\nb@example.invalid"}).content.decode()
+    first, second = _messages(body)
+    assert "a@example.invalid" in first and "b@example.invalid" not in first
+    assert "b@example.invalid" in second
+
+
+def test_no_message_when_the_account_could_not_be_made(client, admin, monkeypatch):
+    monkeypatch.setattr(people, "_account", lambda email, admin: (_ for _ in ()).throw(RuntimeError("down")))
+    client.force_login(admin)
+    body = client.post(PAGE, {"emails": "x@example.invalid"}).content.decode()
+    assert "VolKit: down" in body
+    assert _messages(body) == []
+
+
+def test_no_message_before_anyone_is_added(client, admin):
+    client.force_login(admin)
+    assert _messages(client.get(PAGE).content.decode()) == []
+
+
+def test_the_message_says_nothing_about_places_that_are_off_or_on(client, admin, places, monkeypatch):
+    monkeypatch.setattr(people, "_crm", lambda e, a: "added")
+    monkeypatch.setattr(people, "_board", lambda e, a: "added as Volunteer")
+    client.force_login(admin)
+    [message] = _messages(client.post(PAGE, {"emails": "y@example.invalid"}).content.decode())
+    for word in ("CRM", "Elm", "Odoo", "Taiga", "task board"):
+        assert word.lower() not in message.lower()
+
+
+def test_the_message_link_is_the_one_in_the_lede_on_the_request_host(client, admin):
+    client.force_login(admin)
+    body = client.post(PAGE, {"emails": "z@example.invalid"}).content.decode()
+    [message] = _messages(body)
+    assert 'href="http://testserver/"' in body
+    assert "Open http://testserver/ and" in message
+
+
+def test_the_message_link_is_the_public_url_when_it_is_set(client, admin, settings):
+    settings.VOLKIT_PUBLIC_URL = "https://vols.example.invalid"
+    client.force_login(admin)
+    body = client.post(PAGE, {"emails": "z@example.invalid"}).content.decode()
+    [message] = _messages(body)
+    assert 'href="https://vols.example.invalid/"' in body
+    assert "Open https://vols.example.invalid/ and" in message
+    assert "testserver" not in message
+
+
+def test_the_lede_warns_about_the_exact_email(client, admin):
+    client.force_login(admin)
+    body = client.get(PAGE).content.decode()
+    assert "exact email" in body
+    assert people.EXACT_EMAIL in body
+
+
+def test_the_message_uses_the_site_name(client, admin, settings):
+    settings.SITE_NAME = "Our Place"
+    client.force_login(admin)
+    [message] = _messages(client.post(PAGE, {"emails": "s@example.invalid"}).content.decode())
+    assert "added to Our Place" in message

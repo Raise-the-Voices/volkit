@@ -90,6 +90,23 @@ def add_person(email, admin=False, skip_crm=False, skip_board=False):
     return steps
 
 
+def handoff_message(site, start_url, email):
+    """The message an admin sends the person they added: what this is, where to
+    go, and the email to sign in with. Plain text for the admin to copy. It
+    says nothing about the CRM or the board: those places may be off, and the
+    person finds them from the dashboard."""
+    return (
+        f"You have been added to {site}, the volunteer dashboard.\n"
+        f"Open {start_url} and sign in with LinkedTrust using this exact email: {email}\n"
+        f"{EXACT_EMAIL}"
+    )
+
+
+# Said in the page's lede and in every message, from here, so the two agree.
+EXACT_EMAIL = ("With a different email you get a separate account and will not see "
+               "your team or tasks.")
+
+
 def _short(e):
     return (str(e) or e.__class__.__name__)[:200]
 
