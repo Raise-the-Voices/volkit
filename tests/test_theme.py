@@ -438,3 +438,23 @@ def test_the_cards_of_a_list_are_the_same_room_apart_closed_or_open():
     assert "var(--theme-space-12)" in first.group(1)
     alone = re.search(r"\.next-actions > \.next-board-link:only-child\s*\{([^}]*)\}", css)
     assert alone and "margin-top: 0" in alone.group(1)
+
+
+def rule_of(css, selector):
+    """The declarations of the rule that starts with the selector."""
+    match = re.search(r"(?m)^" + re.escape(selector) + r"\s*\{([^}]*)\}", css)
+    assert match, f"dashboard.css has no rule for {selector}"
+    return match.group(1)
+
+
+def test_a_short_page_keeps_its_footer_at_the_bottom_of_the_window():
+    """The body is a column as tall as the window and the page's content takes the
+    rest, so the footer follows the content on a long page and stands at the
+    bottom on a short one. The content's own room is its to keep: the page
+    stays full width in the column, or its auto margins would shrink it."""
+    css = (STATIC / "dashboard.css").read_text()
+    body = rule_of(css, "body")
+    assert "display: flex" in body and "flex-direction: column" in body
+    assert "min-height: 100vh" in body and "min-height: 100dvh" in body
+    assert "flex: 1 0 auto" in rule_of(css, "main.page")
+    assert "width: 100%" in rule_of(css, ".page")
