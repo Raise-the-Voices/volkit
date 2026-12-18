@@ -17,10 +17,10 @@ another system owns is shown there and linked to by URL.
 | Path | What |
 |---|---|
 | `config/settings.py`, `config/settings_test.py` | Every value from the environment (django-environ); `.env` is read at startup, except under tests, where the values are fixed: SQLite in memory, no Postgres |
-| `dashboard/models.py` | The only tables: `Identity`, `App`, `NavPlace`, `DashLayout`, `OnboardingState`, `Task`, `TaskClaim`, `ShareablePost`, `PostShare`, `CompanyAsk`, `CompanyAskDraft` |
+| `dashboard/models.py` | The only tables: `Identity`, `App`, `NavPlace`, `DashLayout`, `OnboardingState`, `Certificate`, `Task`, `TaskClaim`, `CertificateRequest`, `ShareablePost`, `PostShare`, `CompanyAsk`, `CompanyAskDraft` |
 | `dashboard/cards.py` | The rules for a card: what a dashboard file says, what shows, what is left out |
 | `dashboard/views.py`, `dashboard/templatetags/` | The pages: `/`, `/d/<dashboard>/` and `/amplify/<id>/`; `element_card` renders a custom element with its `data-*` attributes |
-| `dashboard/layouts.py`, `dashboard/nav.py`, `dashboard/onboarding.py`, `dashboard/tasks.py`, `dashboard/amplify.py` | The endpoints: `/api/me/layouts/<dashboard>/`, `/api/nav/`, `/api/logout/`, `/api/me/onboarding/`, `/api/tasks/`, `/api/tasks/<id>/`, `/api/tasks/<id>/claim/`, `/api/amplify/`, `/api/amplify/<id>/`, `/api/amplify/<id>/share/` |
+| `dashboard/layouts.py`, `dashboard/nav.py`, `dashboard/onboarding.py`, `dashboard/tasks.py`, `dashboard/amplify.py` | The endpoints: `/api/me/layouts/<dashboard>/`, `/api/nav/`, `/api/logout/`, `/api/me/onboarding/`, `/api/tasks/`, `/api/tasks/<id>/`, `/api/tasks/<id>/claim/`, `/api/me/certificates/`, `/api/me/certificates/<slug>/request/`, `/api/certificates/requests/<id>/issue/`, `/api/amplify/`, `/api/amplify/<id>/`, `/api/amplify/<id>/share/` |
 | `dashboard/asks.py` | The "Ask a company to help" endpoints: `/api/asks/`, `/api/asks/<id>/`, `/api/asks/<id>/draft/` |
 | `dashboard/activity.py`, `dashboard/news.py` | The "What happened" endpoints: `/api/activity/mine/` (this app's own record of the person's doings) and `/api/news/` (this app's own site posts, from Ghost) |
 | `dashboard/people.py`, `/people/`, `manage.py add_people` | Adding people: one email makes an account here (`ensure_account`), an internal user in the CRM Elm reads (Odoo JSON-RPC) and a member of the one task board project (Taiga) named by `VOLKIT_TASK_BOARD_MEMBERS_PROJECT`, or the only project in `VOLKIT_TASK_BOARD_PROJECT` (with several and none named, not added to the board). Admins (`is_staff`) only; each place off when its settings are unset. The account is made here for the team card too (`dashboard/members.py`) |
@@ -279,9 +279,31 @@ The facts are the server's — the full description, the team, the tags, how lon
 it earns — and the actions are the volunteer's own: claim it, let it go, or mark it done.
 `dashboard/static/task.js` is the row of buttons under them.
 
-A task that has been marked as done counts toward the certificate: the certificate is for
-work that was finished, not for work that was taken on. The staff see what has been done on
-`/tasks/completions/`, and can take a task off the board from there.
+A task that has been marked as done counts toward the certificate the editor chose for it
+(`Task.certificate`, empty: none): the certificate is for work that was finished, not for
+work that was taken on. The staff see what has been done on `/tasks/completions/`, and can
+take a task off the board from there.
+
+## The certificates
+
+The onboarding certificate, "Volunteer, Raise the Voices", is complete when the person has
+ticked every step. It has no button: the team issues it in the volunteer Slack.
+
+Every other certificate is a `Certificate` row an admin edits in the Django admin: its name,
+`tasks_required` (how many of its tasks a volunteer finishes) and whether it is offered. There
+is no number in the code. A person's progress is their finished claims of tasks that point at
+the certificate, capped at that number; deleting the task or taking back the done lowers it.
+
+At the number the row is `ready` and the card shows "Request certificate". The server decides
+(`POST /api/me/certificates/<slug>/request/`: 409 below the number, and 409 for a second ask),
+and writes one `CertificateRequest` per person and certificate. Staff (`is_staff`) read
+`/certificates/requests/`: who asked, when, and the names of the tasks they finished. They
+paste a link to the certificate wherever it lives (http or https, at most `CERT_LINK_MAX`) and
+press Issue (`POST /api/certificates/requests/<id>/issue/`). Only the link, `issued_at` and
+`issued_by` are kept; nothing is uploaded and nobody is emailed. The row then reads `issued`
+with the link. Issued is read from the request row, never worked out again, so a task that is
+deleted or taken back later does not take it away. The row's states are `in_progress`,
+`ready`, `requested`, `issued`; the card hides when nothing is started and nothing is asked.
 
 ## The Amplify section
 
