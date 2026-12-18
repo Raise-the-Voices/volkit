@@ -157,7 +157,16 @@ their own, finishes it and takes the finish back for themselves, and everybody s
 ("3 of 5 taken", "2 done"), never names; when every place is taken the button says "Full" and the
 task stays on the list. The capacity cannot be set below the number of people who already hold the
 task. A task that is done stays done: with one place everyone sees it is done and who did it, and
-it cannot be let go. The holder can take back a done they marked by mistake. Open tasks come first, done ones after. The newest
+it cannot be let go.
+
+A task has a **deadline** (`due_on`), required whenever a task is written or changed (the form,
+the API and the admin) and never in the past on a new or changed date, by the server's own date;
+saving a task with the date it already has is allowed. A task written before deadlines has no date
+and draws nothing, but asks for one the next time it is saved. Claiming, finishing, undoing and
+letting go do not need a date. A task past its day is only labelled: it shows "Due 14 Jan 2027"
+and "Overdue", and stays on the list, open and claimable, in the same order. Overdue means past
+its day and not finished by the reader (with one place, not finished by anyone); the server works
+it out. The holder can take back a done they marked by mistake. Open tasks come first, done ones after. The newest
 task is first, unless the editor has given an order.
 
 The list shows one task to begin with, so a long list does not stretch the page down.

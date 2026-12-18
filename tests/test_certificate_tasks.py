@@ -84,7 +84,7 @@ def test_one_person_s_tasks_are_not_another_s(client, person, other):
 def test_the_editor_chooses_the_certificate_of_a_task(client, editor):
     certificate = a_certificate("advocate")
     client.force_login(editor)
-    made = client.post(TASKS, {"title": "t", "description": "d", "certificate": "advocate"},
+    made = client.post(TASKS, {"title": "t", "description": "d", "due_on": "2099-01-01", "certificate": "advocate"},
                        content_type="application/json", **EMBED)
     assert made.status_code == 201
     assert made.json()["certificate"] == "advocate"
@@ -94,7 +94,7 @@ def test_the_editor_chooses_the_certificate_of_a_task(client, editor):
 
 def test_a_task_can_count_toward_none(client, editor):
     client.force_login(editor)
-    made = client.post(TASKS, {"title": "t", "description": "d", "certificate": None},
+    made = client.post(TASKS, {"title": "t", "description": "d", "due_on": "2099-01-01", "certificate": None},
                        content_type="application/json", **EMBED)
     assert made.status_code == 201
     assert Task.objects.get().certificate is None
@@ -102,7 +102,7 @@ def test_a_task_can_count_toward_none(client, editor):
 
 def test_an_unknown_certificate_is_refused(client, editor):
     client.force_login(editor)
-    made = client.post(TASKS, {"title": "t", "description": "d", "certificate": "nope"},
+    made = client.post(TASKS, {"title": "t", "description": "d", "due_on": "2099-01-01", "certificate": "nope"},
                        content_type="application/json", **EMBED)
     assert made.status_code == 400
     assert not Task.objects.exists()

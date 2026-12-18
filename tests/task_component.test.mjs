@@ -37,7 +37,7 @@ function makeKit(answer) {
 }
 
 // Mount the element and let it finish its work.
-async function mount({ claimed = false, completed = false, holder = '', answer, capacity = 1, taken = 0, doneCount = 0, full = false } = {}) {
+async function mount({ claimed = false, completed = false, holder = '', answer, capacity = 1, taken = 0, doneCount = 0, full = false, due = '', overdue = false, pastDue = false } = {}) {
   const kit = makeKit(answer);
   const page = makePage({ source: SOURCE, name: 'task', kit });
   const Element = page.defined['volkit-task-actions'];
@@ -52,6 +52,11 @@ async function mount({ claimed = false, completed = false, holder = '', answer, 
   host.dataset.taken = String(taken);
   host.dataset.doneCount = String(doneCount);
   host.dataset.full = full ? '1' : '0';
+  if (due) {
+    host.dataset.due = due;
+    host.dataset.overdue = overdue ? '1' : '0';
+    host.dataset.pastDue = pastDue ? '1' : '0';
+  }
   host.connectedCallback();
   // The kit arrives on its own promise.
   await new Promise((resolve) => setTimeout(resolve, 0));
@@ -285,4 +290,41 @@ test('a place that went meanwhile turns the button to Full', async () => {
   await settle();
   assert.equal(note(host).textContent, '2 of 2 taken');
   assert.equal(buttonNamed(host, 'Full').disabled, true);
+});
+
+
+// --- The deadline ---------------------------------------------------------------
+
+const dueNote = (host) => row(host).children.find((n) => n.className === 'task-due') || null;
+
+test('a task with no date draws no deadline', async () => {
+  const { host } = await mount({});
+  assert.equal(dueNote(host), null);
+});
+
+test('a task with a day says when it is due', async () => {
+  const { host } = await mount({ due: '2027-01-14' });
+  assert.equal(dueNote(host).children[0].textContent, 'Due 14 Jan 2027');
+  assert.equal(dueNote(host).children.length, 1, 'no Overdue label');
+});
+
+test('an overdue task says Overdue beside the day and keeps its claim button', async () => {
+  const { host } = await mount({ due: '2026-12-01', overdue: true, pastDue: true });
+  assert.equal(dueNote(host).children[1].textContent, 'Overdue');
+  assert.ok(buttonNamed(host, 'Claim this task'));
+});
+
+test('finishing drops Overdue and undoing brings it back', async () => {
+  const { host } = await mount({ claimed: true, due: '2026-12-01', overdue: true, pastDue: true });
+  buttonNamed(host, 'Mark as done').click();
+  await settle();
+  assert.equal(dueNote(host).children.length, 1);
+  buttonNamed(host, 'undo done').click();
+  await settle();
+  assert.equal(dueNote(host).children[1].textContent, 'Overdue');
+});
+
+test('a task finished by another volunteer is not overdue', async () => {
+  const { host } = await mount({ holder: 'Sam Lee', completed: true, due: '2026-12-01', overdue: false, pastDue: true });
+  assert.equal(dueNote(host).children.length, 1);
 });

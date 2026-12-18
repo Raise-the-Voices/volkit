@@ -24,6 +24,15 @@
     });
   }
 
+  // "2027-01-14" as "14 Jan 2027". The date is read as written, so no clock
+  // or time zone can move it a day.
+  var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  function dueLabel(iso) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || '');
+    if (!m || !MONTHS[Number(m[2]) - 1]) return '';
+    return 'Due ' + Number(m[3]) + ' ' + MONTHS[Number(m[2]) - 1] + ' ' + m[1];
+  }
+
   // A quiet text button: the same look as the card's own quiet links.
   function quietButton(text, onClick) {
     var button = document.createElement('button');
@@ -54,6 +63,10 @@
       this.taken = Number(this.dataset.taken) || 0;
       this.doneCount = Number(this.dataset.doneCount) || 0;
       this.full = this.dataset.full === '1';
+      // The day it is due, as the server wrote it, and whether it is overdue.
+      this.due = this.dataset.due || '';
+      this.overdue = this.dataset.overdue === '1';
+      this.pastDue = this.dataset.pastDue === '1';
       this.status = document.createElement('p');
       this.status.className = 'task-status-line';
       this.status.setAttribute('role', 'status');
@@ -72,6 +85,7 @@
       this.buttons();
       // The counts of a task of several places stand last in the row.
       if (this.capacity > 1) this.row.appendChild(this.placesNote());
+      if (dueLabel(this.due)) this.row.appendChild(this.dueNote());
     }
 
     buttons() {
@@ -144,6 +158,22 @@
       this.row.appendChild(claim);
     }
 
+    // "Due 14 Jan 2027", and "Overdue" beside it when it applies.
+    dueNote() {
+      var note = document.createElement('span');
+      note.className = 'task-due';
+      var when = document.createElement('span');
+      when.textContent = dueLabel(this.due);
+      note.appendChild(when);
+      if (this.overdue) {
+        var late = document.createElement('span');
+        late.className = 'task-overdue';
+        late.textContent = 'Overdue';
+        note.appendChild(late);
+      }
+      return note;
+    }
+
     // "3 of 5 taken · 2 done": the counts, never names.
     placesNote() {
       var text = this.taken + ' of ' + this.capacity + ' taken';
@@ -211,6 +241,7 @@
       this.kit.request(this, 'POST', '/api/tasks/' + this.id + '/complete/', {})
         .then(function () {
           host.completed = true;
+          host.overdue = false;
           host.doneCount += 1;
           host.say('The task is done.');
           host.paint();
@@ -225,6 +256,7 @@
       this.kit.request(this, 'DELETE', '/api/tasks/' + this.id + '/complete/', {})
         .then(function () {
           host.completed = false;
+          host.overdue = host.pastDue;
           host.doneCount = Math.max(0, host.doneCount - 1);
           host.say('The task is not marked as done any more.');
           host.paint();

@@ -221,7 +221,7 @@ def test_the_task_detail_carries_the_same_facts(client, people):
 # --- The editor sets the places. ---------------------------------------------
 
 def body(**over):
-    task = {"title": "T", "description": "D", "team": "", "tags": ["a"], "minutes": 30,
+    task = {"title": "T", "description": "D", "team": "", "tags": ["a"], "minutes": 30, "due_on": "2099-01-01",
             "certificate": None, "url": "", "capacity": 4}
     task.update(over)
     return task

@@ -58,6 +58,23 @@
     return 'About ' + value + (value === 1 ? ' minute' : ' minutes');
   }
 
+  // "2027-01-14" as "14 Jan 2027". The date is read as written, so no clock
+  // or time zone can move it a day.
+  var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  function dueLabel(iso) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || '');
+    if (!m || !MONTHS[Number(m[2]) - 1]) return '';
+    return 'Due ' + Number(m[3]) + ' ' + MONTHS[Number(m[2]) - 1] + ' ' + m[1];
+  }
+
+  // Today as the picker writes it. Only a hint for the date input; the server
+  // checks the date against its own.
+  function todayHint() {
+    var now = new Date();
+    var pad = function (n) { return (n < 10 ? '0' : '') + n; };
+    return now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate());
+  }
+
   // How many places a task of several has taken, and how many are done. A task
   // of one place says nothing here: its holder is named instead.
   function places(task) {
@@ -105,6 +122,7 @@
       tags: tags,
       minutes: Number(text('minutes')),
       capacity: Number(text('capacity')),
+      due_on: text('due_on'),
       certificate: certificate && certificate.value ? certificate.value : null,
       url: text('url'),
     };
@@ -325,6 +343,23 @@
       }
       if (meta.childNodes.length) li.appendChild(meta);
 
+      // The day it is due, and "Overdue" beside it when the server says so. A
+      // task with no date draws nothing.
+      if (!isBoard && dueLabel(task.due_on)) {
+        var due = document.createElement('p');
+        due.className = 'next-due';
+        var when = document.createElement('span');
+        when.textContent = dueLabel(task.due_on);
+        due.appendChild(when);
+        if (task.overdue) {
+          var late = document.createElement('span');
+          late.className = 'next-overdue';
+          late.textContent = 'Overdue';
+          due.appendChild(late);
+        }
+        li.appendChild(due);
+      }
+
       li.appendChild(isBoard ? this.boardActions(task) : this.actions(task));
       return li;
     }
@@ -534,6 +569,7 @@
       this.kit.request(this, 'POST', '/api/tasks/' + pkOf(task) + '/complete/', {})
         .then(function () {
           task.completed = true;
+          task.overdue = false;
           task.done_count = (task.done_count || 0) + 1;
           host.say('The task is done.');
           host.paint();
@@ -549,6 +585,7 @@
         .then(function () {
           task.completed = false;
           task.completed_by = null;
+          task.overdue = !!task.past_due;
           task.done_count = Math.max(0, (task.done_count || 0) - 1);
           host.say('The task is not marked as done any more.');
           host.paint();
@@ -641,6 +678,10 @@
       set('tags', task ? (task.tags || []).join(', ') : '');
       set('minutes', task ? task.minutes : 30);
       set('capacity', task ? task.capacity : 1);
+      set('due_on', task && task.due_on ? task.due_on : '');
+      // The earliest day the picker offers: a hint, since the server decides.
+      var due = form.querySelector('[name="due_on"]');
+      if (due) due.min = todayHint();
       set('url', task ? task.url : '');
       this.fillCertificates(form, task ? task.certificate : null);
       this.dialog.showModal();

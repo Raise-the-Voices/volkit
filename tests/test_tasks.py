@@ -27,6 +27,7 @@ def body(**over):
         "team": "Sudan team",
         "tags": ["research"],
         "minutes": 30,
+        "due_on": "2099-01-01",
         "certificate": None,
         "url": "https://cases.example/khalid",
     }

@@ -887,6 +887,10 @@ a.act-title:hover { text-decoration: underline; }
 .task-release { color: var(--theme-accent-deep); }
 /* The quiet line under the row: what happened. */
 .task-status-line { min-height: 1em; margin: 0; font: var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
+.next-due, .task-due { font: var(--theme-weight-medium) var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
+.next-due { margin: 0; display: flex; gap: var(--theme-space-8); flex-wrap: wrap; }
+.task-due { display: inline-flex; gap: var(--theme-space-8); }
+.next-overdue, .task-overdue { font-weight: var(--theme-weight-bold); color: var(--theme-bad); }
 .task-places { font: var(--theme-weight-medium) var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
 .task-status-line-error { color: var(--theme-bad); }
 /* On a narrow screen the label sits above its value: two columns of a fact do
