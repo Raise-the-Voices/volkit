@@ -563,3 +563,131 @@ test('letting go of an editor that is already gone does nothing', async () => {
   assert.doesNotThrow(() => host.closeEditor(), 'the editor was reached for');
   assert.ok(host.querySelector('.ask-quote'), 'the quote did not come back');
 });
+
+// --- what the editor adds: where, why, when and the source -----------------
+
+const EVERY = {
+  region: 'Port Sudan',
+  reason: 'It runs the port the aid goes through.',
+  facts_checked_on: '2026-12-01',
+  link: 'https://example.org/where',
+};
+
+const names = (li) => li.children.map((c) => c.className);
+
+test('an ask with none of the new fields draws exactly what it drew before', async () => {
+  const { host } = await mount({ asks: { asks: [anAsk({ link: '' })] } });
+  const li = host.querySelector('.ask-item');
+  assert.deepEqual(names(li),
+    ['ask-company', 'ask-facts', 'ask-quote', 'ask-note', 'ask-actions']);
+  for (const cls of ['.ask-region', '.ask-proof', '.ask-reason', '.ask-source']) {
+    assert.equal(host.querySelector(cls), null, cls + ' was drawn for nothing');
+  }
+});
+
+test('empty strings and a null date draw nothing and leave no gap', async () => {
+  const ask = anAsk({ link: '', region: '', reason: '', facts_checked_on: null });
+  const { host } = await mount({ asks: { asks: [ask] } });
+  assert.deepEqual(names(host.querySelector('.ask-item')),
+    ['ask-company', 'ask-facts', 'ask-quote', 'ask-note', 'ask-actions']);
+});
+
+test('every field is drawn once, with its own text, in the order a person reads', async () => {
+  const { host } = await mount({ asks: { asks: [anAsk(EVERY)] } });
+  const li = host.querySelector('.ask-item');
+  assert.deepEqual(names(li), ['ask-company', 'ask-region', 'ask-facts', 'ask-proof',
+    'ask-reason', 'ask-quote', 'ask-note', 'ask-actions']);
+  assert.equal(host.querySelectorAll('.ask-region').length, 1);
+  assert.equal(host.querySelector('.ask-region').textContent, 'Port Sudan');
+  assert.equal(host.querySelector('.ask-reason').textContent, EVERY.reason);
+  assert.match(host.querySelector('.ask-checked').textContent, /^Facts checked (1 Dec|Dec 1)$/);
+});
+
+test('the reason sits above the quote and is not in the quote', async () => {
+  const { host } = await mount({ asks: { asks: [anAsk(EVERY)] } });
+  const li = host.querySelector('.ask-item');
+  const kids = names(li);
+  assert.ok(kids.indexOf('ask-reason') < kids.indexOf('ask-quote'));
+  assert.ok(!host.querySelector('.ask-quote').textContent.includes(EVERY.reason));
+});
+
+test('the date is read as the day it was written, and a year shows when it is not this year', async () => {
+  const thisYear = new Date().getFullYear();
+  const old = await mount({ asks: { asks: [anAsk({ facts_checked_on: '2020-03-05' })] } });
+  assert.match(old.host.querySelector('.ask-checked').textContent, /5/);
+  assert.match(old.host.querySelector('.ask-checked').textContent, /2020/);
+  const now = await mount({ asks: { asks: [anAsk({ facts_checked_on: `${thisYear}-03-05` })] } });
+  assert.ok(!now.host.querySelector('.ask-checked').textContent.includes(String(thisYear)));
+});
+
+test('a date that is not a date draws nothing', async () => {
+  const { host } = await mount({ asks: { asks: [anAsk({ link: '', facts_checked_on: 'soon' })] } });
+  assert.equal(host.querySelector('.ask-proof'), null);
+});
+
+test('Source is an https link in a new tab and says exactly Source', async () => {
+  const { host } = await mount({ asks: { asks: [anAsk(EVERY)] } });
+  const a = host.querySelector('.ask-source');
+  assert.equal(a.tagName, 'A');
+  assert.equal(a.textContent, 'Source');
+  assert.equal(a.href, 'https://example.org/where');
+  assert.equal(a.target, '_blank');
+  assert.equal(a.rel, 'noopener noreferrer');
+});
+
+test('a link that is not https is not drawn', async () => {
+  for (const link of ['http://example.org/x', 'javascript:alert(1)', '//example.org']) {
+    const { host } = await mount({ asks: { asks: [anAsk({ link })] } });
+    assert.equal(host.querySelector('.ask-source'), null, link);
+    assert.equal(host.querySelector('.ask-proof'), null, link);
+  }
+});
+
+test('only the source, or only the date, is drawn alone', async () => {
+  const one = await mount({ asks: { asks: [anAsk({ link: 'https://example.org/x' })] } });
+  assert.equal(one.host.querySelector('.ask-checked'), null);
+  assert.ok(one.host.querySelector('.ask-source'));
+  const two = await mount({ asks: { asks: [anAsk({ link: '', facts_checked_on: '2026-12-01' })] } });
+  assert.equal(two.host.querySelector('.ask-source'), null);
+  assert.ok(two.host.querySelector('.ask-checked'));
+});
+
+test('an ask with only a region draws the region and nothing else new', async () => {
+  const { host } = await mount({ asks: { asks: [anAsk({ link: '', region: 'Port Sudan' })] } });
+  assert.deepEqual(names(host.querySelector('.ask-item')),
+    ['ask-company', 'ask-region', 'ask-facts', 'ask-quote', 'ask-note', 'ask-actions']);
+});
+
+test('the share links carry the words and nothing the editor added', async () => {
+  for (const draft of ['', 'My own words.']) {
+    const { host } = await mount({ asks: { asks: [anAsk({ ...EVERY, draft })] } });
+    const sent = links(host).map((a) => decodeURIComponent(a.href.split('?text=')[1]));
+    const words = draft || 'We are asking, politely and publicly, for your help.';
+    assert.deepEqual(sent, [words, words]);
+    for (const a of links(host)) {
+      const whole = decodeURIComponent(a.href);
+      for (const leak of [EVERY.reason, EVERY.region, 'example.org', 'Facts checked']) {
+        assert.ok(!whole.includes(leak), 'a share link carries ' + leak);
+      }
+    }
+  }
+});
+
+test('the editor of the draft still opens in the place of the quote', async () => {
+  const { host } = await mount({ asks: { asks: [anAsk(EVERY)] } });
+  host.querySelector('.ask-edit').click();
+  assert.ok(host.querySelector('.ask-editor'));
+  assert.equal(host.querySelector('.ask-quote'), null);
+  assert.ok(host.querySelector('.ask-reason'), 'the reason stays while the person writes');
+});
+
+test('the component is built without innerHTML', () => {
+  assert.ok(!/innerHTML|insertAdjacentHTML/.test(SOURCE));
+});
+
+test('the new fields are written as text, never as markup', async () => {
+  const ask = anAsk({ region: '<b>x</b>', reason: '<img src=x onerror=1>', link: '' });
+  const { host } = await mount({ asks: { asks: [ask] } });
+  assert.equal(host.querySelector('.ask-region').textContent, '<b>x</b>');
+  assert.equal(host.querySelector('.ask-reason').children.length, 0);
+});

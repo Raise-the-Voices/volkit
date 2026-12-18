@@ -523,3 +523,14 @@ def test_a_link_that_is_not_https_is_still_refused(client, editor):
     client.force_login(editor)
     assert client.post(LIST, body(link="http://example.org/x"),
                        content_type="application/json", **EMBED).status_code == 400
+
+
+def test_the_new_rules_write_no_literal_size_or_colour():
+    """The region, the proof line, Source and the reason take every size and
+    colour from the theme."""
+    css = (STATIC / "dashboard.css").read_text()
+    rules = [line for line in css.splitlines()
+             if re.match(r"\.ask-(region|proof|checked|source|reason)\b", line)]
+    assert len(rules) >= 4
+    for rule in rules:
+        assert not re.search(r"\d*\.?\d+(px|rem|em)\b|#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\(", rule), rule
