@@ -223,3 +223,16 @@ test('the file writes no markup', () => {
   assert.ok(!SOURCE.includes('innerHTML'), 'the file writes markup');
   assert.ok(!SOURCE.includes('insertAdjacentHTML'), 'the file writes markup');
 });
+
+test('connecting the element a second time keeps what the volunteer has done since the page was written', async () => {
+  const { host } = await mount({ answer: { claimed: true } });
+  buttonNamed(host, 'Claim this task').click();
+  await settle();
+  const before = row(host).children.map((b) => b.textContent).join('|');
+  assert.ok(!before.includes('Claim this task'), 'the claim was not taken');
+  // A node that moves on the page is connected again; the data-* attributes
+  // still say the task is free.
+  host.connectedCallback();
+  await settle();
+  assert.equal(row(host).children.map((b) => b.textContent).join('|'), before, 'a reconnect put the old buttons back');
+});

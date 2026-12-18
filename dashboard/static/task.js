@@ -36,6 +36,11 @@
 
   customElements.define('volkit-task-actions', class extends HTMLElement {
     connectedCallback() {
+      // A second connect leaves the buttons as they are: what the volunteer has
+      // done since the page was written (claimed, let go) is in this element,
+      // and the page's data-* attributes are older than that.
+      if (this.started) return;
+      this.started = true;
       var host = this;
       this.id = this.dataset.taskId;
       this.claimed = this.dataset.claimed === '1';
