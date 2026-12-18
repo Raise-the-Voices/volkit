@@ -74,11 +74,11 @@ Endpoints, scopes and the flow: `trust_claim_backend/docs/sso-integration.md`.
 | `/api/tasks/` | GET the tasks on offer; POST a new one (an editor only) |
 | `/api/members/` | POST a person onto the task board's team by email (an editor only) |
 | `/api/tasks/<id>/` | GET, PUT, DELETE one task (an editor writes) |
-| `/api/tasks/<id>/claim/` | POST that this person took the task on; DELETE that they let it go (409 once the task is done) |
+| `/api/tasks/<id>/claim/` | POST that this person took the task on (409 when every place is taken); DELETE that they let it go (409 once their claim is done) |
 | `/api/me/certificates/` | GET the person's certificates: the onboarding one, then one row for each offered certificate (`in_progress`, `ready`, `requested`, `issued`) |
 | `/api/me/certificates/<slug>/request/` | POST that the person asks for a certificate; 409 below the number of tasks it takes or if they asked before |
 | `/api/certificates/requests/<id>/issue/` | POST the link to the certificate (http or https): the staff issue a request (staff only; 409 once issued) |
-| `/api/tasks/<id>/complete/` | POST that the holder marked the task as done; DELETE that they take it back (the holder only; the claim stays) |
+| `/api/tasks/<id>/complete/` | POST that the holder marked their own claim as done; DELETE that they take it back (that holder only; the claim stays) |
 | `/api/amplify/` | GET the posts to share: the hand-written ones and the site's latest from Ghost, newest first, ten at most, each with a `source` (`hand` or `ghost`); POST a new hand post (an editor only) |
 | `/api/amplify/<id>/` | GET, PUT, DELETE one post (an editor writes) |
 | `/api/amplify/<id>/share/` | POST that this person shared the post |
@@ -150,9 +150,14 @@ Tasks and stories are numbered apart on the board, so the kind is in it.
 
 **"Added here"** is VolKit's own list: the extra, urgent task the board does not carry.
 An editor (the staff of this app) writes it in the page itself; a volunteer reads it,
-claims a task, marks it done, and lets it go until it is done. A task is held by one person at a
-time, and everyone sees who holds it. A task that is done stays done: everyone sees it is done
-and who did it, and it cannot be let go. The holder can take back a done they marked by mistake. Open tasks come first, done ones after. The newest
+claims a task, marks it done, and lets it go until it is done. A task has a **capacity**, the
+number of people who can take it, set by the editor (1 to 500, 1 by default). With 1, the task is held by
+one person at a time and everyone sees who holds it. With more, each person takes it with a claim of
+their own, finishes it and takes the finish back for themselves, and everybody sees only counts
+("3 of 5 taken", "2 done"), never names; when every place is taken the button says "Full" and the
+task stays on the list. The capacity cannot be set below the number of people who already hold the
+task. A task that is done stays done: with one place everyone sees it is done and who did it, and
+it cannot be let go. The holder can take back a done they marked by mistake. Open tasks come first, done ones after. The newest
 task is first, unless the editor has given an order.
 
 The list shows one task to begin with, so a long list does not stretch the page down.
