@@ -12,14 +12,15 @@ does not carry. An editor — the staff of this app — writes them; a volunteer
 reads the list, claims one, and lets it go until it is done. A task that is
 done stays done: it cannot be let go, and everyone sees who did it.
 
-A task is held by one volunteer at a time, so two people do not work on the same
-task. The holder's name is shown to the others, so nobody duplicates the work.
-A claim that has been finished carries the time it was finished at: that is what
-the staff read.
+A task has a capacity: how many people can take it, 1 by default. With 1 it is held
+by one volunteer at a time and the holder's name is shown to the others, so
+nobody duplicates the work. With more, each person holds it with a claim of
+their own and the others see only the counts, never names. A claim that has been
+finished carries the time it was finished at: that is what the staff read.
 """
 
 from django.conf import settings
-from django.db import IntegrityError, transaction
+from django.db import transaction
 from django.shortcuts import get_object_or_404
 from django.urls import path, reverse
 from django.utils import timezone
@@ -302,93 +303,104 @@ class TaskClaimView(APIView):
 
     A task that is done cannot be let go: the answer is a conflict.
 
-    A task is held by one person at a time. Another volunteer who asks for a
-    task that is held is told who holds it, and the answer is a conflict."""
+    A task holds as many people as its capacity says, one claim each; with the
+    default capacity of 1 it is held by one person at a time. The limit is kept
+    here, not by the database: the claim runs in a transaction that locks the
+    task's row while it counts the claims, so two people who ask for the last
+    place at the same moment are taken one after the other. A person who asks
+    for a task that is full is told so, and the answer is a conflict."""
 
     permission_classes = [IsAuthenticated]
 
     def post(self, request, pk):
-        task = get_object_or_404(Task, pk=pk, active=True)
-        held = TaskClaim.objects.filter(task=task).select_related("user").first()
-        if held is not None:
-            if held.user_id == request.user.id:
+        with transaction.atomic():
+            # The lock is on the task: whoever asks next waits for this count.
+            # (A database without row locks, SQLite, ignores it; Postgres,
+            # where this app runs, holds it until the transaction ends.)
+            task = get_object_or_404(Task.objects.select_for_update(), pk=pk, active=True)
+            claims = list(TaskClaim.objects.filter(task=task).select_related("user"))
+            mine = next((c for c in claims if c.user_id == request.user.id), None)
+            if mine is not None:
                 # The same claim asked for twice is the same claim.
-                return Response({"id": task.id, "claimed": True,
-                                 "claimed_by": holder_of(held, request.user),
-                                 "completed": bool(held.completed_at)})
-            raise Conflict({
-                "detail": "This task is taken by another volunteer.",
-                "id": task.id,
-                "claimed": False,
-                "claimed_by": holder_of(held, request.user),
-            })
-        try:
-            with transaction.atomic():
-                claim = TaskClaim.objects.create(user=request.user, task=task)
-        except IntegrityError:
-            # Two volunteers asked for the same task at the same time. The one
-            # that lost is told who holds it now.
-            held = TaskClaim.objects.filter(task=task).select_related("user").first()
-            raise Conflict({
-                "detail": "This task is taken by another volunteer.",
-                "id": task.id,
-                "claimed": False,
-                "claimed_by": holder_of(held, request.user),
-            })
-        return Response({"id": task.id, "claimed": True,
-                         "claimed_by": holder_of(claim, request.user),
+                return Response({"id": task.id, "claimed": True, "taken": len(claims),
+                                 "claimed_by": holder_of(mine, request.user)
+                                 if task.capacity == 1 else None,
+                                 "completed": bool(mine.completed_at)})
+            if len(claims) >= task.capacity:
+                # Plain JSON, so the counts reach the page as numbers.
+                return Response(full_answer(task, claims, request.user), status=409)
+            claim = TaskClaim.objects.create(user=request.user, task=task)
+        return Response({"id": task.id, "claimed": True, "taken": len(claims) + 1,
+                         "claimed_by": holder_of(claim, request.user)
+                         if task.capacity == 1 else None,
                          "completed": False})
 
     def delete(self, request, pk):
         task = get_object_or_404(Task, pk=pk)
-        held = TaskClaim.objects.filter(task=task).select_related("user").first()
-        if held is None:
-            # Nothing is held: there is nothing to let go of.
+        claims = list(TaskClaim.objects.filter(task=task))
+        mine = next((c for c in claims if c.user_id == request.user.id), None)
+        if mine is None:
+            if task.capacity == 1 and claims:
+                raise PermissionDenied("This task is held by another volunteer.")
+            # Nothing of theirs is held: there is nothing to let go of.
             return Response(status=204)
-        if held.user_id != request.user.id:
-            raise PermissionDenied("This task is held by another volunteer.")
-        if held.completed_at:
+        if mine.completed_at:
             # A task that is done stays done: letting it go would erase the
-            # completion and the certificate's credit, and free the task again.
+            # completion and the certificate's credit, and free the place again.
             raise Conflict({
                 "detail": "This task is done; it stays done.",
                 "id": task.id,
                 "completed": True,
             })
-        held.delete()
+        mine.delete()
         return Response(status=204)
+
+
+def full_answer(task, claims, viewer):
+    """What a person is told when the task has no place left.
+
+    A task of one place says who holds it, as it always has. A task of several
+    places says only the counts: nobody's name is passed on."""
+    answer = {"id": task.id, "claimed": False, "capacity": task.capacity,
+              "taken": len(claims), "full": True}
+    if task.capacity == 1:
+        answer["detail"] = "This task is taken by another volunteer."
+        answer["claimed_by"] = holder_of(claims[0], viewer)
+    else:
+        answer["detail"] = "This task is full."
+    return answer
 
 
 class TaskCompleteView(APIView):
     """POST that the holder of the task marked it as done; DELETE that they take it back.
 
-    Only the holder can do either: the task is theirs until they let it go.
-    Undoing a done is not a release: the task stays held by the same person,
-    and is open again."""
+    Only a holder can do either, and only for their own claim: each person who
+    holds the task finishes it, or takes the finish back, for themselves.
+    Undoing a done is not a release: the claim stays, and is open again."""
 
     permission_classes = [IsAuthenticated]
 
     def post(self, request, pk):
         task = get_object_or_404(Task, pk=pk, active=True)
-        held = TaskClaim.objects.filter(task=task).select_related("user").first()
-        if held is None or held.user_id != request.user.id:
+        mine = TaskClaim.objects.filter(task=task, user=request.user).select_related("user").first()
+        if mine is None:
             raise PermissionDenied("Claim the task before marking it done.")
-        if not held.completed_at:
+        if not mine.completed_at:
             # The first time it was done is the time it was done.
-            held.completed_at = timezone.now()
-            held.save(update_fields=["completed_at"])
+            mine.completed_at = timezone.now()
+            mine.save(update_fields=["completed_at"])
         return Response({"id": task.id, "completed": True,
-                         "completed_by": holder_of(held, request.user)})
+                         "completed_by": holder_of(mine, request.user)})
 
     def delete(self, request, pk):
         """Take back a done that was marked by mistake. The claim stays."""
         task = get_object_or_404(Task, pk=pk)
-        held = TaskClaim.objects.filter(task=task).first()
-        if held is None or held.user_id != request.user.id:
+        mine = TaskClaim.objects.filter(task=task, user=request.user).first()
+        if mine is None:
             raise PermissionDenied("Only the person who holds the task can undo it.")
-        if held.completed_at:
-            held.completed_at = None
-            held.save(update_fields=["completed_at"])
+        if mine.completed_at:
+            mine.completed_at = None
+            mine.save(update_fields=["completed_at"])
         return Response(status=204)
 
 
