@@ -11,8 +11,6 @@
     {"id": "ask", "w": 5, "band": "amplify", "title": "Ask a company to help", "section": "dashboard/ask.html", "skeleton": "asks"},
     {"id": "activity-news", "w": 7, "band": "happened", "band_title": "What happened", "band_sub": "Updates from Raise the Voices and your team", "title": "News", "section": "dashboard/activity_news.html", "skeleton": "activity"},
     {"id": "activity-mine", "w": 5, "band": "happened", "title": "Your activity", "section": "dashboard/activity_mine.html", "skeleton": "activity"},
-    {"id": "my-articles", "w": 6, "band": "happened", "title": "My articles", "tag": "volkit-my-articles", "script": "embed/volkit.js"},
-    {"id": "team-articles", "w": 6, "band": "happened", "title": "From the team: a little help?", "tag": "volkit-team-articles", "script": "embed/volkit.js"},
     {"id": "cases_activity", "in_section": true, "tag": "rtv-activity", "app": "cases", "attrs": {"data-merge": "1"}}
   ]
 }

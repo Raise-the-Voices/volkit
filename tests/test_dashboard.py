@@ -209,7 +209,7 @@ def test_a_cards_place_reaches_the_grid(client, started):
     it there."""
     client.force_login(started)
     page = client.get("/").content.decode()
-    assert 'data-card="my-articles" data-w="6"' in page
+    assert 'data-card="activity-mine" data-w="5"' in page
 
 
 def test_a_bands_name_is_said_once(client, editor, settings):
