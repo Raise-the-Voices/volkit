@@ -36,7 +36,7 @@ and a message to send them, ready to copy. A plain form: the page needs no scrip
       <span class="people-step {% if s.ok %}is-ok{% else %}is-bad{% endif %}">{{ s.place }}: {{ s.said }}</span>
       {% endfor %}
       {% if r.message %}
-      <textarea class="people-message" readonly rows="5" aria-label="Message to send to {{ r.email }}">{{ r.message }}</textarea>
+      <textarea class="people-message" readonly rows="6" aria-label="Message to send to {{ r.email }}">{{ r.message }}</textarea>
       {% endif %}
     </li>
     {% endfor %}

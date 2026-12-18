@@ -950,7 +950,7 @@ a.act-title:hover { text-decoration: underline; }
 .people-row { display: flex; flex-wrap: wrap; gap: var(--theme-space-8) var(--theme-space-16); align-items: baseline; padding: var(--theme-space-12) 0; border-top: var(--theme-hairline) solid var(--theme-border); }
 .people-who { font: var(--theme-weight-bold) var(--theme-size-row)/var(--theme-leading) var(--theme-font-body); }
 .people-step { font: var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); }
-.people-message { flex: 1 1 100%; box-sizing: border-box; min-width: 0; font: var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); padding: var(--theme-space-8); border: var(--theme-hairline) solid var(--theme-border); border-radius: var(--theme-radius); background: var(--theme-surface); color: var(--theme-ink); resize: vertical; }
+.people-message { flex: 1 1 100%; box-sizing: border-box; min-width: 0; font: var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); padding: var(--theme-space-8); border: var(--theme-hairline) solid var(--theme-border); border-radius: var(--theme-radius); background: var(--theme-surface); color: var(--theme-ink); resize: vertical; field-sizing: content; }
 .people-message:focus-visible { outline: var(--theme-focus-ring) solid var(--theme-accent); }
 .people-step.is-ok { color: var(--theme-ok); }
 .people-step.is-bad { color: var(--theme-bad); }
