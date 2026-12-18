@@ -124,6 +124,10 @@
       'site-nav .bn-menu[hidden] { display: none; }',
       'site-nav .bn-menu-note { padding: var(--theme-space-8, 8px) var(--theme-space-12, 12px); font: var(--theme-size-meta, 12px)/1.4 var(--theme-font-body, system-ui, sans-serif); color: var(--theme-muted, #6d6459); border-bottom: var(--theme-hairline, 1px) solid var(--theme-border, rgba(31, 26, 22, 0.12)); }',
       'site-nav .bn-menu button { display: block; width: 100%; text-align: left; font-family: inherit; font-size: inherit; font-weight: inherit; color: var(--theme-ink, #1f1a16); background: none; border: 0; padding: var(--theme-space-8, 8px) var(--theme-space-12, 12px); cursor: pointer; }',
+      'site-nav .bn-menu-head { padding: var(--theme-space-8, 8px) var(--theme-space-12, 12px) var(--theme-space-4, 4px); font: var(--theme-weight-medium, 600) var(--theme-size-meta, 12px)/1.4 var(--theme-font-body, system-ui, sans-serif); color: var(--theme-muted, #6d6459); }',
+      'site-nav .bn-menu-link { display: block; padding: var(--theme-space-8, 8px) var(--theme-space-12, 12px); color: var(--theme-ink, #1f1a16); white-space: nowrap; }',
+      'site-nav .bn-menu-link:hover { background: var(--theme-neutral-soft, #f2ede4); color: var(--theme-ink, #1f1a16); }',
+      'site-nav .bn-menu-link:focus-visible { outline: var(--theme-focus-ring, 2px) solid var(--theme-accent, #6b3fa0); outline-offset: calc(var(--theme-focus-ring, 2px) * -1); }',
       'site-nav .bn-menu button:hover { background: var(--theme-neutral-soft, #f2ede4); }',
       'site-nav .bn-signin { white-space: nowrap; }',
 
@@ -437,6 +441,21 @@
         ? me.name + ' — volunteer since ' + monthYear(me.since)
         : me.name;
       menu.appendChild(note);
+      // The pages an editor works on, from the server: a volunteer is given
+      // none, and then there is no heading and no gap. Each is a real link.
+      if (me.links && me.links.length) {
+        var head = document.createElement('div');
+        head.className = 'bn-menu-head';
+        head.textContent = 'For editors';
+        menu.appendChild(head);
+        me.links.forEach(function (l) {
+          var a = document.createElement('a');
+          a.className = 'bn-menu-link';
+          a.href = l.url;
+          a.textContent = l.count > 0 ? l.label + ' (' + l.count + ')' : l.label;
+          menu.appendChild(a);
+        });
+      }
       if (me.team) {
         // The team they are on, beside their initials. A person in no team
         // gets no chip: a badge that named one would be made up.
