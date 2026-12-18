@@ -14,16 +14,21 @@ read from the request row and never worked out again, so a task that is deleted
 or taken back later does not take it away.
 """
 
+from django.core.exceptions import ValidationError
+from django.core.validators import URLValidator
 from django.db import IntegrityError, transaction
 from django.db.models import Count
 from django.shortcuts import get_object_or_404
 from django.urls import path
+from django.utils import timezone
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from .models import Certificate, CertificateRequest, OnboardingState, TaskClaim
+from .models import (CERT_LINK_MAX, Certificate, CertificateRequest,
+                     OnboardingState, TaskClaim)
 from .onboarding import onboarding
+from .security import IsEditor
 
 # The name the onboarding certificate is known by.
 VOLUNTEER_NAME = "Volunteer, Raise the Voices"
@@ -159,7 +164,47 @@ class CertificateRequestView(APIView):
         return Response(_row_of(request.user, certificate), status=201)
 
 
+def clean_link(value):
+    """The link the staff paste: http or https, one line, within the model's limit.
+    Returns the link, or raises ValidationError with what is wrong."""
+    if not isinstance(value, str) or not value.strip():
+        raise ValidationError("Paste the link to the certificate.")
+    value = value.strip()
+    if len(value) > CERT_LINK_MAX:
+        raise ValidationError(f"At most {CERT_LINK_MAX} characters.")
+    try:
+        URLValidator(schemes=["http", "https"])(value)
+    except ValidationError:
+        raise ValidationError("Use a link that starts with http:// or https://.")
+    return value
+
+
+class CertificateIssueView(APIView):
+    """POST the link to a certificate: the staff issue an open request.
+
+    The link is the only thing kept: nothing is uploaded or copied. Issued is a
+    fact that is written once; a second issue is refused."""
+
+    permission_classes = [IsAuthenticated, IsEditor]
+
+    def post(self, request, pk):
+        asked = get_object_or_404(CertificateRequest, pk=pk)
+        body = request.data if isinstance(request.data, dict) else {}
+        try:
+            link = clean_link(body.get("link"))
+        except ValidationError as error:
+            return Response({"link": error.messages[0]}, status=400)
+        # One statement decides who issued it: only an open row is changed.
+        issued = CertificateRequest.objects.filter(pk=asked.pk, issued_at__isnull=True).update(
+            issued_at=timezone.now(), issued_by=request.user, link=link)
+        if not issued:
+            return Response({"detail": "This certificate was already issued."}, status=409)
+        asked.refresh_from_db()
+        return Response({"id": asked.id, "issued_at": asked.issued_at.isoformat(), "link": asked.link})
+
+
 urls = [
     path("me/certificates/", CertificatesView.as_view()),
     path("me/certificates/<slug:slug>/request/", CertificateRequestView.as_view()),
+    path("certificates/requests/<int:pk>/issue/", CertificateIssueView.as_view()),
 ]

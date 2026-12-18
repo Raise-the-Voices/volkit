@@ -29,6 +29,7 @@ urlpatterns = [
     path("onboarding/", views.onboarding_page, name="onboarding"),
     path("d/<slug:dashboard>/", views.dashboard, name="dashboard"),
     path("amplify/<int:pk>/", views.amplify_post, name="amplify-post"),
+    path("certificates/requests/", views.certificate_requests_page, name="certificate-requests"),
     path("tasks/completions/", views.completions_page, name="task-completions"),
     path("tasks/completions/<int:pk>/delete/", views.completion_delete, name="task-completion-delete"),
     path("tasks/<int:pk>/", views.task_page, name="task-page"),

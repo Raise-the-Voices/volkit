@@ -16,8 +16,8 @@ from . import amplify
 from .cards import cards_for, load_dashboard
 from .cases import stale_cases
 from .certificates import certificate_progress, certificates
-from .models import (App, CompanyAsk, OnboardingState, PostShare, ShareablePost,
-                     Task, TaskClaim)
+from .models import (CERT_LINK_MAX, App, CertificateRequest, CompanyAsk,
+                     OnboardingState, PostShare, ShareablePost, Task, TaskClaim)
 from .net import url_host, url_origin
 from .onboarding import onboarding
 from .people import BATCH_LIMIT, add_person, board_on, crm_on, parse_emails
@@ -214,6 +214,35 @@ def completions_page(request):
     rows = [{"claim": claim, "who": name_of(claim.user)} for claim in claims]
     return render(request, "dashboard/completions.html", {
         "rows": rows,
+    })
+
+
+def certificate_requests_page(request):
+    """What the staff review: who asked for a certificate, and the tasks they
+    finished for it. The staff paste the link to the certificate and issue it.
+
+    The names of the tasks are the review point: the staff read what was done
+    before they say it was enough. The same check as the list of what has been
+    done: `is_staff` on this host's own account."""
+    if not request.user.is_authenticated:
+        return redirect_to_login(request.get_full_path(), "/auth/login/")
+    if not request.user.is_staff:
+        raise PermissionDenied
+    asked = list(CertificateRequest.objects.select_related("user", "certificate", "issued_by"))
+    finished = {}
+    claims = (TaskClaim.objects
+              .filter(completed_at__isnull=False, user__in={a.user_id for a in asked},
+                      task__certificate__in={a.certificate_id for a in asked})
+              .select_related("task").order_by("completed_at"))
+    for claim in claims:
+        finished.setdefault((claim.user_id, claim.task.certificate_id), []).append(claim.task.title)
+    rows = [{"request": a, "who": name_of(a.user), "by": name_of(a.issued_by) if a.issued_by else "",
+             "tasks": finished.get((a.user_id, a.certificate_id), [])} for a in asked]
+    return render(request, "dashboard/certificate_requests.html", {
+        "open": [r for r in rows if not r["request"].issued_at],
+        "issued": sorted((r for r in rows if r["request"].issued_at),
+                         key=lambda r: r["request"].issued_at, reverse=True),
+        "link_max": CERT_LINK_MAX,
     })
 
 
