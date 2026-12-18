@@ -286,3 +286,73 @@ def test_untagged_items_count_when_no_tag_is_set(client, person_signed_in):
             mock.patch.object(nav, "team_for", return_value=None):
         got = client.get("/api/nav/").json()["tools"]
     assert {t["label"]: t.get("note", "") for t in got}["Task board"] == "1 open for you"
+
+
+# --- the editors' links, in the account menu --------------------------------
+
+def _open_and_issued(person):
+    from django.utils import timezone
+
+    from dashboard.models import Certificate, CertificateRequest
+    cert = Certificate.objects.create(name="C", slug="c", tasks_required=1)
+    from django.contrib.auth import get_user_model
+    users = [get_user_model().objects.create_user(username=f"u{i}@example.com", email=f"u{i}@example.com")
+             for i in range(3)]
+    CertificateRequest.objects.create(user=users[0], certificate=cert)
+    CertificateRequest.objects.create(user=users[1], certificate=cert)
+    CertificateRequest.objects.create(user=users[2], certificate=cert, issued_at=timezone.now(),
+                                      link="https://example.org/c")
+
+
+def _links(client):
+    with mock.patch.object(nav, "team_for", return_value=None):
+        return client.get("/api/nav/").json()["me"]["links"]
+
+
+def test_a_volunteer_gets_no_links(client, person):
+    client.force_login(person)
+    assert _links(client) == []
+
+
+def test_a_signed_out_request_answers_as_before(client):
+    got = client.get("/api/nav/").json()
+    assert got["me"] is None and got["places"] == []
+
+
+def test_staff_get_the_two_pages_with_the_open_requests_counted(client, editor):
+    _open_and_issued(editor)
+    client.force_login(editor)
+    assert _links(client) == [
+        {"label": "Certificate requests", "url": "http://testserver/certificates/requests/", "count": 2},
+        {"label": "Finished tasks", "url": "http://testserver/tasks/completions/"},
+    ]
+
+
+def test_staff_without_dashboard_permissions_get_no_admin_link(client, editor):
+    client.force_login(editor)
+    assert "Django admin" not in [x["label"] for x in _links(client)]
+
+
+def test_a_group_with_a_dashboard_permission_brings_the_admin_link(client, editor):
+    from django.contrib.auth.models import Group, Permission
+    group = Group.objects.create(name="Certificate editors")
+    group.permissions.add(Permission.objects.get(codename="view_certificate"))
+    editor.groups.add(group)
+    client.force_login(editor)
+    assert _links(client)[-1] == {"label": "Django admin", "url": "http://testserver/admin/"}
+
+
+def test_a_superuser_gets_the_admin_link(client, editor):
+    editor.is_superuser = True
+    editor.save()
+    client.force_login(editor)
+    assert _links(client)[-1]["label"] == "Django admin"
+
+
+def test_the_waiting_requests_are_not_counted_for_a_volunteer(client, person):
+    from django.db import connection
+    from django.test.utils import CaptureQueriesContext
+    client.force_login(person)
+    with CaptureQueriesContext(connection) as seen:
+        _links(client)
+    assert not [q for q in seen if "dashboard_certificaterequest" in q["sql"]]

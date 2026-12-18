@@ -12,7 +12,7 @@ from rest_framework.views import APIView
 
 from .board import board_tasks
 from .cases import stale_cases
-from .models import NavPlace
+from .models import CertificateRequest, NavPlace
 from .navtools import row
 from .net import login_url
 from .session import name_of
@@ -29,6 +29,28 @@ def me_of(user):
     if not (user.is_staff or user.is_superuser):
         me["since"] = user.date_joined.date().isoformat()
     return me
+
+
+def links_for(user, request):
+    """The staff pages a person may open, for the account menu.
+
+    The server decides who gets what: a volunteer gets none, and the count of
+    waiting requests is not read for them. Django's admin is offered only to
+    someone who can change something there, since staff alone would bring
+    them to a page with nothing on it. "Add people" is a place in the bar, so
+    it is not repeated here."""
+    if not user.is_staff:
+        return []
+    links = [
+        {"label": "Certificate requests",
+         "url": request.build_absolute_uri("/certificates/requests/"),
+         "count": CertificateRequest.objects.filter(issued_at__isnull=True).count()},
+        {"label": "Finished tasks",
+         "url": request.build_absolute_uri("/tasks/completions/")},
+    ]
+    if user.is_superuser or user.has_module_perms("dashboard"):
+        links.append({"label": "Django admin", "url": request.build_absolute_uri("/admin/")})
+    return links
 
 
 def open_for_me(user):
@@ -93,6 +115,7 @@ class NavView(APIView):
             # chat's note names, so the two cannot disagree.
             if team and team.get("name"):
                 me["team"] = team["name"]
+            me["links"] = links_for(u, request)
         return Response({
             "site": {"name": settings.SITE_NAME, "url": request.build_absolute_uri("/")},
             "places": places,
