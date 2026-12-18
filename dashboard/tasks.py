@@ -34,7 +34,7 @@ from .board import board_tasks
 from django.core.exceptions import ValidationError
 
 from .models import (CAPACITY_MAX, CAPACITY_MIN, MINUTES_MAX, MINUTES_MIN, TAG_MAX,
-                     TAGS_MAX, Certificate, Task, TaskClaim, check_capacity)
+                     TAGS_MAX, Certificate, Task, TaskClaim, check_capacity, check_due_on)
 from .security import IsEditor
 from .session import name_of
 
@@ -84,6 +84,9 @@ class TaskSerializer(serializers.ModelSerializer):
     minutes = serializers.IntegerField(min_value=MINUTES_MIN, max_value=MINUTES_MAX,
                                        required=False, allow_null=True)
     capacity = serializers.IntegerField(min_value=CAPACITY_MIN, max_value=CAPACITY_MAX, required=False)
+    due_on = serializers.DateField(
+        error_messages={"required": "Choose a deadline.", "null": "Choose a deadline.",
+                        "invalid": "Choose a deadline.", "blank": "Choose a deadline."})
     certificate = serializers.SlugRelatedField(
         slug_field="slug", queryset=Certificate.objects.all(), allow_null=True, required=False)
     certificate_name = serializers.SerializerMethodField()
@@ -96,16 +99,26 @@ class TaskSerializer(serializers.ModelSerializer):
     taken = serializers.SerializerMethodField()
     done_count = serializers.SerializerMethodField()
     full = serializers.SerializerMethodField()
+    overdue = serializers.SerializerMethodField()
+    past_due = serializers.SerializerMethodField()
     page_url = serializers.SerializerMethodField()
 
     class Meta:
         model = Task
         fields = ["id", "source", "title", "description", "team", "tags", "minutes", "capacity",
-                  "certificate", "certificate_name", "url", "order", "active", "claimed",
+                  "due_on", "overdue", "past_due", "certificate", "certificate_name", "url", "order", "active", "claimed",
                   "claimed_by", "completed", "completed_by", "taken", "done_count", "full",
                   "page_url"]
         read_only_fields = ["id", "source", "certificate_name", "order", "active", "claimed", "claimed_by",
-                            "completed", "completed_by", "taken", "done_count", "full", "page_url"]
+                            "completed", "completed_by", "taken", "done_count", "full", "overdue", "past_due", "page_url"]
+
+    def validate_due_on(self, value):
+        """A deadline is required and is not in the past: the model's own words."""
+        try:
+            check_due_on(self.instance, value)
+        except ValidationError as error:
+            raise serializers.ValidationError(error.messages)
+        return value
 
     def validate_capacity(self, value):
         """The places cannot go below the people who hold the task: the model's own words."""
@@ -158,6 +171,16 @@ class TaskSerializer(serializers.ModelSerializer):
     def get_done_count(self, task):
         """How many of those have finished it."""
         return self.stand(task)["done_count"]
+
+    def get_overdue(self, task):
+        """Past its day and not finished by this reader (a task of one place:
+        not finished by anyone). The server's date decides, never the browser's."""
+        return self.stand(task)["overdue"]
+
+    def get_past_due(self, task):
+        """Past its day, finished or not: what the row falls back to when a
+        finish is taken back."""
+        return past_due(task)
 
     def get_full(self, task):
         """Whether every place is taken and this reader holds none of them."""
@@ -244,6 +267,11 @@ def holders_of(tasks):
     return held
 
 
+def past_due(task):
+    """Whether the task's day has gone, by the server's own date."""
+    return task.due_on is not None and task.due_on < timezone.localdate()
+
+
 def standing(task, claims, viewer):
     """What one reader is told about one task's claims.
 
@@ -263,6 +291,7 @@ def standing(task, claims, viewer):
         "taken": len(claims),
         "done_count": sum(1 for c in claims if c.completed_at),
         "full": len(claims) >= task.capacity and mine is None,
+        "overdue": past_due(task) and not completed,
     }
 
 
