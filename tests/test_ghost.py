@@ -85,8 +85,9 @@ def test_home_shows_volkit_cards_and_cases_only_when_set(client, started):
     client.force_login(started)
     page = client.get("/").content
     assert b"Cases that need a voice" not in page
-    assert b"<volkit-my-articles" in page and b"embed/volkit" in page
+    assert b"embed/volkit" in page
     assert b"<volkit-team-articles" not in page  # the News column says the same
+    assert b"<volkit-my-articles" not in page  # the band ends at News and Your activity
     with override_settings(VOLKIT_CASES_URL="https://cases.example"):
         assert b"Cases that need a voice" in client.get("/").content
 

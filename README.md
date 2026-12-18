@@ -6,7 +6,6 @@ The Raise the Voices volunteer dashboard: one page, what is next for me.
 |---|---|---|
 | Getting started | the person's own onboarding list (`dashboard/onboarding.json`), their ticks, the certificate's state | never |
 | Do this next | the task board's open tasks and user stories from the listed Taiga projects (narrowed by `VOLKIT_TASK_BOARD_TAG` when it is set), and this app's own tasks; the two lists are kept apart | the board's list is empty when `VOLKIT_TASK_BOARD_PROJECT` is unset, or when the listed projects hold nothing open (or nothing with the tag, when one is set) |
-| My articles | the person's own posts incl. drafts, Ghost Admin API, matched by email; only when the sign-in said the email is verified | `VOLKIT_GHOST_ADMIN_KEY` unset |
 | Cases that need a voice | the cases waiting for a report, from the cases app's attention endpoint, six at a time with Previous and Next; the name as the case publishes it, a disclosed location, the case's own page | `VOLKIT_CASES_URL` unset |
 | Certificate requests waiting | the count of open `CertificateRequest` rows, read for staff (`is_staff`) only, with a link to `/certificates/requests/`; a card of the sidebar under Getting started | zero waiting, or the person is not staff (the card is not in their page) |
 | Posts you can share | this app's own posts: who they are from, the facts they hold, where they point, and the page each one has of its own | never (the card is empty when there is no post to share) |
