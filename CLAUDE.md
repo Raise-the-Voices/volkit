@@ -274,6 +274,14 @@ server refuses to let it go (409), the holder can undo a done they marked by mis
 after, each in the model's order. Each list shows one task to begin with, so a long list does not
 stretch the page, and "Read more (N more)" opens the rest of both.
 
+A task has a deadline (`Task.due_on`): required whenever a task is written or changed (the
+form, the API, the admin form), never in the past on a new or changed date, by the server's own
+date (`timezone.localdate()`); a save that keeps the date the task already has is allowed. The
+column allows no date, so a task written before deadlines is valid, shows nothing, and asks for
+a date when it is saved; claim, done, undo and let go need none. A late task is only labelled:
+"Due 14 Jan 2027" and "Overdue" (`overdue`, from the server: past its day and not finished by
+the reader; with one place, not finished by anyone). It is not closed, hidden or reordered.
+
 The number on that button is the tasks that are waiting behind the ones on show, counted
 from the groups that build the rows, so it follows a task that is added, deleted or
 opened. A heading is not a task, and only a task row is counted. One click opens every
@@ -292,7 +300,9 @@ and the server checks it again.
 page like a post's: it says who holds the task and whether it is done, so it needs a sign-in.
 The facts are the server's — the full description, the team, the tags, how long it takes, what
 it earns — and the actions are the volunteer's own: claim it, let it go, or mark it done. A task of several places shows counts, no names, and
-"Full" when no place is left.
+"Full" when no place is left. With a deadline it says "Due 14 Jan 2027" and, beside it, "Overdue"
+when the server says the task is past its day and the reader has not finished it. A task with
+no date says nothing of one.
 `dashboard/static/task.js` is the row of buttons under them.
 
 A task that has been marked as done counts toward the certificate the editor chose for it
