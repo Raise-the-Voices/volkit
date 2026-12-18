@@ -24,7 +24,7 @@ from .people import BATCH_LIMIT, EXACT_EMAIL, add_person, board_on, crm_on, hand
 from .session import name_of
 from .team import my_team
 from . import tasks as task_views
-from .tasks import board_url
+from .tasks import board_url, standing
 
 
 def site_has_posts():
@@ -170,6 +170,14 @@ def task_status(claim, holder_name, is_holder):
     return "Taken by another volunteer."
 
 
+def group_status(is_holder, is_done, full):
+    """The same line for a task of several places: only what the reader did, and
+    whether there is room. Nobody else is named."""
+    if is_holder:
+        return "You finished this task." if is_done else "You have this task."
+    return "Full. Every place is taken." if full else "There is room: you can take this task."
+
+
 def task_page(request, pk):
     """The task's own page: what the volunteer is to do, and what they can do with it.
 
@@ -179,18 +187,27 @@ def task_page(request, pk):
     if not request.user.is_authenticated:
         return redirect_to_login(request.get_full_path(), "/auth/login/")
     task = get_object_or_404(Task, pk=pk)
-    claim = TaskClaim.objects.filter(task=task).select_related("user").first()
+    claims = list(TaskClaim.objects.filter(task=task).select_related("user"))
+    stand = standing(task, claims, request.user)
+    group = task.capacity > 1
+    # A task of one place says who holds it. A task of several says no name.
+    claim = None if group else (claims[0] if claims else None)
     certificate = task.certificate if task.certificate and task.certificate.active else None
     holder = claim.user if claim else None
     holder_name = name_of(holder) if holder else ""
-    is_holder = bool(claim and claim.user_id == request.user.id)
+    is_holder = stand["claimed"]
     return render(request, "dashboard/task.html", {
         "task": task,
+        "group": group,
+        "taken": stand["taken"],
+        "done_count": stand["done_count"],
+        "full": stand["full"],
         "holder_name": holder_name,
         "is_holder": is_holder,
         "is_held": claim is not None,
-        "is_done": bool(claim and claim.completed_at),
-        "status": task_status(claim, holder_name, is_holder),
+        "is_done": stand["completed"],
+        "status": (group_status(is_holder, stand["completed"], stand["full"]) if group
+                   else task_status(claim, holder_name, is_holder)),
         "board_host": url_host(task.url),
         "board_url": board_url(),
         # The certificate the task counts toward, and the volunteer's own
