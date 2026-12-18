@@ -130,3 +130,129 @@ test('a date that cannot be read is no date', async () => {
   });
   assert.equal(host.querySelector('.cert-when'), null);
 });
+
+// --- asking for a certificate ---------------------------------------------
+
+// Mount with a kit of the test's own, so what the card sends is written down
+// and the server's answer is the test's to give.
+async function mountAsking({ rows, answer }) {
+  const sent = [];
+  let release;
+  const kit = {
+    getJSON: () => Promise.resolve({ certificates: rows }),
+    post: (host, path, body) => {
+      sent.push({ path, body });
+      return new Promise((resolve, reject) => {
+        release = () => (answer instanceof Error ? reject(answer) : resolve(answer));
+      });
+    },
+  };
+  const page = makePage({ source: SOURCE, name: 'certificates', kit });
+  const Element = page.defined['volkit-certificates'];
+  const host = new Element();
+  host.dataset.up = 'http://testserver';
+  const card = element('section', { classes: ['card', 'cert-section'] });
+  card.appendChild(host);
+  host.connectedCallback();
+  for (let n = 0; n < 4; n++) await new Promise((resolve) => setTimeout(resolve, 0));
+  return { host, card, sent, answerNow: async () => { release(); for (let n = 0; n < 4; n++) await new Promise((r) => setTimeout(r, 0)); } };
+}
+
+const TASKS = { id: 'case-advocate', name: 'Case Advocate', note: 'x', earned_at: null, progress: 5, target: 5 };
+
+function inThePage(node) {
+  for (let up = node; up; up = up.parentNode) if (up.tagName === 'UL') return true;
+  return false;
+}
+
+test('a certificate that is ready has a button to ask for it', async () => {
+  const { host } = await mountAsking({ rows: [{ ...TASKS, state: 'ready' }] });
+  const button = host.querySelector('.cert-request');
+  assert.equal(button.textContent, 'Request certificate');
+});
+
+test('no button before the tasks are done, or after the ask', async () => {
+  for (const state of ['in_progress', 'requested', 'issued']) {
+    const { host } = await mountAsking({ rows: [{ ...TASKS, state, link: 'https://certs.example/a', issued_at: '2026-03-04T10:00:00Z' }] });
+    assert.equal(host.querySelector('.cert-request'), null, state);
+  }
+});
+
+test('the onboarding certificate has no button, even when it is earned', async () => {
+  const { host } = await mountAsking({ rows: [aCertificate({ state: 'earned', earned_at: '2026-03-04T10:00:00Z' })] });
+  assert.equal(host.querySelector('.cert-request'), null);
+});
+
+test('pressing the button asks the server for that certificate and disables it', async () => {
+  const { host, sent } = await mountAsking({ rows: [{ ...TASKS, state: 'ready' }], answer: { state: 'requested' } });
+  const button = host.querySelector('.cert-request');
+  button.click();
+  button.click();
+  assert.equal(sent.length, 1, 'a second press sent a second ask');
+  assert.equal(sent[0].path, '/api/me/certificates/case-advocate/request/');
+  assert.equal(button.disabled, true);
+});
+
+test('the pressed button stays on the page until the server has answered', async () => {
+  const { host } = await mountAsking({ rows: [{ ...TASKS, state: 'ready' }], answer: { state: 'requested' } });
+  const button = host.querySelector('.cert-request');
+  button.click();
+  assert.equal(inThePage(button), true, 'the button left the page under the finger');
+});
+
+test('after the ask the row says Requested and the button is gone, with no reload', async () => {
+  const { host, answerNow } = await mountAsking({
+    rows: [{ ...TASKS, state: 'ready' }],
+    answer: { ...TASKS, state: 'requested', note: 'Asked for.' },
+  });
+  host.querySelector('.cert-request').click();
+  await answerNow();
+  assert.equal(host.querySelector('.cert-request'), null);
+  assert.equal(host.querySelector('.cert-status').textContent, 'Requested');
+  assert.equal(host.querySelectorAll('.cert-item').length, 1);
+});
+
+test('a refused ask says so in the row and the button comes back', async () => {
+  const failure = Object.assign(new Error('http 409'), { status: 409, data: { detail: 'You have already asked for this certificate.' } });
+  const { host, answerNow } = await mountAsking({ rows: [{ ...TASKS, state: 'ready' }], answer: failure });
+  const button = host.querySelector('.cert-request');
+  button.click();
+  await answerNow();
+  assert.equal(button.disabled, false);
+  const problem = host.querySelector('.cert-problem');
+  assert.equal(problem.hidden, false);
+  assert.equal(problem.textContent, 'You have already asked for this certificate.');
+});
+
+test('an ask that failed to arrive says so, never nothing', async () => {
+  const { host, answerNow } = await mountAsking({ rows: [{ ...TASKS, state: 'ready' }], answer: new Error('down') });
+  host.querySelector('.cert-request').click();
+  await answerNow();
+  const problem = host.querySelector('.cert-problem');
+  assert.equal(problem.hidden, false);
+  assert.equal(problem.textContent, 'The request was not sent. Try again.');
+});
+
+test('an issued certificate links to where it is, in a new tab', async () => {
+  const { host } = await mountAsking({ rows: [{ ...TASKS, state: 'issued', link: 'https://certs.example/a', issued_at: '2026-03-04T10:00:00Z' }] });
+  const link = host.querySelector('.cert-link');
+  assert.equal(link.textContent, 'View certificate');
+  assert.equal(link.getAttribute('href'), 'https://certs.example/a');
+  assert.equal(link.getAttribute('target'), '_blank');
+  assert.equal(link.getAttribute('rel'), 'noopener noreferrer');
+  assert.equal(host.querySelector('.cert-when').textContent, 'Issued March 2026');
+  assert.equal(host.querySelector('.cert-seal').classList.contains('cert-seal-pending'), false);
+});
+
+test('a link that is not http or https is not a link', async () => {
+  for (const link of ['javascript:alert(1)', 'ftp://certs.example/a', 'data:text/html,x', '']) {
+    const { host } = await mountAsking({ rows: [{ ...TASKS, state: 'issued', link, issued_at: '2026-03-04T10:00:00Z' }] });
+    assert.equal(host.querySelector('.cert-link'), null, link);
+  }
+});
+
+test('a certificate that has been asked for has no meter and a hollow seal', async () => {
+  const { host } = await mountAsking({ rows: [{ ...TASKS, state: 'requested' }] });
+  assert.equal(host.querySelector('.cert-meter'), null);
+  assert.equal(host.querySelector('.cert-seal').classList.contains('cert-seal-pending'), true);
+});

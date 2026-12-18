@@ -6,9 +6,11 @@
 // and the tasks they took on — and decides what that means. Nothing is copied
 // from another system.
 //
-// The credentials themselves are issued through LinkedTrust. This app holds no
-// record of one, so there is nothing to link to: the card says what has been
-// earned and when, and offers nothing else.
+// A certificate that takes tasks moves through four states, and the server says
+// which: in_progress, ready (the person finished what it takes, and a button
+// asks for it), requested, and issued (the staff pasted a link, and the row
+// links to it). The server decides whether an ask is allowed; the card only
+// asks. Issued is a recorded fact the server reads, not one worked out here.
 //
 // Vanilla JS, no framework, no build step, no shadow DOM: the host page
 // styles it by tag name and by class name.
@@ -49,6 +51,11 @@
     var when = new Date(iso);
     if (isNaN(when.getTime())) return '';
     return MONTHS[when.getMonth()] + ' ' + when.getFullYear();
+  }
+
+  // A link the card may follow: http or https, nothing else.
+  function webLink(url) {
+    return typeof url === 'string' && /^https?:\/\/\S+$/i.test(url) ? url : '';
   }
 
   customElements.define('volkit-certificates', class extends HTMLElement {
@@ -109,7 +116,7 @@
       li.className = 'cert-item';
       li.setAttribute('data-cert', one.id || '');
 
-      var earned = one.state === 'earned';
+      var earned = one.state === 'earned' || one.state === 'issued';
 
       var seal = document.createElement('span');
       seal.className = 'cert-seal';
@@ -130,18 +137,79 @@
       note.textContent = one.note || '';
       body.appendChild(note);
 
-      var when = earnedOn(one.earned_at);
+      var when = one.state === 'issued' ? earnedOn(one.issued_at) : earnedOn(one.earned_at);
       if (when) {
         var line = document.createElement('span');
         line.className = 'cert-when';
-        line.textContent = 'Finished ' + when;
+        line.textContent = (one.state === 'issued' ? 'Issued ' : 'Finished ') + when;
         body.appendChild(line);
       }
 
-      if (!earned) body.appendChild(this.meter(one));
+      if (!earned && one.state !== 'requested') body.appendChild(this.meter(one));
+      var action = this.action(one, li);
+      if (action) body.appendChild(action);
 
       li.appendChild(body);
       return li;
+    }
+
+    // What a person can do about a certificate, by where it stands: ask for it
+    // when they have finished what it takes, wait when they have asked, open it
+    // when it is issued. Nothing otherwise.
+    action(one, li) {
+      var host = this;
+      if (one.state === 'requested') {
+        var waiting = document.createElement('span');
+        waiting.className = 'cert-status';
+        waiting.textContent = 'Requested';
+        return waiting;
+      }
+      if (one.state === 'issued') {
+        var href = webLink(one.link);
+        if (!href) return null;
+        var open = document.createElement('a');
+        open.className = 'cert-link';
+        open.setAttribute('href', href);
+        open.setAttribute('target', '_blank');
+        open.setAttribute('rel', 'noopener noreferrer');
+        open.textContent = 'View certificate';
+        return open;
+      }
+      if (one.state !== 'ready') return null;
+
+      var wrap = document.createElement('div');
+      wrap.className = 'cert-action';
+      var button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'btn cert-request';
+      button.textContent = 'Request certificate';
+      var problem = document.createElement('span');
+      problem.className = 'cert-problem';
+      problem.setAttribute('role', 'alert');
+      problem.hidden = true;
+      // The pressed button stays on the page until the server has answered:
+      // a button that leaves the page mid-press can lose the press.
+      button.addEventListener('click', function () {
+        if (button.disabled) return;
+        button.disabled = true;
+        problem.hidden = true;
+        host.kit.post(host, '/api/me/certificates/' + encodeURIComponent(one.id) + '/request/')
+          .then(function (row) {
+            var fresh = Object.assign({}, one, row || { state: 'requested' });
+            host.rows = host.rows.map(function (r) { return r === one ? fresh : r; });
+            li.replaceWith(host.item(fresh));
+          })
+          .catch(function (error) {
+            button.disabled = false;
+            problem.textContent = error && error.status === 409 && error.data && error.data.detail
+              ? error.data.detail
+              : 'The request was not sent. Try again.';
+            problem.hidden = false;
+          });
+      });
+      wrap.appendChild(button);
+      wrap.appendChild(problem);
+      return wrap;
     }
 
     // How far along the certificate is: a bar and the count behind it. A
