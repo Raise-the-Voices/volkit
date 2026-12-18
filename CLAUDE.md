@@ -305,6 +305,13 @@ with the link. Issued is read from the request row, never worked out again, so a
 deleted or taken back later does not take it away. The row's states are `in_progress`,
 `ready`, `requested`, `issued`; the card hides when nothing is started and nothing is asked.
 
+Staff also get a card in the sidebar under Getting started: "N certificate requests waiting"
+and a "Review requests" link to `/certificates/requests/`
+(`dashboard/templates/dashboard/cert_requests_waiting.html`). The server reads the count with
+`certificates.open_requests()` for `is_staff` only, so a volunteer's page makes no query for it
+and has no markup for it; at zero the card is not on the page. The nav's account menu reads the
+same function.
+
 ## The Amplify section
 
 A card of the grid, on a row of its own under the top row: the posts a volunteer can share. It brings its own

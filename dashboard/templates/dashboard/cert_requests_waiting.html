@@ -1,0 +1,14 @@
+{% comment %}
+What the staff have to do: the asks for a certificate nobody has issued. A card of
+the sidebar, under Getting started. The server decides who sees it: the count is
+read for the staff only, so for anyone else, and at zero, this markup is not in
+the page. Nothing here carries a permission.
+{% endcomment %}
+{% if cert_requests_waiting %}
+<section class="card cert-waiting" data-card="{{ card.id }}" aria-labelledby="cert-waiting-title">
+  <div class="card-header">
+    <span class="card-title" id="cert-waiting-title">{{ cert_requests_waiting }} certificate request{{ cert_requests_waiting|pluralize }} waiting</span>
+  </div>
+  <a class="cert-link" href="{% url 'certificate-requests' %}">Review requests</a>
+</section>
+{% endif %}

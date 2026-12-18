@@ -126,6 +126,14 @@ def certificates(user):
     return rows
 
 
+def open_requests() -> int:
+    """How many asks for a certificate the staff have not issued yet.
+
+    The one definition of the number: the nav bar's account menu and the staff's
+    card on the dashboard both say it, so they cannot disagree."""
+    return CertificateRequest.objects.filter(issued_at__isnull=True).count()
+
+
 class CertificatesView(APIView):
     """The signed-in person's own certificates. Nobody else's."""
 

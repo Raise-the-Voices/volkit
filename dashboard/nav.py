@@ -12,7 +12,8 @@ from rest_framework.views import APIView
 
 from .board import board_tasks
 from .cases import stale_cases
-from .models import CertificateRequest, NavPlace
+from .certificates import open_requests
+from .models import NavPlace
 from .navtools import row
 from .net import login_url
 from .session import name_of
@@ -44,7 +45,7 @@ def links_for(user, request):
     links = [
         {"label": "Certificate requests",
          "url": request.build_absolute_uri("/certificates/requests/"),
-         "count": CertificateRequest.objects.filter(issued_at__isnull=True).count()},
+         "count": open_requests()},
         {"label": "Finished tasks",
          "url": request.build_absolute_uri("/tasks/completions/")},
     ]
