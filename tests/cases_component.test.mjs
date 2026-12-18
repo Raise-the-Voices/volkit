@@ -536,3 +536,64 @@ test('a case that has gone a long time without a report says so in colour', asyn
   assert.ok(stale[1].classList.contains('cases-stale-warn'), 'a stale case is not marked');
   assert.ok(stale[2].classList.contains('cases-stale-urgent'), 'an urgent case is not marked');
 });
+
+// --- mixed Arabic and English ---------------------------------------------
+
+const ARABIC_NAME = 'خالد م.';
+const ARABIC_PLACE = 'بورتسودان';
+
+test('the name and the line under it take their direction from their own letters', async () => {
+  const { host } = await mount({
+    cases: { cases: [aCase({ id: 1, display_name: ARABIC_NAME }), aCase({ id: 2, display_name: 'Khalid M.' })], total: 2 },
+    guide: GUIDE,
+  });
+  const rows = host.queryAll('.cases-row');
+  for (const row of rows) {
+    assert.equal(row.query('.cases-name').getAttribute('dir'), 'auto');
+    assert.equal(row.query('.cases-why').getAttribute('dir'), 'auto');
+  }
+  assert.equal(rows[0].query('.cases-name').textContent, ARABIC_NAME);
+  assert.equal(rows[1].query('.cases-name').textContent, 'Khalid M.');
+});
+
+test('the status and the place are each their own bdi, with the separator outside both', async () => {
+  const one = aCase({ status_label: 'Unknown', location: { country: 'Sudan', display: ARABIC_PLACE } });
+  const { host } = await mount({ cases: { cases: [one], total: 1 }, guide: GUIDE });
+  const why = host.query('.cases-why');
+  assert.deepEqual(why.children.map((c) => c.tagName), ['BDI', 'SPAN', 'BDI']);
+  assert.equal(why.children[0].getAttribute('dir'), 'auto');
+  assert.equal(why.children[2].getAttribute('dir'), 'auto');
+  assert.equal(why.children[0].textContent, 'Unknown');
+  assert.equal(why.children[1].textContent, ' · ');
+  assert.equal(why.children[2].textContent, ARABIC_PLACE);
+  assert.equal(why.textContent, 'Unknown · ' + ARABIC_PLACE);
+});
+
+test('a place that mixes the two scripts is one part, unchanged', async () => {
+  const mixed = 'Unknown, ' + ARABIC_PLACE;
+  const one = aCase({ location: { country: 'Syria', display: mixed } });
+  const { host } = await mount({ cases: { cases: [one], total: 1 }, guide: GUIDE });
+  const why = host.query('.cases-why');
+  assert.equal(why.children[2].textContent, mixed);
+  assert.equal(why.textContent, 'Detained · ' + mixed);
+});
+
+test('a line with one part has no separator, and an empty line has no parts', async () => {
+  const alone = aCase({ id: 1 });
+  delete alone.location;
+  const none = aCase({ id: 2, status_label: '', status: '' });
+  delete none.location;
+  const { host } = await mount({ cases: { cases: [alone, none], total: 2 }, guide: GUIDE });
+  const lines = host.queryAll('.cases-why');
+  assert.deepEqual(lines[0].children.map((c) => c.tagName), ['BDI']);
+  assert.equal(lines[1].children.length, 0);
+});
+
+test('the days are their own bdi and read the same', async () => {
+  const { host } = await mount({ cases: { cases: [aCase()], total: 1 }, guide: GUIDE });
+  const stale = host.query('.cases-stale');
+  const text = stale.children[stale.children.length - 1];
+  assert.equal(text.tagName, 'BDI');
+  assert.equal(text.getAttribute('dir'), 'auto');
+  assert.equal(stale.textContent, '94 days since last report');
+});
