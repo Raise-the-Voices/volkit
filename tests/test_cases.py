@@ -396,3 +396,12 @@ def test_the_pager_is_a_row_with_the_buttons_at_the_two_ends():
     assert "display: flex" in row and "justify-content: space-between" in row
     assert "flex-wrap: wrap" in row, "the pager cannot give way on a narrow card"
     assert "text-align: center" in [d for s, d in rules(css) if s == ".cases-range"][0]
+
+
+def test_the_card_keeps_the_list_and_the_pager_together_at_the_top():
+    """The pager is under the last row. When the row is taller than the card needs
+    (the card beside it is), the extra room goes under the pager, not between
+    the list and the pager."""
+    css = (STATIC / "dashboard.css").read_text()
+    card = [d for s, d in rules(css) if s == "volkit-cases"][0]
+    assert "align-content: start" in card, "the list and the pager can spread apart"

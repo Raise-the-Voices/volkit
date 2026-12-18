@@ -602,7 +602,9 @@ volkit-certificates { display: grid; gap: var(--theme-space-8); }
 .cases-heading { margin: 0; font: var(--theme-weight-bold) var(--theme-size-section)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-tight); }
 .cases-sub { font: var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
 /* The list, under the heading row. */
-volkit-cases { display: grid; gap: var(--theme-space-8); }
+/* align-content: the list and the pager stay together at the top of the card when
+   the row is taller than they are, as when the card beside it is. */
+volkit-cases { display: grid; gap: var(--theme-space-8); align-content: start; }
 /* The list stands on a rail: a line down its left, with a dot on the rail at
    each case. The dot says how much that case needs attention, so a volunteer
    sees which of them has gone quiet without reading a word. */
