@@ -62,6 +62,7 @@ Endpoints, scopes and the flow: `trust_claim_backend/docs/sso-integration.md`.
 | `/d/<dashboard>/` | Another dashboard |
 | `/onboarding/` | The four steps of getting started, on a page of their own |
 | `/amplify/<id>/` | One post's own page: public, and the link a volunteer shares |
+| `/certificates/requests/` | The staff's list of certificate requests: who asked, the tasks they finished, and the link to issue with (staff only) |
 | `/auth/login/?next=` | Sign in; `next` may be a path here or a URL on an origin in `EMBED_ORIGINS` |
 | `/static/embed/nav.js` | `<site-nav data-up="<this app>">`: the nav bar, for any other app to mount so everything looks like one place |
 | `/static/embed/theme.css` | The `--theme-*` variables |
@@ -75,6 +76,9 @@ Endpoints, scopes and the flow: `trust_claim_backend/docs/sso-integration.md`.
 | `/api/members/` | POST a person onto the task board's team by email (an editor only) |
 | `/api/tasks/<id>/` | GET, PUT, DELETE one task (an editor writes) |
 | `/api/tasks/<id>/claim/` | POST that this person took the task on; DELETE that they let it go (409 once the task is done) |
+| `/api/me/certificates/` | GET the person's certificates: the onboarding one, then one row for each offered certificate (`in_progress`, `ready`, `requested`, `issued`) |
+| `/api/me/certificates/<slug>/request/` | POST that the person asks for a certificate; 409 below the number of tasks it takes or if they asked before |
+| `/api/certificates/requests/<id>/issue/` | POST the link to the certificate (http or https): the staff issue a request (staff only; 409 once issued) |
 | `/api/tasks/<id>/complete/` | POST that the holder marked the task as done; DELETE that they take it back (the holder only; the claim stays) |
 | `/api/amplify/` | GET the posts to share: the hand-written ones and the site's latest from Ghost, newest first, ten at most, each with a `source` (`hand` or `ghost`); POST a new hand post (an editor only) |
 | `/api/amplify/<id>/` | GET, PUT, DELETE one post (an editor writes) |
@@ -489,6 +493,8 @@ backend decides what the viewer may see; this app holds no permissions.
 ## Links
 
 `/`, `/d/<dashboard>/`, `/onboarding/`, `/amplify/<id>/`, `/tasks/<id>/`,
+`/certificates/requests/`, `/api/me/certificates/`, `/api/me/certificates/<slug>/request/`,
+`/api/certificates/requests/<id>/issue/`, `/static/certificate_requests.js`, `/static/certificates.js`,
 `/api/articles/team/`, `/api/articles/mine/`, `/api/amplify/`,
 `/api/amplify/<id>/`, `/api/amplify/<id>/share/`, `/api/amplify/ghost:<id>/share/`, `/api/cases/`, `/api/asks/`,
 `/api/asks/<id>/`, `/api/asks/<id>/draft/`, `/api/activity/mine/`, `/api/news/`,

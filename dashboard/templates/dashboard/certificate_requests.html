@@ -1,0 +1,61 @@
+{% extends "dashboard/base.html" %}
+{% load static %}
+{% comment %}
+What the staff review: who asked for a certificate, and the names of the tasks
+they finished for it. The staff paste the link to the certificate, wherever it
+lives, and press Issue. Only the link is kept here.
+
+The form posts through certificate_requests.js to the issue endpoint; the page
+reloads when it is issued, so the row moves to the issued list.
+{% endcomment %}
+{% block title %}Certificate requests · {{ site_name }}{% endblock %}
+{% block content %}
+<section class="card dones-page">
+  <span class="eyebrow">Certificates</span>
+  <h1 class="dones-title">Requests</h1>
+
+  {% if open %}
+  <ul class="dones-list">
+    {% for row in open %}
+    <li class="dones-row creq-row">
+      <span class="dones-who">{{ row.who }}</span>
+      <span class="creq-cert">{{ row.request.certificate.name }}</span>
+      <time class="dones-when" datetime="{{ row.request.requested_at|date:'c' }}">{{ row.request.requested_at|date:'j M Y' }}</time>
+      <ul class="creq-tasks" aria-label="Tasks finished">
+        {% for title in row.tasks %}<li>{{ title }}</li>{% empty %}<li class="creq-none">No finished task is left on record.</li>{% endfor %}
+      </ul>
+      <form class="creq-issue" method="post" data-issue="{{ row.request.id }}" novalidate>
+        {% csrf_token %}
+        <label class="creq-label" for="creq-link-{{ row.request.id }}">Link to the certificate</label>
+        <input class="field-input creq-link" id="creq-link-{{ row.request.id }}" name="link" type="url"
+               maxlength="{{ link_max }}" autocomplete="off" placeholder="https://"
+               aria-describedby="creq-error-{{ row.request.id }}">
+        <button type="submit" class="btn creq-submit">Issue</button>
+        <p class="field-error creq-error" id="creq-error-{{ row.request.id }}" role="alert" hidden></p>
+      </form>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="dones-empty">No request is waiting.</p>
+  {% endif %}
+
+  {% if issued %}
+  <h2 class="creq-subtitle">Issued</h2>
+  <ul class="dones-list">
+    {% for row in issued %}
+    <li class="dones-row">
+      <span class="dones-who">{{ row.who }}</span>
+      <span class="creq-cert">{{ row.request.certificate.name }}</span>
+      <time class="dones-when" datetime="{{ row.request.issued_at|date:'c' }}">{{ row.request.issued_at|date:'j M Y' }}</time>
+      {% if row.by %}<span class="dones-team">by {{ row.by }}</span>{% endif %}
+      <a class="dones-what" href="{{ row.request.link }}" target="_blank" rel="noopener noreferrer">Certificate</a>
+    </li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+</section>
+{% endblock %}
+{% block scripts %}
+<script src="{% static 'certificate_requests.js' %}" defer></script>
+{% endblock %}

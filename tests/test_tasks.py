@@ -11,7 +11,7 @@ from django.core.exceptions import ValidationError
 from django.utils import timezone
 
 from conftest import EMBED
-from dashboard.models import Task, TaskClaim
+from dashboard.models import Certificate, Task, TaskClaim
 
 LIST = "/api/tasks/"
 ROOT = Path(__file__).resolve().parents[1]
@@ -27,7 +27,7 @@ def body(**over):
         "team": "Sudan team",
         "tags": ["research"],
         "minutes": 30,
-        "counts_toward_certificate": True,
+        "certificate": None,
         "url": "https://cases.example/khalid",
     }
     task.update(over)
@@ -572,16 +572,20 @@ def test_after_an_undo_everyone_sees_the_task_open_and_in_order(client, person, 
 
 
 def test_an_undo_takes_the_task_out_of_the_completions_and_the_count(client, person, editor):
-    from dashboard.certificates import case_advocate_progress
+    from dashboard.certificates import certificate_progress
+    from dashboard.models import Certificate
+    case_advocate = Certificate.objects.get(slug="case-advocate")
     task = done_task(client, person)
-    assert case_advocate_progress(person)["done"] == 1
+    task.certificate = case_advocate
+    task.save()
+    assert certificate_progress(person, case_advocate)["done"] == 1
     undo(client, task)
-    assert case_advocate_progress(person)["done"] == 0
+    assert certificate_progress(person, case_advocate)["done"] == 0
     client.force_login(editor)
     assert task.title not in client.get("/tasks/completions/").content.decode()
     client.force_login(person)
     client.post(LIST + f"{task.id}/complete/", {}, content_type="application/json", **EMBED)
-    assert case_advocate_progress(person)["done"] == 1
+    assert certificate_progress(person, case_advocate)["done"] == 1
     client.force_login(editor)
     assert task.title in client.get("/tasks/completions/").content.decode()
 
@@ -823,11 +827,12 @@ def test_the_task_s_page_says_how_long_the_task_takes(client, person):
 def test_the_task_s_page_shows_the_reader_s_own_certificate_count(client, person, other):
     """The count on the page is the reader's own: how many of the certificate's
     tasks they have done. It is never anybody else's."""
+    case_advocate = Certificate.objects.get(slug="case-advocate")
     task = Task.objects.create(title="Write the report", description="It is short.",
-                               counts_toward_certificate=True)
+                               certificate=case_advocate)
     # The other person has done one of the certificate's tasks.
     done = Task.objects.create(title="Another one", description="It is short.",
-                               counts_toward_certificate=True)
+                               certificate=case_advocate)
     claim = TaskClaim.objects.create(user=other, task=done)
     claim.completed_at = timezone.now()
     claim.save()
@@ -841,8 +846,7 @@ def test_the_task_s_page_shows_the_reader_s_own_certificate_count(client, person
 
 
 def test_the_task_s_page_leaves_out_the_certificate_line_when_it_does_not_count(client, person):
-    task = Task.objects.create(title="Write the report", description="It is short.",
-                               counts_toward_certificate=False)
+    task = Task.objects.create(title="Write the report", description="It is short.")
     client.force_login(person)
     assert "Certificate" not in client.get(f"/tasks/{task.id}/").content.decode()
 

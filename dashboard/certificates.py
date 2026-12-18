@@ -2,26 +2,33 @@
 are on the way to what is next.
 
 Everything here is this app's own record: the onboarding steps they ticked
-(OnboardingState) and the tasks they took on that count toward a certificate
-(TaskClaim and Task). Nothing is copied from another system, and nothing is
-invented: a certificate that has not been earned is not shown as earned.
+(OnboardingState), the tasks they finished that count toward a certificate
+(TaskClaim and Task.certificate) and their asks for one (CertificateRequest).
+Nothing is copied from another system, and nothing is invented: a certificate
+that has not been earned is not shown as earned.
 
-The credentials themselves are issued through LinkedTrust, and this app holds no
-record of one. The card says what this app knows — what has been earned, and how
-far along the next one is — and offers no link to a credential that does not
-exist here.
+A task certificate is a row an admin edits (Certificate): its name and how many
+of its tasks a volunteer finishes before they can ask for it. The staff issue it
+on /certificates/requests/ and paste the link to it wherever it lives. Issued is
+read from the request row and never worked out again, so a task that is deleted
+or taken back later does not take it away.
 """
 
+from django.core.exceptions import ValidationError
+from django.core.validators import URLValidator
+from django.db import IntegrityError, transaction
+from django.db.models import Count
+from django.shortcuts import get_object_or_404
 from django.urls import path
+from django.utils import timezone
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from .models import OnboardingState, TaskClaim
+from .models import (CERT_LINK_MAX, Certificate, CertificateRequest,
+                     OnboardingState, TaskClaim)
 from .onboarding import onboarding
-
-# The number of case tasks that earn the Case Advocate certificate.
-CASE_ADVOCATE_TASKS = 5
+from .security import IsEditor
 
 # The name the onboarding certificate is known by.
 VOLUNTEER_NAME = "Volunteer, Raise the Voices"
@@ -52,39 +59,69 @@ def _onboarding_certificate(user):
     }
 
 
-def case_advocate_progress(user):
-    """How many of the Case Advocate tasks this person has done, and how many there are.
+def certificate_progress(user, certificate):
+    """How many of the certificate's tasks this person has finished, and how many
+    it takes.
 
-    Only the tasks that count toward a certificate count here, and only the ones
-    that are done: a certificate is for work that was finished, not for work
-    that was taken on."""
+    Only the tasks that point at the certificate count, and only the ones that
+    are done: a certificate is for work that was finished, not for work that was
+    taken on."""
     done = TaskClaim.objects.filter(
-        user=user, task__counts_toward_certificate=True,
-        completed_at__isnull=False).count()
-    return {"done": min(done, CASE_ADVOCATE_TASKS), "target": CASE_ADVOCATE_TASKS}
+        user=user, task__certificate=certificate, completed_at__isnull=False).count()
+    return {"done": min(done, certificate.tasks_required), "target": certificate.tasks_required}
 
 
-def _case_advocate_certificate(user):
-    """The Case Advocate certificate: how many of its tasks the person has done."""
-    progress = case_advocate_progress(user)
-    return {
-        "id": "case-advocate",
-        "name": "Case Advocate",
-        "state": "earned" if progress["done"] >= CASE_ADVOCATE_TASKS else "in_progress",
-        "note": f"Earned by completing {CASE_ADVOCATE_TASKS} case tasks.",
+def _words(state, certificate):
+    """What a task certificate's row says about itself."""
+    n = certificate.tasks_required
+    tasks = f"{n} task" if n == 1 else f"{n} tasks"
+    if state == "issued":
+        return "Issued by the team."
+    if state == "requested":
+        return "Asked for. The team will issue it."
+    if state == "ready":
+        return f"You finished {tasks}. You can ask for it now."
+    return certificate.description or f"Finish {tasks} to ask for it."
+
+
+def _task_certificate(certificate, done, request):
+    """One task certificate: how far along it is, and where the ask stands."""
+    if request is not None:
+        state = "issued" if request.issued_at else "requested"
+    elif done >= certificate.tasks_required:
+        state = "ready"
+    else:
+        state = "in_progress"
+    row = {
+        "id": certificate.slug,
+        "name": certificate.name,
+        "state": state,
+        "note": _words(state, certificate),
         "earned_at": None,
-        "progress": progress["done"],
-        "target": progress["target"],
+        "progress": min(done, certificate.tasks_required),
+        "target": certificate.tasks_required,
     }
+    if state == "issued":
+        row["issued_at"] = request.issued_at.isoformat()
+        row["link"] = request.link
+    return row
 
 
 def certificates(user):
     """The person's certificates, and whether there is anything to show.
 
+    The onboarding certificate first, then one row for each active certificate.
     Nothing to show is nothing to show: a person who has not started anything
-    gets no card, and the card hides."""
-    rows = [_onboarding_certificate(user), _case_advocate_certificate(user)]
-    if all(row["progress"] == 0 for row in rows):
+    and has asked for nothing gets no card, and the card hides."""
+    counts = dict(
+        TaskClaim.objects.filter(user=user, completed_at__isnull=False, task__certificate__isnull=False)
+        .values_list("task__certificate").annotate(n=Count("id")))
+    requests = {r.certificate_id: r for r in CertificateRequest.objects.filter(user=user)}
+    rows = [_onboarding_certificate(user)]
+    for certificate in Certificate.objects.filter(active=True):
+        rows.append(_task_certificate(
+            certificate, counts.get(certificate.id, 0), requests.get(certificate.id)))
+    if all(row["progress"] == 0 and row["state"] not in ("requested", "issued") for row in rows):
         return []
     return rows
 
@@ -98,6 +135,76 @@ class CertificatesView(APIView):
         return Response({"certificates": certificates(request.user)})
 
 
+def _row_of(user, certificate):
+    """The person's row for one certificate, as the list gives it."""
+    return next(row for row in certificates(user) if row["id"] == certificate.slug)
+
+
+class CertificateRequestView(APIView):
+    """POST that the signed-in person asks for a certificate.
+
+    The server decides whether they may: the certificate is offered, they have
+    finished the tasks it takes, and they have not asked before. One ask per
+    person and certificate, open or issued."""
+
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, slug):
+        certificate = get_object_or_404(Certificate, slug=slug, active=True)
+        if CertificateRequest.objects.filter(user=request.user, certificate=certificate).exists():
+            return Response({"detail": "You have already asked for this certificate."}, status=409)
+        if certificate_progress(request.user, certificate)["done"] < certificate.tasks_required:
+            return Response({"detail": "Finish the tasks it takes before you ask for it."}, status=409)
+        try:
+            with transaction.atomic():
+                CertificateRequest.objects.create(user=request.user, certificate=certificate)
+        except IntegrityError:
+            # Two presses at the same time: the other one made the row.
+            return Response({"detail": "You have already asked for this certificate."}, status=409)
+        return Response(_row_of(request.user, certificate), status=201)
+
+
+def clean_link(value):
+    """The link the staff paste: http or https, one line, within the model's limit.
+    Returns the link, or raises ValidationError with what is wrong."""
+    if not isinstance(value, str) or not value.strip():
+        raise ValidationError("Paste the link to the certificate.")
+    value = value.strip()
+    if len(value) > CERT_LINK_MAX:
+        raise ValidationError(f"At most {CERT_LINK_MAX} characters.")
+    try:
+        URLValidator(schemes=["http", "https"])(value)
+    except ValidationError:
+        raise ValidationError("Use a link that starts with http:// or https://.")
+    return value
+
+
+class CertificateIssueView(APIView):
+    """POST the link to a certificate: the staff issue an open request.
+
+    The link is the only thing kept: nothing is uploaded or copied. Issued is a
+    fact that is written once; a second issue is refused."""
+
+    permission_classes = [IsAuthenticated, IsEditor]
+
+    def post(self, request, pk):
+        asked = get_object_or_404(CertificateRequest, pk=pk)
+        body = request.data if isinstance(request.data, dict) else {}
+        try:
+            link = clean_link(body.get("link"))
+        except ValidationError as error:
+            return Response({"link": error.messages[0]}, status=400)
+        # One statement decides who issued it: only an open row is changed.
+        issued = CertificateRequest.objects.filter(pk=asked.pk, issued_at__isnull=True).update(
+            issued_at=timezone.now(), issued_by=request.user, link=link)
+        if not issued:
+            return Response({"detail": "This certificate was already issued."}, status=409)
+        asked.refresh_from_db()
+        return Response({"id": asked.id, "issued_at": asked.issued_at.isoformat(), "link": asked.link})
+
+
 urls = [
     path("me/certificates/", CertificatesView.as_view()),
+    path("me/certificates/<slug:slug>/request/", CertificateRequestView.as_view()),
+    path("certificates/requests/<int:pk>/issue/", CertificateIssueView.as_view()),
 ]

@@ -89,10 +89,13 @@ mark on the rail.
         <p class="field-error" id="next-error-url" data-error="url" role="alert" hidden></p>
       </div>
 
-      <div class="field field-check">
-        <input class="field-box" id="next-field-certificate" name="counts_toward_certificate" type="checkbox" checked
-               aria-label="It counts toward the volunteer's certificate">
-        <label class="field-label" for="next-field-certificate">It counts toward the volunteer's certificate</label>
+      <div class="field" data-next-certificate-field hidden>
+        <label class="field-label" for="next-field-certificate">Counts toward</label>
+        <select class="field-input" id="next-field-certificate" name="certificate"
+                aria-describedby="next-error-certificate">
+          <option value="">No certificate</option>
+        </select>
+        <p class="field-error" id="next-error-certificate" data-error="certificate" role="alert" hidden></p>
       </div>
       </div>
 

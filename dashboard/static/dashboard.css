@@ -580,6 +580,13 @@ volkit-certificates { display: grid; gap: var(--theme-space-8); }
 .cert-meter { height: var(--theme-space-4); border-radius: var(--theme-radius-pill); background: var(--theme-chip-ground); overflow: hidden; }
 .cert-meter-fill { height: 100%; border-radius: var(--theme-radius-pill); background: var(--theme-accent-deep); }
 .cert-progress { font: var(--theme-size-body)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); font-variant-numeric: tabular-nums; }
+.cert-action { display: flex; align-items: center; flex-wrap: wrap; gap: var(--theme-space-8) var(--theme-space-12); margin-top: var(--theme-space-8); }
+.cert-request:disabled { cursor: default; color: var(--theme-muted); background: var(--theme-neutral-soft); border-color: var(--theme-border-strong); }
+.cert-problem { font: var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-bad); }
+.cert-status { margin-top: var(--theme-space-4); font: var(--theme-weight-bold) var(--theme-size-body)/var(--theme-leading) var(--theme-font-body); color: var(--theme-accent-deep); }
+.cert-link { margin-top: var(--theme-space-4); font: var(--theme-weight-bold) var(--theme-size-body)/var(--theme-leading) var(--theme-font-body); color: var(--theme-accent-deep); text-decoration: none; justify-self: start; }
+.cert-link:hover { text-decoration: underline; }
+.cert-link:focus-visible { outline: var(--theme-focus-ring) solid var(--theme-accent); outline-offset: var(--theme-space-2); }
 
 /* The "Cases that need a voice" card: the cases that are waiting for a report,
    and what a volunteer can do about each one. It is a card of the grid, in the
@@ -893,11 +900,22 @@ a.act-title:hover { text-decoration: underline; }
 .dones-remove:hover { background: var(--theme-neutral-soft); border-color: var(--theme-bad); }
 .dones-remove:focus-visible { outline: var(--theme-focus-ring) solid var(--theme-accent); outline-offset: var(--theme-space-2); }
 .dones-empty { margin: 0; color: var(--theme-muted); }
+.creq-row { align-items: flex-start; }
+.creq-cert { font: var(--theme-size-row)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink); }
+.creq-tasks { flex-basis: 100%; margin: 0; padding-left: var(--theme-space-16); font: var(--theme-size-row)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink); }
+.creq-none { color: var(--theme-muted); list-style: none; margin-left: calc(var(--theme-space-16) * -1); }
+.creq-issue { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: var(--theme-space-8); }
+.creq-label { flex-basis: 100%; font: var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
+.creq-link { flex: 1 1 auto; width: auto; }
+.creq-error { flex-basis: 100%; margin: 0; }
+.creq-subtitle { margin: var(--theme-space-16) 0 0; font: var(--theme-weight-bold) var(--theme-size-row)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink); }
 /* On a narrow screen the row is one thing under another, and the button goes
    with the rest of it, not floating off on its own. */
 @media (max-width: 620px) {
   .dones-row { flex-direction: column; align-items: flex-start; gap: var(--theme-space-4); }
   .dones-delete { margin-left: 0; }
+  .creq-tasks, .creq-issue, .creq-label, .creq-error { flex-basis: auto; box-sizing: border-box; width: 100%; }
+  .creq-link { min-width: 0; }
 }
 
 

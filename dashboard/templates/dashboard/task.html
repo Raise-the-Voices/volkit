@@ -33,10 +33,10 @@ it done.
       <dt class="task-fact-label">Time</dt>
       <dd class="task-fact-value">About {{ task.minutes }} minute{% if task.minutes != 1 %}s{% endif %}</dd>
     </div>
-    {% if task.counts_toward_certificate %}
+    {% if certificate %}
     <div class="task-fact">
       <dt class="task-fact-label">Certificate</dt>
-      <dd class="task-fact-value">Counts toward your Case Advocate certificate{% if progress %} — {{ progress.done }} of {{ progress.target }} done{% endif %}</dd>
+      <dd class="task-fact-value">Counts toward your {{ certificate.name }} certificate{% if progress %} — {{ progress.done }} of {{ progress.target }} done{% endif %}</dd>
     </div>
     {% endif %}
   </dl>

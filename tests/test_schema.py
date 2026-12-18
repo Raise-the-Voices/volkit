@@ -5,7 +5,7 @@ import json
 import subprocess
 from pathlib import Path
 
-from dashboard.models import (DESCRIPTION_MAX, MINUTES_MAX, MINUTES_MIN, TAG_MAX,
+from dashboard.models import (CERT_SLUG_MAX, DESCRIPTION_MAX, MINUTES_MAX, MINUTES_MIN, TAG_MAX,
                               TAGS_MAX, TEAM_MAX, TITLE_MAX)
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -20,7 +20,7 @@ const good = {
   team: 'Sudan team',
   tags: ['research'],
   minutes: 30,
-  counts_toward_certificate: true,
+  certificate: 'case-advocate',
   url: 'https://cases.example/khalid',
 };
 
@@ -82,6 +82,7 @@ def test_the_limits_are_the_models():
         "tagsMax": TAGS_MAX,
         "minutesMin": MINUTES_MIN,
         "minutesMax": MINUTES_MAX,
+        "certificateSlugMax": CERT_SLUG_MAX,
     }
 
 

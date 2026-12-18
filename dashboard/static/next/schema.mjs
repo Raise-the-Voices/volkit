@@ -15,6 +15,7 @@ export const LIMITS = {
   tagsMax: 5,
   minutesMin: 1,
   minutesMax: 480,
+  certificateSlugMax: 50,
 };
 
 // A tag: letters, numbers, spaces and dashes. Nothing that could carry a meaning.
@@ -46,7 +47,8 @@ export const taskSchema = z.object({
     .int('Say the whole minutes.')
     .min(LIMITS.minutesMin, `At least ${LIMITS.minutesMin} minute.`)
     .max(LIMITS.minutesMax, `At most ${LIMITS.minutesMax} minutes.`),
-  counts_toward_certificate: z.boolean(),
+  // The certificate the task counts toward: its slug, or none.
+  certificate: z.string().max(LIMITS.certificateSlugMax).nullable(),
   url: z.string()
     .trim()
     .refine((value) => value === '' || LINK.test(value),
