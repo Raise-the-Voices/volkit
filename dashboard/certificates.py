@@ -14,7 +14,9 @@ read from the request row and never worked out again, so a task that is deleted
 or taken back later does not take it away.
 """
 
+from django.db import IntegrityError, transaction
 from django.db.models import Count
+from django.shortcuts import get_object_or_404
 from django.urls import path
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
@@ -128,6 +130,36 @@ class CertificatesView(APIView):
         return Response({"certificates": certificates(request.user)})
 
 
+def _row_of(user, certificate):
+    """The person's row for one certificate, as the list gives it."""
+    return next(row for row in certificates(user) if row["id"] == certificate.slug)
+
+
+class CertificateRequestView(APIView):
+    """POST that the signed-in person asks for a certificate.
+
+    The server decides whether they may: the certificate is offered, they have
+    finished the tasks it takes, and they have not asked before. One ask per
+    person and certificate, open or issued."""
+
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, slug):
+        certificate = get_object_or_404(Certificate, slug=slug, active=True)
+        if CertificateRequest.objects.filter(user=request.user, certificate=certificate).exists():
+            return Response({"detail": "You have already asked for this certificate."}, status=409)
+        if certificate_progress(request.user, certificate)["done"] < certificate.tasks_required:
+            return Response({"detail": "Finish the tasks it takes before you ask for it."}, status=409)
+        try:
+            with transaction.atomic():
+                CertificateRequest.objects.create(user=request.user, certificate=certificate)
+        except IntegrityError:
+            # Two presses at the same time: the other one made the row.
+            return Response({"detail": "You have already asked for this certificate."}, status=409)
+        return Response(_row_of(request.user, certificate), status=201)
+
+
 urls = [
     path("me/certificates/", CertificatesView.as_view()),
+    path("me/certificates/<slug:slug>/request/", CertificateRequestView.as_view()),
 ]

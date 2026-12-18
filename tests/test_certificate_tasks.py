@@ -130,3 +130,106 @@ def test_the_task_s_page_names_its_own_certificate(client, person):
     task = Task.objects.create(title="t", description="d", certificate=certificate)
     client.force_login(person)
     assert "Counts toward your Advocate certificate — 0 of 4 done" in client.get(f"/tasks/{task.id}/").content.decode()
+
+
+# --- Asking for a certificate ---------------------------------------------------
+
+from dashboard.models import CertificateRequest  # noqa: E402
+
+
+def ask(client, slug="advocate"):
+    return client.post(f"/api/me/certificates/{slug}/request/", {}, content_type="application/json", **EMBED)
+
+
+def test_a_person_who_finished_the_tasks_can_ask(client, person):
+    certificate = a_certificate(required=2)
+    finish(person, certificate, 2)
+    client.force_login(person)
+    made = ask(client)
+    assert made.status_code == 201
+    assert made.json()["state"] == "requested"
+    assert row(client, "advocate")["state"] == "requested"
+    request = CertificateRequest.objects.get()
+    assert (request.user, request.certificate, request.issued_at, request.link) == (person, certificate, None, "")
+
+
+def test_the_server_refuses_an_ask_below_the_number(client, person):
+    a_certificate(required=3)
+    finish(person, Certificate.objects.get(slug="advocate"), 2)
+    client.force_login(person)
+    assert ask(client).status_code == 409
+    assert not CertificateRequest.objects.exists()
+
+
+def test_a_second_ask_is_refused(client, person):
+    finish(person, a_certificate(required=1))
+    client.force_login(person)
+    assert ask(client).status_code == 201
+    assert ask(client).status_code == 409
+    assert CertificateRequest.objects.count() == 1
+
+
+def test_an_issued_certificate_cannot_be_asked_for_again(client, person, editor):
+    certificate = a_certificate(required=1)
+    finish(person, certificate)
+    CertificateRequest.objects.create(user=person, certificate=certificate, issued_at=timezone.now(),
+                                      issued_by=editor, link="https://certs.example/1")
+    client.force_login(person)
+    assert ask(client).status_code == 409
+    assert CertificateRequest.objects.count() == 1
+
+
+def test_a_press_that_loses_the_race_creates_no_second_row(client, person, monkeypatch):
+    """Two presses at once: both pass the checks, the unique constraint lets one in."""
+    certificate = a_certificate(required=1)
+    finish(person, certificate)
+    client.force_login(person)
+    real = CertificateRequest.objects.filter
+
+    class Blind:
+        def exists(self):
+            return False
+
+    monkeypatch.setattr(CertificateRequest.objects, "filter",
+                        lambda *a, **k: Blind() if k.get("certificate") else real(*a, **k))
+    CertificateRequest.objects.create(user=person, certificate=certificate)
+    assert ask(client).status_code == 409
+    assert CertificateRequest.objects.count() == 1
+
+
+def test_an_unknown_or_unoffered_certificate_is_not_found(client, person):
+    finish(person, a_certificate("off", 1, active=False))
+    client.force_login(person)
+    assert ask(client, "nope").status_code == 404
+    assert ask(client, "off").status_code == 404
+
+
+def test_asking_needs_a_sign_in(client, db):
+    a_certificate()
+    assert ask(client).status_code == 401
+
+
+def test_an_ask_is_always_the_signed_in_person_s(client, person, other):
+    certificate = a_certificate(required=1)
+    finish(other, certificate)
+    client.force_login(person)
+    assert ask(client).status_code == 409
+    assert not CertificateRequest.objects.exists()
+
+
+def test_a_person_sees_only_their_own_ask(client, person, other):
+    certificate = a_certificate(required=1)
+    finish(person, certificate)
+    finish(other, certificate)
+    client.force_login(other)
+    ask(client)
+    client.force_login(person)
+    assert row(client, "advocate")["state"] == "ready"
+
+
+def test_the_card_stays_when_the_only_progress_is_an_ask(client, person):
+    """Tasks gone after the ask: the ask is still something to show."""
+    certificate = a_certificate(required=1)
+    CertificateRequest.objects.create(user=person, certificate=certificate)
+    client.force_login(person)
+    assert row(client, "advocate")["state"] == "requested"
