@@ -206,6 +206,13 @@ file), so it has a heading of its own and the editor's button in the same row.
 A card inside the Amplify section, under the posts: the asks a volunteer can put to a
 company. An ask holds the company, the facts, and a quote that is a starting point.
 
+The editor also writes three optional fields, all blank for an older ask: `region` (where the
+company operates), `reason` (why we ask it, up to 300 characters) and `facts_checked_on` (a
+date, not in the future). The card shows the region under the company's name, the date as
+"Facts checked <date>", and the ask's `link` as "Source". The reason is context for the
+volunteer, set apart above the quote: it is never words to post, and the two share buttons
+never carry it, the region or the source. A field that is empty draws nothing.
+
 The quote is a starting point, not words to paste. The volunteer changes it in their own
 words, and the two buttons — "Post to Bluesky" and "Post to X" — carry what they wrote.
 Before they have written anything, they carry the editor's quote.
