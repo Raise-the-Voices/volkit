@@ -88,14 +88,14 @@
       return input ? input.value : '';
     };
     var tags = text('tags').split(',').map(function (tag) { return tag.trim(); }).filter(Boolean);
-    var certificate = field('counts_toward_certificate');
+    var certificate = field('certificate');
     return {
       title: text('title'),
       description: text('description'),
       team: text('team'),
       tags: tags,
       minutes: Number(text('minutes')),
-      counts_toward_certificate: certificate ? certificate.checked : false,
+      certificate: certificate && certificate.value ? certificate.value : null,
       url: text('url'),
     };
   }
@@ -149,6 +149,7 @@
       this.canEdit = !!(data && data.can_edit);
       this.help = (data && data.help) || null;
       this.tasks = (data && Array.isArray(data.tasks)) ? data.tasks : [];
+      this.certificates = (data && Array.isArray(data.certificates)) ? data.certificates : [];
       this.boardTasks = (data && Array.isArray(data.board_tasks)) ? data.board_tasks : [];
       // Where the board is: the address a volunteer picks another task from.
       // The board owns the tasks, so the link points there. No address, no link.
@@ -305,7 +306,11 @@
         if (task.team) meta.appendChild(chip(task.team, 'team'));
         (task.tags || []).forEach(function (tag) { meta.appendChild(chip(tag, 'tag')); });
         meta.appendChild(chip(minutes(task.minutes), 'time'));
-        if (task.counts_toward_certificate) meta.appendChild(chip('Counts toward your certificate', 'certificate'));
+        if (task.certificate) {
+          meta.appendChild(chip(task.certificate_name
+            ? 'Counts toward your ' + task.certificate_name + ' certificate'
+            : 'Counts toward your certificate', 'certificate'));
+        }
       }
       if (meta.childNodes.length) li.appendChild(meta);
 
@@ -607,11 +612,34 @@
       set('tags', task ? (task.tags || []).join(', ') : '');
       set('minutes', task ? task.minutes : 30);
       set('url', task ? task.url : '');
-      var certificate = form.querySelector('[name="counts_toward_certificate"]');
-      if (certificate) certificate.checked = task ? !!task.counts_toward_certificate : true;
+      this.fillCertificates(form, task ? task.certificate : null);
       this.dialog.showModal();
       var first = form.querySelector('[name="title"]');
       if (first) first.focus();
+    }
+
+    // The certificates a task can count toward, as the editor's list says them.
+    // With none to choose, the field is not on the form and a task counts toward
+    // none. A task that counts toward one that is no longer offered keeps it: it
+    // is still a choice, so saving the form does not quietly take it away.
+    fillCertificates(form, chosen) {
+      var field = form.querySelector('[data-next-certificate-field]');
+      var select = form.querySelector('[name="certificate"]');
+      if (!field || !select) return;
+      var options = [{ slug: '', name: 'No certificate' }].concat(
+        (this.certificates || []).map(function (one) { return { slug: one.slug, name: one.name }; }));
+      if (chosen && !options.some(function (one) { return one.slug === chosen; })) {
+        options.push({ slug: chosen, name: chosen });
+      }
+      select.replaceChildren();
+      options.forEach(function (one) {
+        var option = document.createElement('option');
+        option.value = one.slug;
+        option.textContent = one.name;
+        select.appendChild(option);
+      });
+      select.value = chosen || '';
+      field.hidden = options.length < 2;
     }
 
     closeForm() {

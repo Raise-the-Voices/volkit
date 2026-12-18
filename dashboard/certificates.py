@@ -2,26 +2,26 @@
 are on the way to what is next.
 
 Everything here is this app's own record: the onboarding steps they ticked
-(OnboardingState) and the tasks they took on that count toward a certificate
-(TaskClaim and Task). Nothing is copied from another system, and nothing is
-invented: a certificate that has not been earned is not shown as earned.
+(OnboardingState), the tasks they finished that count toward a certificate
+(TaskClaim and Task.certificate) and their asks for one (CertificateRequest).
+Nothing is copied from another system, and nothing is invented: a certificate
+that has not been earned is not shown as earned.
 
-The credentials themselves are issued through LinkedTrust, and this app holds no
-record of one. The card says what this app knows — what has been earned, and how
-far along the next one is — and offers no link to a credential that does not
-exist here.
+A task certificate is a row an admin edits (Certificate): its name and how many
+of its tasks a volunteer finishes before they can ask for it. The staff issue it
+on /certificates/requests/ and paste the link to it wherever it lives. Issued is
+read from the request row and never worked out again, so a task that is deleted
+or taken back later does not take it away.
 """
 
+from django.db.models import Count
 from django.urls import path
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from .models import OnboardingState, TaskClaim
+from .models import Certificate, CertificateRequest, OnboardingState, TaskClaim
 from .onboarding import onboarding
-
-# The number of case tasks that earn the Case Advocate certificate.
-CASE_ADVOCATE_TASKS = 5
 
 # The name the onboarding certificate is known by.
 VOLUNTEER_NAME = "Volunteer, Raise the Voices"
@@ -52,39 +52,69 @@ def _onboarding_certificate(user):
     }
 
 
-def case_advocate_progress(user):
-    """How many of the Case Advocate tasks this person has done, and how many there are.
+def certificate_progress(user, certificate):
+    """How many of the certificate's tasks this person has finished, and how many
+    it takes.
 
-    Only the tasks that count toward a certificate count here, and only the ones
-    that are done: a certificate is for work that was finished, not for work
-    that was taken on."""
+    Only the tasks that point at the certificate count, and only the ones that
+    are done: a certificate is for work that was finished, not for work that was
+    taken on."""
     done = TaskClaim.objects.filter(
-        user=user, task__counts_toward_certificate=True,
-        completed_at__isnull=False).count()
-    return {"done": min(done, CASE_ADVOCATE_TASKS), "target": CASE_ADVOCATE_TASKS}
+        user=user, task__certificate=certificate, completed_at__isnull=False).count()
+    return {"done": min(done, certificate.tasks_required), "target": certificate.tasks_required}
 
 
-def _case_advocate_certificate(user):
-    """The Case Advocate certificate: how many of its tasks the person has done."""
-    progress = case_advocate_progress(user)
-    return {
-        "id": "case-advocate",
-        "name": "Case Advocate",
-        "state": "earned" if progress["done"] >= CASE_ADVOCATE_TASKS else "in_progress",
-        "note": f"Earned by completing {CASE_ADVOCATE_TASKS} case tasks.",
+def _words(state, certificate):
+    """What a task certificate's row says about itself."""
+    n = certificate.tasks_required
+    tasks = f"{n} task" if n == 1 else f"{n} tasks"
+    if state == "issued":
+        return "Issued by the team."
+    if state == "requested":
+        return "Asked for. The team will issue it."
+    if state == "ready":
+        return f"You finished {tasks}. You can ask for it now."
+    return certificate.description or f"Finish {tasks} to ask for it."
+
+
+def _task_certificate(certificate, done, request):
+    """One task certificate: how far along it is, and where the ask stands."""
+    if request is not None:
+        state = "issued" if request.issued_at else "requested"
+    elif done >= certificate.tasks_required:
+        state = "ready"
+    else:
+        state = "in_progress"
+    row = {
+        "id": certificate.slug,
+        "name": certificate.name,
+        "state": state,
+        "note": _words(state, certificate),
         "earned_at": None,
-        "progress": progress["done"],
-        "target": progress["target"],
+        "progress": min(done, certificate.tasks_required),
+        "target": certificate.tasks_required,
     }
+    if state == "issued":
+        row["issued_at"] = request.issued_at.isoformat()
+        row["link"] = request.link
+    return row
 
 
 def certificates(user):
     """The person's certificates, and whether there is anything to show.
 
+    The onboarding certificate first, then one row for each active certificate.
     Nothing to show is nothing to show: a person who has not started anything
-    gets no card, and the card hides."""
-    rows = [_onboarding_certificate(user), _case_advocate_certificate(user)]
-    if all(row["progress"] == 0 for row in rows):
+    and has asked for nothing gets no card, and the card hides."""
+    counts = dict(
+        TaskClaim.objects.filter(user=user, completed_at__isnull=False, task__certificate__isnull=False)
+        .values_list("task__certificate").annotate(n=Count("id")))
+    requests = {r.certificate_id: r for r in CertificateRequest.objects.filter(user=user)}
+    rows = [_onboarding_certificate(user)]
+    for certificate in Certificate.objects.filter(active=True):
+        rows.append(_task_certificate(
+            certificate, counts.get(certificate.id, 0), requests.get(certificate.id)))
+    if all(row["progress"] == 0 and row["state"] not in ("requested", "issued") for row in rows):
         return []
     return rows
 

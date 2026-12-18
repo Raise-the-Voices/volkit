@@ -30,7 +30,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from .board import board_tasks
-from .models import (MINUTES_MAX, MINUTES_MIN, TAG_MAX, TAGS_MAX, Task,
+from .models import (MINUTES_MAX, MINUTES_MIN, TAG_MAX, TAGS_MAX, Certificate, Task,
                      TaskClaim)
 from .security import IsEditor
 from .session import name_of
@@ -80,6 +80,9 @@ class TaskSerializer(serializers.ModelSerializer):
     )
     minutes = serializers.IntegerField(min_value=MINUTES_MIN, max_value=MINUTES_MAX,
                                        required=False, allow_null=True)
+    certificate = serializers.SlugRelatedField(
+        slug_field="slug", queryset=Certificate.objects.all(), allow_null=True, required=False)
+    certificate_name = serializers.SerializerMethodField()
     id = serializers.SerializerMethodField()
     source = serializers.SerializerMethodField()
     claimed = serializers.SerializerMethodField()
@@ -91,9 +94,9 @@ class TaskSerializer(serializers.ModelSerializer):
     class Meta:
         model = Task
         fields = ["id", "source", "title", "description", "team", "tags", "minutes",
-                  "counts_toward_certificate", "url", "order", "active", "claimed",
+                  "certificate", "certificate_name", "url", "order", "active", "claimed",
                   "claimed_by", "completed", "completed_by", "page_url"]
-        read_only_fields = ["id", "source", "order", "active", "claimed", "claimed_by",
+        read_only_fields = ["id", "source", "certificate_name", "order", "active", "claimed", "claimed_by",
                             "completed", "completed_by", "page_url"]
 
     def get_id(self, task):
@@ -106,6 +109,10 @@ class TaskSerializer(serializers.ModelSerializer):
     def get_source(self, task):
         """Where the task came from: this app's own list."""
         return LOCAL
+
+    def get_certificate_name(self, task):
+        """What the certificate is called, or nothing: the task counts toward none."""
+        return task.certificate.name if task.certificate else ""
 
     def get_claimed(self, task):
         """Whether this person has taken this task on."""
@@ -228,7 +235,7 @@ class TaskListView(APIView):
         return super().get_permissions()
 
     def get(self, request):
-        tasks = list(Task.objects.filter(active=True))
+        tasks = list(Task.objects.filter(active=True).select_related("certificate"))
         holders = holders_of(tasks)
         # What is next stays on top: the open tasks first, the done ones after,
         # each part in the model's own order. This is the one place that
@@ -247,6 +254,10 @@ class TaskListView(APIView):
             "board_tasks": board,
             "tasks": local,
             "can_edit": request.user.is_staff,
+            # What a task can count toward: for the editor's form, and for nobody else.
+            "certificates": ([{"slug": c.slug, "name": c.name}
+                              for c in Certificate.objects.filter(active=True)]
+                             if request.user.is_staff else []),
             "help": help_contact(),
             "board_url": board_url(),
         })

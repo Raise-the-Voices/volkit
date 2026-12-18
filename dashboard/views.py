@@ -15,7 +15,7 @@ from ghost import client as ghost_client
 from . import amplify
 from .cards import cards_for, load_dashboard
 from .cases import stale_cases
-from .certificates import case_advocate_progress, certificates
+from .certificates import certificate_progress, certificates
 from .models import (App, CompanyAsk, OnboardingState, PostShare, ShareablePost,
                      Task, TaskClaim)
 from .net import url_host, url_origin
@@ -176,6 +176,7 @@ def task_page(request, pk):
         return redirect_to_login(request.get_full_path(), "/auth/login/")
     task = get_object_or_404(Task, pk=pk)
     claim = TaskClaim.objects.filter(task=task).select_related("user").first()
+    certificate = task.certificate if task.certificate and task.certificate.active else None
     holder = claim.user if claim else None
     holder_name = name_of(holder) if holder else ""
     is_holder = bool(claim and claim.user_id == request.user.id)
@@ -188,10 +189,11 @@ def task_page(request, pk):
         "status": task_status(claim, holder_name, is_holder),
         "board_host": url_host(task.url),
         "board_url": board_url(),
-        # The volunteer's own progress: how many of the certificate's tasks
-        # they have done. Nobody else's progress is shown.
-        "progress": (case_advocate_progress(request.user)
-                     if task.counts_toward_certificate else None),
+        # The certificate the task counts toward, and the volunteer's own
+        # progress on it: how many of its tasks they have done. Nobody else's
+        # progress is shown. A task with no certificate says nothing of one.
+        "certificate": certificate,
+        "progress": certificate_progress(request.user, certificate) if certificate else None,
     })
 
 

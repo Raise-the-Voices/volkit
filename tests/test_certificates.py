@@ -15,7 +15,7 @@ from django.contrib.auth import get_user_model
 from django.utils import timezone
 
 from dashboard import certificates, views
-from dashboard.models import OnboardingState, Task, TaskClaim
+from dashboard.models import Certificate, OnboardingState, Task, TaskClaim
 from dashboard.onboarding import onboarding_list
 
 from conftest import EMBED
@@ -38,10 +38,15 @@ def component_tests():
         pytest.fail("the component's own tests failed:\n" + result.stdout + result.stderr)
 
 
+def case_advocate():
+    """The Case Advocate certificate: the migration made it, five tasks."""
+    return Certificate.objects.get(slug="case-advocate")
+
+
 def a_task(counts=True):
-    """A task, and whether it counts toward a certificate."""
+    """A task, and whether it counts toward Case Advocate."""
     return Task.objects.create(title="Write the report", description="It is short.",
-                               counts_toward_certificate=counts)
+                               certificate=case_advocate() if counts else None)
 
 
 def done_task(person, counts=True):
@@ -215,13 +220,14 @@ def test_a_task_that_is_not_finished_does_not_count(client, person):
     assert client.get("/api/me/certificates/").json()["certificates"] == []
 
 
-def test_five_case_tasks_earn_the_certificate(client, person):
-    for _ in range(certificates.CASE_ADVOCATE_TASKS):
+def test_five_case_tasks_make_the_certificate_ready_to_ask_for(client, person):
+    """Finishing the tasks no longer says "earned": it says the person can ask."""
+    for _ in range(case_advocate().tasks_required):
         done_task(person)
     client.force_login(person)
     row = _row(client, "case-advocate")
-    assert row["state"] == "earned"
-    assert row["progress"] == certificates.CASE_ADVOCATE_TASKS
+    assert row["state"] == "ready"
+    assert row["progress"] == case_advocate().tasks_required
 
 
 def test_one_person_s_progress_is_not_another_s(client, person, other):

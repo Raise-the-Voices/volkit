@@ -189,7 +189,6 @@ class Task(models.Model):
         default=30,
         validators=[MinValueValidator(MINUTES_MIN), MaxValueValidator(MINUTES_MAX)],
         help_text="How long it takes, in minutes.")
-    counts_toward_certificate = models.BooleanField(default=True, help_text="Whether it counts toward the volunteer's certificate.")
     certificate = models.ForeignKey(
         "Certificate", null=True, blank=True, on_delete=models.SET_NULL, related_name="tasks",
         help_text="The certificate this task counts toward. Empty: it counts toward none.")
