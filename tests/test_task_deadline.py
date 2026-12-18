@@ -171,3 +171,35 @@ def test_the_detail_and_the_save_carry_the_same_facts(client, editor):
     client.force_login(editor)
     got = client.get(f"{LIST}{task.id}/").json()
     assert (got["due_on"], got["overdue"]) == (day(-1).isoformat(), True)
+
+
+# --- The task's own page. --------------------------------------------------------
+
+def page(client, who, task):
+    client.force_login(who)
+    return client.get(f"/tasks/{task.id}/").content.decode()
+
+
+def test_the_page_gives_the_day_and_whether_it_is_overdue(client, people):
+    task = a_task(due=day(-3))
+    html = page(client, people[0], task)
+    assert f'data-due="{day(-3).isoformat()}"' in html
+    assert 'data-overdue="1"' in html and 'data-past-due="1"' in html
+
+
+def test_the_page_of_a_task_not_yet_due_is_not_overdue(client, people):
+    html = page(client, people[0], a_task(due=day(4)))
+    assert 'data-overdue="0"' in html and 'data-past-due="0"' in html
+
+
+def test_the_page_of_a_task_with_no_date_says_nothing_of_one(client, people):
+    html = page(client, people[0], a_task(due=None))
+    assert "data-due" not in html and "data-overdue" not in html
+
+
+def test_the_page_of_a_finished_task_is_not_overdue_but_remembers_the_day(client, people):
+    task = a_task(due=day(-3))
+    post(client, people[0], f"{LIST}{task.id}/claim/")
+    post(client, people[0], f"{LIST}{task.id}/complete/")
+    html = page(client, people[0], task)
+    assert 'data-overdue="0"' in html and 'data-past-due="1"' in html

@@ -58,6 +58,15 @@
     return 'About ' + value + (value === 1 ? ' minute' : ' minutes');
   }
 
+  // "2027-01-14" as "14 Jan 2027". The date is read as written, so no clock
+  // or time zone can move it a day.
+  var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  function dueLabel(iso) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || '');
+    if (!m || !MONTHS[Number(m[2]) - 1]) return '';
+    return 'Due ' + Number(m[3]) + ' ' + MONTHS[Number(m[2]) - 1] + ' ' + m[1];
+  }
+
   // How many places a task of several has taken, and how many are done. A task
   // of one place says nothing here: its holder is named instead.
   function places(task) {
@@ -325,6 +334,23 @@
       }
       if (meta.childNodes.length) li.appendChild(meta);
 
+      // The day it is due, and "Overdue" beside it when the server says so. A
+      // task with no date draws nothing.
+      if (!isBoard && dueLabel(task.due_on)) {
+        var due = document.createElement('p');
+        due.className = 'next-due';
+        var when = document.createElement('span');
+        when.textContent = dueLabel(task.due_on);
+        due.appendChild(when);
+        if (task.overdue) {
+          var late = document.createElement('span');
+          late.className = 'next-overdue';
+          late.textContent = 'Overdue';
+          due.appendChild(late);
+        }
+        li.appendChild(due);
+      }
+
       li.appendChild(isBoard ? this.boardActions(task) : this.actions(task));
       return li;
     }
@@ -534,6 +560,7 @@
       this.kit.request(this, 'POST', '/api/tasks/' + pkOf(task) + '/complete/', {})
         .then(function () {
           task.completed = true;
+          task.overdue = false;
           task.done_count = (task.done_count || 0) + 1;
           host.say('The task is done.');
           host.paint();
@@ -549,6 +576,7 @@
         .then(function () {
           task.completed = false;
           task.completed_by = null;
+          task.overdue = !!task.past_due;
           task.done_count = Math.max(0, (task.done_count || 0) - 1);
           host.say('The task is not marked as done any more.');
           host.paint();

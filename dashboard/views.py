@@ -24,7 +24,7 @@ from .people import BATCH_LIMIT, EXACT_EMAIL, add_person, board_on, crm_on, hand
 from .session import name_of
 from .team import my_team
 from . import tasks as task_views
-from .tasks import board_url, standing
+from .tasks import board_url, past_due, standing
 
 
 def site_has_posts():
@@ -202,6 +202,8 @@ def task_page(request, pk):
         "taken": stand["taken"],
         "done_count": stand["done_count"],
         "full": stand["full"],
+        "overdue": stand["overdue"],
+        "past_due": past_due(task),
         "holder_name": holder_name,
         "is_holder": is_holder,
         "is_held": claim is not None,

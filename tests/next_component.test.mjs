@@ -157,6 +157,9 @@ function aTask(over) {
     completed_by: null,
     page_url: 'http://testserver/tasks/7/',
     capacity: 1,
+    due_on: null,
+    overdue: false,
+    past_due: false,
     taken: 0,
     done_count: 0,
     full: false,
@@ -933,4 +936,54 @@ test('the editor`s form carries the number of places', async () => {
   assert.equal(input.value, 1, 'a new task starts with one place');
   host.openForm(host.tasks[0]);
   assert.equal(input.value, 4);
+});
+
+
+// --- The deadline ---------------------------------------------------------------
+
+const dueOf = (host, id) => rowOf(host, id).querySelector('.next-due');
+
+test('a task with no date draws no deadline line', async () => {
+  const { host } = await mount({ answer: anAnswer([aTask()]) });
+  assert.equal(dueOf(host, 'local:7'), null);
+  assert.equal(host.querySelector('.next-overdue'), null);
+});
+
+test('a task with a date says when it is due, in English, with no Overdue', async () => {
+  const { host } = await mount({ answer: anAnswer([aTask({ due_on: '2027-01-14' })]) });
+  assert.equal(dueOf(host, 'local:7').children[0].textContent, 'Due 14 Jan 2027');
+  assert.equal(host.querySelector('.next-overdue'), null);
+});
+
+test('the day is not moved by a clock: the first and the last of the year', async () => {
+  const first = await mount({ answer: anAnswer([aTask({ due_on: '2027-01-01' })]) });
+  assert.equal(dueOf(first.host, 'local:7').children[0].textContent, 'Due 1 Jan 2027');
+  const last = await mount({ answer: anAnswer([aTask({ due_on: '2026-12-31' })]) });
+  assert.equal(dueOf(last.host, 'local:7').children[0].textContent, 'Due 31 Dec 2026');
+});
+
+test('an overdue task says Overdue beside the day, and can still be claimed', async () => {
+  const { host } = await mount({
+    answer: anAnswer([aTask({ due_on: '2026-12-01', overdue: true, past_due: true })]),
+  });
+  assert.equal(dueOf(host, 'local:7').querySelector('.next-overdue').textContent, 'Overdue');
+  assert.ok(buttonNamed(host, 'Claim this task'));
+});
+
+test('finishing an overdue task drops the label, and undoing brings it back', async () => {
+  const { host } = await mount({
+    answer: anAnswer([aTask({ claimed: true, due_on: '2026-12-01', overdue: true, past_due: true })]),
+  });
+  buttonNamed(host, 'Mark as done').click();
+  await settle();
+  assert.equal(host.querySelector('.next-overdue'), null);
+  assert.equal(dueOf(host, 'local:7').children[0].textContent, 'Due 1 Dec 2026');
+  buttonNamed(host, 'undo done').click();
+  await settle();
+  assert.ok(host.querySelector('.next-overdue'));
+});
+
+test('a date that is not a date draws nothing', async () => {
+  const { host } = await mount({ answer: anAnswer([aTask({ due_on: 'soon' })]) });
+  assert.equal(dueOf(host, 'local:7'), null);
 });
