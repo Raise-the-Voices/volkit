@@ -455,6 +455,7 @@ of the board's items (an open task, or a story with no task to do) are this pers
 channel the team talks in, the name of the person to ask. The page you are on has a ground
 of its own.
 Its facts come from `GET /api/nav/`: `site`, `places`, `me`, `login_url`, `tools`.
+`me.links` is the server's list of staff pages for the account menu, under the name and above Sign out, headed "For editors": empty for a volunteer, so the menu is as it was; for `is_staff` the certificate requests (with the number still open) and the finished tasks; the Django admin only for a superuser or someone with a `dashboard` permission. "Add people" stays a place in the bar.
 `dashboard/nav.py` holds who is signed in and the notes; `dashboard/navtools.py` holds the
 places, each one from a setting or from the onboarding guide's own URL, and the kind of
 each. A tool with no URL is left out. One address is one link: a place whose address the

@@ -67,7 +67,7 @@ Endpoints, scopes and the flow: `trust_claim_backend/docs/sso-integration.md`.
 | `/static/embed/nav.js` | `<site-nav data-up="<this app>">`: the nav bar, for any other app to mount so everything looks like one place |
 | `/static/embed/theme.css` | The `--theme-*` variables |
 | `/static/embed/grid.js` | `<dashboard-grid>`, the arrangeable dashboard |
-| `/api/nav/` | The nav bar's facts: `site`, `places`, `me`, `login_url`, `tools` |
+| `/api/nav/` | The nav bar's facts: `site`, `places`, `me` (with `links`: the staff pages a person may open), `login_url`, `tools` |
 | `/api/logout/` | POST with `X-Embed: 1`: sign out, from the nav on any page |
 | `/api/me/layouts/<dashboard>/` | GET, PUT, DELETE the person's arrangement |
 | `/api/me/onboarding/` | GET, POST the person's own onboarding: the list, their ticks, the certificate's state |
@@ -368,7 +368,7 @@ the address keeps its place in the row. A seeded place the settings name takes t
 address the setting gives it, so a development seed points at the development places
 and a deployment at the live ones.
 
-`GET /api/nav/` gives the bar its facts: `site`, `places`, `me`, `login_url` and `tools`.
+`GET /api/nav/` gives the bar its facts: `site`, `places`, `me`, `login_url` and `tools`. `me.links` is a list of `{label, url, count?}` for the account menu's "For editors" group: empty for a volunteer; for staff, the certificate requests (`count` is the open ones) and the finished tasks, and the Django admin for a superuser or someone with a `dashboard` permission.
 `me` holds the person's name and, for a volunteer, the month they joined and their team
 when the board knows them one.
 
