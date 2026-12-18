@@ -64,9 +64,11 @@ class PostShareAdmin(admin.ModelAdmin):
 
 @admin.register(CompanyAsk)
 class CompanyAskAdmin(admin.ModelAdmin):
-    list_display = ("company", "active", "order", "updated_at")
+    list_display = ("company", "active", "order", "facts_checked_on", "updated_at")
     list_editable = ("active", "order")
     search_fields = ("company", "quote")
+    fields = ("company", "region", "reason", "facts", "facts_checked_on", "link",
+              "quote", "active", "order")
 
 
 @admin.register(CompanyAskDraft)
