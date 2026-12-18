@@ -233,7 +233,7 @@ something unreadable, the list is empty and the card hides. A card with nothing 
 not on the page.
 
 The list shows six cases at a time, with "Previous", the range ("7–12 of 165") and "Next"
-over it, so the pager stays where the pointer is. The page the person is on is kept in
+under it, right under the last row; the pager moves a little when pages differ in height. The page the person is on is kept in
 memory only, so a reload starts at the first page. With six cases or fewer there is no pager.
 
 The staleness steps — 30 days without a report is stale, 90 is urgent — are the cases
