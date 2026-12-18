@@ -15,7 +15,7 @@ from ghost import client as ghost_client
 from . import amplify
 from .cards import cards_for, load_dashboard
 from .cases import stale_cases
-from .certificates import certificate_progress, certificates
+from .certificates import certificate_progress, certificates, open_requests
 from .models import (CERT_LINK_MAX, App, CertificateRequest, CompanyAsk,
                      OnboardingState, PostShare, ShareablePost, Task, TaskClaim)
 from .net import url_host, url_origin
@@ -117,6 +117,10 @@ def dashboard(request, dashboard="home"):
         # show, so a card with nothing never flashes a placeholder and then
         # goes.
         "has_certificates": bool(certificates(request.user)),
+        # What the staff have to do: the asks for a certificate nobody has issued.
+        # Read for the staff only, so a volunteer's page makes no such query and
+        # the card is not in their HTML at all.
+        "cert_requests_waiting": open_requests() if request.user.is_staff else 0,
         "has_cases": bool(stale_cases()),
         # An editor keeps the team card with an empty team: the card is where
         # the first member is put on it.
