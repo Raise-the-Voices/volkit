@@ -142,7 +142,16 @@ the secret unset, the write answers 503 and the card does not offer **Add a memb
 who signs in with no role is a volunteer, and admins are named by the developer.
 
 No CRM user is made from the card. The CRM is added from the **Add people** page, which
-is the place that knows about all three.
+is the place that knows about all three. Beside **Add a member** the card shows an **Add people**
+link to `/people/` on VolKit's own origin (`data-up`), only when `can_edit` is true; the page
+still answers 403 to anyone who is not staff.
+
+The **Add people** page has a "Back to the dashboard" link at the top. Under each person whose
+VolKit step succeeded it shows a read-only message to copy: the site's name, the start link and
+the exact email to sign in with. It says nothing of the CRM or the board, and no email is sent.
+The lede and every message say to sign in with that exact email: another email makes a separate
+account that does not see the person's team or tasks. A person whose VolKit step failed gets no
+message.
 
 The roster is found by the person's own email address, and only when the sign-in said the
 email is verified. A write lets the roster this app holds go, so the card never shows a
