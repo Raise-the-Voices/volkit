@@ -151,7 +151,7 @@ main.page { flex: 1 0 auto; }
    line is beside the content and never inside it. The content follows the rail
    at once: the room between them is the tick at each band's head, not a gap. */
 .dash-cols { display: grid; grid-template-columns: auto var(--theme-shape-tree-stem) minmax(0, 1fr); gap: 0; align-items: start; }
-.dash-side { position: sticky; top: var(--theme-space-16); margin-right: var(--theme-space-12); }
+.dash-side { position: sticky; top: var(--theme-space-16); margin-right: var(--theme-space-12); display: grid; gap: var(--theme-space-12); }
 /* The heading row: the page's name on the left, the grid's own controls on the
    right, above both columns. On a narrow screen the controls wrap to a row of
    their own, still at the right. */
