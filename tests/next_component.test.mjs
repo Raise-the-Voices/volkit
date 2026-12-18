@@ -74,6 +74,9 @@ async function mount({ answer, canEdit = false, banded = false } = {}) {
   const title = page.document.createElement('input');
   title.setAttribute('name', 'title');
   fields.appendChild(title);
+  const capacity = page.document.createElement('input');
+  capacity.setAttribute('name', 'capacity');
+  fields.appendChild(capacity);
   actions.appendChild(remove);
   form.appendChild(fields);
   form.appendChild(actions);
@@ -153,6 +156,10 @@ function aTask(over) {
     completed: false,
     completed_by: null,
     page_url: 'http://testserver/tasks/7/',
+    capacity: 1,
+    taken: 0,
+    done_count: 0,
+    full: false,
   }, over);
 }
 
@@ -834,4 +841,96 @@ test('the button in the section opens the form when there is no band', async () 
   add.click();
   await settle();
   assert.equal(host.dialog.open, true, 'the form did not open');
+});
+
+
+// --- A task of several places -------------------------------------------------
+
+const placesOf = (host, id) => rowOf(host, id).querySelector('.next-chip-places');
+
+test('a task of one place shows no count', async () => {
+  const { host } = await mount({ answer: anAnswer([aTask({ taken: 1, full: true, claimed_by: { name: 'Sam', is_you: false } })]) });
+  assert.equal(placesOf(host, 'local:7'), null);
+});
+
+test('a task of several places says how many are taken', async () => {
+  const { host } = await mount({ answer: anAnswer([aTask({ capacity: 5, taken: 3 })]) });
+  assert.equal(placesOf(host, 'local:7').textContent, '3 of 5 taken');
+  assert.ok(buttonNamed(host, 'Claim this task'), 'there is room, so there is a claim button');
+});
+
+test('the count says how many are done, when any are', async () => {
+  const { host } = await mount({ answer: anAnswer([aTask({ capacity: 5, taken: 3, done_count: 2 })]) });
+  assert.equal(placesOf(host, 'local:7').textContent, '3 of 5 taken \u00b7 2 done');
+});
+
+test('a full task shows, with a disabled "Full" and no claim button', async () => {
+  const { host } = await mount({ answer: anAnswer([aTask({ capacity: 3, taken: 3, full: true })]) });
+  assert.ok(rowOf(host, 'local:7'), 'a full task is still on the list');
+  assert.equal(buttonNamed(host, 'Claim this task'), null);
+  const full = buttonNamed(host, 'Full');
+  assert.ok(full, 'there is no Full button');
+  assert.equal(full.disabled, true);
+  assert.equal(host.querySelector('.next-taken'), null, 'a group task names nobody');
+});
+
+test('a holder of a full group task keeps their own buttons', async () => {
+  const { host } = await mount({
+    answer: anAnswer([aTask({ capacity: 3, taken: 3, full: false, claimed: true,
+                              claimed_by: { name: 'Me', is_you: true } })]),
+  });
+  assert.equal(buttonNamed(host, 'Full'), null);
+  assert.ok(buttonNamed(host, 'Mark as done'));
+  assert.ok(buttonNamed(host, 'release it'));
+});
+
+test('claiming the last place turns the count up and keeps the holder`s buttons', async () => {
+  const { host } = await mount({ answer: anAnswer([aTask({ capacity: 2, taken: 1 })]) });
+  buttonNamed(host, 'Claim this task').click();
+  await settle();
+  assert.equal(placesOf(host, 'local:7').textContent, '2 of 2 taken');
+  assert.ok(buttonNamed(host, 'Mark as done'));
+  assert.equal(buttonNamed(host, 'Full'), null, 'the holder is not shut out');
+});
+
+test('a place that went while the page was open turns the button to Full', async () => {
+  const { host, kit } = await mount({ answer: anAnswer([aTask({ capacity: 2, taken: 1 })]) });
+  kit.request = () => Promise.reject({ status: 409, data: { full: true, taken: 2, capacity: 2 } });
+  buttonNamed(host, 'Claim this task').click();
+  await settle();
+  assert.equal(placesOf(host, 'local:7').textContent, '2 of 2 taken');
+  assert.equal(buttonNamed(host, 'Full').disabled, true);
+  assert.equal(host.querySelector('.next-taken'), null);
+});
+
+test('letting go and finishing move the counts', async () => {
+  const { host } = await mount({
+    answer: anAnswer([aTask({ capacity: 3, taken: 2, claimed: true })]),
+  });
+  buttonNamed(host, 'Mark as done').click();
+  await settle();
+  assert.equal(placesOf(host, 'local:7').textContent, '2 of 3 taken \u00b7 1 done');
+  buttonNamed(host, 'undo done').click();
+  await settle();
+  assert.equal(placesOf(host, 'local:7').textContent, '2 of 3 taken');
+  buttonNamed(host, 'release it').click();
+  await settle();
+  assert.equal(placesOf(host, 'local:7').textContent, '1 of 3 taken');
+});
+
+test('"Read more" still counts a full task among the waiting ones', async () => {
+  const { host } = await mount({
+    answer: anAnswer([aTask({ id: 'local:1' }), aTask({ id: 'local:2', capacity: 2, taken: 2, full: true })]),
+  });
+  assert.ok(buttonNamed(host, 'Read more (1 more)'));
+  assert.ok(rowOf(host, 'local:2'));
+});
+
+test('the editor`s form carries the number of places', async () => {
+  const { host } = await mount({ answer: anAnswer([aTask({ capacity: 4 })], { can_edit: true }) });
+  const input = host.form.querySelector('[name="capacity"]');
+  host.openForm(null);
+  assert.equal(input.value, 1, 'a new task starts with one place');
+  host.openForm(host.tasks[0]);
+  assert.equal(input.value, 4);
 });

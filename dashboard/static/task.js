@@ -49,6 +49,11 @@
       // Whether anybody holds the task. It is not the same as the name: a
       // holder with no name is still a holder.
       this.held = this.dataset.held === '1';
+      // The places, when the task has more than one: the counts, never names.
+      this.capacity = Number(this.dataset.capacity) || 1;
+      this.taken = Number(this.dataset.taken) || 0;
+      this.doneCount = Number(this.dataset.doneCount) || 0;
+      this.full = this.dataset.full === '1';
       this.status = document.createElement('p');
       this.status.className = 'task-status-line';
       this.status.setAttribute('role', 'status');
@@ -63,8 +68,14 @@
 
     // The row of buttons: what the volunteer can do with the task right now.
     paint() {
-      var host = this;
       this.row.replaceChildren();
+      this.buttons();
+      // The counts of a task of several places stand last in the row.
+      if (this.capacity > 1) this.row.appendChild(this.placesNote());
+    }
+
+    buttons() {
+      var host = this;
 
       if (this.claimed) {
         if (!this.completed) {
@@ -93,6 +104,23 @@
         return;
       }
 
+      if (this.capacity > 1) {
+        // A task of several places: a button, or "Full" when none is left.
+        var take = document.createElement('button');
+        take.type = 'button';
+        if (this.full) {
+          take.className = 'btn next-claimed next-full';
+          take.textContent = 'Full';
+          take.disabled = true;
+        } else {
+          take.className = 'btn';
+          take.textContent = 'Claim this task';
+          take.addEventListener('click', function () { host.claim(); });
+        }
+        this.row.appendChild(take);
+        return;
+      }
+
       if (this.held) {
         // Somebody else has it: there is nothing to press. A holder with no
         // name is still a holder, so the button does not come back.
@@ -116,6 +144,16 @@
       this.row.appendChild(claim);
     }
 
+    // "3 of 5 taken · 2 done": the counts, never names.
+    placesNote() {
+      var text = this.taken + ' of ' + this.capacity + ' taken';
+      if (this.doneCount > 0) text += ' · ' + this.doneCount + ' done';
+      var note = document.createElement('span');
+      note.className = 'task-places';
+      note.textContent = text;
+      return note;
+    }
+
     claim() {
       var host = this;
       this.say('Claiming the task…');
@@ -123,12 +161,17 @@
         .then(function () {
           host.claimed = true;
           host.held = true;
+          host.taken += 1;
           host.say('The task is yours.');
           host.paint();
         })
         .catch(function (error) {
           // Somebody else got there first: the server says who holds it.
-          if (error.status === 409 && error.data && error.data.claimed_by) {
+          if (error.status === 409 && host.capacity > 1) {
+            host.full = true;
+            if (error.data && typeof error.data.taken === 'number') host.taken = error.data.taken;
+            host.say('This task is full.', true);
+          } else if (error.status === 409 && error.data && error.data.claimed_by) {
             host.held = true;
             host.holder = error.data.claimed_by.name || '';
             host.say('Taken by ' + (host.holder || 'another volunteer') + '.', true);
@@ -147,6 +190,8 @@
           host.claimed = false;
           host.held = false;
           host.holder = '';
+          host.taken = Math.max(0, host.taken - 1);
+          host.full = false;
           host.say('The task is free again.');
           host.paint();
         })
@@ -166,6 +211,7 @@
       this.kit.request(this, 'POST', '/api/tasks/' + this.id + '/complete/', {})
         .then(function () {
           host.completed = true;
+          host.doneCount += 1;
           host.say('The task is done.');
           host.paint();
         })
@@ -179,6 +225,7 @@
       this.kit.request(this, 'DELETE', '/api/tasks/' + this.id + '/complete/', {})
         .then(function () {
           host.completed = false;
+          host.doneCount = Math.max(0, host.doneCount - 1);
           host.say('The task is not marked as done any more.');
           host.paint();
         })

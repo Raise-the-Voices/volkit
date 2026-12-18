@@ -15,6 +15,8 @@ export const LIMITS = {
   tagsMax: 5,
   minutesMin: 1,
   minutesMax: 480,
+  capacityMin: 1,
+  capacityMax: 500,
   certificateSlugMax: 50,
 };
 
@@ -47,6 +49,10 @@ export const taskSchema = z.object({
     .int('Say the whole minutes.')
     .min(LIMITS.minutesMin, `At least ${LIMITS.minutesMin} minute.`)
     .max(LIMITS.minutesMax, `At most ${LIMITS.minutesMax} minutes.`),
+  capacity: z.number({ invalid_type_error: 'Say how many people can take it.' })
+    .int('Say a whole number of people.')
+    .min(LIMITS.capacityMin, `At least ${LIMITS.capacityMin} person.`)
+    .max(LIMITS.capacityMax, `At most ${LIMITS.capacityMax} people.`),
   // The certificate the task counts toward: its slug, or none.
   certificate: z.string().max(LIMITS.certificateSlugMax).nullable(),
   url: z.string()

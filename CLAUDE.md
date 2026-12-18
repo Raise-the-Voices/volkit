@@ -261,9 +261,15 @@ the board. `dashboard/board.py` is the read:
 
 **"Added here"** holds this app's own list: the extra, urgent task the board does not
 carry. An editor (the staff of this app, `is_staff`) writes it; a volunteer reads it,
-claims a task, marks it done and lets it go until it is done. A task is held by one person at a
-time: the others see who holds it by name, so nobody works on the same task twice, and only
-the holder can let it go. A task that is done stays done: everyone sees "Done by <name>", the
+claims a task, marks it done and lets it go until it is done. A task has a capacity
+(`Task.capacity`, 1 to 500, default 1; the editor sets it in the admin and in the form). With 1
+it is held by one person at a time: the others see who holds it by name, so nobody works on the
+same task twice, and only the holder can let it go. With more, each person holds it with a claim
+of their own and finishes it on their own; the others see only counts (`taken`, `done_count`,
+`full`), never names, and a full task shows "Full" and stays on the list. The limit is kept by the
+claim view, which locks the task row and counts the claims; the database keeps only one claim per
+person and task. The capacity cannot be set below the claims a task has. A task that is done stays
+done: with one place everyone sees "Done by <name>", the
 server refuses to let it go (409), the holder can undo a done they marked by mistake (the task stays theirs and is open again), and the list puts the open tasks first and the done ones
 after, each in the model's order. Each list shows one task to begin with, so a long list does not
 stretch the page, and "Read more (N more)" opens the rest of both.
@@ -285,7 +291,8 @@ and the server checks it again.
 `/tasks/<id>/`: what a volunteer is to do, and what they can do with it. It is not a public
 page like a post's: it says who holds the task and whether it is done, so it needs a sign-in.
 The facts are the server's — the full description, the team, the tags, how long it takes, what
-it earns — and the actions are the volunteer's own: claim it, let it go, or mark it done.
+it earns — and the actions are the volunteer's own: claim it, let it go, or mark it done. A task of several places shows counts, no names, and
+"Full" when no place is left.
 `dashboard/static/task.js` is the row of buttons under them.
 
 A task that has been marked as done counts toward the certificate the editor chose for it

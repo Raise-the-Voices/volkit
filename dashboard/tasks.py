@@ -12,14 +12,15 @@ does not carry. An editor — the staff of this app — writes them; a volunteer
 reads the list, claims one, and lets it go until it is done. A task that is
 done stays done: it cannot be let go, and everyone sees who did it.
 
-A task is held by one volunteer at a time, so two people do not work on the same
-task. The holder's name is shown to the others, so nobody duplicates the work.
-A claim that has been finished carries the time it was finished at: that is what
-the staff read.
+A task has a capacity: how many people can take it, 1 by default. With 1 it is held
+by one volunteer at a time and the holder's name is shown to the others, so
+nobody duplicates the work. With more, each person holds it with a claim of
+their own and the others see only the counts, never names. A claim that has been
+finished carries the time it was finished at: that is what the staff read.
 """
 
 from django.conf import settings
-from django.db import IntegrityError, transaction
+from django.db import transaction
 from django.shortcuts import get_object_or_404
 from django.urls import path, reverse
 from django.utils import timezone
@@ -30,8 +31,10 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from .board import board_tasks
-from .models import (MINUTES_MAX, MINUTES_MIN, TAG_MAX, TAGS_MAX, Certificate, Task,
-                     TaskClaim)
+from django.core.exceptions import ValidationError
+
+from .models import (CAPACITY_MAX, CAPACITY_MIN, MINUTES_MAX, MINUTES_MIN, TAG_MAX,
+                     TAGS_MAX, Certificate, Task, TaskClaim, check_capacity)
 from .security import IsEditor
 from .session import name_of
 
@@ -80,6 +83,7 @@ class TaskSerializer(serializers.ModelSerializer):
     )
     minutes = serializers.IntegerField(min_value=MINUTES_MIN, max_value=MINUTES_MAX,
                                        required=False, allow_null=True)
+    capacity = serializers.IntegerField(min_value=CAPACITY_MIN, max_value=CAPACITY_MAX, required=False)
     certificate = serializers.SlugRelatedField(
         slug_field="slug", queryset=Certificate.objects.all(), allow_null=True, required=False)
     certificate_name = serializers.SerializerMethodField()
@@ -89,15 +93,27 @@ class TaskSerializer(serializers.ModelSerializer):
     claimed_by = serializers.SerializerMethodField()
     completed = serializers.SerializerMethodField()
     completed_by = serializers.SerializerMethodField()
+    taken = serializers.SerializerMethodField()
+    done_count = serializers.SerializerMethodField()
+    full = serializers.SerializerMethodField()
     page_url = serializers.SerializerMethodField()
 
     class Meta:
         model = Task
-        fields = ["id", "source", "title", "description", "team", "tags", "minutes",
+        fields = ["id", "source", "title", "description", "team", "tags", "minutes", "capacity",
                   "certificate", "certificate_name", "url", "order", "active", "claimed",
-                  "claimed_by", "completed", "completed_by", "page_url"]
+                  "claimed_by", "completed", "completed_by", "taken", "done_count", "full",
+                  "page_url"]
         read_only_fields = ["id", "source", "certificate_name", "order", "active", "claimed", "claimed_by",
-                            "completed", "completed_by", "page_url"]
+                            "completed", "completed_by", "taken", "done_count", "full", "page_url"]
+
+    def validate_capacity(self, value):
+        """The places cannot go below the people who hold the task: the model's own words."""
+        try:
+            check_capacity(self.instance, value)
+        except ValidationError as error:
+            raise serializers.ValidationError(error.messages)
+        return value
 
     def get_id(self, task):
         """The id of the row, named for where it came from.
@@ -114,25 +130,38 @@ class TaskSerializer(serializers.ModelSerializer):
         """What the certificate is called, or nothing: the task counts toward none."""
         return task.certificate.name if task.certificate else ""
 
+    def stand(self, task):
+        """What this reader is told about the task's claims."""
+        return standing(task, self.context.get("holders", {}).get(task.id, []), self.viewer)
+
     def get_claimed(self, task):
         """Whether this person has taken this task on."""
-        return task.id in self.context.get("claimed", ())
+        return self.stand(task)["claimed"]
 
     def get_claimed_by(self, task):
-        """Who holds this task. Nobody: it is free."""
-        return holder_of(self.context.get("holders", {}).get(task.id), self.viewer)
+        """Who holds this task: a task of one place says who; a group task says
+        only who the reader is, never the others. Nobody: it is free."""
+        return self.stand(task)["claimed_by"]
 
     def get_completed(self, task):
-        """Whether the task has been marked as done."""
-        claim = self.context.get("holders", {}).get(task.id)
-        return bool(claim and claim.completed_at)
+        """Whether the task has been marked as done (a group task: by this reader)."""
+        return self.stand(task)["completed"]
 
     def get_completed_by(self, task):
         """Who marked the task as done. Nobody: it is not done."""
-        claim = self.context.get("holders", {}).get(task.id)
-        if claim is None or not claim.completed_at:
-            return None
-        return holder_of(claim, self.viewer)
+        return self.stand(task)["completed_by"]
+
+    def get_taken(self, task):
+        """How many people hold the task."""
+        return self.stand(task)["taken"]
+
+    def get_done_count(self, task):
+        """How many of those have finished it."""
+        return self.stand(task)["done_count"]
+
+    def get_full(self, task):
+        """Whether every place is taken and this reader holds none of them."""
+        return self.stand(task)["full"]
 
     def get_page_url(self, task):
         """Where the task's own page is."""
@@ -205,23 +234,41 @@ def board_url():
     return url if url.startswith("https://") else ""
 
 
-def claimed_ids(user, tasks):
-    """The ids of the tasks this person has taken on."""
-    return set(TaskClaim.objects.filter(user=user, task__in=tasks).values_list("task_id", flat=True))
-
-
 def holders_of(tasks):
-    """Who holds each of these tasks: the task's id and its claim row.
-
-    A task is held by one person at a time, so there is one claim row for each
-    task that is held. They are read in one query for the whole list."""
+    """The claims on each of these tasks: the task's id and the list of claim
+    rows, read in one query for the whole list."""
     rows = TaskClaim.objects.filter(task__in=tasks).select_related("user")
-    return {row.task_id: row for row in rows}
+    held = {}
+    for row in rows:
+        held.setdefault(row.task_id, []).append(row)
+    return held
 
 
-def is_done(claim):
-    """Whether this claim row says its task was marked as done."""
-    return bool(claim and claim.completed_at)
+def standing(task, claims, viewer):
+    """What one reader is told about one task's claims.
+
+    A task of one place is held by one person, and everybody is told who: the
+    holder's name, and whether they finished. A task of several places tells
+    the reader only about themselves, and everybody else only as counts, so no
+    name is passed on. `completed` there means the reader's own finish; how
+    many have finished is `done_count`."""
+    mine = next((c for c in claims if viewer is not None and c.user_id == viewer.id), None)
+    shown = (claims[0] if claims else None) if task.capacity == 1 else mine
+    completed = bool(shown and shown.completed_at)
+    return {
+        "claimed": mine is not None,
+        "claimed_by": holder_of(shown, viewer),
+        "completed": completed,
+        "completed_by": holder_of(shown, viewer) if completed else None,
+        "taken": len(claims),
+        "done_count": sum(1 for c in claims if c.completed_at),
+        "full": len(claims) >= task.capacity and mine is None,
+    }
+
+
+def task_context(request, task):
+    """What the serializer needs to say a task's claims to this reader."""
+    return {"request": request, "holders": holders_of([task])}
 
 
 class TaskListView(APIView):
@@ -238,13 +285,15 @@ class TaskListView(APIView):
         tasks = list(Task.objects.filter(active=True).select_related("certificate"))
         holders = holders_of(tasks)
         # What is next stays on top: the open tasks first, the done ones after,
-        # each part in the model's own order. This is the one place that
-        # decides the order; the browser keeps the order it is given.
-        tasks = ([t for t in tasks if not is_done(holders.get(t.id))]
-                 + [t for t in tasks if is_done(holders.get(t.id))])
+        # each part in the model's own order. A task is done for the reader the
+        # way the row says: the holder's finish, or their own for a group task.
+        # This is the one place that decides the order; the browser keeps the
+        # order it is given.
+        finished = {t.id: standing(t, holders.get(t.id, []), request.user)["completed"] for t in tasks}
+        tasks = ([t for t in tasks if not finished[t.id]]
+                 + [t for t in tasks if finished[t.id]])
         local = TaskSerializer(tasks, many=True, context={
             "request": request,
-            "claimed": claimed_ids(request.user, tasks),
             "holders": holders,
         }).data
         board = BoardTaskSerializer(board_tasks(), many=True).data
@@ -265,7 +314,8 @@ class TaskListView(APIView):
     def post(self, request):
         serializer = TaskSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        return Response(TaskSerializer(serializer.save()).data, status=201)
+        task = serializer.save()
+        return Response(TaskSerializer(task, context=task_context(request, task)).data, status=201)
 
 
 class TaskDetailView(APIView):
@@ -280,17 +330,14 @@ class TaskDetailView(APIView):
 
     def get(self, request, pk):
         task = get_object_or_404(Task, pk=pk)
-        return Response(TaskSerializer(task, context={
-            "request": request,
-            "claimed": claimed_ids(request.user, [task]),
-            "holders": holders_of([task]),
-        }).data)
+        return Response(TaskSerializer(task, context=task_context(request, task)).data)
 
     def put(self, request, pk):
         task = get_object_or_404(Task, pk=pk)
         serializer = TaskSerializer(task, data=request.data)
         serializer.is_valid(raise_exception=True)
-        return Response(TaskSerializer(serializer.save()).data)
+        task = serializer.save()
+        return Response(TaskSerializer(task, context=task_context(request, task)).data)
 
     def delete(self, request, pk):
         get_object_or_404(Task, pk=pk).delete()
@@ -302,93 +349,104 @@ class TaskClaimView(APIView):
 
     A task that is done cannot be let go: the answer is a conflict.
 
-    A task is held by one person at a time. Another volunteer who asks for a
-    task that is held is told who holds it, and the answer is a conflict."""
+    A task holds as many people as its capacity says, one claim each; with the
+    default capacity of 1 it is held by one person at a time. The limit is kept
+    here, not by the database: the claim runs in a transaction that locks the
+    task's row while it counts the claims, so two people who ask for the last
+    place at the same moment are taken one after the other. A person who asks
+    for a task that is full is told so, and the answer is a conflict."""
 
     permission_classes = [IsAuthenticated]
 
     def post(self, request, pk):
-        task = get_object_or_404(Task, pk=pk, active=True)
-        held = TaskClaim.objects.filter(task=task).select_related("user").first()
-        if held is not None:
-            if held.user_id == request.user.id:
+        with transaction.atomic():
+            # The lock is on the task: whoever asks next waits for this count.
+            # (A database without row locks, SQLite, ignores it; Postgres,
+            # where this app runs, holds it until the transaction ends.)
+            task = get_object_or_404(Task.objects.select_for_update(), pk=pk, active=True)
+            claims = list(TaskClaim.objects.filter(task=task).select_related("user"))
+            mine = next((c for c in claims if c.user_id == request.user.id), None)
+            if mine is not None:
                 # The same claim asked for twice is the same claim.
-                return Response({"id": task.id, "claimed": True,
-                                 "claimed_by": holder_of(held, request.user),
-                                 "completed": bool(held.completed_at)})
-            raise Conflict({
-                "detail": "This task is taken by another volunteer.",
-                "id": task.id,
-                "claimed": False,
-                "claimed_by": holder_of(held, request.user),
-            })
-        try:
-            with transaction.atomic():
-                claim = TaskClaim.objects.create(user=request.user, task=task)
-        except IntegrityError:
-            # Two volunteers asked for the same task at the same time. The one
-            # that lost is told who holds it now.
-            held = TaskClaim.objects.filter(task=task).select_related("user").first()
-            raise Conflict({
-                "detail": "This task is taken by another volunteer.",
-                "id": task.id,
-                "claimed": False,
-                "claimed_by": holder_of(held, request.user),
-            })
-        return Response({"id": task.id, "claimed": True,
-                         "claimed_by": holder_of(claim, request.user),
+                return Response({"id": task.id, "claimed": True, "taken": len(claims),
+                                 "claimed_by": holder_of(mine, request.user)
+                                 if task.capacity == 1 else None,
+                                 "completed": bool(mine.completed_at)})
+            if len(claims) >= task.capacity:
+                # Plain JSON, so the counts reach the page as numbers.
+                return Response(full_answer(task, claims, request.user), status=409)
+            claim = TaskClaim.objects.create(user=request.user, task=task)
+        return Response({"id": task.id, "claimed": True, "taken": len(claims) + 1,
+                         "claimed_by": holder_of(claim, request.user)
+                         if task.capacity == 1 else None,
                          "completed": False})
 
     def delete(self, request, pk):
         task = get_object_or_404(Task, pk=pk)
-        held = TaskClaim.objects.filter(task=task).select_related("user").first()
-        if held is None:
-            # Nothing is held: there is nothing to let go of.
+        claims = list(TaskClaim.objects.filter(task=task))
+        mine = next((c for c in claims if c.user_id == request.user.id), None)
+        if mine is None:
+            if task.capacity == 1 and claims:
+                raise PermissionDenied("This task is held by another volunteer.")
+            # Nothing of theirs is held: there is nothing to let go of.
             return Response(status=204)
-        if held.user_id != request.user.id:
-            raise PermissionDenied("This task is held by another volunteer.")
-        if held.completed_at:
+        if mine.completed_at:
             # A task that is done stays done: letting it go would erase the
-            # completion and the certificate's credit, and free the task again.
+            # completion and the certificate's credit, and free the place again.
             raise Conflict({
                 "detail": "This task is done; it stays done.",
                 "id": task.id,
                 "completed": True,
             })
-        held.delete()
+        mine.delete()
         return Response(status=204)
+
+
+def full_answer(task, claims, viewer):
+    """What a person is told when the task has no place left.
+
+    A task of one place says who holds it, as it always has. A task of several
+    places says only the counts: nobody's name is passed on."""
+    answer = {"id": task.id, "claimed": False, "capacity": task.capacity,
+              "taken": len(claims), "full": True}
+    if task.capacity == 1:
+        answer["detail"] = "This task is taken by another volunteer."
+        answer["claimed_by"] = holder_of(claims[0], viewer)
+    else:
+        answer["detail"] = "This task is full."
+    return answer
 
 
 class TaskCompleteView(APIView):
     """POST that the holder of the task marked it as done; DELETE that they take it back.
 
-    Only the holder can do either: the task is theirs until they let it go.
-    Undoing a done is not a release: the task stays held by the same person,
-    and is open again."""
+    Only a holder can do either, and only for their own claim: each person who
+    holds the task finishes it, or takes the finish back, for themselves.
+    Undoing a done is not a release: the claim stays, and is open again."""
 
     permission_classes = [IsAuthenticated]
 
     def post(self, request, pk):
         task = get_object_or_404(Task, pk=pk, active=True)
-        held = TaskClaim.objects.filter(task=task).select_related("user").first()
-        if held is None or held.user_id != request.user.id:
+        mine = TaskClaim.objects.filter(task=task, user=request.user).select_related("user").first()
+        if mine is None:
             raise PermissionDenied("Claim the task before marking it done.")
-        if not held.completed_at:
+        if not mine.completed_at:
             # The first time it was done is the time it was done.
-            held.completed_at = timezone.now()
-            held.save(update_fields=["completed_at"])
+            mine.completed_at = timezone.now()
+            mine.save(update_fields=["completed_at"])
         return Response({"id": task.id, "completed": True,
-                         "completed_by": holder_of(held, request.user)})
+                         "completed_by": holder_of(mine, request.user)})
 
     def delete(self, request, pk):
         """Take back a done that was marked by mistake. The claim stays."""
         task = get_object_or_404(Task, pk=pk)
-        held = TaskClaim.objects.filter(task=task).first()
-        if held is None or held.user_id != request.user.id:
+        mine = TaskClaim.objects.filter(task=task, user=request.user).first()
+        if mine is None:
             raise PermissionDenied("Only the person who holds the task can undo it.")
-        if held.completed_at:
-            held.completed_at = None
-            held.save(update_fields=["completed_at"])
+        if mine.completed_at:
+            mine.completed_at = None
+            mine.save(update_fields=["completed_at"])
         return Response(status=204)
 
 

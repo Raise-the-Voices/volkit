@@ -5,7 +5,7 @@ import json
 import subprocess
 from pathlib import Path
 
-from dashboard.models import (CERT_SLUG_MAX, DESCRIPTION_MAX, MINUTES_MAX, MINUTES_MIN, TAG_MAX,
+from dashboard.models import (CAPACITY_MAX, CAPACITY_MIN, CERT_SLUG_MAX, DESCRIPTION_MAX, MINUTES_MAX, MINUTES_MIN, TAG_MAX,
                               TAGS_MAX, TEAM_MAX, TITLE_MAX)
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -20,6 +20,7 @@ const good = {
   team: 'Sudan team',
   tags: ['research'],
   minutes: 30,
+  capacity: 1,
   certificate: 'case-advocate',
   url: 'https://cases.example/khalid',
 };
@@ -37,6 +38,11 @@ const cases = {
   manyTags: { ...good, tags: ['a', 'b', 'c', 'd', 'e', 'f'] },
   noMinutes: { ...good, minutes: 0 },
   manyMinutes: { ...good, minutes: 481 },
+  noPlaces: { ...good, capacity: 0 },
+  manyPlaces: { ...good, capacity: 501 },
+  halfAPlace: { ...good, capacity: 1.5 },
+  notAPlace: { ...good, capacity: NaN },
+  fivePlaces: { ...good, capacity: 5 },
   plainLink: { ...good, url: 'http://cases.example/khalid' },
   scriptLink: { ...good, url: 'javascript:alert(1)' },
   noLink: { ...good, url: '' },
@@ -82,6 +88,8 @@ def test_the_limits_are_the_models():
         "tagsMax": TAGS_MAX,
         "minutesMin": MINUTES_MIN,
         "minutesMax": MINUTES_MAX,
+        "capacityMin": CAPACITY_MIN,
+        "capacityMax": CAPACITY_MAX,
         "certificateSlugMax": CERT_SLUG_MAX,
     }
 
@@ -140,6 +148,15 @@ def test_the_minutes_are_held_to_the_limits():
     assert got["noMinutes"]["message"] == f"At least {MINUTES_MIN} minute."
     assert got["manyMinutes"]["ok"] is False
     assert got["manyMinutes"]["message"] == f"At most {MINUTES_MAX} minutes."
+
+
+def test_the_places_follow_the_models_limits():
+    got = results()
+    assert (got["noPlaces"]["field"], got["noPlaces"]["message"]) == ("capacity", f"At least {CAPACITY_MIN} person.")
+    assert got["manyPlaces"]["message"] == f"At most {CAPACITY_MAX} people."
+    assert got["halfAPlace"]["message"] == "Say a whole number of people."
+    assert got["notAPlace"]["message"] == "Say how many people can take it."
+    assert got["fivePlaces"]["ok"] is True and got["fivePlaces"]["value"]["capacity"] == 5
 
 
 def test_a_link_has_to_be_https():

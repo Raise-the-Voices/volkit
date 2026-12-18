@@ -49,7 +49,11 @@ it done.
     data-claimed="{% if is_holder %}1{% else %}0{% endif %}"
     data-held="{% if is_held %}1{% else %}0{% endif %}"
     data-completed="{% if is_done %}1{% else %}0{% endif %}"
-    data-holder="{{ holder_name }}"></volkit-task-actions>
+    data-holder="{{ holder_name }}"
+    data-capacity="{{ task.capacity }}"
+    data-taken="{{ taken }}"
+    data-done-count="{{ done_count }}"
+    data-full="{% if full %}1{% else %}0{% endif %}"></volkit-task-actions>
 
   {% if task.url %}
   <p class="amp-source"><span class="amp-source-label">Board</span> <a class="amp-source-link" href="{{ task.url }}" target="_blank" rel="noopener noreferrer">{{ board_host }}</a></p>

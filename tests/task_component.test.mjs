@@ -37,7 +37,7 @@ function makeKit(answer) {
 }
 
 // Mount the element and let it finish its work.
-async function mount({ claimed = false, completed = false, holder = '', answer } = {}) {
+async function mount({ claimed = false, completed = false, holder = '', answer, capacity = 1, taken = 0, doneCount = 0, full = false } = {}) {
   const kit = makeKit(answer);
   const page = makePage({ source: SOURCE, name: 'task', kit });
   const Element = page.defined['volkit-task-actions'];
@@ -48,6 +48,10 @@ async function mount({ claimed = false, completed = false, holder = '', answer }
   host.dataset.held = (claimed || holder) ? '1' : '0';
   host.dataset.completed = completed ? '1' : '0';
   host.dataset.holder = holder;
+  host.dataset.capacity = String(capacity);
+  host.dataset.taken = String(taken);
+  host.dataset.doneCount = String(doneCount);
+  host.dataset.full = full ? '1' : '0';
   host.connectedCallback();
   // The kit arrives on its own promise.
   await new Promise((resolve) => setTimeout(resolve, 0));
@@ -235,4 +239,50 @@ test('connecting the element a second time keeps what the volunteer has done sin
   host.connectedCallback();
   await settle();
   assert.equal(row(host).children.map((b) => b.textContent).join('|'), before, 'a reconnect put the old buttons back');
+});
+
+
+// --- A task of several places -------------------------------------------------
+
+const note = (host) => row(host).children.find((n) => n.className === 'task-places') || null;
+
+test('a task of one place has no count', async () => {
+  const { host } = await mount({ taken: 1, holder: 'Sam Lee' });
+  assert.equal(note(host), null);
+});
+
+test('a task of several places says how many are taken and done', async () => {
+  const { host } = await mount({ capacity: 5, taken: 3, doneCount: 2 });
+  assert.equal(note(host).textContent, '3 of 5 taken \u00b7 2 done');
+  assert.ok(buttonNamed(host, 'Claim this task'));
+});
+
+test('a full group task has a disabled Full and names nobody', async () => {
+  const { host } = await mount({ capacity: 3, taken: 3, full: true });
+  assert.equal(buttonNamed(host, 'Claim this task'), null);
+  assert.equal(buttonNamed(host, 'Full').disabled, true);
+  assert.equal(row(host).children.find((n) => n.className === 'next-taken'), undefined);
+});
+
+test('taking a place moves the count, and letting go moves it back', async () => {
+  const { host } = await mount({ capacity: 2, taken: 1 });
+  buttonNamed(host, 'Claim this task').click();
+  await settle();
+  assert.equal(note(host).textContent, '2 of 2 taken');
+  assert.ok(buttonNamed(host, 'Mark as done'));
+  buttonNamed(host, 'release it').click();
+  await settle();
+  assert.equal(note(host).textContent, '1 of 2 taken');
+  assert.ok(buttonNamed(host, 'Claim this task'));
+});
+
+test('a place that went meanwhile turns the button to Full', async () => {
+  const { host } = await mount({
+    capacity: 2, taken: 1,
+    answer: () => Promise.reject({ status: 409, data: { full: true, taken: 2, capacity: 2 } }),
+  });
+  buttonNamed(host, 'Claim this task').click();
+  await settle();
+  assert.equal(note(host).textContent, '2 of 2 taken');
+  assert.equal(buttonNamed(host, 'Full').disabled, true);
 });

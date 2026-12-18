@@ -322,7 +322,7 @@ volkit-do-this-next { display: grid; gap: var(--theme-space-8); }
 /* The quiet way to the board: the system that owns the tasks. It sits after
    the row's own buttons, on a line of its own. */
 .next-board { flex: 1 0 100%; margin-top: var(--theme-space-8); }
-.next-claimed { color: var(--theme-ink-2); background: var(--theme-neutral-soft); border-color: var(--theme-border-strong); cursor: default; }
+.next-claimed, .next-claimed:hover { color: var(--theme-ink-2); background: var(--theme-neutral-soft); border-color: var(--theme-border-strong); cursor: default; }
 /* The way to the board, beside the claim. The mock sets it in the accent, so
    the eye reads it as part of the same offer. */
 .next-other { color: var(--theme-accent); }
@@ -887,6 +887,7 @@ a.act-title:hover { text-decoration: underline; }
 .task-release { color: var(--theme-accent-deep); }
 /* The quiet line under the row: what happened. */
 .task-status-line { min-height: 1em; margin: 0; font: var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
+.task-places { font: var(--theme-weight-medium) var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
 .task-status-line-error { color: var(--theme-bad); }
 /* On a narrow screen the label sits above its value: two columns of a fact do
    not fit side by side in a phone's width. */

@@ -19,6 +19,8 @@ TAG_MAX = 24
 TAGS_MAX = 5
 MINUTES_MIN = 1
 MINUTES_MAX = 480
+CAPACITY_MIN = 1
+CAPACITY_MAX = 500
 CERT_SLUG_MAX = 50
 
 # The limits a post has. They are written down once here, and the browser's form
@@ -198,6 +200,10 @@ class Task(models.Model):
         default=30,
         validators=[MinValueValidator(MINUTES_MIN), MaxValueValidator(MINUTES_MAX)],
         help_text="How long it takes, in minutes.")
+    capacity = models.PositiveSmallIntegerField(
+        default=1,
+        validators=[MinValueValidator(CAPACITY_MIN), MaxValueValidator(CAPACITY_MAX)],
+        help_text="How many people can take it. 1: one person at a time.")
     certificate = models.ForeignKey(
         "Certificate", null=True, blank=True, on_delete=models.SET_NULL, related_name="tasks",
         help_text="The certificate this task counts toward. Empty: it counts toward none.")
@@ -214,13 +220,34 @@ class Task(models.Model):
     def __str__(self):
         return self.title
 
+    def clean(self):
+        """The number of places cannot go below the people who hold the task.
+
+        The admin form reaches this through the model; the API calls
+        `check_capacity` itself, so the two refuse with the same words."""
+        super().clean()
+        if self.pk:
+            try:
+                check_capacity(self, self.capacity)
+            except ValidationError as error:
+                raise ValidationError({"capacity": error.messages})
+
+
+def check_capacity(task, capacity):
+    """Refuse a number of places that is lower than the claims the task has."""
+    held = TaskClaim.objects.filter(task=task).count() if task is not None and task.pk else 0
+    if capacity is not None and capacity < held:
+        who = "1 person already holds" if held == 1 else f"{held} people already hold"
+        raise ValidationError(f"{who} this task.")
+
 
 class TaskClaim(models.Model):
     """That one person took a task on, and whether it is done.
 
-    A task is held by one person at a time: the task is unique across claims, so
-    two volunteers cannot work on the same task. The holder's name is shown to
-    the others, so nobody duplicates the work.
+    A task holds as many claims as its capacity says, one per person: 1 by
+    default, so one person at a time. The limit is kept by the claim view, which
+    locks the task while it counts; the database keeps only one claim per person
+    and task. The holder's name is shown to the others when the capacity is 1.
 
     A claim that has been finished carries the time it was finished at. That is
     what the staff read: who did what, and when."""
@@ -234,7 +261,6 @@ class TaskClaim(models.Model):
     class Meta:
         constraints = [
             models.UniqueConstraint(fields=["user", "task"], name="uniq_task_claim"),
-            models.UniqueConstraint(fields=["task"], name="uniq_task_claim_task"),
         ]
         ordering = ["-created_at"]
 

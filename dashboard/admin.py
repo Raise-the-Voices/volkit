@@ -39,7 +39,7 @@ class OnboardingStateAdmin(admin.ModelAdmin):
 
 @admin.register(Task)
 class TaskAdmin(admin.ModelAdmin):
-    list_display = ("title", "team", "certificate", "minutes", "order", "active")
+    list_display = ("title", "team", "certificate", "minutes", "capacity", "order", "active")
     list_editable = ("order", "active")
     list_filter = ("certificate",)
     search_fields = ("title", "description", "team")
