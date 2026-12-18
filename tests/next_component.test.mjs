@@ -74,6 +74,9 @@ async function mount({ answer, canEdit = false, banded = false } = {}) {
   const title = page.document.createElement('input');
   title.setAttribute('name', 'title');
   fields.appendChild(title);
+  const capacity = page.document.createElement('input');
+  capacity.setAttribute('name', 'capacity');
+  fields.appendChild(capacity);
   actions.appendChild(remove);
   form.appendChild(fields);
   form.appendChild(actions);
@@ -921,4 +924,13 @@ test('"Read more" still counts a full task among the waiting ones', async () => 
   });
   assert.ok(buttonNamed(host, 'Read more (1 more)'));
   assert.ok(rowOf(host, 'local:2'));
+});
+
+test('the editor`s form carries the number of places', async () => {
+  const { host } = await mount({ answer: anAnswer([aTask({ capacity: 4 })], { can_edit: true }) });
+  const input = host.form.querySelector('[name="capacity"]');
+  host.openForm(null);
+  assert.equal(input.value, 1, 'a new task starts with one place');
+  host.openForm(host.tasks[0]);
+  assert.equal(input.value, 4);
 });

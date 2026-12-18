@@ -357,3 +357,11 @@ def test_the_page_of_a_task_of_one_place_still_names_the_holder(client, people):
     html = page(client, people[1], task)
     assert "Taken by p0@example.com." in html
     assert 'data-capacity="1"' in html and 'data-held="1"' in html
+
+
+def test_the_form_asks_for_the_places_within_the_models_limits():
+    from pathlib import Path
+    from dashboard.models import CAPACITY_MAX, CAPACITY_MIN
+    html = (Path(__file__).resolve().parents[1] / "dashboard/templates/dashboard/next.html").read_text()
+    assert 'name="capacity" type="number"' in html
+    assert f'min="{CAPACITY_MIN}" max="{CAPACITY_MAX}" step="1" value="1"' in html

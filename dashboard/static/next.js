@@ -104,6 +104,7 @@
       team: text('team'),
       tags: tags,
       minutes: Number(text('minutes')),
+      capacity: Number(text('capacity')),
       certificate: certificate && certificate.value ? certificate.value : null,
       url: text('url'),
     };
@@ -639,6 +640,7 @@
       set('team', task ? task.team : '');
       set('tags', task ? (task.tags || []).join(', ') : '');
       set('minutes', task ? task.minutes : 30);
+      set('capacity', task ? task.capacity : 1);
       set('url', task ? task.url : '');
       this.fillCertificates(form, task ? task.certificate : null);
       this.dialog.showModal();
