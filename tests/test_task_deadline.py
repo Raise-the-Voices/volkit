@@ -203,3 +203,9 @@ def test_the_page_of_a_finished_task_is_not_overdue_but_remembers_the_day(client
     post(client, people[0], f"{LIST}{task.id}/complete/")
     html = page(client, people[0], task)
     assert 'data-overdue="0"' in html and 'data-past-due="1"' in html
+
+
+def test_the_form_has_a_required_date_field():
+    from pathlib import Path
+    html = (Path(__file__).resolve().parents[1] / "dashboard/templates/dashboard/next.html").read_text()
+    assert 'name="due_on" type="date" required' in html

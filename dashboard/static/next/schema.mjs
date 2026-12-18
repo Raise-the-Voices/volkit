@@ -53,6 +53,10 @@ export const taskSchema = z.object({
     .int('Say a whole number of people.')
     .min(LIMITS.capacityMin, `At least ${LIMITS.capacityMin} person.`)
     .max(LIMITS.capacityMax, `At most ${LIMITS.capacityMax} people.`),
+  // The day it is due, as the date input writes it. Whether it is in the past is
+  // the server's to say, by its own date.
+  due_on: z.string({ required_error: 'Choose a deadline.' })
+    .regex(/^\d{4}-\d{2}-\d{2}$/, 'Choose a deadline.'),
   // The certificate the task counts toward: its slug, or none.
   certificate: z.string().max(LIMITS.certificateSlugMax).nullable(),
   url: z.string()

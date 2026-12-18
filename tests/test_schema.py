@@ -21,6 +21,7 @@ const good = {
   tags: ['research'],
   minutes: 30,
   capacity: 1,
+  due_on: '2027-01-14',
   certificate: 'case-advocate',
   url: 'https://cases.example/khalid',
 };
@@ -43,6 +44,9 @@ const cases = {
   halfAPlace: { ...good, capacity: 1.5 },
   notAPlace: { ...good, capacity: NaN },
   fivePlaces: { ...good, capacity: 5 },
+  noDay: { ...good, due_on: '' },
+  missingDay: { ...good, due_on: undefined },
+  oddDay: { ...good, due_on: '14/01/2027' },
   plainLink: { ...good, url: 'http://cases.example/khalid' },
   scriptLink: { ...good, url: 'javascript:alert(1)' },
   noLink: { ...good, url: '' },
@@ -148,6 +152,13 @@ def test_the_minutes_are_held_to_the_limits():
     assert got["noMinutes"]["message"] == f"At least {MINUTES_MIN} minute."
     assert got["manyMinutes"]["ok"] is False
     assert got["manyMinutes"]["message"] == f"At most {MINUTES_MAX} minutes."
+
+
+def test_a_deadline_is_a_date_and_the_server_says_if_it_is_past():
+    got = results()
+    for name in ("noDay", "missingDay", "oddDay"):
+        assert (got[name]["ok"], got[name]["field"], got[name]["message"]) == (False, "due_on", "Choose a deadline.")
+    assert got["good"]["value"]["due_on"] == "2027-01-14"
 
 
 def test_the_places_follow_the_models_limits():

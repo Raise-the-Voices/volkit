@@ -67,6 +67,14 @@
     return 'Due ' + Number(m[3]) + ' ' + MONTHS[Number(m[2]) - 1] + ' ' + m[1];
   }
 
+  // Today as the picker writes it. Only a hint for the date input; the server
+  // checks the date against its own.
+  function todayHint() {
+    var now = new Date();
+    var pad = function (n) { return (n < 10 ? '0' : '') + n; };
+    return now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate());
+  }
+
   // How many places a task of several has taken, and how many are done. A task
   // of one place says nothing here: its holder is named instead.
   function places(task) {
@@ -114,6 +122,7 @@
       tags: tags,
       minutes: Number(text('minutes')),
       capacity: Number(text('capacity')),
+      due_on: text('due_on'),
       certificate: certificate && certificate.value ? certificate.value : null,
       url: text('url'),
     };
@@ -669,6 +678,10 @@
       set('tags', task ? (task.tags || []).join(', ') : '');
       set('minutes', task ? task.minutes : 30);
       set('capacity', task ? task.capacity : 1);
+      set('due_on', task && task.due_on ? task.due_on : '');
+      // The earliest day the picker offers: a hint, since the server decides.
+      var due = form.querySelector('[name="due_on"]');
+      if (due) due.min = todayHint();
       set('url', task ? task.url : '');
       this.fillCertificates(form, task ? task.certificate : null);
       this.dialog.showModal();

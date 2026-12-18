@@ -77,6 +77,9 @@ async function mount({ answer, canEdit = false, banded = false } = {}) {
   const capacity = page.document.createElement('input');
   capacity.setAttribute('name', 'capacity');
   fields.appendChild(capacity);
+  const dueOn = page.document.createElement('input');
+  dueOn.setAttribute('name', 'due_on');
+  fields.appendChild(dueOn);
   actions.appendChild(remove);
   form.appendChild(fields);
   form.appendChild(actions);
@@ -986,4 +989,22 @@ test('finishing an overdue task drops the label, and undoing brings it back', as
 test('a date that is not a date draws nothing', async () => {
   const { host } = await mount({ answer: anAnswer([aTask({ due_on: 'soon' })]) });
   assert.equal(dueOf(host, 'local:7'), null);
+});
+
+test('the editor`s form carries the deadline: empty for a new task, the date for an old one', async () => {
+  const { host } = await mount({
+    answer: anAnswer([aTask({ due_on: '2027-01-14' })], { can_edit: true }),
+  });
+  const input = host.form.querySelector('[name="due_on"]');
+  host.openForm(null);
+  assert.equal(input.value, '');
+  assert.match(input.min, /^\d{4}-\d{2}-\d{2}$/, 'the picker starts at today');
+  host.openForm(host.tasks[0]);
+  assert.equal(input.value, '2027-01-14');
+});
+
+test('a dateless task opens the form with an empty deadline', async () => {
+  const { host } = await mount({ answer: anAnswer([aTask()], { can_edit: true }) });
+  host.openForm(host.tasks[0]);
+  assert.equal(host.form.querySelector('[name="due_on"]').value, '');
 });

@@ -82,6 +82,13 @@ mark on the rail.
       </div>
 
       <div class="field">
+        <label class="field-label" for="next-field-due">Deadline</label>
+        <input class="field-input" id="next-field-due" name="due_on" type="date" required
+               aria-label="Deadline" aria-describedby="next-error-due_on">
+        <p class="field-error" id="next-error-due_on" data-error="due_on" role="alert" hidden></p>
+      </div>
+
+      <div class="field">
         <label class="field-label" for="next-field-tags">Tags</label>
         <input class="field-input" id="next-field-tags" name="tags" type="text"
                maxlength="200" autocomplete="off" aria-label="Tags"
