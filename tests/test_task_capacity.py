@@ -311,3 +311,49 @@ def test_an_editor_takes_a_group_task_off_the_board_from_the_completions_page(cl
     client.force_login(editor)
     assert client.post(f"/tasks/completions/{done.id}/delete/").status_code == 302
     assert not Task.objects.exists() and not TaskClaim.objects.exists()
+
+
+# --- The task's own page. -----------------------------------------------------
+
+def page(client, who, task):
+    client.force_login(who)
+    return client.get(f"/tasks/{task.id}/").content.decode()
+
+
+def test_the_page_of_a_group_task_gives_the_counts_to_the_component(client, people):
+    task = a_task(5)
+    claim(client, people[0], task)
+    claim(client, people[1], task)
+    finish(client, people[1], task)
+    html = page(client, people[2], task)
+    assert 'data-capacity="5"' in html and 'data-taken="2"' in html and 'data-done-count="1"' in html
+    assert 'data-full="0"' in html and 'data-held="0"' in html
+    assert "There is room" in html
+    assert "p0@example.com" not in html and "p1@example.com" not in html
+
+
+def test_the_page_of_a_full_group_task_says_full(client, people):
+    task = a_task(2)
+    claim(client, people[0], task)
+    claim(client, people[1], task)
+    html = page(client, people[2], task)
+    assert 'data-full="1"' in html and "Full. Every place is taken." in html
+    assert "p0@example.com" not in html
+
+
+def test_the_page_of_a_group_task_tells_a_holder_what_they_did(client, people):
+    task = a_task(3)
+    claim(client, people[0], task)
+    assert "You have this task." in page(client, people[0], task)
+    finish(client, people[0], task)
+    html = page(client, people[0], task)
+    assert "You finished this task." in html and 'data-completed="1"' in html and 'data-claimed="1"' in html
+    assert 'data-completed="0"' in page(client, people[1], task)
+
+
+def test_the_page_of_a_task_of_one_place_still_names_the_holder(client, people):
+    task = a_task(1)
+    claim(client, people[0], task)
+    html = page(client, people[1], task)
+    assert "Taken by p0@example.com." in html
+    assert 'data-capacity="1"' in html and 'data-held="1"' in html

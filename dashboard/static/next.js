@@ -58,6 +58,15 @@
     return 'About ' + value + (value === 1 ? ' minute' : ' minutes');
   }
 
+  // How many places a task of several has taken, and how many are done. A task
+  // of one place says nothing here: its holder is named instead.
+  function places(task) {
+    if (!(task.capacity > 1)) return '';
+    var text = (task.taken || 0) + ' of ' + task.capacity + ' taken';
+    if (task.done_count > 0) text += ' · ' + task.done_count + ' done';
+    return text;
+  }
+
   // A quiet text button: the mock's "or pick another from the board".
   function quietButton(text, onClick) {
     var button = document.createElement('button');
@@ -306,6 +315,7 @@
         if (task.team) meta.appendChild(chip(task.team, 'team'));
         (task.tags || []).forEach(function (tag) { meta.appendChild(chip(tag, 'tag')); });
         meta.appendChild(chip(minutes(task.minutes), 'time'));
+        if (places(task)) meta.appendChild(chip(places(task), 'places'));
         if (task.certificate) {
           meta.appendChild(chip(task.certificate_name
             ? 'Counts toward your ' + task.certificate_name + ' certificate'
@@ -412,9 +422,17 @@
       } else {
         var claim = document.createElement('button');
         claim.type = 'button';
-        claim.className = 'btn next-claim';
-        claim.textContent = 'Claim this task';
-        claim.addEventListener('click', function () { host.claim(task); });
+        if (task.full) {
+          // Every place is taken: the button stays, so the row reads the same,
+          // and says why it cannot be pressed.
+          claim.className = 'btn next-claimed next-full';
+          claim.textContent = 'Full';
+          claim.disabled = true;
+        } else {
+          claim.className = 'btn next-claim';
+          claim.textContent = 'Claim this task';
+          claim.addEventListener('click', function () { host.claim(task); });
+        }
         row.appendChild(claim);
         // The board is where the other tasks are: the volunteer is told where
         // to look, and the link is only there when the board has an address.
@@ -484,11 +502,18 @@
       this.kit.request(this, 'POST', '/api/tasks/' + pkOf(task) + '/claim/', {})
         .then(function () {
           task.claimed = true;
+          task.taken = (task.taken || 0) + 1;
+          task.full = false;
           host.say('The task is yours.');
           host.paint();
         })
         .catch(function (error) {
-          if (error.status === 409) {
+          if (error.status === 409 && task.capacity > 1) {
+            // The last place went while the page was open: only counts are told.
+            task.full = true;
+            if (error.data && typeof error.data.taken === 'number') task.taken = error.data.taken;
+            host.say('This task is full.', true);
+          } else if (error.status === 409) {
             // Somebody else has it. The server says who, and the row says so too.
             var who = error.data && error.data.claimed_by ? error.data.claimed_by.name : '';
             task.claimed_by = { name: who };
@@ -508,6 +533,7 @@
       this.kit.request(this, 'POST', '/api/tasks/' + pkOf(task) + '/complete/', {})
         .then(function () {
           task.completed = true;
+          task.done_count = (task.done_count || 0) + 1;
           host.say('The task is done.');
           host.paint();
         })
@@ -522,6 +548,7 @@
         .then(function () {
           task.completed = false;
           task.completed_by = null;
+          task.done_count = Math.max(0, (task.done_count || 0) - 1);
           host.say('The task is not marked as done any more.');
           host.paint();
         })
@@ -535,6 +562,7 @@
       this.kit.request(this, 'DELETE', '/api/tasks/' + pkOf(task) + '/claim/', {})
         .then(function () {
           task.claimed = false;
+          task.taken = Math.max(0, (task.taken || 0) - 1);
           host.say('The task is free again.');
           host.paint();
         })
