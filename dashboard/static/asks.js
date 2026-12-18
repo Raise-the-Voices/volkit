@@ -48,6 +48,26 @@
     });
   }
 
+  function line(cls, text) {
+    var p = document.createElement('p');
+    p.className = cls;
+    p.textContent = text;
+    return p;
+  }
+
+  // The day the facts were checked, written as the other cards write a date
+  // (day and short month), with the year when it is not this year. The day is
+  // read as a local date: a date has no time to shift it.
+  function checkedOn(iso) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || '');
+    if (!m) return '';
+    var then = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+    if (isNaN(then.getTime())) return '';
+    var options = { day: 'numeric', month: 'short' };
+    if (then.getFullYear() !== new Date().getFullYear()) options.year = 'numeric';
+    return then.toLocaleDateString(undefined, options);
+  }
+
   function chip(text) {
     var span = document.createElement('span');
     span.className = 'ask-fact';
@@ -127,12 +147,44 @@
       name.textContent = ask.company;
       li.appendChild(name);
 
+      // Where the company operates: a quiet line under its name.
+      if (ask.region) li.appendChild(line('ask-region', ask.region));
+
       if ((ask.facts || []).length) {
         var facts = document.createElement('div');
         facts.className = 'ask-facts';
         ask.facts.forEach(function (fact) { facts.appendChild(chip(fact)); });
         li.appendChild(facts);
       }
+
+      // When the editor last checked the facts, and where they came from.
+      var checked = checkedOn(ask.facts_checked_on);
+      var source = /^https:\/\//.test(ask.link || '') ? ask.link : '';
+      if (checked || source) {
+        var proof = document.createElement('p');
+        proof.className = 'ask-proof';
+        if (checked) {
+          var when = document.createElement('span');
+          when.className = 'ask-checked';
+          when.textContent = 'Facts checked ' + checked;
+          proof.appendChild(when);
+        }
+        if (source) {
+          var a = document.createElement('a');
+          a.className = 'ask-source';
+          a.href = source;
+          a.target = '_blank';
+          a.rel = 'noopener noreferrer';
+          a.textContent = 'Source';
+          proof.appendChild(a);
+        }
+        li.appendChild(proof);
+      }
+
+      // Why the editor asks this company: context for the volunteer, set apart
+      // from the quote so it is never taken for words to post. It is not part
+      // of what the share links carry.
+      if (ask.reason) li.appendChild(line('ask-reason', ask.reason));
 
       // The quote: the starting point an editor wrote. It is what goes out
       // when this person has not written their own words.

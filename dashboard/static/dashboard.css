@@ -495,6 +495,16 @@ volkit-company-ask { display: grid; gap: var(--theme-space-12); }
 /* The facts: short labels, what the ask holds. */
 .ask-facts { display: flex; gap: var(--theme-space-8); flex-wrap: wrap; }
 .ask-fact { font: var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink-2); background: var(--theme-chip-ground); border-radius: var(--theme-radius-pill); padding: var(--theme-space-4) var(--theme-space-12); max-width: 100%; overflow-wrap: break-word; }
+/* Where the company operates: quiet, close under its name. */
+.ask-region { margin: calc(var(--theme-space-4) * -1) 0 0; overflow-wrap: break-word; font: var(--theme-size-label)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
+/* When the facts were checked, and the way to where they came from. */
+.ask-proof { overflow-wrap: break-word; display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--theme-space-4) var(--theme-space-12); margin: 0; font: var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
+.ask-source { color: var(--theme-accent-deep); text-decoration: underline; }
+.ask-source:hover { color: var(--theme-accent); }
+.ask-source:focus-visible { outline: var(--theme-focus-ring) solid var(--theme-accent); outline-offset: var(--theme-space-2); }
+/* Why we ask: context, in plain text with a rule beside it, not in the quote's
+   box, so it is not mistaken for words to post. */
+.ask-reason { margin: 0; padding-left: var(--theme-space-12); border-left: var(--theme-hairline-strong) solid var(--theme-accent); font: var(--theme-size-row)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink-2); overflow-wrap: break-word; }
 /* The quote: the words that go out. It is a quote, so it is set off from the
    card's own text: in a box of its own, in the words of the person who wrote
    them. */

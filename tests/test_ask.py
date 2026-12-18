@@ -14,6 +14,7 @@ from django.db.utils import IntegrityError
 
 from conftest import EMBED
 from dashboard.models import (ASK_FACT_MAX, ASK_FACTS_MAX, COMPANY_MAX, DRAFT_MAX,
+                              REASON_MAX, REGION_MAX,
                               QUOTE_MAX, CompanyAsk, CompanyAskDraft)
 
 LIST = "/api/asks/"
@@ -451,3 +452,85 @@ def test_the_words_are_held_to_their_limit():
     assert got["ok"] is False
     assert got["field"] == "text"
     assert got["message"] == f"At most {DRAFT_MAX} characters."
+
+
+# --- What the editor adds: where, why, and when the facts were checked. ---
+
+def test_an_old_ask_has_the_new_fields_empty(client, person, ask):
+    """An ask written before the fields existed is still valid and says nothing in them."""
+    ask.full_clean()
+    client.force_login(person)
+    one = client.get(LIST).json()["asks"][0]
+    assert (one["region"], one["reason"], one["facts_checked_on"]) == ("", "", None)
+    assert one["link"] == "https://example.org/where-the-facts-came-from"
+
+
+def test_the_list_sends_the_new_fields(client, person):
+    import datetime
+    CompanyAsk.objects.create(company="A company", quote="A quote.", region="Port Sudan",
+                              reason="It runs the port.", facts_checked_on=datetime.date(2026, 12, 1))
+    client.force_login(person)
+    one = client.get(LIST).json()["asks"][0]
+    assert (one["region"], one["reason"], one["facts_checked_on"]) == (
+        "Port Sudan", "It runs the port.", "2026-12-01")
+
+
+def test_an_editor_writes_the_new_fields(client, editor):
+    client.force_login(editor)
+    got = client.post(LIST, body(region="Port Sudan", reason="It runs the port.",
+                                 facts_checked_on="2026-12-01"),
+                      content_type="application/json", **EMBED)
+    assert got.status_code == 201
+    one = CompanyAsk.objects.get()
+    assert (one.region, one.reason, str(one.facts_checked_on)) == (
+        "Port Sudan", "It runs the port.", "2026-12-01")
+    got = client.put(LIST + f"{one.id}/", body(region="Khartoum"),
+                     content_type="application/json", **EMBED)
+    assert got.status_code == 200 and CompanyAsk.objects.get().region == "Khartoum"
+
+
+def test_a_volunteer_cannot_write_the_new_fields(client, person, ask):
+    client.force_login(person)
+    assert client.post(LIST, body(region="Port Sudan"),
+                       content_type="application/json", **EMBED).status_code == 403
+    assert client.put(LIST + f"{ask.id}/", body(reason="Why."),
+                      content_type="application/json", **EMBED).status_code == 403
+    ask.refresh_from_db()
+    assert (ask.region, ask.reason) == ("", "")
+
+
+def test_the_new_fields_are_held_to_their_limits(client, editor):
+    client.force_login(editor)
+    post = lambda **over: client.post(LIST, body(**over), content_type="application/json", **EMBED)
+    assert post(region="x" * (REGION_MAX + 1)).status_code == 400
+    assert post(reason="x" * (REASON_MAX + 1)).status_code == 400
+    assert post(region="x" * REGION_MAX, reason="x" * REASON_MAX).status_code == 201
+
+
+def test_the_date_is_not_in_the_future(client, editor):
+    import datetime
+    from django.utils import timezone
+    client.force_login(editor)
+    post = lambda day: client.post(LIST, body(facts_checked_on=day),
+                                   content_type="application/json", **EMBED)
+    assert post(str(timezone.localdate() + datetime.timedelta(days=1))).status_code == 400
+    assert post("not a date").status_code == 400
+    assert post(str(timezone.localdate())).status_code == 201
+    assert post(None).status_code == 201
+
+
+def test_a_link_that_is_not_https_is_still_refused(client, editor):
+    client.force_login(editor)
+    assert client.post(LIST, body(link="http://example.org/x"),
+                       content_type="application/json", **EMBED).status_code == 400
+
+
+def test_the_new_rules_write_no_literal_size_or_colour():
+    """The region, the proof line, Source and the reason take every size and
+    colour from the theme."""
+    css = (STATIC / "dashboard.css").read_text()
+    rules = [line for line in css.splitlines()
+             if re.match(r"\.ask-(region|proof|checked|source|reason)\b", line)]
+    assert len(rules) >= 4
+    for rule in rules:
+        assert not re.search(r"\d*\.?\d+(px|rem|em)\b|#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\(", rule), rule

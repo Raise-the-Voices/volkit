@@ -7,6 +7,7 @@ from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
+from django.utils import timezone
 
 # The limits a task has. They are written down once here, and the browser's form
 # holds to the same numbers (dashboard/static/next/schema.mjs): a test holds the
@@ -39,6 +40,8 @@ ASK_FACT_MAX = 60
 ASK_FACTS_MAX = 6
 QUOTE_MAX = 1200
 ASK_URL_MAX = 200
+REGION_MAX = 80
+REASON_MAX = 300
 DRAFT_MAX = 1200
 
 
@@ -82,6 +85,12 @@ def ask_facts_are_small(value):
     for fact in value:
         if not isinstance(fact, str) or not fact.strip() or len(fact) > ASK_FACT_MAX:
             raise ValidationError(f"A fact is one to {ASK_FACT_MAX} characters.")
+
+
+def not_in_the_future(value):
+    """A date the editor checked something on: today or before."""
+    if value and value > timezone.localdate():
+        raise ValidationError("The date cannot be in the future.")
 
 
 class Identity(models.Model):
@@ -365,6 +374,13 @@ class CompanyAsk(models.Model):
                              help_text="The starting point for the volunteer's own words.")
     link = models.URLField(max_length=ASK_URL_MAX, blank=True, validators=[https_only],
                            help_text="Where the facts came from. Optional.")
+    region = models.CharField(max_length=REGION_MAX, blank=True,
+                              help_text="Where the company operates, for example a city or a country.")
+    reason = models.TextField(max_length=REASON_MAX, blank=True,
+                              help_text="Why we ask this company, in your own plain words. It is "
+                                        "context for the volunteer, never words to post.")
+    facts_checked_on = models.DateField(null=True, blank=True, validators=[not_in_the_future],
+                                        help_text="When the facts were last checked.")
     active = models.BooleanField(default=True, help_text="Whether it is offered at all.")
     order = models.PositiveSmallIntegerField(default=0,
                                              help_text="The order the asks are offered in.")

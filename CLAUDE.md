@@ -348,6 +348,12 @@ one place in this app where the editor writes words for the volunteer: the volun
 meant to change them. The quote says so on the page, and the note under it says whether it
 is the editor's starting point or the volunteer's own words.
 
+The editor writes three more optional fields: `region` (where the company operates, under
+the name), `reason` (why we ask, a short paragraph above the quote, set apart from it) and
+`facts_checked_on` (shown as "Facts checked <date>"). The ask's `link` shows as "Source", an
+https link in a new tab. The reason is context, never words to post: the share links carry
+only the volunteer's draft or the editor's quote. An empty field draws nothing.
+
 The volunteer's words are theirs alone: `CompanyAskDraft` holds a copy of the text, unique
 on (user, ask), the same shape as `TaskClaim` and `PostShare`. Nobody else sees them, and
 nothing the volunteer writes ever changes the shared ask. The two share buttons carry the
