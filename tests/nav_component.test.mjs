@@ -356,3 +356,35 @@ test('the bar takes its listeners with it', async () => {
   element.disconnectedCallback();
   assert.ok(true);
 });
+
+// --- the editors' links in the account menu ---------------------------------
+
+const EDITOR_LINKS = [
+  { label: 'Certificate requests', url: 'http://testserver/certificates/requests/', count: 2 },
+  { label: 'Finished tasks', url: 'http://testserver/tasks/completions/', count: 0 },
+  { label: 'Django admin', url: 'http://testserver/admin/' },
+];
+
+test('the menu of an editor has a group of links with real hrefs', async () => {
+  const { element } = await mounted({ ...NAV, me: { ...NAV.me, links: EDITOR_LINKS } });
+  const menu = element.querySelector('.bn-menu');
+  assert.equal(menu.querySelector('.bn-menu-head').textContent, 'For editors');
+  const links = menu.querySelectorAll('a');
+  assert.deepEqual(links.map((a) => a.getAttribute('href')),
+    EDITOR_LINKS.map((l) => l.url));
+  assert.deepEqual(links.map((a) => a.textContent),
+    ['Certificate requests (2)', 'Finished tasks', 'Django admin']);
+  // Under the note, above Sign out.
+  assert.deepEqual(menu.children.map((c) => c.className),
+    ['bn-menu-note', 'bn-menu-head', 'bn-menu-link', 'bn-menu-link', 'bn-menu-link', '']);
+  assert.equal(menu.children.at(-1).textContent, 'Sign out');
+});
+
+test('a menu with no links is what it was: the note and Sign out', async () => {
+  for (const me of [NAV.me, { ...NAV.me, links: [] }]) {
+    const { element } = await mounted({ ...NAV, me });
+    const menu = element.querySelector('.bn-menu');
+    assert.deepEqual(menu.children.map((c) => c.className), ['bn-menu-note', '']);
+    assert.equal(menu.querySelectorAll('a').length, 0);
+  }
+});
