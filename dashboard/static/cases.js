@@ -83,18 +83,43 @@
       });
   }
 
-  // The status and where the case is, in one line: "<status> · <location>". A
+  // The status and where the case is, in one line: "<status> \u00b7 <location>". A
   // case that withholds its location shows its status alone: there is no place
   // to name, and no separator with nothing on one side of it.
-  function whyText(one) {
+  //
+  // Each part is its own <bdi>, so a part in Arabic and a part in English keep
+  // their own direction and the separator stays between them, instead of the
+  // whole line being reordered as one run of text. The separator is outside
+  // the parts.
+  function whyParts(one) {
     var status = one.status_label || one.status || '';
     var place = '';
     var location = one.location;
     if (location && typeof location === 'object') {
       place = location.display || location.country || '';
     }
-    if (status && place) return status + ' \u00b7 ' + place;
-    return status || place;
+    return [status, place].filter(Boolean);
+  }
+
+  // A piece of text that takes its direction from its own letters.
+  function bdi(text) {
+    var part = document.createElement('bdi');
+    part.setAttribute('dir', 'auto');
+    part.textContent = text;
+    return part;
+  }
+
+  // The line under the name: the parts, with the separator between them.
+  function fillWhy(why, one) {
+    whyParts(one).forEach(function (text, i) {
+      if (i) {
+        var sep = document.createElement('span');
+        sep.className = 'cases-sep';
+        sep.textContent = ' \u00b7 ';
+        why.appendChild(sep);
+      }
+      why.appendChild(bdi(text));
+    });
   }
 
   // How long ago the case was last reported on, the way a person reads it.
@@ -275,13 +300,15 @@
 
       var name = document.createElement('a');
       name.className = 'cases-name';
+      name.setAttribute('dir', 'auto');
       name.textContent = one.display_name || 'Unnamed case';
       if (isWebLink(one.href)) name.href = one.href;
       li.appendChild(name);
 
       var why = document.createElement('span');
       why.className = 'cases-why';
-      why.textContent = whyText(one);
+      why.setAttribute('dir', 'auto');
+      fillWhy(why, one);
       li.appendChild(why);
 
       // The footer holds the days and the action. On a narrow card it is a line
@@ -324,8 +351,7 @@
       clock.className = 'cases-clock';
       clock.setAttribute('aria-hidden', 'true');
       span.appendChild(clock);
-      var text = document.createElement('span');
-      text.textContent = since(days);
+      var text = bdi(since(days));
       span.appendChild(text);
       return span;
     }
