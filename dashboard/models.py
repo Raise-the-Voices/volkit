@@ -18,6 +18,7 @@ TAG_MAX = 24
 TAGS_MAX = 5
 MINUTES_MIN = 1
 MINUTES_MAX = 480
+CERT_SLUG_MAX = 50
 
 # The limits a post has. They are written down once here, and the browser's form
 # holds to the same numbers (dashboard/static/amplify/schema.mjs): a test holds the
@@ -39,6 +40,15 @@ ASK_FACTS_MAX = 6
 QUOTE_MAX = 1200
 ASK_URL_MAX = 200
 DRAFT_MAX = 1200
+
+
+# The limits a certificate has. The link the staff paste when they issue one is
+# written down once here; the endpoint and the page hold to the same number.
+CERT_NAME_MAX = 80
+CERT_DESCRIPTION_MAX = 200
+CERT_TASKS_MIN = 1
+CERT_TASKS_MAX = 100
+CERT_LINK_MAX = 300
 
 
 def https_only(value):
@@ -143,6 +153,28 @@ class OnboardingState(models.Model):
         return f"onboarding for {self.user}"
 
 
+class Certificate(models.Model):
+    """A certificate a volunteer can ask for, and what it takes: finish so many of
+    the tasks that count toward it. The number is the admin's to change."""
+
+    name = models.CharField(max_length=CERT_NAME_MAX, help_text="What the certificate is called.")
+    slug = models.SlugField(max_length=CERT_SLUG_MAX, unique=True, help_text="Its name in addresses.")
+    description = models.CharField(max_length=CERT_DESCRIPTION_MAX, blank=True,
+                                   help_text="One short line on what it is for.")
+    tasks_required = models.PositiveSmallIntegerField(
+        default=5,
+        validators=[MinValueValidator(CERT_TASKS_MIN), MaxValueValidator(CERT_TASKS_MAX)],
+        help_text="How many of its tasks a volunteer finishes before they can ask for it.")
+    active = models.BooleanField(default=True, help_text="Whether it is offered at all.")
+    order = models.PositiveSmallIntegerField(default=0, help_text="The order the certificates are shown in.")
+
+    class Meta:
+        ordering = ["order", "id"]
+
+    def __str__(self):
+        return self.name
+
+
 class Task(models.Model):
     """A task a volunteer can pick up: what to do, what it takes, what it earns.
 
@@ -158,6 +190,9 @@ class Task(models.Model):
         validators=[MinValueValidator(MINUTES_MIN), MaxValueValidator(MINUTES_MAX)],
         help_text="How long it takes, in minutes.")
     counts_toward_certificate = models.BooleanField(default=True, help_text="Whether it counts toward the volunteer's certificate.")
+    certificate = models.ForeignKey(
+        "Certificate", null=True, blank=True, on_delete=models.SET_NULL, related_name="tasks",
+        help_text="The certificate this task counts toward. Empty: it counts toward none.")
     url = models.URLField(blank=True, validators=[https_only], help_text="Where the work is done.")
     order = models.PositiveSmallIntegerField(default=0, help_text="The order the tasks are offered in.")
     active = models.BooleanField(default=True, help_text="Whether it is offered at all.")
@@ -197,6 +232,47 @@ class TaskClaim(models.Model):
 
     def __str__(self):
         return f"{self.user} claimed {self.task}"
+
+
+def web_link(value):
+    """A link to a certificate wherever it lives: http or https, nothing else."""
+    if value and not value.lower().startswith(("http://", "https://")):
+        raise ValidationError("Use a link that starts with http:// or https://.")
+
+
+class CertificateRequest(models.Model):
+    """That one person asked for one certificate, and whether the staff issued it.
+
+    One row per person and certificate. It is open until the staff issue it: the
+    issue is the time and the person who did it, and the link to the certificate
+    wherever it lives. Nothing is uploaded or copied here, only the link. An
+    issued row is a recorded fact: it is read, never worked out again."""
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="certificate_requests")
+    certificate = models.ForeignKey(Certificate, on_delete=models.CASCADE, related_name="requests")
+    requested_at = models.DateTimeField(auto_now_add=True)
+    issued_at = models.DateTimeField(null=True, blank=True, default=None)
+    issued_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+                                  related_name="certificates_issued")
+    link = models.URLField(max_length=CERT_LINK_MAX, blank=True, validators=[web_link],
+                           help_text="Where the certificate is. Set when it is issued.")
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["user", "certificate"], name="uniq_certificate_request"),
+            models.CheckConstraint(
+                condition=(models.Q(issued_at__isnull=True, link="")
+                           | (models.Q(issued_at__isnull=False) & ~models.Q(link=""))),
+                name="certificate_issued_iff_link"),
+        ]
+        ordering = ["-requested_at"]
+
+    def clean(self):
+        if (self.issued_at is None) != (not self.link):
+            raise ValidationError("An issued certificate has a link, and a link means it was issued.")
+
+    def __str__(self):
+        return f"{self.user} asked for {self.certificate}"
 
 
 # "ghost:" and a Ghost id (24 characters today), with room to spare.

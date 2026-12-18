@@ -1,6 +1,7 @@
 from django.contrib import admin
 
-from .models import (App, CompanyAsk, CompanyAskDraft, DashLayout, Identity,
+from .models import (App, Certificate, CertificateRequest, CompanyAsk,
+                     CompanyAskDraft, DashLayout, Identity,
                      NavPlace, OnboardingState, PostShare, ShareablePost, Task,
                      TaskClaim)
 
@@ -38,8 +39,9 @@ class OnboardingStateAdmin(admin.ModelAdmin):
 
 @admin.register(Task)
 class TaskAdmin(admin.ModelAdmin):
-    list_display = ("title", "team", "minutes", "order", "active")
+    list_display = ("title", "team", "certificate", "minutes", "order", "active")
     list_editable = ("order", "active")
+    list_filter = ("certificate",)
     search_fields = ("title", "description", "team")
 
 
@@ -70,3 +72,19 @@ class CompanyAskAdmin(admin.ModelAdmin):
 @admin.register(CompanyAskDraft)
 class CompanyAskDraftAdmin(admin.ModelAdmin):
     list_display = ("user", "ask", "updated_at")
+
+
+@admin.register(Certificate)
+class CertificateAdmin(admin.ModelAdmin):
+    """A certificate and how many tasks it takes: the number is edited here."""
+    list_display = ("name", "slug", "tasks_required", "active", "order")
+    list_editable = ("tasks_required", "active", "order")
+    prepopulated_fields = {"slug": ("name",)}
+
+
+@admin.register(CertificateRequest)
+class CertificateRequestAdmin(admin.ModelAdmin):
+    """Who asked for which certificate. Issuing is done on /certificates/requests/."""
+    list_display = ("user", "certificate", "requested_at", "issued_at", "issued_by")
+    list_filter = ("certificate",)
+    readonly_fields = ("requested_at",)
