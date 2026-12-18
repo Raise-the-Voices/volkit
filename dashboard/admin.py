@@ -1,9 +1,11 @@
+from django import forms
 from django.contrib import admin
+from django.core.exceptions import ValidationError
 
 from .models import (App, Certificate, CertificateRequest, CompanyAsk,
                      CompanyAskDraft, DashLayout, Identity,
                      NavPlace, OnboardingState, PostShare, ShareablePost, Task,
-                     TaskClaim)
+                     TaskClaim, check_due_on)
 
 
 @admin.register(App)
@@ -37,9 +39,33 @@ class OnboardingStateAdmin(admin.ModelAdmin):
     list_display = ("user", "updated_at")
 
 
+class TaskForm(forms.ModelForm):
+    """The task's form in the admin: a deadline is required, as in the page's
+    form and the API. The column allows no date so that tasks written before
+    deadlines stay valid; one of those asks for a date when it is saved."""
+
+    class Meta:
+        model = Task
+        fields = "__all__"
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["due_on"].required = True
+        self.fields["due_on"].error_messages["required"] = "Choose a deadline."
+
+    def clean_due_on(self):
+        due_on = self.cleaned_data.get("due_on")
+        try:
+            check_due_on(self.instance, due_on)
+        except ValidationError as error:
+            raise ValidationError(error.messages)
+        return due_on
+
+
 @admin.register(Task)
 class TaskAdmin(admin.ModelAdmin):
-    list_display = ("title", "team", "certificate", "minutes", "capacity", "order", "active")
+    form = TaskForm
+    list_display = ("title", "team", "certificate", "minutes", "capacity", "due_on", "order", "active")
     list_editable = ("order", "active")
     list_filter = ("certificate",)
     search_fields = ("title", "description", "team")

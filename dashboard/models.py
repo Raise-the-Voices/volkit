@@ -204,6 +204,10 @@ class Task(models.Model):
         default=1,
         validators=[MinValueValidator(CAPACITY_MIN), MaxValueValidator(CAPACITY_MAX)],
         help_text="How many people can take it. 1: one person at a time.")
+    due_on = models.DateField(
+        null=True, blank=True,
+        help_text="The day it is due. Required when a task is written or changed; "
+                  "a task written before deadlines has none.")
     certificate = models.ForeignKey(
         "Certificate", null=True, blank=True, on_delete=models.SET_NULL, related_name="tasks",
         help_text="The certificate this task counts toward. Empty: it counts toward none.")
@@ -231,6 +235,19 @@ class Task(models.Model):
                 check_capacity(self, self.capacity)
             except ValidationError as error:
                 raise ValidationError({"capacity": error.messages})
+
+
+def check_due_on(task, due_on):
+    """The deadline a task is written with: one is required, and it is not in
+    the past, by the server's own date. A task that is saved again with the date
+    it already has is let through, so an old task can be edited."""
+    if due_on is None:
+        raise ValidationError("Choose a deadline.")
+    if due_on < timezone.localdate():
+        stored = (Task.objects.filter(pk=task.pk).values_list("due_on", flat=True).first()
+                  if task is not None and task.pk else None)
+        if due_on != stored:
+            raise ValidationError("The deadline can't be in the past.")
 
 
 def check_capacity(task, capacity):
