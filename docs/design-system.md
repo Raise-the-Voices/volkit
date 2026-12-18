@@ -156,10 +156,10 @@ A ladder: the steps go down, one step per job. A rule names the job, not the siz
 
 | Token | Size | Job |
 |---|---|---|
+| `--theme-size-section` | 24px | the dashboard's title, a section's heading |
 | `--theme-size-page` | 20px | a page's own heading |
 | `--theme-size-wordmark` | 17px | the site name in the nav bar |
 | `--theme-size-dialog-title` | 17px | the editor form's own title |
-| `--theme-size-section` | 16.5px | the dashboard's title, a section's heading |
 | `--theme-size-card-title` | 16.5px | a card's title |
 | `--theme-size-task-title` | 16.5px | the title of a task |
 | `--theme-size-body` | 14.5px | the page's text |
