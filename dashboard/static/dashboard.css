@@ -753,7 +753,9 @@ volkit-team { display: grid; gap: var(--theme-space-12); }
 
 /* Putting someone on the team: the button an editor opens the form with, the
    form itself, and what the card says afterwards. */
-.team-add { display: block; width: fit-content; margin-top: var(--theme-space-8); }
+.team-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--theme-space-8) var(--theme-space-16); margin-top: var(--theme-space-8); }
+.team-add { display: block; width: fit-content; }
+.team-people { color: var(--theme-accent-deep); font: var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); }
 /* The button that opens the form is the only way into it, so it is a target a
    finger can hit: as tall as a finger can reach without missing. */
 .team-add.btn { min-height: var(--theme-space-44); display: inline-flex; align-items: center; }
