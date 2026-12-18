@@ -288,15 +288,19 @@ The whole feed has a page of its own, `/d/activity/`, and "See everything →" p
 
 ## Add people (admins)
 
-An admin opens **Add people** in the nav (`/people/`), types emails (one per line), ticks
+An admin opens **Add people** in the nav or on the **Your team** card (`/people/`), types emails (one per line), ticks
 **Admins** for people who should add others too, and presses **Add**. Each email then gets:
 
 - **VolKit**: an account; an admin is staff here.
 - **CRM (Elm)**: an internal user in the Odoo database Elm reads, who sees every lead. An admin can add users there too.
 - **Task board (Taiga)**: a member of the project; an admin is a project admin.
 
-The page says what happened in each place, per person, and the link to send them. They open
-it, sign in with LinkedTrust using that email, and start. A place whose settings are unset is
+The page says what happened in each place, per person, and under each person VolKit could
+add it shows a message to copy: what VolKit is, the start link and the exact email to sign
+in with (no email is sent from here). They open the link, sign in with LinkedTrust using
+that exact email (another email makes a separate account that does not see their team or
+tasks), and start. The page has a link back to the dashboard, and the **Your team** card
+shows an **Add people** link to it for editors. A place whose settings are unset is
 skipped; a place that is down is named on the page and the others still happen. Adding the
 same email again changes nothing that is already right. Up to 50 addresses at a time.
 

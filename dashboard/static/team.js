@@ -221,9 +221,10 @@
       // altogether, so the form opens on some presses and not on others. The
       // button is still there, whole, and the tap lands on it every time.
       if (this.canEdit) {
-        var add = this.addButton();
-        add.hidden = !!this.editor;
-        parts.push(add);
+        var actions = this.actions();
+        this.addButton().hidden = !!this.editor;
+        this.peopleLink().hidden = !!this.editor;
+        parts.push(actions);
       }
       // The message, when there is one: it stands under everything else.
       if (this.messageEl && !this.messageEl.hidden) parts.push(this.messageEl);
@@ -251,6 +252,33 @@
       button.addEventListener('click', function () { host.openEditor(); });
       this.addBtn = button;
       return button;
+    }
+
+    // The button and the link side by side: the card's own way to add one
+    // person, and the page where an editor adds several and makes admins. Made
+    // once, like the button, so the pressed control is never replaced.
+    actions() {
+      if (this.actionsEl) return this.actionsEl;
+      var row = document.createElement('div');
+      row.className = 'team-actions';
+      row.appendChild(this.addButton());
+      row.appendChild(this.peopleLink());
+      this.actionsEl = row;
+      return row;
+    }
+
+    // The link to the page where people are added. It is on VolKit's own
+    // origin, the one the card reads its team from (data-up), and it is here
+    // only for an editor: the server decides who that is, and the page itself
+    // answers 403 to anyone else.
+    peopleLink() {
+      if (this.peopleEl) return this.peopleEl;
+      var link = document.createElement('a');
+      link.className = 'team-people';
+      link.textContent = 'Add people';
+      link.href = (this.dataset.up || '').replace(/\/+$/, '') + '/people/';
+      this.peopleEl = link;
+      return link;
     }
 
     // The form: an email address, and a name if they have one. The role is not

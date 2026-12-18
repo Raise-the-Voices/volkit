@@ -786,3 +786,44 @@ test('a write that fails without a message still says something', async () => {
   assert.equal(error.hidden, false);
   assert.ok(error.textContent.length, 'the card said nothing');
 });
+
+// --- the way to the page where people are added ----------------------------
+
+test('an editor is offered the link to Add people, beside the button', async () => {
+  const { host } = await mount({ team: aTeam([], true) });
+  const link = host.querySelector('.team-people');
+  assert.ok(link, 'there is no link to the page where people are added');
+  assert.equal(link.tagName, 'A');
+  assert.equal(link.textContent, 'Add people');
+  // VolKit's own origin, the one the card reads its team from.
+  assert.equal(link.href, 'http://testserver/people/');
+  assert.equal(link.parentNode, host.querySelector('.team-add').parentNode);
+});
+
+test('a volunteer is not offered the link to Add people', async () => {
+  const { host } = await mount({ team: aTeam() });
+  assert.equal(host.querySelector('.team-people'), null);
+});
+
+test('with the write closed there is no link either', async () => {
+  const { host } = await mount({ team: aTeam([aMember()], false) });
+  assert.equal(host.querySelector('.team-people'), null);
+});
+
+test('an editor with no team still has the card, and the link', async () => {
+  const { host } = await mount({ team: { can_edit: true, team: null } });
+  assert.ok(host.querySelector('.team-people'));
+});
+
+test('the link is built, never written as markup', () => {
+  const body = SOURCE.slice(SOURCE.indexOf('peopleLink()'));
+  assert.ok(/createElement\('a'\)/.test(body));
+  assert.ok(/link\.textContent = 'Add people'/.test(body));
+  assert.ok(!/innerHTML/.test(SOURCE));
+});
+
+test('the link is put away while the form is open', async () => {
+  const { host } = await mount({ team: aTeam([], true) });
+  host.querySelector('.team-add').click();
+  assert.equal(host.querySelector('.team-people').hidden, true);
+});
