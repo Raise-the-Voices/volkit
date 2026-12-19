@@ -59,18 +59,128 @@ def test_a_mistake_in_our_own_code_is_not_hidden_as_a_missing_card(client, perso
             client.get("/api/articles/team/")
 
 
-@override_settings(VOLKIT_GHOST_URL="https://ghost.example", VOLKIT_GHOST_ADMIN_KEY="abc:" + "00" * 32)
+ADMIN = dict(VOLKIT_GHOST_URL="https://ghost.example", VOLKIT_GHOST_ADMIN_KEY="abc:" + "00" * 32)
+
+
+def mine(client, person, posts, users=({"slug": "vee"},)):
+    """What /api/articles/mine/ answers when Ghost's Admin API says `posts`."""
+    def answer(path, params, auth=None):
+        if "/users/" in path:
+            return {"users": list(users)}
+        wanted = ("draft", "scheduled") if "draft" in params["filter"] else ("published",)
+        kept = [p for p in posts if p["status"] in wanted or p["status"] not in ("draft", "scheduled", "published")]
+        # Ghost applies the filter, then the order, then the limit.
+        kept.sort(key=lambda p: p["updated_at"], reverse=True)
+        return {"posts": kept[:params["limit"]]}
+    with mock.patch("ghost.client._get", side_effect=answer) as get:
+        client.force_login(person)
+        verified(client)
+        return client.get("/api/articles/mine/"), get
+
+
+@override_settings(**ADMIN)
 def test_my_articles_are_the_persons_own(client, person):
-    answers = [{"users": [{"slug": "vee"}]},
-               {"posts": [{"id": "p1", "title": "Draft", "status": "draft", "updated_at": "2026-09-20"}]}]
-    with mock.patch("ghost.client._get", side_effect=answers) as get:
+    r, get = mine(client, person, [{"id": "p1", "title": "Draft", "status": "draft",
+                                    "updated_at": "2026-09-20", "url": "https://ghost.example/p/x/"}])
+    assert r.json() == [{"title": "Draft", "status": "draft", "label": "Draft", "updated_at": "2026-09-20",
+                         "edit_url": "https://ghost.example/ghost/#/editor/post/p1"}]
+    assert get.call_args_list[0][0][1]["filter"] == "email:'a@example.com'"
+    posts_reads = [c[0][1] for c in get.call_args_list[1:]]
+    assert [r["filter"] for r in posts_reads] == ["authors:vee+status:[draft,scheduled]", "authors:vee+status:published"]
+    assert all(r["fields"] == "id,title,status,updated_at,url" and r["limit"] == 5 and r["order"] == "updated_at desc"
+               for r in posts_reads)
+
+
+@override_settings(**ADMIN)
+def test_only_a_published_post_gives_its_public_address(client, person):
+    posts = [{"id": "a", "title": "A", "status": "published", "updated_at": "2026-09-20",
+              "url": "https://ghost.example/a/", "html": "<p>secret</p>", "authors": [{"email": "x"}]},
+             {"id": "b", "title": "B", "status": "scheduled", "updated_at": "2026-09-19",
+              "url": "https://ghost.example/p/b/"}]
+    rows = mine(client, person, posts)[0].json()
+    assert rows[0]["status"] == "scheduled" and "url" not in rows[0]
+    assert rows[1] == {"title": "A", "status": "published", "label": "Published", "updated_at": "2026-09-20",
+                       "edit_url": "https://ghost.example/ghost/#/editor/post/a",
+                       "url": "https://ghost.example/a/"}
+
+
+@override_settings(**ADMIN)
+def test_drafts_come_first_then_scheduled_then_published_newest_change_first(client, person):
+    def post(i, status, day):
+        return {"id": i, "title": i, "status": status, "updated_at": f"2026-09-{day}", "url": ""}
+    posts = [post("p1", "published", 30), post("d1", "draft", 28), post("s1", "scheduled", 27),
+             post("d2", "draft", 20), post("p2", "published", 10)]
+    rows = mine(client, person, posts)[0].json()
+    assert [r["title"] for r in rows] == ["d1", "d2", "s1", "p1", "p2"]
+    assert [r["label"] for r in rows] == ["Draft", "Draft", "Scheduled", "Published", "Published"]
+
+
+@override_settings(**ADMIN)
+def test_a_draft_older_than_the_limit_of_newer_published_posts_is_still_listed(client, person):
+    published = [{"id": f"p{i}", "title": f"P{i}", "status": "published", "updated_at": f"2026-09-{20 + i}", "url": ""}
+                 for i in range(6)]
+    draft = {"id": "d", "title": "Old draft", "status": "draft", "updated_at": "2026-01-01", "url": ""}
+    rows = mine(client, person, published + [draft])[0].json()
+    assert rows[0]["title"] == "Old draft"
+    assert len(rows) == 5
+
+
+@override_settings(**ADMIN)
+def test_the_answer_is_trimmed_to_the_limit_with_drafts_kept_first(client, person):
+    posts = [{"id": f"d{i}", "title": f"D{i}", "status": "draft", "updated_at": f"2026-09-{10 + i}", "url": ""}
+             for i in range(4)]
+    posts += [{"id": f"p{i}", "title": f"P{i}", "status": "published", "updated_at": f"2026-09-{20 + i}", "url": ""}
+              for i in range(4)]
+    rows = mine(client, person, posts)[0].json()
+    assert [r["title"] for r in rows] == ["D3", "D2", "D1", "D0", "P3"]
+
+
+@pytest.mark.parametrize("failing", [0, 1])
+@override_settings(**ADMIN)
+def test_either_post_read_failing_is_a_404_with_no_half_answer(client, person, failing):
+    reads = []
+
+    def answer(path, params, auth=None):
+        if "/users/" in path:
+            return {"users": [{"slug": "vee"}]}
+        reads.append(params["filter"])
+        if len(reads) - 1 == failing:
+            raise OSError
+        return {"posts": [{"id": "x", "title": "X", "status": "draft", "updated_at": "2026-09-20", "url": ""}]}
+    with mock.patch("ghost.client._get", side_effect=answer):
         client.force_login(person)
         verified(client)
         r = client.get("/api/articles/mine/")
-    assert r.json() == [{"title": "Draft", "status": "draft", "updated_at": "2026-09-20",
-                         "edit_url": "https://ghost.example/ghost/#/editor/post/p1"}]
-    assert get.call_args_list[0][0][1]["filter"] == "email:'a@example.com'"
-    assert get.call_args_list[1][0][1]["filter"] == "authors:vee"
+    assert r.status_code == 404
+
+
+@override_settings(**ADMIN)
+def test_a_post_in_any_other_state_is_dropped(client, person):
+    posts = [{"id": "a", "title": "A", "status": "sent", "updated_at": "2026-09-20"},
+             {"id": "b", "title": "B", "status": "review", "updated_at": "2026-09-20"},
+             {"id": "c", "title": "C", "status": "draft", "updated_at": "2026-09-20"}]
+    assert [r["title"] for r in mine(client, person, posts)[0].json()] == ["C"]
+
+
+@override_settings(**ADMIN)
+def test_a_person_with_no_ghost_account_has_no_articles(client, person):
+    r, _ = mine(client, person, [], users=())
+    assert r.json() == []
+
+
+@override_settings(VOLKIT_GHOST_URL="", VOLKIT_GHOST_ADMIN_KEY="")
+def test_my_articles_are_a_404_while_ghost_is_unset(client, person):
+    client.force_login(person)
+    verified(client)
+    assert client.get("/api/articles/mine/").status_code == 404
+
+
+@override_settings(**ADMIN)
+def test_my_articles_are_a_404_while_ghost_is_down(client, person):
+    with mock.patch("ghost.client._get", side_effect=OSError):
+        client.force_login(person)
+        verified(client)
+        assert client.get("/api/articles/mine/").status_code == 404
 
 
 @override_settings(VOLKIT_GHOST_URL="https://ghost.example", VOLKIT_GHOST_ADMIN_KEY="abc:" + "00" * 32)
@@ -87,9 +197,17 @@ def test_home_shows_volkit_cards_and_cases_only_when_set(client, started):
     assert b"Cases that need a voice" not in page
     assert b"embed/volkit" in page
     assert b"<volkit-team-articles" not in page  # the News column says the same
-    assert b"<volkit-my-articles" not in page  # the band ends at News and Your activity
+    assert b"<volkit-my-articles" not in page  # the card needs the Admin key
+    assert b"Your articles" not in page
     with override_settings(VOLKIT_CASES_URL="https://cases.example"):
         assert b"Cases that need a voice" in client.get("/").content
+    with override_settings(**ADMIN):
+        page = client.get("/").content
+    assert b"<volkit-my-articles" in page and b"Your articles" in page
+    assert b"embed/volkit.js" in page
+    # The card is this app's own: it does not make the News column ask for news
+    # when Ghost's Content API has none.
+    assert b"<volkit-news" not in page
 
 
 RAW = {"posts": [
