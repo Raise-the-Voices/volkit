@@ -215,6 +215,9 @@ class Task(models.Model):
         null=True, blank=True,
         help_text="The day it is due. Required when a task is written or changed; "
                   "a task written before deadlines has none.")
+    event = models.ForeignKey(
+        "Event", null=True, blank=True, on_delete=models.SET_NULL, related_name="steps",
+        help_text="The event this task is a step of. Empty: it belongs to no event.")
     certificate = models.ForeignKey(
         "Certificate", null=True, blank=True, on_delete=models.SET_NULL, related_name="tasks",
         help_text="The certificate this task counts toward. Empty: it counts toward none.")
