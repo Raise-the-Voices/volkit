@@ -126,6 +126,12 @@ def link_of(event, step):
     return getattr(event, step["link"]) or ""
 
 
+def is_offered(event, step):
+    """Whether a step is offered for the event: it has a link to give. The one
+    rule that leaves a step out of the list and out of what an editor can make."""
+    return bool(step) and bool(link_of(event, step))
+
+
 def step_for(task):
     """The fixed step a task is, by its order; None for anything else."""
     return next((s for s in STEPS if s["order"] == task.order), None)

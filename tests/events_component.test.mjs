@@ -289,22 +289,22 @@ test('a step that could not be saved stays as it was and says so', async () => {
 });
 
 test('an editor is given "Create steps" on an event that has none', async () => {
-  const { host } = await mountWriting({ events: [{ ...EVENT, has_steps: false, steps: [] }], can_edit: true });
+  const { host } = await mountWriting({ events: [{ ...EVENT, has_steps: false, can_make_steps: true, steps: [] }], can_edit: true });
   assert.equal(host.querySelectorAll('[data-events-steps-make]').length, 1);
 });
 
 test('a volunteer is not given "Create steps"', async () => {
-  const { host } = await mountWriting({ events: [{ ...EVENT, has_steps: false, steps: [] }], can_edit: false });
+  const { host } = await mountWriting({ events: [{ ...EVENT, has_steps: false, can_make_steps: true, steps: [] }], can_edit: false });
   assert.equal(host.querySelectorAll('[data-events-steps-make]').length, 0);
 });
 
 test('an editor is not given "Create steps" once the steps are made', async () => {
-  const { host } = await mountWriting({ events: [{ ...EVENT, has_steps: true, steps: STEPS }], can_edit: true });
+  const { host } = await mountWriting({ events: [{ ...EVENT, has_steps: true, can_make_steps: false, steps: STEPS }], can_edit: true });
   assert.equal(host.querySelectorAll('[data-events-steps-make]').length, 0);
 });
 
 test('"Create steps" asks the server to make them, then reads the events again', async () => {
-  const { host, sent } = await mountWriting({ events: [{ ...EVENT, has_steps: false, steps: [] }], can_edit: true });
+  const { host, sent } = await mountWriting({ events: [{ ...EVENT, has_steps: false, can_make_steps: true, steps: [] }], can_edit: true });
   host.querySelectorAll('[data-events-steps-make]')[0].click();
   await settle();
   assert.deepEqual(sent, ['POST /api/events/7/steps/']);
@@ -362,4 +362,20 @@ test('the fifth step is a link to write in Ghost, and is counted with the others
   assert.equal(link.textContent, 'Write in Ghost');
   assert.equal(link.href, STEP_FIVE.link);
   assert.equal(host.querySelector('summary').textContent, 'Your steps \u00b7 1/5 done');
+});
+
+test('an editor is given the button when the server says a step can be made', async () => {
+  const { host } = await mountWriting({ events: [{ ...EVENT, has_steps: true, can_make_steps: true, steps: STEPS }], can_edit: true });
+  assert.equal(host.querySelectorAll('[data-events-steps-make]').length, 1);
+  assert.equal(host.querySelectorAll('.events-step').length, 4);
+});
+
+test('a volunteer is not given the button when a step can be made', async () => {
+  const { host } = await mountWriting({ events: [{ ...EVENT, has_steps: true, can_make_steps: true, steps: STEPS }], can_edit: false });
+  assert.equal(host.querySelectorAll('[data-events-steps-make]').length, 0);
+});
+
+test('an editor has no button when the server says no step can be made', async () => {
+  const { host } = await mountWriting({ events: [{ ...EVENT, has_steps: true, can_make_steps: false, steps: STEPS }], can_edit: true });
+  assert.equal(host.querySelectorAll('[data-events-steps-make]').length, 0);
 });

@@ -385,3 +385,55 @@ def test_step_five_does_not_need_the_event_to_have_a_link(client, person):
     event_steps.create_event_steps(event)
     client.force_login(person)
     assert [s["order"] for s in steps_in_list(client, event.id)["steps"]] == [5]
+
+
+def can_make(client, event_id):
+    return steps_in_list(client, event_id)["can_make_steps"]
+
+
+@pytest.mark.django_db
+def test_an_event_with_no_steps_can_make_them(client, person):
+    event = make()
+    client.force_login(person)
+    assert can_make(client, event.id) is True
+
+
+@pytest.mark.django_db
+def test_steps_one_to_four_and_no_ghost_leave_nothing_to_make(client, person):
+    event = make()
+    event_steps.create_event_steps(event)
+    event.steps.filter(order=5).delete()
+    client.force_login(person)
+    row = steps_in_list(client, event.id)
+    assert row["can_make_steps"] is False and row["has_steps"] is True
+
+
+@pytest.mark.django_db
+@override_settings(**GHOST)
+def test_steps_one_to_four_with_ghost_set_can_make_the_fifth(client, person):
+    event = make()
+    event_steps.create_event_steps(event)
+    event.steps.filter(order=5).delete()
+    client.force_login(person)
+    assert can_make(client, event.id) is True
+
+
+@pytest.mark.django_db
+@override_settings(**GHOST)
+def test_after_making_the_steps_there_is_nothing_to_make(client, person, editor):
+    event = make()
+    event_steps.create_event_steps(event)
+    event.steps.filter(order=5).delete()
+    client.force_login(editor)
+    assert client.post(f"/api/events/{event.id}/steps/", **EMBED).status_code == 201
+    assert can_make(client, event.id) is False
+
+
+@pytest.mark.django_db
+@override_settings(**GHOST)
+def test_a_missing_step_that_would_not_be_offered_does_not_count(client, person):
+    event = make(fundraiser_url="")
+    event_steps.create_event_steps(event)
+    event.steps.filter(order=4).delete()
+    client.force_login(person)
+    assert can_make(client, event.id) is False

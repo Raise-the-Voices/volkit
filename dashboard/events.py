@@ -82,15 +82,26 @@ def steps_of(events, viewer):
     by_id = {e.id: e for e in events}
     out = {e.id: [] for e in events}
     for task in tasks:
-        data = step_data(by_id[task.event_id], task, task.id in finished)
-        if data["link"]:
-            out[task.event_id].append(data)
+        event = by_id[task.event_id]
+        if event_steps.is_offered(event, event_steps.step_for(task)):
+            out[task.event_id].append(step_data(event, task, task.id in finished))
     return out
 
 
 def made_steps(events):
     """The ids of the events that have steps made, whatever they offer."""
     return set(Task.objects.filter(event__in=events).values_list("event_id", flat=True))
+
+
+def makeable(events):
+    """The ids of the events that lack a step they would offer: the editor's
+    button makes it. A step that would be left out (no link) does not count."""
+    orders = {e.id: set() for e in events}
+    for event_id, order in Task.objects.filter(event__in=events).values_list("event_id", "order"):
+        orders[event_id].add(order)
+    return {e.id for e in events
+            if any(event_steps.is_offered(e, s) and s["order"] not in orders[e.id]
+                   for s in event_steps.STEPS)}
 
 
 class EventListView(APIView):
@@ -107,10 +118,12 @@ class EventListView(APIView):
         events = upcoming(limit_of(request))
         steps = steps_of(events, request.user)
         made = made_steps(events)
+        lacking = makeable(events)
         data = EventSerializer(events, many=True).data
         for row in data:
             row["steps"] = steps[row["id"]]
             row["has_steps"] = row["id"] in made
+            row["can_make_steps"] = row["id"] in lacking
         return Response({"events": data, "can_edit": request.user.is_staff})
 
     def post(self, request):
