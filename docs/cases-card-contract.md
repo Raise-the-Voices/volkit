@@ -40,10 +40,11 @@ So the card has two parts, and they are not the same part:
   where the record is.
 
 The rows in the mock are the cases app's business: they are what the cases app already publishes
-in its masked projection (`/api/persons/<id>/card/`, `cases/card/serializers.py`): a partial name
-("Ahmed Al-Hassan" → "Ahmed A."), the location at the level the case allows
+in its card projection (`/api/persons/<id>/card/`, `cases/card/serializers.py`): the name at the
+level the case publishes it (a blank level publishes the full name; "partial" gives "Ahmed
+Al-Hassan" → "Ahmed A."; "anonymous" withholds it), the location at the level the case allows
 (`public_location_level`: country / district / city / withheld), the status, and what was withheld
-(`withheld`). The mock's "Khalid M." is that partial name; "Port Sudan" is a disclosed location.
+(`withheld`). The mock's "Khalid M." is a name at the partial level; "Port Sudan" is a disclosed location.
 
 ## The contract
 
@@ -95,8 +96,13 @@ name what was taken out and never its value: `precise location`, `identity`, `ph
 no URL field and no adopter field. The component does not build the link from a hostname in the
 payload: it links to `<data-app>/persons/<id>`.
 
+**Staleness:** the cases app owns the 30 and 90 day steps and says the result in each entry's
+`severity` (`ok`, `warn`, `serious`; a never-reported case is `serious`). VolKit reads `severity`
+and does not recompute it from the days. A row that carries no `severity`, or one VolKit does not
+know, is read from its days, as the card did before.
+
 **What it renders:** the count in the card's heading (the mock's "3 need attention"), and one row
-per case: the masked name as the link, the status, the location, and "N days since last report".
+per case: the name, at the level the case publishes it, as the link, the status, the location, and "N days since last report".
 Nothing else: no id on the page, no internal field, no free text from the record, no photo.
 
 **What it never does:** write; call anything but its own backend; show a case the cases app did not
@@ -118,8 +124,8 @@ give it; show anything when the list is empty (the card hides, the way every Vol
 
 ### 1. The masked list is on the cases app's main; the component file is not
 
-The mock's row is the masked projection: partial name, disclosed location, status, days since the
-last report. Today the masked projection exists for **one case at a time**
+The mock's row is the card projection: the name at the level the case publishes it, disclosed
+location, status, days since the last report. Today the masked projection exists for **one case at a time**
 (`GET /api/persons/<id>/card/`), and the list of the cases that need a voice
 (`GET /api/persons/watchdog/`) answers with `PersonListSerializer` — the advocate's own record:
 the full name, the aliases, the date of birth, `rough_location`, everything except
