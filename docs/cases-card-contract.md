@@ -66,9 +66,14 @@ https://cases.raisethevoices.org/embed/cases.js
 
 No hostname is written in the file. The component reads both from the attributes.
 
-**What it calls:** `GET <data-up>/api/persons/watchdog/card/` with `credentials: 'include'`, so the
-viewer sees what the cases app lets that viewer see, and nothing else. That endpoint does not exist
-yet — see blocker 1. The shape it should have, one entry per case that needs a voice:
+**What it calls:** `GET <data-up>/api/persons/attention/` with `credentials: 'include'`, so the
+viewer sees what the cases app lets that viewer see, and nothing else. The endpoint is on the
+cases app's main (its PR 202). The response is `{"count": N, "entries": [...]}`. `entries` holds
+every open, published case, or the first `?limit=N` of them. `?limit` has no default and no
+maximum, and a missing, unreadable or non-positive value means no limit. `count` is every case that
+qualifies, whatever the limit. Entries are ordered most urgent first: a case with no public report
+comes first, then the case longest without one. Only public reports count, so a private report
+never makes a case look fresh. One entry per case that needs a voice:
 
 ```json
 {
@@ -81,9 +86,14 @@ yet — see blocker 1. The shape it should have, one entry per case that needs a
 }
 ```
 
-`location` is **absent** when the case withholds it (the rule the card payload already follows).
-The component does not build the link from a hostname in the payload: it links to
-`<data-app>/persons/<id>`.
+A case that has never had a public report has `days_since_last_report: null` and `severity:
+"serious"`. `location` is always present in an entry, and is `null` when the case withholds it (the card
+payload leaves the key out, and the entry fills it with null). `withheld` is a list of labels that
+name what was taken out and never its value: `precise location`, `identity`, `photograph`,
+`other restricted information`. It is `[]` when nothing is withheld. A withheld name shows as
+`Identity withheld` in `display_name`. An entry has
+no URL field and no adopter field. The component does not build the link from a hostname in the
+payload: it links to `<data-app>/persons/<id>`.
 
 **What it renders:** the count in the card's heading (the mock's "3 need attention"), and one row
 per case: the masked name as the link, the status, the location, and "N days since last report".
@@ -106,7 +116,7 @@ give it; show anything when the list is empty (the card hides, the way every Vol
 
 ## The four blockers
 
-### 1. The cases app has no masked list, and no component file
+### 1. The masked list is on the cases app's main; the component file is not
 
 The mock's row is the masked projection: partial name, disclosed location, status, days since the
 last report. Today the masked projection exists for **one case at a time**
@@ -115,8 +125,9 @@ last report. Today the masked projection exists for **one case at a time**
 the full name, the aliases, the date of birth, `rough_location`, everything except
 `medical_notes` and `precise_location`. That is not what may go on a dashboard.
 
-So the cases app has to add the masked list the mock needs (`GET /api/persons/watchdog/card/`),
-and publish `embed/cases.js`. Until both exist there is nothing for VolKit to mount.
+The cases app's main has the masked list the mock needs (`GET /api/persons/attention/`). Its
+`embed/cases.js` is not on its main yet, so there is nothing for VolKit to mount from the cases
+app.
 
 ### 2. Two sign-ins, and no way for VolKit's backend to ask
 
