@@ -3,8 +3,8 @@ from django.urls import include, path
 
 from linkedtrust_auth.views import RedirectView
 
-from dashboard import (activity, amplify, asks, auth, cases, certificates, layouts,
-                      members, nav, news, onboarding, tasks, team, views)
+from dashboard import (activity, amplify, asks, auth, cases, certificates, events,
+                      layouts, members, nav, news, onboarding, tasks, team, views)
 from ghost import views as ghost_views
 
 urlpatterns = [
@@ -18,6 +18,7 @@ urlpatterns = [
     path("api/", include(certificates.urls)),
     path("api/", include(tasks.urls)),
     path("api/", include(amplify.urls)),
+    path("api/", include(events.urls)),
     path("api/", include(asks.urls)),
     path("api/", include(cases.urls)),
     path("api/", include(team.urls)),
