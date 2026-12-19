@@ -224,12 +224,12 @@
 
     // What a volunteer can do for the event: its steps, in order. The server
     // sends them in order and leaves out a step with nowhere to go. An editor
-    // sees one button on an event that has none yet.
+    // sees one button when the server says a step can be made.
     steps(event) {
       var host = this;
       var rows = Array.isArray(event.steps) ? event.steps : [];
       if (!rows.length) {
-        if (!this.canEdit || event.has_steps) return null;
+        if (!this.canEdit || !event.can_make_steps) return null;
         var wrap = document.createElement('div');
         wrap.className = 'events-steps-make';
         var make = this.quiet('Create steps', function () { host.makeSteps(event, make); });
@@ -250,7 +250,16 @@
       rows.forEach(function (step) { list.appendChild(host.step(event, step, recount)); });
       box.appendChild(list);
       recount();
-      return box;
+      // The server says when a step the event would offer is not made yet (an
+      // event made before a step was added): the editor's button makes it.
+      if (!this.canEdit || !event.can_make_steps) return box;
+      var wrap = document.createElement('div');
+      wrap.className = 'events-steps-make';
+      var make = this.quiet('Create steps', function () { host.makeSteps(event, make); });
+      make.setAttribute('data-events-steps-make', event.id);
+      wrap.appendChild(box);
+      wrap.appendChild(make);
+      return wrap;
     }
 
     // "Your steps · 1/4 done": the steps this person has finished, of those shown.
@@ -300,7 +309,8 @@
           share.dataset.title = event.title;
           acts.appendChild(share);
         } else {
-          acts.appendChild(this.link(step.order === 4 ? 'Support the speaker' : 'Open the event', step.link));
+          var text = { 4: 'Support the speaker', 5: 'Write in Ghost' }[step.order] || 'Open the event';
+          acts.appendChild(this.link(text, step.link));
         }
       }
       var done = document.createElement('button');
@@ -346,7 +356,7 @@
       });
     }
 
-    // The editor's button: make the event's four steps.
+    // The editor's button: make the event's five steps.
     makeSteps(event, button) {
       var host = this;
       button.disabled = true;
