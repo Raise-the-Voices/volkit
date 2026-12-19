@@ -13,6 +13,7 @@ volkit-team-articles li a:hover, volkit-my-articles li a:hover { text-decoration
 /* the time, the status: the same row, pushed to the right */
 volkit-team-articles li > :last-child, volkit-my-articles li > :last-child { margin-left: auto; }
 volkit-team-articles li time, volkit-my-articles li time { flex: none; font-size: var(--theme-size-meta, 12px); color: var(--theme-muted, #6d6459); font-variant-numeric: tabular-nums; }
+volkit-my-articles li a.view { flex: none; font-size: var(--theme-size-meta, 12px); color: var(--theme-muted, #6d6459); }
 volkit-my-articles .badge { flex: none; font-size: var(--theme-size-badge, 11px); font-weight: var(--theme-weight-bold, 700); border-radius: var(--theme-radius-pill, 999px); padding: var(--theme-space-2, 2px) var(--theme-space-9, 9px); background: var(--theme-neutral-soft, #f2ede4); color: var(--theme-accent-deep, #5b2d91); white-space: nowrap; }
 
 /* The getting-started card: the mock's index column. Its title is the mock's

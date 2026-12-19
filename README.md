@@ -9,6 +9,7 @@ The Raise the Voices volunteer dashboard: one page, what is next for me.
 | Cases that need a voice | the cases waiting for a report, from the cases app's attention endpoint, six at a time with Previous and Next; the name as the case publishes it, a disclosed location, the case's own page | `VOLKIT_CASES_URL` unset |
 | Certificate requests waiting | the count of open `CertificateRequest` rows, read for staff (`is_staff`) only, with a link to `/certificates/requests/`; a card of the sidebar under Getting started | zero waiting, or the person is not staff (the card is not in their page) |
 | Upcoming events | this app's own events table: the ones still to come, soonest first; the speaker's fundraiser link is shown, never collected. An editor makes an event's five steps (tasks that point at the event) with one press; the fifth, "Write about the speaker", links to Ghost's new-post page and is left out while `VOLKIT_GHOST_URL` is unset; each event in `/api/events/` carries `can_make_steps`, true while a step the event would offer has no row, and the editor's button shows only then; a volunteer finishes them with the task claim and complete | never (the card is not on the page when no event is to come; an editor keeps it, to add one) |
+| Your articles | the person's own posts in Ghost (Admin API, matched by the verified sign-in email, never cached): title, state (Draft, Scheduled, Published), time of the last change, a link to Ghost's editor, and for a published post its public address. Drafts first, then scheduled, then published. Nothing is copied; editing happens in Ghost | `VOLKIT_GHOST_URL` or `VOLKIT_GHOST_ADMIN_KEY` unset, Ghost down, the email not verified, or no posts (the whole card leaves the page) |
 | Posts you can share | this app's own posts: who they are from, the facts they hold, where they point, and the page each one has of its own | never (the card is empty when there is no post to share) |
 
 Not built yet: filling the events from Mobilize and Google Calendar (push and pull), Learning,
@@ -71,7 +72,7 @@ Endpoints, scopes and the flow: `trust_claim_backend/docs/sso-integration.md`.
 | `/api/logout/` | POST with `X-Embed: 1`: sign out, from the nav on any page |
 | `/api/me/layouts/<dashboard>/` | GET, PUT, DELETE the person's arrangement |
 | `/api/me/onboarding/` | GET, POST the person's own onboarding: the list, their ticks, the certificate's state |
-| `/api/articles/team/`, `/api/articles/mine/` | The Ghost cards' data, for anyone signed in |
+| `/api/articles/team/`, `/api/articles/mine/` | The Ghost cards' data, for anyone signed in. `mine` rows are `title`, `status`, `label`, `updated_at`, `edit_url`, and `url` on a published post |
 | `/api/tasks/` | GET the tasks on offer; POST a new one (an editor only) |
 | `/api/members/` | POST a person onto the task board's team by email (an editor only) |
 | `/api/tasks/<id>/` | GET, PUT, DELETE one task (an editor writes) |
@@ -527,4 +528,4 @@ backend decides what the viewer may see; this app holds no permissions.
 `/static/amplify.js`, `/static/amplify/schema.mjs`, `/static/events.js`, `/static/events/schema.mjs`, `/static/cases.js`,
 `/static/activity.js`, `/static/asks.js`, `/static/ask/schema.mjs`,
 `/static/task.js`.
-Published link shapes never change (CONTRACT.md section 4).
+Published link shapes never change (CONTRACT.md section 4). `/api/articles/mine/` keeps its path; its rows gained `label` and, on a published post, `url`.

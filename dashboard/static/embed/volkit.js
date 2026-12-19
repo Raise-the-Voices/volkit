@@ -71,7 +71,7 @@
   }
 
   // A list card: GET <path>, one row per item from row(item), hide when empty.
-  function defineList(kit, tag, path, row) {
+  function defineList(kit, tag, path, row, sectionClass) {
     if (customElements.get(tag)) return;
     customElements.define(tag, class extends HTMLElement {
       connectedCallback() {
@@ -87,18 +87,25 @@
         // that is coming: the page does not jump when it arrives.
         host.replaceChildren(kit.skeleton(host, ARTICLE_PLACEHOLDER));
         kit.busy(host, true);
+        // A card with nothing to show leaves the page whole: when it has a
+        // section of its own, the heading goes with it.
+        function leave() {
+          kit.hide(host);
+          var section = sectionClass && host.closest('.' + sectionClass);
+          if (section) section.hidden = true;
+        }
         kit.getJSON(host, '/api' + path).then(function (items) {
-          if (!Array.isArray(items)) return kit.hide(host);
+          if (!Array.isArray(items)) return leave();
           var list = document.createElement('ul');
           items.forEach(function (item) {
             var li = row(item);
             if (li) list.appendChild(li);
           });
-          if (!list.children.length) return kit.hide(host);
+          if (!list.children.length) return leave();
           host.replaceChildren(list);
           kit.busy(host, false);
           host.hidden = false;
-        }).catch(function () { kit.hide(host); });
+        }).catch(leave);
       }
     });
   }
@@ -143,20 +150,27 @@
       if (t) li.appendChild(t);
       return li;
     });
+    // The person's own posts in Ghost: the server says the order and the words
+    // for each state; the title opens Ghost's editor.
     defineList(kit, 'volkit-my-articles', '/articles/mine/', function (post) {
       if (!safeUrl(post.edit_url)) return null;
       var li = document.createElement('li');
       li.appendChild(link(post.title || '(untitled)', post.edit_url));
-      if (post.status) {
+      if (safeUrl(post.url)) {
+        var view = link('View', post.url);
+        view.className = 'view';
+        li.appendChild(view);
+      }
+      if (post.label) {
         var status = document.createElement('span');
         status.className = 'badge';
-        status.textContent = post.status;
+        status.textContent = post.label;
         li.appendChild(status);
       }
       var t = when(post.updated_at);
       if (t) li.appendChild(t);
       return li;
-    });
+    }, 'articles-section');
     defineGettingStarted(kit);
   }
 

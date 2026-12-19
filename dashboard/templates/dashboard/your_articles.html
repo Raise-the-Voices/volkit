@@ -1,0 +1,23 @@
+{% comment %}
+The "Your articles" card: this person's own posts in Ghost, drafts first, with
+their state and a link to edit each in Ghost. Ghost owns the posts; this card
+copies none of them.
+
+The card is on the page only while VOLKIT_GHOST_ADMIN_KEY is set. Whether this
+person has posts is Ghost's answer, so the card starts hidden-in-waiting with a
+skeleton, and the component takes the whole section off the page when there is
+nothing to show.
+{% endcomment %}
+<section class="card activity-section articles-section" data-card="{{ card.id }}" data-w="{{ card.w }}"{% if card.skeleton %} data-skeleton="{{ card.skeleton }}"{% endif %}{% if "x" in card %} data-x="{{ card.x }}" data-y="{{ card.y }}"{% endif %} aria-labelledby="articles-heading">
+  <div class="activity-head">
+    <div class="activity-head-text">
+      <h2 class="activity-heading" id="articles-heading">Your articles</h2>
+      <span class="activity-sub">written in Ghost</span>
+    </div>
+  </div>
+  <div class="activity-inner">
+    <div class="activity-card">
+      <volkit-my-articles data-up="{{ app_origin }}"{% if card.skeleton %} data-skeleton="{{ card.skeleton }}"{% endif %}></volkit-my-articles>
+    </div>
+  </div>
+</section>
