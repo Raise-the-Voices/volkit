@@ -46,12 +46,14 @@
     news: '#/work/active-cases',
   };
 
-  // A case that has not been reported on for this long is stale, and one that
-  // has not been reported on for longer than this is urgent. These are the
-  // cases app's own steps, from its attention endpoint, so the card and the
-  // app that holds the case say the same thing about it.
+  // How stale a case is comes from the cases app as a word (`severity`), and
+  // the card shows that word. The two steps below are only for a row that
+  // carries no word: they are the cases app's own steps, copied for that case
+  // alone, so the card and the app that holds the case say the same thing.
   var STALE_DAYS = 30;
   var URGENT_DAYS = 90;
+  // The cases app's words, and the class each one gets.
+  var LEVELS = { ok: 'none', warn: 'warn', serious: 'urgent' };
 
   function loadKit() {
     return new Promise(function (resolve, reject) {
@@ -325,11 +327,20 @@
     // The colour of the dot on the rail: the same colour the days are written
     // in, so the row says the same thing twice in the same way.
     staleMark(one) {
+      return 'cases-dot-' + this.level(one);
+    }
+
+    // How much a case needs attention: 'urgent', 'warn' or 'none'. The cases
+    // app's word wins, a case with no days included. Only a row with no word
+    // is read from its days.
+    level(one) {
+      var word = LEVELS[one.severity];
+      if (word) return word;
       var days = one.days_since_last_report;
-      if (typeof days !== 'number' || !isFinite(days)) return 'cases-dot-none';
-      if (days >= URGENT_DAYS) return 'cases-dot-urgent';
-      if (days >= STALE_DAYS) return 'cases-dot-warn';
-      return 'cases-dot-none';
+      if (typeof days !== 'number' || !isFinite(days)) return 'none';
+      if (days >= URGENT_DAYS) return 'urgent';
+      if (days >= STALE_DAYS) return 'warn';
+      return 'none';
     }
 
     // How long ago the case was last reported on, in the colour that says how
@@ -338,13 +349,13 @@
       var span = document.createElement('span');
       span.className = 'cases-stale';
       var days = one.days_since_last_report;
+      var level = this.level(one);
       if (typeof days !== 'number' || !isFinite(days)) {
-        span.classList.add('cases-stale-none');
+        span.classList.add('cases-stale-' + level);
         span.textContent = 'No report yet';
         return span;
       }
-      if (days >= URGENT_DAYS) span.classList.add('cases-stale-urgent');
-      else if (days >= STALE_DAYS) span.classList.add('cases-stale-warn');
+      if (level !== 'none') span.classList.add('cases-stale-' + level);
       // The clock is drawn, not a character: the reader's own fonts may not
       // have the mark.
       var clock = document.createElement('span');
