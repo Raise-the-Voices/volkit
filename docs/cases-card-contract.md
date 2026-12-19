@@ -93,8 +93,31 @@ payload leaves the key out, and the entry fills it with null). `withheld` is a l
 name what was taken out and never its value: `precise location`, `identity`, `photograph`,
 `other restricted information`. It is `[]` when nothing is withheld. A withheld name shows as
 `Identity withheld` in `display_name`. An entry has
-no URL field and no adopter field. The component does not build the link from a hostname in the
+no URL field. The component does not build the link from a hostname in the
 payload: it links to `<data-app>/persons/<id>`.
+
+**Following:** an entry also carries who follows the case. `adopted_by_me` is true when the viewer
+follows it. `adopter_name` is the follower's name, or `null`: it goes only to a signed-in Volunteer or
+higher, and never on a case that withholds anything. `adoption_expires_on` is the date the follow ends
+(`YYYY-MM-DD`), given only to the follower, and `null` to anyone else. `GET <data-up>/api/persons/attention/?adopted=1`
+returns only the cases the viewer follows, in the same `{count, entries}` shape; a signed-out viewer
+gets `{"count": 0, "entries": []}`.
+
+```json
+{
+  "id": 12,
+  "display_name": "Khalid M.",
+  "status": "detained",
+  "status_label": "Detained",
+  "location": null,
+  "days_since_last_report": null,
+  "severity": "serious",
+  "withheld": [],
+  "adopted_by_me": true,
+  "adopter_name": "Sam",
+  "adoption_expires_on": "2026-12-30"
+}
+```
 
 **Staleness:** the cases app owns the 30 and 90 day steps and says the result in each entry's
 `severity` (`ok`, `warn`, `serious`; a never-reported case is `serious`). VolKit reads `severity`
@@ -108,6 +131,16 @@ Nothing else: no id on the page, no internal field, no free text from the record
 **What it never does:** write; call anything but its own backend; show a case the cases app did not
 give it; show anything when the list is empty (the card hides, the way every VolKit card hides).
 
+**The second element, `<rtv-my-cases>`:** the cases app's component for "Cases you follow", in
+`https://cases.raisethevoices.org/embed/my-cases.js`. Same attributes (`data-up`, `data-app`), same
+rule: it talks only to the cases app. It reads `GET <data-up>/api/persons/attention/?adopted=1` with
+`credentials: 'include'` and writes nothing: no buttons, no requests but that one. Each row has the
+case's name as the link to `<data-app>/persons/<id>`, the status, the days since the last report
+(`No report yet` when `null`) with the server's `severity`, and "Renew by <date>" from
+`adoption_expires_on`; seven days or fewer to that date shows as a warning. Soonest renewal first.
+It hides when the viewer is signed out (an empty list) or follows no cases, and when the request answers 401, 403 or 404 or fails. The browser
+calls the cases app, so the VolKit origin must be in the cases app's `CORS_ALLOWED_ORIGINS`.
+
 **VolKit's side**, when the component exists:
 
 - `dashboards/home.json`: the card becomes
@@ -118,6 +151,10 @@ give it; show anything when the list is empty (the card hides, the way every Vol
   `https://cases.raisethevoices.org`, embed_url `https://cases.raisethevoices.org/embed/cases.js`.
   Its origin goes into the Content-Security-Policy (`dashboard/security.py`), which is what lets
   the browser load the file.
+- The "Cases you follow" card (`id` `my-cases`, full width, under the cases and team row) is
+  `{"tag": "rtv-my-cases", "app": "cases", "script": "embed/my-cases.js"}`. The App row gives
+  `data-up` and `data-app`; `script` is a relative path on the app, resolved against the App's
+  `app_url`. The origin is already in the script policy through `embed_url`, so the App row does not change.
 - `VOLKIT_CASES_URL` stays the switch: unset means the card is off, not an error.
 
 ## The four blockers

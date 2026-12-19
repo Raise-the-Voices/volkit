@@ -193,7 +193,7 @@ during it.
   component's fallbacks: `nav.js`, `grid.css` and `volkit.css` carry the theme's values for a
   page that loads no `theme.css`, and a test holds those fallbacks to it.
 - `dashboards/home.json` is the card list: `template`, `section`, or `tag` with `app` or
-  `script`. A `section` is a card that brings its own heading and body. `w` is
+  `script`; `app` may add a relative `script` path for a second file of that app. A `section` is a card that brings its own heading and body. `w` is
   the width out of 12. The grid packs the cards left to right in the file's order, twelve
   columns a row, so a card of width 12 is a band under the columns and reads after them.
   `sidebar` puts the card in the page's own column beside the grid, where it
