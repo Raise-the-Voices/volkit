@@ -201,7 +201,9 @@
       var links = document.createElement('div');
       links.className = 'events-links';
       if (isWebLink(event.url)) links.appendChild(this.link('Read about it', event.url));
-      if (isWebLink(event.fundraiser_url)) links.appendChild(this.link('Support the speaker', event.fundraiser_url));
+      // With steps shown, step 4 is where "Support the speaker" lives.
+      var hasSteps = Array.isArray(event.steps) && event.steps.length > 0;
+      if (!hasSteps && isWebLink(event.fundraiser_url)) links.appendChild(this.link('Support the speaker', event.fundraiser_url));
       if (this.canEdit) {
         var edit = document.createElement('span');
         edit.className = 'events-item-edit';
@@ -235,16 +237,32 @@
         wrap.appendChild(make);
         return wrap;
       }
+      // One closed line says how far this person is; opening it shows the
+      // steps. A native disclosure: the keyboard and screen readers know it.
+      var box = document.createElement('details');
+      box.className = 'events-steps-box';
+      var head = document.createElement('summary');
+      head.className = 'events-steps-head';
+      box.appendChild(head);
       var list = document.createElement('ol');
       list.className = 'events-steps';
-      rows.forEach(function (step) { list.appendChild(host.step(event, step)); });
-      return list;
+      var recount = function () { host.count(rows, head); };
+      rows.forEach(function (step) { list.appendChild(host.step(event, step, recount)); });
+      box.appendChild(list);
+      recount();
+      return box;
+    }
+
+    // "Your steps · 1/4 done": the steps this person has finished, of those shown.
+    count(rows, head) {
+      var done = rows.filter(function (step) { return step.done; }).length;
+      head.textContent = 'Your steps \u00b7 ' + done + '/' + rows.length + ' done';
     }
 
     // One step: what to do, the day it is due, where to go, and whether this
     // person has finished it. The first two steps are shared with the share row
     // the Amplify card has; the others are a plain link.
-    step(event, step) {
+    step(event, step, recount) {
       var host = this;
       var li = document.createElement('li');
       li.className = 'events-step';
@@ -288,7 +306,9 @@
       var done = document.createElement('button');
       done.type = 'button';
       done.className = 'events-alt events-done';
-      done.addEventListener('click', function () { host.toggle(step, done); });
+      done.addEventListener('click', function () {
+        host.toggle(step, done, recount);
+      });
       this.markDone(step, done);
       acts.appendChild(done);
       li.appendChild(acts);
@@ -306,7 +326,7 @@
     // tasks' own claim and complete that are asked: take it on, then finish it.
     // The button is changed where it stands; the card is not rebuilt, so the
     // press is not lost.
-    toggle(step, button) {
+    toggle(step, button, after) {
       var host = this;
       var path = '/api/tasks/' + step.id;
       var run = step.done
@@ -317,6 +337,7 @@
       run.then(function () {
         step.done = !step.done;
         host.markDone(step, button);
+        if (after) after();
         host.say('');
       }).catch(function () {
         host.say('The step was not saved. Try again.', true);

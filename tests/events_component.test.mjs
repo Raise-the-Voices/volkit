@@ -210,6 +210,51 @@ test('the day a step is due is told, and no words to post are on the card', asyn
   assert.match(host.querySelectorAll('.events-step-due')[0].textContent, /^Due /);
 });
 
+test('the steps are one closed line, "Your steps · N/M done", and open to the list', async () => {
+  const { host } = await mountWriting({ events: [{ ...EVENT, has_steps: true, steps: STEPS }], can_edit: false });
+  const boxes = host.querySelectorAll('details');
+  assert.equal(boxes.length, 1);
+  assert.ok(!boxes[0].open && !boxes[0].hasAttribute('open'), 'closed by default');
+  const head = boxes[0].querySelector('summary');
+  assert.equal(head.textContent, 'Your steps \u00b7 1/4 done');
+  assert.equal(boxes[0].querySelectorAll('.events-step').length, 4);
+});
+
+test('the count follows the done state, both ways', async () => {
+  const { host } = await mountWriting({ events: [{ ...EVENT, has_steps: true, steps: STEPS }], can_edit: false });
+  const head = () => host.querySelector('summary').textContent;
+  host.querySelectorAll('.events-done')[0].click();
+  await settle();
+  assert.equal(head(), 'Your steps \u00b7 2/4 done');
+  host.querySelectorAll('.events-done')[0].click();
+  await settle();
+  assert.equal(head(), 'Your steps \u00b7 1/4 done');
+});
+
+test('the count is of the steps shown', async () => {
+  const { host } = await mountWriting({ events: [{ ...EVENT, has_steps: true, steps: STEPS.slice(0, 3) }], can_edit: false });
+  assert.equal(host.querySelector('summary').textContent, 'Your steps \u00b7 1/3 done');
+});
+
+test('a failed press leaves the count as it was', async () => {
+  const { host } = await mountWriting({ events: [{ ...EVENT, has_steps: true, steps: STEPS }], can_edit: false },
+    { fail: '/api/tasks/11/claim/' });
+  host.querySelectorAll('.events-done')[0].click();
+  await settle();
+  assert.equal(host.querySelector('summary').textContent, 'Your steps \u00b7 1/4 done');
+});
+
+test('the fundraiser link is in the header only when the event has no steps', async () => {
+  const without = await mountWriting({ events: [EVENT], can_edit: false });
+  assert.deepEqual(without.host.querySelector('.events-links').querySelectorAll('.events-link').map((n) => n.textContent),
+    ['Read about it', 'Support the speaker']);
+  const withSteps = await mountWriting({ events: [{ ...EVENT, has_steps: true, steps: STEPS }], can_edit: false });
+  assert.deepEqual(withSteps.host.querySelector('.events-links').querySelectorAll('.events-link').map((n) => n.textContent),
+    ['Read about it']);
+  assert.equal(withSteps.host.querySelectorAll('.events-link')
+    .filter((n) => n.href === EVENT.fundraiser_url).length, 1);
+});
+
 test('marking a step done takes it on, then finishes it, with the tasks\' own endpoints', async () => {
   const { host, sent } = await mountWriting({ events: [{ ...EVENT, has_steps: true, steps: STEPS }], can_edit: false });
   const button = host.querySelectorAll('.events-done')[0];
