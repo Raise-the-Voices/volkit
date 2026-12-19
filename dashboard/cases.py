@@ -28,6 +28,9 @@ log = logging.getLogger(__name__)
 TIMEOUT = 5
 CACHE_SECONDS = 300  # the stale list changes rarely; a read now and then is enough
 ATTENTION_PATH = "/api/persons/attention/"
+# The words the cases app uses for how stale a case is (cases/attention.py there).
+# The 30 and 90 day steps behind them are the cases app's; we pass the word on.
+SEVERITIES = ("ok", "warn", "serious")
 
 
 def _base():
@@ -77,6 +80,9 @@ def _row(case):
         "status_label": case.get("status_label") or "",
         "days_since_last_report": days,
     }
+    severity = case.get("severity")
+    if severity in SEVERITIES:
+        row["severity"] = severity
     location = case.get("location")
     if isinstance(location, dict):
         row["location"] = {
