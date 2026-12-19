@@ -145,6 +145,7 @@ class EventDetailView(APIView):
         with transaction.atomic():
             event = serializer.save()
             event_steps.refresh_step_titles(event)
+            event_steps.sync_step_activity(event)
         return Response(serializer.data)
 
     def delete(self, request, pk):

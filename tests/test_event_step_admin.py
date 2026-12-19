@@ -165,3 +165,54 @@ def test_a_rename_leaves_everything_but_the_title_alone(client, boss):
     assert TaskClaim.objects.get(task=steps[0]).completed_at is not None
     other.refresh_from_db()
     assert other.title == "Mine"
+
+
+# --- step 4 is on offer only while the event has a fundraiser link --------------
+
+def active_of(event):
+    return list(Task.objects.filter(event=event).order_by("order").values_list("active", flat=True))
+
+
+@pytest.mark.django_db
+def test_step_four_is_made_but_off_while_there_is_no_fundraiser_link():
+    event = make_event(url="https://r.example/e")
+    steps, made = event_steps.create_event_steps(event)
+    assert (len(steps), made) == (4, 4)
+    assert active_of(event) == [True, True, True, False]
+    _, again = event_steps.create_event_steps(event)
+    assert again == 0 and Task.objects.filter(event=event).count() == 4
+
+
+@pytest.mark.django_db
+def test_step_four_goes_on_when_the_admin_saves_a_link_and_off_when_it_is_taken_away(client, boss):
+    event = make_event(url="https://r.example/e")
+    event_steps.create_event_steps(event)
+    form = event_form(event, event.title)
+    client.post(f"/admin/dashboard/event/{event.pk}/change/", {**form, "fundraiser_url": "https://f.example/x"})
+    assert active_of(event) == [True] * 4
+    client.post(f"/admin/dashboard/event/{event.pk}/change/", {**form, "fundraiser_url": ""})
+    assert active_of(event) == [True, True, True, False]
+
+
+@pytest.mark.django_db
+def test_step_four_follows_the_link_through_the_api(client, boss):
+    from conftest import EMBED
+    event = make_event(url="https://r.example/e")
+    event_steps.create_event_steps(event)
+    send = lambda link: client.put(f"/api/events/{event.pk}/", {
+        "title": event.title, "starts_at": event.starts_at.isoformat(), "url": event.url,
+        "fundraiser_url": link}, content_type="application/json", **EMBED)
+    assert send("https://f.example/x").status_code == 200
+    assert active_of(event) == [True] * 4
+    assert send("").status_code == 200
+    assert active_of(event) == [True, True, True, False]
+
+
+@pytest.mark.django_db
+def test_a_switched_off_event_keeps_every_step_off_whatever_it_links(client, boss):
+    event = make_event(url="https://r.example/e", fundraiser_url="https://f.example/x", active=False)
+    event_steps.create_event_steps(event)
+    assert active_of(event) == [False] * 4
+    form = event_form(event, event.title)
+    client.post(f"/admin/dashboard/event/{event.pk}/change/", {**form, "fundraiser_url": "https://f.example/x"})
+    assert active_of(event) == [True] * 4

@@ -63,6 +63,12 @@ def due_on(event, rule):
     return max(day, timezone.localdate())
 
 
+def offered(event, step):
+    """Whether a step is on offer: the event is, and the step has a link to go to.
+    A step with nowhere to go stays off until the event has the link."""
+    return bool(event.active and link_of(event, step))
+
+
 def _make_step(event, step):
     """Make one step; return it, and whether this call made it.
 
@@ -76,7 +82,7 @@ def _make_step(event, step):
                 event=event, order=step["order"],
                 title=step_title(step["title"], event.title),
                 description=step["description"][:DESCRIPTION_MAX],
-                tags=TAGS, capacity=CAPACITY_MAX, active=event.active,
+                tags=TAGS, capacity=CAPACITY_MAX, active=offered(event, step),
                 due_on=due_on(event, step["due"]), url=""), True
     except IntegrityError:
         existing = Task.objects.filter(event=event, order=step["order"]).first()
@@ -103,8 +109,11 @@ def create_event_steps(event):
 
 
 def sync_step_activity(event):
-    """The steps are offered only while the event is."""
-    event.steps.exclude(active=event.active).update(active=event.active)
+    """The steps are offered only while the event is, and a step only while the
+    event has the link it offers. Matched by (event, order), as the titles are."""
+    for step in STEPS:
+        want = offered(event, step)
+        event.steps.filter(order=step["order"]).exclude(active=want).update(active=want)
 
 
 def refresh_step_titles(event):
