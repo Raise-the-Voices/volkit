@@ -12,7 +12,7 @@ from django.urls import reverse
 
 from ghost import client as ghost_client
 
-from . import amplify
+from . import amplify, events
 from .cards import cards_for, load_dashboard
 from .cases import stale_cases
 from .certificates import certificate_progress, certificates, open_requests
@@ -108,6 +108,9 @@ def dashboard(request, dashboard="home"):
         # The Amplify section: the same shape, with the posts there are to share.
         "can_edit_posts": request.user.is_staff,
         "post_count": amplify.waiting(),
+        # The "Upcoming events" card: the same shape, with the events to come.
+        "can_edit_events": request.user.is_staff,
+        "event_count": events.waiting(),
         # The "Ask a company to help" card inside the Amplify section: it is
         # there only when there is an ask to put to a company.
         "ask_count": CompanyAsk.objects.filter(active=True).count(),

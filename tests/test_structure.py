@@ -14,14 +14,14 @@ from django.test import override_settings
 from django.urls import get_resolver
 from rest_framework.views import APIView
 
-from dashboard import (amplify, asks, cases, certificates, layouts, members, nav,
+from dashboard import (amplify, asks, cases, certificates, events, layouts, members, nav,
                       onboarding, tasks, team)
 from ghost import views as ghost_views
 
 ROOT = Path(__file__).resolve().parents[1]
 EMBED = ROOT / "dashboard" / "static" / "embed"
 
-API_MODULES = [amplify, asks, cases, certificates, layouts, members, nav, onboarding,
+API_MODULES = [amplify, asks, cases, certificates, events, layouts, members, nav, onboarding,
                tasks, team, ghost_views]
 
 
