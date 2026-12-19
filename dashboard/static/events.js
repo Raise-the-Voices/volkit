@@ -51,6 +51,16 @@
     });
   }
 
+  // The day a step is due, the way this reader reads a date: "Tue, 14 Jan".
+  // The server sends a day with no time, so it is read as that day here, not
+  // moved by the reader's zone.
+  function dueDay(day) {
+    var parts = /^(\d{4})-(\d{2})-(\d{2})$/.exec(day || '');
+    if (!parts) return '';
+    var then = new Date(Number(parts[1]), Number(parts[2]) - 1, Number(parts[3]));
+    return then.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
+  }
+
   // An instant as the form's own field holds it: the reader's local time,
   // "2027-01-14T18:30".
   function toLocalField(iso) {
@@ -205,7 +215,129 @@
         links.appendChild(edit);
       }
       if (links.childNodes.length) li.appendChild(links);
+      var steps = this.steps(event);
+      if (steps) li.appendChild(steps);
       return li;
+    }
+
+    // What a volunteer can do for the event: its steps, in order. The server
+    // sends them in order and leaves out a step with nowhere to go. An editor
+    // sees one button on an event that has none yet.
+    steps(event) {
+      var host = this;
+      var rows = Array.isArray(event.steps) ? event.steps : [];
+      if (!rows.length) {
+        if (!this.canEdit || event.has_steps) return null;
+        var wrap = document.createElement('div');
+        wrap.className = 'events-steps-make';
+        var make = this.quiet('Create steps', function () { host.makeSteps(event, make); });
+        make.setAttribute('data-events-steps-make', event.id);
+        wrap.appendChild(make);
+        return wrap;
+      }
+      var list = document.createElement('ol');
+      list.className = 'events-steps';
+      rows.forEach(function (step) { list.appendChild(host.step(event, step)); });
+      return list;
+    }
+
+    // One step: what to do, the day it is due, where to go, and whether this
+    // person has finished it. The first two steps are shared with the share row
+    // the Amplify card has; the others are a plain link.
+    step(event, step) {
+      var host = this;
+      var li = document.createElement('li');
+      li.className = 'events-step';
+      li.setAttribute('data-step', step.id);
+
+      var text = document.createElement('div');
+      text.className = 'events-step-text';
+      var name = document.createElement('p');
+      name.className = 'events-step-title';
+      name.textContent = step.title;
+      text.appendChild(name);
+      var due = dueDay(step.due_on);
+      if (due) {
+        var day = document.createElement('time');
+        day.className = 'events-step-due';
+        day.dateTime = step.due_on;
+        day.textContent = 'Due ' + due;
+        text.appendChild(day);
+      }
+      if (step.description) {
+        var about = document.createElement('p');
+        about.className = 'events-step-about';
+        about.textContent = step.description;
+        text.appendChild(about);
+      }
+      li.appendChild(text);
+
+      var acts = document.createElement('div');
+      acts.className = 'events-step-acts';
+      if (isWebLink(step.link)) {
+        if (step.order <= 2) {
+          var share = document.createElement('volkit-share');
+          share.dataset.up = this.dataset.up || '';
+          share.dataset.url = step.link;
+          share.dataset.title = event.title;
+          acts.appendChild(share);
+        } else {
+          acts.appendChild(this.link(step.order === 4 ? 'Support the speaker' : 'Open the event', step.link));
+        }
+      }
+      var done = document.createElement('button');
+      done.type = 'button';
+      done.className = 'events-alt events-done';
+      done.addEventListener('click', function () { host.toggle(step, done); });
+      this.markDone(step, done);
+      acts.appendChild(done);
+      li.appendChild(acts);
+      return li;
+    }
+
+    // The button says what pressing it does, and what is so now.
+    markDone(step, button) {
+      button.textContent = step.done ? 'Done ✓' : 'Mark done';
+      button.setAttribute('aria-pressed', step.done ? 'true' : 'false');
+      button.setAttribute('aria-label', (step.done ? 'Done, take it back: ' : 'Mark done: ') + step.title);
+    }
+
+    // Finish a step, or take the finish back. A step is a task, so it is the
+    // tasks' own claim and complete that are asked: take it on, then finish it.
+    // The button is changed where it stands; the card is not rebuilt, so the
+    // press is not lost.
+    toggle(step, button) {
+      var host = this;
+      var path = '/api/tasks/' + step.id;
+      var run = step.done
+        ? this.kit.request(this, 'DELETE', path + '/complete/')
+        : this.kit.request(this, 'POST', path + '/claim/', {})
+          .then(function () { return host.kit.request(host, 'POST', path + '/complete/', {}); });
+      button.disabled = true;
+      run.then(function () {
+        step.done = !step.done;
+        host.markDone(step, button);
+        host.say('');
+      }).catch(function () {
+        host.say('The step was not saved. Try again.', true);
+      }).then(function () {
+        button.disabled = false;
+      });
+    }
+
+    // The editor's button: make the event's four steps.
+    makeSteps(event, button) {
+      var host = this;
+      button.disabled = true;
+      this.kit.request(this, 'POST', '/api/events/' + event.id + '/steps/', {})
+        .then(function () {
+          host.say('The steps were made.');
+          return host.reload();
+        })
+        .catch(function () {
+          button.disabled = false;
+          host.say('The steps were not made.', true);
+        });
     }
 
     // A link out of the card: it opens in its own tab.

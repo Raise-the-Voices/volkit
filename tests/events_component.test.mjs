@@ -109,7 +109,7 @@ test('a volunteer is given no editor controls', async () => {
 });
 
 test('an editor is given edit and delete on each event', async () => {
-  const { host } = await mount({ events: [EVENT], can_edit: true });
+  const { host } = await mount({ events: [{ ...EVENT, has_steps: true }], can_edit: true });
   assert.deepEqual(host.querySelectorAll('.events-alt').map((n) => n.textContent),
     ['Edit this event', 'Delete this event']);
 });
@@ -140,6 +140,126 @@ test('a second connect does not build the card or read again', async () => {
   host.connectedCallback();
   await settle();
   assert.equal(host.children[0], list);
+});
+
+// --- the steps of an event ----------------------------------------------
+
+const STEPS = [
+  { id: 11, title: 'Share the event: Evidence workshop', description: 'Share it.', order: 1, due_on: '2027-01-13', done: false, link: EVENT.url },
+  { id: 12, title: 'Invite your friends: Evidence workshop', description: 'Invite.', order: 2, due_on: '2027-01-13', done: true, link: EVENT.url },
+  { id: 13, title: 'Post about the event live: Evidence workshop', description: 'Post.', order: 3, due_on: '2027-01-14', done: false, link: EVENT.url },
+  { id: 14, title: 'Support the speaker: Evidence workshop', description: 'Visit.', order: 4, due_on: '2027-01-14', done: false, link: EVENT.fundraiser_url },
+];
+
+// The element with a kit that writes down what was sent. `fail` is the path
+// that answers with an error.
+async function mountWriting(list, { fail = null } = {}) {
+  const sent = [];
+  const kit = {
+    // A copy each time: the card changes the steps it is given, as the page does.
+    getJSON: () => Promise.resolve(JSON.parse(JSON.stringify(list))),
+    request: (host, method, path) => {
+      sent.push(method + ' ' + path);
+      return path === fail ? Promise.reject(new Error('no')) : Promise.resolve({});
+    },
+  };
+  const page = makePage({ source: SOURCE, name: 'events', kit });
+  const host = new page.defined['volkit-events']();
+  host.dataset.up = 'http://testserver';
+  const section = element('section', { classes: ['events-section'] });
+  section.appendChild(host);
+  host.connectedCallback();
+  await settle();
+  return { host, sent };
+}
+
+test('the steps are under their event, in the order the server gives them', async () => {
+  const { host } = await mountWriting({ events: [{ ...EVENT, has_steps: true, steps: STEPS }], can_edit: false });
+  assert.deepEqual(host.querySelectorAll('.events-step-title').map((n) => n.textContent),
+    STEPS.map((s) => s.title));
+});
+
+test('the viewer\'s own done state is shown on each step', async () => {
+  const { host } = await mountWriting({ events: [{ ...EVENT, has_steps: true, steps: STEPS }], can_edit: false });
+  assert.deepEqual(host.querySelectorAll('.events-done').map((n) => n.textContent),
+    ['Mark done', 'Done ✓', 'Mark done', 'Mark done']);
+  assert.deepEqual(host.querySelectorAll('.events-done').map((n) => n.getAttribute('aria-pressed')),
+    ['false', 'true', 'false', 'false']);
+});
+
+test('the first two steps share the event\'s link, the others are links', async () => {
+  const { host } = await mountWriting({ events: [{ ...EVENT, has_steps: true, steps: STEPS }], can_edit: false });
+  const shares = host.querySelectorAll('volkit-share');
+  assert.equal(shares.length, 2);
+  assert.equal(shares[0].dataset.url, EVENT.url);
+  assert.equal(shares[0].dataset.title, 'Evidence workshop');
+  const steps = host.querySelectorAll('.events-step');
+  assert.equal(steps[2].querySelectorAll('.events-link')[0].href, EVENT.url);
+  assert.equal(steps[3].querySelectorAll('.events-link')[0].href, EVENT.fundraiser_url);
+});
+
+test('a step the server left out is not on the card', async () => {
+  const { host } = await mountWriting({ events: [{ ...EVENT, has_steps: true, steps: STEPS.slice(0, 3) }], can_edit: false });
+  assert.equal(host.querySelectorAll('.events-step').length, 3);
+  assert.doesNotMatch(words(host), /Support the speaker: /);
+});
+
+test('the day a step is due is told, and no words to post are on the card', async () => {
+  const { host } = await mountWriting({ events: [{ ...EVENT, has_steps: true, steps: STEPS }], can_edit: false });
+  assert.equal(host.querySelectorAll('.events-step-due').length, 4);
+  assert.match(host.querySelectorAll('.events-step-due')[0].textContent, /^Due /);
+});
+
+test('marking a step done takes it on, then finishes it, with the tasks\' own endpoints', async () => {
+  const { host, sent } = await mountWriting({ events: [{ ...EVENT, has_steps: true, steps: STEPS }], can_edit: false });
+  const button = host.querySelectorAll('.events-done')[0];
+  button.click();
+  await settle();
+  assert.deepEqual(sent, ['POST /api/tasks/11/claim/', 'POST /api/tasks/11/complete/']);
+  assert.equal(button.textContent, 'Done ✓');
+  assert.equal(button.getAttribute('aria-pressed'), 'true');
+});
+
+test('a step that is done is taken back with the complete endpoint', async () => {
+  const { host, sent } = await mountWriting({ events: [{ ...EVENT, has_steps: true, steps: STEPS }], can_edit: false });
+  const button = host.querySelectorAll('.events-done')[1];
+  button.click();
+  await settle();
+  assert.deepEqual(sent, ['DELETE /api/tasks/12/complete/']);
+  assert.equal(button.textContent, 'Mark done');
+});
+
+test('a step that could not be saved stays as it was and says so', async () => {
+  const { host } = await mountWriting({ events: [{ ...EVENT, has_steps: true, steps: STEPS }], can_edit: false },
+    { fail: '/api/tasks/11/claim/' });
+  const button = host.querySelectorAll('.events-done')[0];
+  button.click();
+  await settle();
+  await settle();
+  assert.equal(button.textContent, 'Mark done');
+  assert.match(host.querySelector('.events-status').textContent, /not saved/);
+});
+
+test('an editor is given "Create steps" on an event that has none', async () => {
+  const { host } = await mountWriting({ events: [{ ...EVENT, has_steps: false, steps: [] }], can_edit: true });
+  assert.equal(host.querySelectorAll('[data-events-steps-make]').length, 1);
+});
+
+test('a volunteer is not given "Create steps"', async () => {
+  const { host } = await mountWriting({ events: [{ ...EVENT, has_steps: false, steps: [] }], can_edit: false });
+  assert.equal(host.querySelectorAll('[data-events-steps-make]').length, 0);
+});
+
+test('an editor is not given "Create steps" once the steps are made', async () => {
+  const { host } = await mountWriting({ events: [{ ...EVENT, has_steps: true, steps: STEPS }], can_edit: true });
+  assert.equal(host.querySelectorAll('[data-events-steps-make]').length, 0);
+});
+
+test('"Create steps" asks the server to make them, then reads the events again', async () => {
+  const { host, sent } = await mountWriting({ events: [{ ...EVENT, has_steps: false, steps: [] }], can_edit: true });
+  host.querySelectorAll('[data-events-steps-make]')[0].click();
+  await settle();
+  assert.deepEqual(sent, ['POST /api/events/7/steps/']);
 });
 
 // --- the form's rules -----------------------------------------------------
