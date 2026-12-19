@@ -230,6 +230,13 @@ class Task(models.Model):
         # The order the editor gives a task comes first; the newest of the rest
         # comes next, so a task that was just written is the one on offer.
         ordering = ["order", "-id"]
+        constraints = [
+            # An event has one step per place in its list. Tasks of no event are not held to it.
+            models.UniqueConstraint(
+                fields=["event", "order"], condition=models.Q(event__isnull=False),
+                name="task_event_order_unique",
+                violation_error_message="This event already has a step in that place."),
+        ]
 
     def __str__(self):
         return self.title

@@ -11,7 +11,7 @@ not held to it."""
 
 from datetime import timedelta
 
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.utils import timezone
 
 from .models import CAPACITY_MAX, DESCRIPTION_MAX, TITLE_MAX, Event, Task
@@ -63,26 +63,43 @@ def due_on(event, rule):
     return max(day, timezone.localdate())
 
 
+def _make_step(event, step):
+    """Make one step; return it, and whether this call made it.
+
+    The database holds one step per (event, order). If a concurrent request made
+    it first, the insert is refused: the step that won is read back and returned
+    as existing. An IntegrityError with no such step is some other fault, and
+    is raised again."""
+    try:
+        with transaction.atomic():
+            return Task.objects.create(
+                event=event, order=step["order"],
+                title=step_title(step["title"], event.title),
+                description=step["description"][:DESCRIPTION_MAX],
+                tags=TAGS, capacity=CAPACITY_MAX, active=event.active,
+                due_on=due_on(event, step["due"]), url=""), True
+    except IntegrityError:
+        existing = Task.objects.filter(event=event, order=step["order"]).first()
+        if existing is None:
+            raise
+        return existing, False
+
+
 def create_event_steps(event):
     """Make the steps the event does not have yet, and return all of its steps.
 
     Steps are matched by (event, order): a second call makes none, and a partial
     set gets only what is missing. The second value is how many were made."""
+    made = 0
     with transaction.atomic():
         # The event's row is locked, so two editors who press at once are taken in turn.
         locked = Event.objects.select_for_update().get(pk=event.pk)
         have = set(Task.objects.filter(event=locked).values_list("order", flat=True))
-        made = []
         for step in STEPS:
             if step["order"] in have:
                 continue
-            made.append(Task.objects.create(
-                event=locked, order=step["order"],
-                title=step_title(step["title"], locked.title),
-                description=step["description"][:DESCRIPTION_MAX],
-                tags=TAGS, capacity=CAPACITY_MAX, active=locked.active,
-                due_on=due_on(locked, step["due"]), url=""))
-    return list(Task.objects.filter(event=event).order_by("order", "id")), len(made)
+            made += _make_step(locked, step)[1]
+    return list(Task.objects.filter(event=event).order_by("order", "id")), made
 
 
 def sync_step_activity(event):
