@@ -1,6 +1,7 @@
 from django import forms
 from django.contrib import admin
 from django.core.exceptions import ValidationError
+from django.forms import BaseModelFormSet
 
 from . import event_steps
 from .models import (App, Certificate, CertificateRequest, CompanyAsk,
@@ -63,9 +64,43 @@ class TaskForm(forms.ModelForm):
         return due_on
 
 
+class TaskListForm(forms.ModelForm):
+    """One row of the task list, edited in place. The list shows no event, so
+    Django would skip the (event, order) rule for it; the event is kept in the
+    check, and a place another step of the event holds is a form error."""
+
+    def _get_validation_exclusions(self):
+        return super()._get_validation_exclusions() - {"event"}
+
+
+class TaskListFormSet(BaseModelFormSet):
+    """The rows of the task list. Two rows given the same place in one event
+    pass the check against the database one by one, so they are compared here."""
+
+    def clean(self):
+        super().clean()
+        seen = set()
+        for form in self.forms:
+            if not form.is_valid() or not form.has_changed():
+                continue
+            event_id, order = form.instance.event_id, form.cleaned_data.get("order")
+            if event_id is None:
+                continue
+            if (event_id, order) in seen:
+                raise ValidationError("Two steps of one event cannot take the same place.")
+            seen.add((event_id, order))
+
+
 @admin.register(Task)
 class TaskAdmin(admin.ModelAdmin):
     form = TaskForm
+
+    def get_changelist_form(self, request, **kwargs):
+        return super().get_changelist_form(request, form=TaskListForm, **kwargs)
+
+    def get_changelist_formset(self, request, **kwargs):
+        return super().get_changelist_formset(request, formset=TaskListFormSet, **kwargs)
+
     list_display = ("title", "team", "event", "certificate", "minutes", "capacity", "due_on", "order", "active")
     list_editable = ("order", "active")
     list_filter = ("certificate", "event")
