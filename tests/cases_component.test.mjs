@@ -537,6 +537,39 @@ test('a case that has gone a long time without a report says so in colour', asyn
   assert.ok(stale[2].classList.contains('cases-stale-urgent'), 'an urgent case is not marked');
 });
 
+test('a case never reported, with the cases app\'s word serious, is urgent', async () => {
+  const { host } = await mount({
+    cases: { cases: [aCase({ days_since_last_report: null, severity: 'serious' })], total: 1 },
+    guide: GUIDE,
+  });
+  const stale = host.query('.cases-stale');
+  assert.equal(stale.textContent, 'No report yet');
+  assert.ok(stale.classList.contains('cases-stale-urgent'));
+  assert.ok(host.query('.cases-dot').classList.contains('cases-dot-urgent'));
+});
+
+test('the cases app\'s word wins over the days', async () => {
+  const { host } = await mount({
+    cases: {
+      cases: [
+        aCase({ id: 1, days_since_last_report: 200, severity: 'ok' }),
+        aCase({ id: 2, days_since_last_report: 2, severity: 'serious' }),
+        aCase({ id: 3, days_since_last_report: 2, severity: 'warn' }),
+      ],
+      total: 3,
+    },
+    guide: GUIDE,
+  });
+  const stale = host.queryAll('.cases-stale');
+  const dots = host.queryAll('.cases-dot');
+  assert.ok(!stale[0].classList.contains('cases-stale-urgent'));
+  assert.ok(dots[0].classList.contains('cases-dot-none'));
+  assert.ok(stale[1].classList.contains('cases-stale-urgent'));
+  assert.ok(dots[1].classList.contains('cases-dot-urgent'));
+  assert.ok(stale[2].classList.contains('cases-stale-warn'));
+  assert.ok(dots[2].classList.contains('cases-dot-warn'));
+});
+
 // --- mixed Arabic and English ---------------------------------------------
 
 const ARABIC_NAME = 'خالد م.';

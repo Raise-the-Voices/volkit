@@ -61,6 +61,7 @@ def test_a_volunteer_reads_the_cases_that_need_a_voice(client, person):
             "status_label": "Detained",
             "location": {"country": "Sudan", "display": "Port Sudan"},
             "days_since_last_report": 94,
+            "severity": "serious",
             "href": "https://cases.example/persons/12",
         }],
         "total": 1,
@@ -74,19 +75,30 @@ def test_a_row_holds_the_safe_fields_and_nothing_else(client, person):
     r = read(client, person, [upstream()])
     row = r.json()["cases"][0]
     assert set(row) == {"id", "display_name", "status", "status_label", "location",
-                        "days_since_last_report", "href"}
+                        "days_since_last_report", "severity", "href"}
     assert set(row["location"]) == {"country", "display"}
 
 
 @override_settings(VOLKIT_CASES_URL=CASES)
-def test_the_severity_the_cases_app_sends_does_not_reach_the_dashboard(client, person):
-    """The dashboard decides what is stale, from the days; the cases app's own
-    word for it is its business."""
-    r = read(client, person, [upstream(severity="serious")])
-    assert r.status_code == 200
-    row = r.json()["cases"][0]
-    assert "severity" not in row
-    assert "serious" not in r.content.decode()
+def test_the_severity_the_cases_app_sends_reaches_the_card(client, person):
+    """The cases app says how stale a case is; the dashboard passes the word on."""
+    for word in ("ok", "warn", "serious"):
+        cache.clear()
+        r = read(client, person, [upstream(severity=word)])
+        assert r.json()["cases"][0]["severity"] == word
+
+
+@override_settings(VOLKIT_CASES_URL=CASES)
+def test_an_unknown_or_missing_severity_is_dropped(client, person):
+    for word in ("urgent", "", None, 3, ["serious"]):
+        cache.clear()
+        r = read(client, person, [upstream(severity=word)])
+        assert r.status_code == 200
+        assert "severity" not in r.json()["cases"][0]
+    entry = upstream()
+    del entry["severity"]
+    cache.clear()
+    assert "severity" not in read(client, person, [entry]).json()["cases"][0]
 
 
 @override_settings(VOLKIT_CASES_URL=CASES)
@@ -129,7 +141,7 @@ def test_a_case_that_carries_more_than_it_should_leaks_nothing(client, person):
     assert r.status_code == 200
     row = r.json()["cases"][0]
     assert set(row) == {"id", "display_name", "status", "status_label", "location",
-                        "days_since_last_report", "href"}
+                        "days_since_last_report", "severity", "href"}
     body = r.content.decode()
     for secret in ("Khalid Mohammed", "1979-04-02", "at dawn", "the engineer",
                    "malnourished", "Call his family", "khalid@example.com", "photos/12.jpg"):
@@ -143,7 +155,7 @@ def test_a_case_that_withholds_its_location_has_no_location(client, person):
     row = r.json()["cases"][0]
     assert "location" not in row
     assert set(row) == {"id", "display_name", "status", "status_label",
-                        "days_since_last_report", "href"}
+                        "days_since_last_report", "severity", "href"}
 
 
 @override_settings(VOLKIT_CASES_URL=CASES)
@@ -152,6 +164,7 @@ def test_a_case_with_no_report_at_all_has_no_days(client, person):
     r = read(client, person, [upstream(days_since_last_report=None, severity="serious")])
     row = r.json()["cases"][0]
     assert row["days_since_last_report"] is None
+    assert row["severity"] == "serious"
 
 
 @override_settings(VOLKIT_CASES_URL=CASES)
