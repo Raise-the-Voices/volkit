@@ -1,0 +1,96 @@
+{% comment %}
+The "Upcoming events" card: the events still to come, soonest first — what each
+one is, when it starts, who speaks, and where to read more. The editor's form is
+in here too, and the button that opens it sits in the card's heading row.
+
+The card is not on the page when no event is to come. An editor keeps it, so the
+first event can be added. The card keeps the class `events-section`: the
+component looks for it, and for the button and the dialog inside it.
+{% endcomment %}
+{% if event_count or can_edit_events %}
+<section class="card events-section" data-card="{{ card.id }}" data-w="{{ card.w }}"{% if card.skeleton %} data-skeleton="{{ card.skeleton }}"{% endif %}{% if "x" in card %} data-x="{{ card.x }}" data-y="{{ card.y }}"{% endif %} aria-labelledby="events-heading">
+  <div class="events-head">
+    <div class="events-head-text">
+      <h2 class="events-heading" id="events-heading">Upcoming events</h2>
+      <span class="events-sub">what is coming up</span>
+    </div>
+    {% if can_edit_events %}
+    <button type="button" class="btn events-add" data-events-add>+ Add an event</button>
+    {% endif %}
+  </div>
+
+  <div class="events-inner">
+    <volkit-events data-up="{{ app_origin }}"{% if card.skeleton %} data-skeleton="{{ card.skeleton }}"{% endif %}></volkit-events>
+  </div>
+
+  {% if can_edit_events %}
+  <dialog class="events-dialog" id="events-dialog" aria-labelledby="events-dialog-title">
+    <form class="events-form" id="events-form" novalidate>
+      <div class="events-dialog-head">
+        <div class="events-dialog-heading">
+          <h2 class="events-dialog-title" id="events-dialog-title">Add an event</h2>
+        </div>
+        <button type="button" class="events-close" data-events-close aria-label="Close">&times;</button>
+      </div>
+
+      <div class="events-fields">
+      <div class="field">
+        <label class="field-label" for="events-field-title">What the event is</label>
+        <input class="field-input" id="events-field-title" name="title" aria-label="What the event is" type="text"
+               maxlength="120" autocomplete="off" required
+               aria-describedby="events-error-title">
+        <p class="field-error" id="events-error-title" data-error="title" role="alert" hidden></p>
+      </div>
+
+      <div class="field">
+        <label class="field-label" for="events-field-starts-at">When it starts</label>
+        <input class="field-input" id="events-field-starts-at" name="starts_at" aria-label="When it starts" type="datetime-local"
+               required aria-describedby="events-hint-starts-at events-error-starts-at">
+        <p class="field-hint" id="events-hint-starts-at">In your own time. Everyone sees it in theirs.</p>
+        <p class="field-error" id="events-error-starts-at" data-error="starts_at" role="alert" hidden></p>
+      </div>
+
+      <div class="field">
+        <label class="field-label" for="events-field-speaker">Speaker</label>
+        <input class="field-input" id="events-field-speaker" name="speaker" aria-label="Speaker" type="text"
+               maxlength="80" autocomplete="off"
+               aria-describedby="events-hint-speaker events-error-speaker">
+        <p class="field-hint" id="events-hint-speaker">Optional.</p>
+        <p class="field-error" id="events-error-speaker" data-error="speaker" role="alert" hidden></p>
+      </div>
+
+      <div class="field">
+        <label class="field-label" for="events-field-url">Link to the event</label>
+        <input class="field-input" id="events-field-url" name="url" aria-label="Link to the event" type="url"
+               maxlength="200" autocomplete="off" placeholder="https://"
+               aria-describedby="events-hint-url events-error-url">
+        <p class="field-hint" id="events-hint-url">Where to read about it. Optional.</p>
+        <p class="field-error" id="events-error-url" data-error="url" role="alert" hidden></p>
+      </div>
+
+      <div class="field">
+        <label class="field-label" for="events-field-fundraiser-url">Link to the speaker's fundraiser</label>
+        <input class="field-input" id="events-field-fundraiser-url" name="fundraiser_url" aria-label="Link to the speaker's fundraiser" type="url"
+               maxlength="200" autocomplete="off" placeholder="https://"
+               aria-describedby="events-hint-fundraiser-url events-error-fundraiser-url">
+        <p class="field-hint" id="events-hint-fundraiser-url">Shown as "Support the speaker". Optional.</p>
+        <p class="field-error" id="events-error-fundraiser-url" data-error="fundraiser_url" role="alert" hidden></p>
+      </div>
+      </div>
+
+      <div class="events-dialog-actions">
+        <button type="submit" class="btn events-save" data-events-save>Save the event</button>
+        <button type="button" class="btn events-quiet" data-events-cancel>Cancel</button>
+        <button type="button" class="btn events-danger" data-events-delete hidden>Delete</button>
+      </div>
+
+      <div class="events-confirm" data-events-confirm hidden>
+        <p class="events-confirm-text">Delete this event? It cannot be undone.</p>
+        <button type="button" class="btn events-danger" data-events-delete-yes>Delete it</button>
+        <button type="button" class="btn events-quiet" data-events-delete-no>Keep it</button>
+      </div>
+    </form>
+  </dialog>
+  {% endif %}
+</section>
+{% endif %}

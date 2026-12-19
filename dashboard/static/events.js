@@ -1,0 +1,563 @@
+// The "Upcoming events" card: the events still to come — what each one is, when
+// it starts, who speaks, and where to read more. It is this app's own list, and
+// it talks to this app's own backend, given as data-up.
+//
+// When it starts is shown in the reader's own time and language: the server
+// keeps one instant, and the browser says it the way this person reads a date.
+//
+// A volunteer reads. An editor adds, changes and deletes, in a form that opens
+// over the card. The rules of the form live in events/schema.mjs; this file
+// shows what the server says. With no event to come the card is not on the page,
+// except for an editor, who needs it to add the first one.
+
+(function () {
+  'use strict';
+
+  var HERE = document.currentScript.src;
+  var KIT = new URL('embed/kit.js', HERE).href;
+  var SCHEMA = new URL('events/schema.mjs', HERE).href;
+  var SLUG = 'volkit-events';
+  var COUNT = 0;    // the lists on the page, each with a name of its own
+
+  // The placeholder for an event: what it is, and when. The page holds its
+  // shape while the events are coming.
+  var PLACEHOLDER = [
+    [{ bars: ['52%'] }, { bars: ['26%'] }],
+    [{ bars: ['44%'] }, { bars: ['30%'] }],
+  ];
+
+  function loadKit() {
+    return new Promise(function (resolve, reject) {
+      if (window.embedKits && window.embedKits[KIT]) return resolve(window.embedKits[KIT](SLUG));
+      var script = document.createElement('script');
+      script.src = KIT;
+      script.onload = function () { resolve(window.embedKits[KIT](SLUG)); };
+      script.onerror = reject;
+      document.head.appendChild(script);
+    });
+  }
+
+  // A link a person follows: https, nothing else.
+  function isWebLink(url) {
+    return typeof url === 'string' && /^https:\/\/\S+$/i.test(url);
+  }
+
+  // When it starts, the way this reader reads a date: "Tue, 14 Jan, 18:30".
+  function startsAt(iso) {
+    var then = new Date(iso);
+    if (isNaN(then.getTime())) return '';
+    return then.toLocaleString(undefined, {
+      weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit',
+    });
+  }
+
+  // The day a step is due, the way this reader reads a date: "Tue, 14 Jan".
+  // The server sends a day with no time, so it is read as that day here, not
+  // moved by the reader's zone.
+  function dueDay(day) {
+    var parts = /^(\d{4})-(\d{2})-(\d{2})$/.exec(day || '');
+    if (!parts) return '';
+    var then = new Date(Number(parts[1]), Number(parts[2]) - 1, Number(parts[3]));
+    return then.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
+  }
+
+  // An instant as the form's own field holds it: the reader's local time,
+  // "2027-01-14T18:30".
+  function toLocalField(iso) {
+    var then = new Date(iso);
+    if (isNaN(then.getTime())) return '';
+    var two = function (n) { return String(n).padStart(2, '0'); };
+    return then.getFullYear() + '-' + two(then.getMonth() + 1) + '-' + two(then.getDate())
+      + 'T' + two(then.getHours()) + ':' + two(then.getMinutes());
+  }
+
+  // What the field says, as an instant. A field with nothing in it, or with
+  // something that is not a time, is left as it is: the form says what is wrong.
+  function toInstant(local) {
+    if (!local) return '';
+    var then = new Date(local);
+    return isNaN(then.getTime()) ? local : then.toISOString();
+  }
+
+  // What the form holds, in the shape the checker wants.
+  function readForm(form) {
+    var text = function (name) {
+      var input = form.querySelector('[name="' + name + '"]');
+      return input ? input.value : '';
+    };
+    return {
+      title: text('title'),
+      starts_at: toInstant(text('starts_at')),
+      speaker: text('speaker'),
+      url: text('url'),
+      fundraiser_url: text('fundraiser_url'),
+    };
+  }
+
+  customElements.define(SLUG, class extends HTMLElement {
+    connectedCallback() {
+      // The grid moves a card when it arranges the page, and a card that moves
+      // is connected again. The work is done once.
+      if (this.started) return;
+      this.started = true;
+      var host = this;
+      this.events = [];
+      this.canEdit = false;
+      this.editing = null;
+      this.schemaPromise = null;
+      this.listId = SLUG + '-list-' + (++COUNT);
+      this.status = document.createElement('p');
+      this.status.className = 'events-status';
+      this.status.setAttribute('role', 'status');
+      this.section = this.closest('.events-section');
+      this.dialog = this.section ? this.section.querySelector('#events-dialog') : null;
+      this.form = this.dialog ? this.dialog.querySelector('#events-form') : null;
+      this.confirm = this.form ? this.form.querySelector('[data-events-confirm]') : null;
+      this.wire();
+      loadKit().then(function (kit) {
+        host.kit = kit;
+        // While the answer is on its way, the card holds the shape of the
+        // events that are coming: the page does not jump when they arrive.
+        host.replaceChildren(kit.skeleton(host, kit.shapeOf(host, PLACEHOLDER)));
+        kit.busy(host, true);
+        return kit.getJSON(host, '/api/events/' + (host.dataset.limit ? '?limit=' + encodeURIComponent(host.dataset.limit) : ''));
+      }).then(function (data) {
+        host.take(data);
+        host.paint();
+      }).catch(function () {
+        // The events could not be read: the card is not on the page, and a card
+        // that is not there is not waiting for anything.
+        host.leave();
+      });
+    }
+
+    // What the server said: the events to come, and whether this person may
+    // change them.
+    take(data) {
+      this.canEdit = !!(data && data.can_edit);
+      this.events = (data && Array.isArray(data.events)) ? data.events : [];
+    }
+
+    // The card is not on the page: no events to come, and nobody here to add one.
+    leave() {
+      if (this.kit) this.kit.hide(this);
+      else this.hidden = true;
+      if (this.section) this.section.hidden = true;
+    }
+
+    // The events to come, soonest first.
+    paint() {
+      var host = this;
+      if (!this.events.length && !this.canEdit) {
+        this.leave();
+        return;
+      }
+      if (this.section) this.section.hidden = false;
+      this.hidden = false;
+      if (!this.events.length) {
+        var empty = document.createElement('p');
+        empty.className = 'events-empty';
+        empty.textContent = 'There is no event to come. Add one.';
+        this.replaceChildren(empty, this.status);
+        if (this.kit) this.kit.busy(this, false);
+        return;
+      }
+      var list = document.createElement('ul');
+      list.className = 'events-list';
+      list.id = this.listId;
+      this.events.forEach(function (event) { list.appendChild(host.item(event)); });
+      this.replaceChildren(list, this.status);
+      if (this.kit) this.kit.busy(this, false);
+    }
+
+    // One event: what it is, when it starts, who speaks, and where to go.
+    item(event) {
+      var host = this;
+      var li = document.createElement('li');
+      li.className = 'events-item';
+      li.setAttribute('data-event', event.id);
+
+      var title = document.createElement('p');
+      title.className = 'events-title';
+      title.textContent = event.title;
+      li.appendChild(title);
+
+      var when = startsAt(event.starts_at);
+      if (when) {
+        var time = document.createElement('time');
+        time.className = 'events-when';
+        time.dateTime = event.starts_at;
+        time.textContent = when;
+        li.appendChild(time);
+      }
+
+      if (event.speaker) {
+        var speaker = document.createElement('p');
+        speaker.className = 'events-speaker';
+        speaker.textContent = event.speaker;
+        li.appendChild(speaker);
+      }
+
+      var links = document.createElement('div');
+      links.className = 'events-links';
+      if (isWebLink(event.url)) links.appendChild(this.link('Read about it', event.url));
+      // With steps shown, step 4 is where "Support the speaker" lives.
+      var hasSteps = Array.isArray(event.steps) && event.steps.length > 0;
+      if (!hasSteps && isWebLink(event.fundraiser_url)) links.appendChild(this.link('Support the speaker', event.fundraiser_url));
+      if (this.canEdit) {
+        var edit = document.createElement('span');
+        edit.className = 'events-item-edit';
+        edit.appendChild(this.quiet('Edit this event', function () { host.openForm(event); }));
+        var remove = this.quiet('Delete this event', function () {
+          host.openForm(event);
+          host.askDelete();
+        });
+        remove.classList.add('events-remove');
+        edit.appendChild(remove);
+        links.appendChild(edit);
+      }
+      if (links.childNodes.length) li.appendChild(links);
+      var steps = this.steps(event);
+      if (steps) li.appendChild(steps);
+      return li;
+    }
+
+    // What a volunteer can do for the event: its steps, in order. The server
+    // sends them in order and leaves out a step with nowhere to go. An editor
+    // sees one button on an event that has none yet.
+    steps(event) {
+      var host = this;
+      var rows = Array.isArray(event.steps) ? event.steps : [];
+      if (!rows.length) {
+        if (!this.canEdit || event.has_steps) return null;
+        var wrap = document.createElement('div');
+        wrap.className = 'events-steps-make';
+        var make = this.quiet('Create steps', function () { host.makeSteps(event, make); });
+        make.setAttribute('data-events-steps-make', event.id);
+        wrap.appendChild(make);
+        return wrap;
+      }
+      // One closed line says how far this person is; opening it shows the
+      // steps. A native disclosure: the keyboard and screen readers know it.
+      var box = document.createElement('details');
+      box.className = 'events-steps-box';
+      var head = document.createElement('summary');
+      head.className = 'events-steps-head';
+      box.appendChild(head);
+      var list = document.createElement('ol');
+      list.className = 'events-steps';
+      var recount = function () { host.count(rows, head); };
+      rows.forEach(function (step) { list.appendChild(host.step(event, step, recount)); });
+      box.appendChild(list);
+      recount();
+      return box;
+    }
+
+    // "Your steps · 1/4 done": the steps this person has finished, of those shown.
+    count(rows, head) {
+      var done = rows.filter(function (step) { return step.done; }).length;
+      head.textContent = 'Your steps \u00b7 ' + done + '/' + rows.length + ' done';
+    }
+
+    // One step: what to do, the day it is due, where to go, and whether this
+    // person has finished it. The first two steps are shared with the share row
+    // the Amplify card has; the others are a plain link.
+    step(event, step, recount) {
+      var host = this;
+      var li = document.createElement('li');
+      li.className = 'events-step';
+      li.setAttribute('data-step', step.id);
+
+      var text = document.createElement('div');
+      text.className = 'events-step-text';
+      var name = document.createElement('p');
+      name.className = 'events-step-title';
+      name.textContent = step.title;
+      text.appendChild(name);
+      var due = dueDay(step.due_on);
+      if (due) {
+        var day = document.createElement('time');
+        day.className = 'events-step-due';
+        day.dateTime = step.due_on;
+        day.textContent = 'Due ' + due;
+        text.appendChild(day);
+      }
+      if (step.description) {
+        var about = document.createElement('p');
+        about.className = 'events-step-about';
+        about.textContent = step.description;
+        text.appendChild(about);
+      }
+      li.appendChild(text);
+
+      var acts = document.createElement('div');
+      acts.className = 'events-step-acts';
+      if (isWebLink(step.link)) {
+        if (step.order <= 2) {
+          var share = document.createElement('volkit-share');
+          share.dataset.up = this.dataset.up || '';
+          share.dataset.url = step.link;
+          share.dataset.title = event.title;
+          acts.appendChild(share);
+        } else {
+          acts.appendChild(this.link(step.order === 4 ? 'Support the speaker' : 'Open the event', step.link));
+        }
+      }
+      var done = document.createElement('button');
+      done.type = 'button';
+      done.className = 'events-alt events-done';
+      done.addEventListener('click', function () {
+        host.toggle(step, done, recount);
+      });
+      this.markDone(step, done);
+      acts.appendChild(done);
+      li.appendChild(acts);
+      return li;
+    }
+
+    // The button says what pressing it does, and what is so now.
+    markDone(step, button) {
+      button.textContent = step.done ? 'Done ✓' : 'Mark done';
+      button.setAttribute('aria-pressed', step.done ? 'true' : 'false');
+      button.setAttribute('aria-label', (step.done ? 'Done, take it back: ' : 'Mark done: ') + step.title);
+    }
+
+    // Finish a step, or take the finish back. A step is a task, so it is the
+    // tasks' own claim and complete that are asked: take it on, then finish it.
+    // The button is changed where it stands; the card is not rebuilt, so the
+    // press is not lost.
+    toggle(step, button, after) {
+      var host = this;
+      var path = '/api/tasks/' + step.id;
+      var run = step.done
+        ? this.kit.request(this, 'DELETE', path + '/complete/')
+        : this.kit.request(this, 'POST', path + '/claim/', {})
+          .then(function () { return host.kit.request(host, 'POST', path + '/complete/', {}); });
+      button.disabled = true;
+      run.then(function () {
+        step.done = !step.done;
+        host.markDone(step, button);
+        if (after) after();
+        host.say('');
+      }).catch(function () {
+        host.say('The step was not saved. Try again.', true);
+      }).then(function () {
+        button.disabled = false;
+      });
+    }
+
+    // The editor's button: make the event's four steps.
+    makeSteps(event, button) {
+      var host = this;
+      button.disabled = true;
+      this.kit.request(this, 'POST', '/api/events/' + event.id + '/steps/', {})
+        .then(function () {
+          host.say('The steps were made.');
+          return host.reload();
+        })
+        .catch(function () {
+          button.disabled = false;
+          host.say('The steps were not made.', true);
+        });
+    }
+
+    // A link out of the card: it opens in its own tab.
+    link(text, href) {
+      var a = document.createElement('a');
+      a.className = 'events-link';
+      a.href = href;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      a.textContent = text;
+      return a;
+    }
+
+    // A quiet text button, like the rest of the card.
+    quiet(text, onClick) {
+      var button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'events-alt';
+      button.textContent = text;
+      button.addEventListener('click', onClick);
+      return button;
+    }
+
+    // The editor's form: add an event, change one, or delete one.
+    wire() {
+      var host = this;
+      var add = this.section ? this.section.querySelector('[data-events-add]') : null;
+      if (add) add.addEventListener('click', function () { host.openForm(null); });
+      if (!this.form) return;
+      this.form.addEventListener('submit', function (event) {
+        event.preventDefault();
+        host.save();
+      });
+      var cancel = this.form.querySelector('[data-events-cancel]');
+      if (cancel) cancel.addEventListener('click', function () { host.closeForm(); });
+      var close = this.form.querySelector('[data-events-close]');
+      if (close) close.addEventListener('click', function () { host.closeForm(); });
+      var remove = this.form.querySelector('[data-events-delete]');
+      if (remove) remove.addEventListener('click', function () { host.askDelete(); });
+      var yes = this.form.querySelector('[data-events-delete-yes]');
+      if (yes) yes.addEventListener('click', function () { host.remove(); });
+      var no = this.form.querySelector('[data-events-delete-no]');
+      if (no) no.addEventListener('click', function () { host.hideConfirm(); });
+      // The escape key closes the dialog on its own. This puts the form back as
+      // it was, so the next time it opens it is not half a delete.
+      this.dialog.addEventListener('close', function () { host.editing = null; });
+      // A click on the backdrop, outside the dialog, closes it too.
+      this.dialog.addEventListener('click', function (event) {
+        if (event.target !== host.dialog) return;
+        var box = host.dialog.getBoundingClientRect();
+        var outside = event.clientX < box.left || event.clientX > box.right
+          || event.clientY < box.top || event.clientY > box.bottom;
+        if (outside) host.closeForm();
+      });
+    }
+
+    // The form's heading.
+    setTitle(title) {
+      var heading = this.dialog.querySelector('#events-dialog-title');
+      if (heading) heading.textContent = title;
+    }
+
+    openForm(event) {
+      var form = this.form;
+      if (!form) return;
+      this.editing = event || null;
+      this.clearErrors();
+      this.setTitle(event ? 'Edit the event' : 'Add an event');
+      var save = form.querySelector('[data-events-save]');
+      if (save) save.textContent = event ? 'Save changes' : 'Save the event';
+      form.querySelector('.events-fields').hidden = false;
+      form.querySelector('.events-dialog-actions').hidden = false;
+      this.confirm.hidden = true;
+      form.querySelector('[data-events-delete]').hidden = !event;
+      var set = function (name, value) {
+        var input = form.querySelector('[name="' + name + '"]');
+        if (input) input.value = value;
+      };
+      set('title', event ? event.title : '');
+      set('starts_at', event ? toLocalField(event.starts_at) : '');
+      set('speaker', event ? event.speaker : '');
+      set('url', event ? (event.url || '') : '');
+      set('fundraiser_url', event ? (event.fundraiser_url || '') : '');
+      this.dialog.showModal();
+      var first = form.querySelector('[name="title"]');
+      if (first) first.focus();
+    }
+
+    closeForm() {
+      if (this.dialog && this.dialog.open) this.dialog.close();
+      this.editing = null;
+    }
+
+    askDelete() {
+      this.setTitle('Delete the event');
+      this.form.querySelector('.events-fields').hidden = true;
+      this.form.querySelector('.events-dialog-actions').hidden = true;
+      this.confirm.hidden = false;
+      var yes = this.form.querySelector('[data-events-delete-yes]');
+      if (yes) yes.focus();
+    }
+
+    hideConfirm() {
+      this.setTitle(this.editing ? 'Edit the event' : 'Add an event');
+      this.form.querySelector('.events-fields').hidden = false;
+      this.form.querySelector('.events-dialog-actions').hidden = false;
+      this.confirm.hidden = true;
+    }
+
+    remove() {
+      var host = this;
+      var event = this.editing;
+      if (!event) return;
+      this.kit.request(this, 'DELETE', '/api/events/' + event.id + '/')
+        .then(function () {
+          host.closeForm();
+          host.say('The event was deleted.');
+          host.reload();
+        })
+        .catch(function () {
+          host.say('The event was not deleted.', true);
+        });
+    }
+
+    save() {
+      var host = this;
+      var values = readForm(this.form);
+      this.schema().then(function (schema) {
+        var parsed = schema.eventSchema.safeParse(values);
+        if (!parsed.success) {
+          host.showErrors(schema.fieldErrors(parsed.error));
+          return;
+        }
+        host.clearErrors();
+        var editing = host.editing;
+        var path = editing ? '/api/events/' + editing.id + '/' : '/api/events/';
+        host.kit.request(host, editing ? 'PUT' : 'POST', path, parsed.data)
+          .then(function () {
+            host.closeForm();
+            host.say(editing ? 'The event was changed.' : 'The event was added.');
+            host.reload();
+          })
+          .catch(function (error) {
+            host.say('The event was not saved.', true);
+            if (error.status === 400 && error.data) host.showErrors(error.data);
+          });
+      });
+    }
+
+    // The rules of the form, fetched the first time an editor needs them.
+    schema() {
+      if (!this.schemaPromise) this.schemaPromise = import(SCHEMA);
+      return this.schemaPromise;
+    }
+
+    showErrors(messages) {
+      var form = this.form;
+      var first = null;
+      Object.keys(messages).forEach(function (field) {
+        var slot = form.querySelector('[data-error="' + field + '"]');
+        if (!slot) return;
+        var message = messages[field];
+        slot.hidden = false;
+        slot.textContent = Array.isArray(message) ? message[0] : String(message);
+        var input = form.querySelector('[name="' + field + '"]');
+        if (!input) return;
+        input.setAttribute('aria-invalid', 'true');
+        if (!first) first = input;
+      });
+      // The person is sent to the field that is wrong, not left to find it.
+      if (first) first.focus();
+    }
+
+    clearErrors() {
+      if (!this.form) return;
+      this.form.querySelectorAll('[data-error]').forEach(function (slot) {
+        slot.textContent = '';
+        slot.hidden = true;
+      });
+      this.form.querySelectorAll('[aria-invalid]').forEach(function (input) {
+        input.removeAttribute('aria-invalid');
+      });
+    }
+
+    reload() {
+      var host = this;
+      return this.kit.getJSON(this, '/api/events/')
+        .then(function (data) {
+          host.take(data);
+          host.paint();
+        })
+        .catch(function () {
+          host.say('The events could not be loaded.', true);
+        });
+    }
+
+    say(text, isError) {
+      this.status.textContent = text;
+      this.status.classList.toggle('events-status-error', !!isError);
+    }
+  });
+})();

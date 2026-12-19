@@ -8,9 +8,10 @@ The Raise the Voices volunteer dashboard: one page, what is next for me.
 | Do this next | the task board's open tasks and user stories from the listed Taiga projects (narrowed by `VOLKIT_TASK_BOARD_TAG` when it is set), and this app's own tasks; the two lists are kept apart | the board's list is empty when `VOLKIT_TASK_BOARD_PROJECT` is unset, or when the listed projects hold nothing open (or nothing with the tag, when one is set) |
 | Cases that need a voice | the cases waiting for a report, from the cases app's attention endpoint, six at a time with Previous and Next; the name as the case publishes it, a disclosed location, the case's own page | `VOLKIT_CASES_URL` unset |
 | Certificate requests waiting | the count of open `CertificateRequest` rows, read for staff (`is_staff`) only, with a link to `/certificates/requests/`; a card of the sidebar under Getting started | zero waiting, or the person is not staff (the card is not in their page) |
+| Upcoming events | this app's own events table: the ones still to come, soonest first; the speaker's fundraiser link is shown, never collected. An editor makes an event's four steps (tasks that point at the event) with one press; a volunteer finishes them with the task claim and complete | never (the card is not on the page when no event is to come; an editor keeps it, to add one) |
 | Posts you can share | this app's own posts: who they are from, the facts they hold, where they point, and the page each one has of its own | never (the card is empty when there is no post to share) |
 
-Not built yet: Upcoming events (Mobilize and Google Calendar, push and pull), Learning,
+Not built yet: filling the events from Mobilize and Google Calendar (push and pull), Learning,
 My impact (no source of record chosen).
 
 Deploy: `deploy/ansible/` (see the playbook header and `example-vars.yml`).
@@ -520,10 +521,10 @@ backend decides what the viewer may see; this app holds no permissions.
 `/certificates/requests/`, `/api/me/certificates/`, `/api/me/certificates/<slug>/request/`,
 `/api/certificates/requests/<id>/issue/`, `/static/certificate_requests.js`, `/static/certificates.js`,
 `/api/articles/team/`, `/api/articles/mine/`, `/api/amplify/`,
-`/api/amplify/<id>/`, `/api/amplify/<id>/share/`, `/api/amplify/ghost:<id>/share/`, `/api/cases/`, `/api/asks/`,
+`/api/amplify/<id>/`, `/api/amplify/<id>/share/`, `/api/amplify/ghost:<id>/share/`, `/api/events/`, `/api/events/<id>/`, `/api/events/<id>/steps/`, `/api/cases/`, `/api/asks/`,
 `/api/asks/<id>/`, `/api/asks/<id>/draft/`, `/api/activity/mine/`, `/api/news/`,
 `/static/embed/volkit.js`, `/static/embed/volkit.css`, `/static/embed/grid.js`,
-`/static/amplify.js`, `/static/amplify/schema.mjs`, `/static/cases.js`,
+`/static/amplify.js`, `/static/amplify/schema.mjs`, `/static/events.js`, `/static/events/schema.mjs`, `/static/cases.js`,
 `/static/activity.js`, `/static/asks.js`, `/static/ask/schema.mjs`,
 `/static/task.js`.
 Published link shapes never change (CONTRACT.md section 4).
