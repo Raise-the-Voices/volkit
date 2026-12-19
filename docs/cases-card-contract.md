@@ -67,9 +67,13 @@ https://cases.raisethevoices.org/embed/cases.js
 No hostname is written in the file. The component reads both from the attributes.
 
 **What it calls:** `GET <data-up>/api/persons/attention/` with `credentials: 'include'`, so the
-viewer sees what the cases app lets that viewer see, and nothing else. `?limit=` defaults to 10,
-maximum 50. The endpoint is not on the cases app's main yet — see blocker 1. The response is
-`{"entries": [...]}`, one entry per case that needs a voice:
+viewer sees what the cases app lets that viewer see, and nothing else. The endpoint is on the
+cases app's main (its PR 202). The response is `{"count": N, "entries": [...]}`. `entries` holds
+every open, published case, or the first `?limit=N` of them. `?limit` has no default and no
+maximum, and a missing, unreadable or non-positive value means no limit. `count` is every case that
+qualifies, whatever the limit. Entries are ordered most urgent first: a case with no public report
+comes first, then the case longest without one. Only public reports count, so a private report
+never makes a case look fresh. One entry per case that needs a voice:
 
 ```json
 {
@@ -84,7 +88,8 @@ maximum 50. The endpoint is not on the cases app's main yet — see blocker 1. T
 }
 ```
 
-`location` is always present in an entry, and is `null` when the case withholds it (the card
+A case that has never had a public report has `days_since_last_report: null` and `severity:
+"serious"`. `location` is always present in an entry, and is `null` when the case withholds it (the card
 payload leaves the key out, and the entry fills it with null). `withheld` is a list of labels that
 name what was taken out and never its value: `precise location`, `identity`, `photograph`,
 `other restricted information`. It is `[]` when nothing is withheld. A withheld name shows as
@@ -113,7 +118,7 @@ give it; show anything when the list is empty (the card hides, the way every Vol
 
 ## The four blockers
 
-### 1. The masked list and the component file are built, and not on the cases app's main yet
+### 1. The masked list is on the cases app's main; the component file is not
 
 The mock's row is the masked projection: partial name, disclosed location, status, days since the
 last report. Today the masked projection exists for **one case at a time**
@@ -122,9 +127,9 @@ last report. Today the masked projection exists for **one case at a time**
 the full name, the aliases, the date of birth, `rough_location`, everything except
 `medical_notes` and `precise_location`. That is not what may go on a dashboard.
 
-The cases app has built the masked list the mock needs (`GET /api/persons/attention/`) and an
-`embed/cases.js`, but neither is on its main yet. Until both are, there is nothing for VolKit to
-mount.
+The cases app's main has the masked list the mock needs (`GET /api/persons/attention/`). Its
+`embed/cases.js` is not on its main yet, so there is nothing for VolKit to mount from the cases
+app.
 
 ### 2. Two sign-ins, and no way for VolKit's backend to ask
 
