@@ -66,9 +66,10 @@ https://cases.raisethevoices.org/embed/cases.js
 
 No hostname is written in the file. The component reads both from the attributes.
 
-**What it calls:** `GET <data-up>/api/persons/watchdog/card/` with `credentials: 'include'`, so the
-viewer sees what the cases app lets that viewer see, and nothing else. That endpoint does not exist
-yet — see blocker 1. The shape it should have, one entry per case that needs a voice:
+**What it calls:** `GET <data-up>/api/persons/attention/` with `credentials: 'include'`, so the
+viewer sees what the cases app lets that viewer see, and nothing else. `?limit=` defaults to 10,
+maximum 50. The endpoint is not on the cases app's main yet — see blocker 1. The response is
+`{"entries": [...]}`, one entry per case that needs a voice:
 
 ```json
 {
@@ -77,13 +78,15 @@ yet — see blocker 1. The shape it should have, one entry per case that needs a
   "status": "detained",
   "status_label": "Detained",
   "location": { "country": "Sudan", "display": "Port Sudan" },
-  "days_since_last_report": 94
+  "days_since_last_report": 94,
+  "severity": "serious",
+  "withheld": []
 }
 ```
 
-`location` is **absent** when the case withholds it (the rule the card payload already follows).
-The component does not build the link from a hostname in the payload: it links to
-`<data-app>/persons/<id>`.
+`location` is null when the case withholds it, and `withheld` lists what was withheld. An entry has
+no URL field and no adopter field. The component does not build the link from a hostname in the
+payload: it links to `<data-app>/persons/<id>`.
 
 **What it renders:** the count in the card's heading (the mock's "3 need attention"), and one row
 per case: the masked name as the link, the status, the location, and "N days since last report".
@@ -115,8 +118,9 @@ last report. Today the masked projection exists for **one case at a time**
 the full name, the aliases, the date of birth, `rough_location`, everything except
 `medical_notes` and `precise_location`. That is not what may go on a dashboard.
 
-So the cases app has to add the masked list the mock needs (`GET /api/persons/watchdog/card/`),
-and publish `embed/cases.js`. Until both exist there is nothing for VolKit to mount.
+The cases app has built the masked list the mock needs (`GET /api/persons/attention/`) and an
+`embed/cases.js`, but neither is on its main yet. Until both are, there is nothing for VolKit to
+mount.
 
 ### 2. Two sign-ins, and no way for VolKit's backend to ask
 
