@@ -255,3 +255,30 @@ def test_a_volunteer_is_not_given_the_form(client, started):
     html = client.get("/").content.decode()
     assert "events-dialog" not in html
     assert "data-events-add" not in html
+
+
+# --- one event, by id: the same set as the list for a volunteer -----------------
+
+def test_a_volunteer_reads_an_event_to_come_by_id(client, person):
+    event = make()
+    client.force_login(person)
+    assert client.get(f"{LIST}{event.id}/").status_code == 200
+
+
+def test_a_volunteer_cannot_read_a_past_event_by_id(client, person):
+    event = make("past", days=-1)
+    client.force_login(person)
+    assert client.get(f"{LIST}{event.id}/").status_code == 404
+
+
+def test_a_volunteer_cannot_read_a_switched_off_event_by_id(client, person):
+    event = make("off", active=False)
+    client.force_login(person)
+    assert client.get(f"{LIST}{event.id}/").status_code == 404
+
+
+def test_an_editor_reads_past_and_switched_off_events_by_id(client, editor):
+    past, off = make("past", days=-1), make("off", active=False)
+    client.force_login(editor)
+    assert client.get(f"{LIST}{past.id}/").status_code == 200
+    assert client.get(f"{LIST}{off.id}/").status_code == 200

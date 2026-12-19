@@ -132,7 +132,11 @@ class EventDetailView(APIView):
         return super().get_permissions()
 
     def get(self, request, pk):
-        return Response(EventSerializer(get_object_or_404(Event, pk=pk, active=True)).data)
+        # A volunteer reads the events the list holds, and no others. An editor
+        # reads any event, so a past or switched-off one can still be opened.
+        events = Event.objects.all() if request.user.is_staff else Event.objects.filter(
+            active=True, starts_at__gte=timezone.now())
+        return Response(EventSerializer(get_object_or_404(events, pk=pk)).data)
 
     def put(self, request, pk):
         serializer = EventSerializer(get_object_or_404(Event, pk=pk), data=request.data)
