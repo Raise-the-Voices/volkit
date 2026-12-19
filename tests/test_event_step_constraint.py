@@ -55,20 +55,20 @@ def test_when_an_event_goes_its_steps_become_plain_tasks_that_may_share_an_order
     event = make_event()
     event_steps.create_event_steps(event)
     event.delete()
-    assert Task.objects.filter(event__isnull=True).count() == 4
+    assert Task.objects.filter(event__isnull=True).count() == 5
 
 
 @pytest.mark.django_db
-def test_two_calls_leave_four_steps():
+def test_two_calls_leave_five_steps():
     event = make_event()
     first, made = event_steps.create_event_steps(event)
     again, made_again = event_steps.create_event_steps(event)
-    assert (len(first), made, len(again), made_again) == (4, 4, 4, 0)
-    assert Task.objects.filter(event=event).count() == 4
+    assert (len(first), made, len(again), made_again) == (5, 5, 5, 0)
+    assert Task.objects.filter(event=event).count() == 5
 
 
 @pytest.mark.django_db
-def test_a_lost_race_ends_with_four_steps_and_no_error():
+def test_a_lost_race_ends_with_five_steps_and_no_error():
     """A concurrent request makes step 1 between the lookup and the insert."""
     event = make_event()
     real = event_steps._make_step
@@ -81,9 +81,9 @@ def test_a_lost_race_ends_with_four_steps_and_no_error():
 
     with mock.patch.object(event_steps, "_make_step", side_effect=lose_the_first):
         steps, made = event_steps.create_event_steps(event)
-    assert [s.order for s in steps] == [1, 2, 3, 4]
-    assert Task.objects.filter(event=event).count() == 4
-    assert made == 3
+    assert [s.order for s in steps] == [1, 2, 3, 4, 5]
+    assert Task.objects.filter(event=event).count() == 5
+    assert made == 4
     assert steps[0].pk == raced[0].pk and steps[0].title == "made by the other press"
 
 
