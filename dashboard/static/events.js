@@ -300,7 +300,8 @@
           share.dataset.title = event.title;
           acts.appendChild(share);
         } else {
-          acts.appendChild(this.link(step.order === 4 ? 'Support the speaker' : 'Open the event', step.link));
+          var text = { 4: 'Support the speaker', 5: 'Write in Ghost' }[step.order] || 'Open the event';
+          acts.appendChild(this.link(text, step.link));
         }
       }
       var done = document.createElement('button');
@@ -346,7 +347,7 @@
       });
     }
 
-    // The editor's button: make the event's four steps.
+    // The editor's button: make the event's five steps.
     makeSteps(event, button) {
       var host = this;
       button.disabled = true;

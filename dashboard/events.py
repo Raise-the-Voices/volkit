@@ -149,10 +149,10 @@ class EventDetailView(APIView):
 
 
 class EventStepsView(APIView):
-    """POST to make the event's four steps. A write is for the editors.
+    """POST to make the event's five steps. A write is for the editors.
 
     It makes only the steps that are missing, so pressing it twice is the same
-    as pressing it once: 201 when it made any, 200 when all four were there."""
+    as pressing it once: 201 when it made any, 200 when all five were there."""
 
     permission_classes = [IsAuthenticated, IsEditor]
 

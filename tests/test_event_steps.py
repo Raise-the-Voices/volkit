@@ -1,10 +1,11 @@
-"""The four steps of an event: Tasks that point at their event. An editor makes
+"""The five steps of an event: Tasks that point at their event. An editor makes
 them by an explicit press; a volunteer finishes them with the task's own
 claim and complete."""
 
 from datetime import timedelta
 
 import pytest
+from django.test import override_settings
 from django.utils import timezone
 
 from conftest import EMBED
@@ -54,21 +55,22 @@ def test_deleting_an_event_keeps_its_steps_and_their_claims(person):
     task.refresh_from_db()
     assert task.event is None and task.active is False
     assert TaskClaim.objects.filter(task=task).count() == 1
-    assert Task.objects.count() == 4
+    assert Task.objects.count() == 5
 
 
 # --- making the steps ---------------------------------------------------------
 
 @pytest.mark.django_db
-def test_four_steps_are_made_in_order_with_their_due_days():
+def test_five_steps_are_made_in_order_with_their_due_days():
     event = make(days=5)
     tasks, made = event_steps.create_event_steps(event)
     day = timezone.localtime(event.starts_at).date()
-    assert made == 4
-    assert [t.order for t in tasks] == [1, 2, 3, 4]
+    assert made == 5
+    assert [t.order for t in tasks] == [1, 2, 3, 4, 5]
     assert [t.title.split(":")[0] for t in tasks] == [
-        "Share the event", "Invite your friends", "Post about the event live", "Support the speaker"]
-    assert [t.due_on for t in tasks] == [day - timedelta(days=1)] * 2 + [day] * 2
+        "Share the event", "Invite your friends", "Post about the event live", "Support the speaker",
+        "Write about the speaker"]
+    assert [t.due_on for t in tasks] == [day - timedelta(days=1)] * 2 + [day] * 3
     assert all(t.capacity == 500 and t.active and t.url == "" and t.event_id == event.id for t in tasks)
 
 
@@ -77,16 +79,16 @@ def test_a_second_call_makes_none():
     event = make()
     event_steps.create_event_steps(event)
     tasks, made = event_steps.create_event_steps(event)
-    assert made == 0 and len(tasks) == 4 and Task.objects.count() == 4
+    assert made == 0 and len(tasks) == 5 and Task.objects.count() == 5
 
 
 @pytest.mark.django_db
 def test_a_partial_set_gets_only_what_is_missing():
     event = make()
     event_steps.create_event_steps(event)
-    event.steps.filter(order__in=[2, 4]).delete()
+    event.steps.filter(order__in=[2, 5]).delete()
     tasks, made = event_steps.create_event_steps(event)
-    assert made == 2 and [t.order for t in tasks] == [1, 2, 3, 4]
+    assert made == 2 and [t.order for t in tasks] == [1, 2, 3, 4, 5]
 
 
 @pytest.mark.django_db
@@ -122,7 +124,7 @@ def test_a_step_of_an_event_that_is_off_is_made_off_and_follows_it():
     event.active = True
     event.save()
     event_steps.sync_step_activity(event)
-    assert event.steps.filter(active=True).count() == 4
+    assert event.steps.filter(active=True).count() == 5
 
 
 @pytest.mark.django_db
@@ -139,9 +141,9 @@ def test_an_editor_makes_the_steps_201_then_200(client, editor):
     client.force_login(editor)
     first = post(client, event)
     assert first.status_code == 201
-    assert [s["order"] for s in first.json()["steps"]] == [1, 2, 3, 4]
+    assert [s["order"] for s in first.json()["steps"]] == [1, 2, 3, 4, 5]
     assert post(client, event).status_code == 200
-    assert Task.objects.count() == 4
+    assert Task.objects.count() == 5
 
 
 @pytest.mark.django_db
@@ -251,7 +253,7 @@ def test_an_event_that_is_off_hides_its_steps_from_the_list_and_the_tasks_card(c
     event = make()
     event_steps.create_event_steps(event)
     client.force_login(person)
-    assert len(client.get("/api/tasks/").json()["tasks"]) == 4
+    assert len(client.get("/api/tasks/").json()["tasks"]) == 5
     event.active = False
     event.save()
     event_steps.sync_step_activity(event)
@@ -275,7 +277,7 @@ def test_deleting_an_event_over_the_api_keeps_the_steps_off(client, editor, pers
     TaskClaim.objects.create(user=person, task=event.steps.first())
     client.force_login(editor)
     assert client.delete(f"/api/events/{event.id}/", **EMBED).status_code == 204
-    assert Task.objects.filter(event__isnull=True, active=False).count() == 4
+    assert Task.objects.filter(event__isnull=True, active=False).count() == 5
     assert TaskClaim.objects.count() == 1
 
 
@@ -292,7 +294,7 @@ def test_the_admin_action_makes_the_steps(client, boss):
     event = make()
     client.force_login(boss)
     got = client.post("/admin/dashboard/event/", {"action": "create_steps", "_selected_action": [event.id]})
-    assert got.status_code == 302 and event.steps.count() == 4
+    assert got.status_code == 302 and event.steps.count() == 5
 
 
 @pytest.mark.django_db
@@ -315,7 +317,7 @@ def test_deleting_an_event_in_the_admin_switches_its_steps_off(client, boss):
     client.force_login(boss)
     client.post(f"/admin/dashboard/event/{event.id}/delete/", {"post": "yes"})
     assert not Event.objects.exists()
-    assert Task.objects.filter(active=False, event__isnull=True).count() == 4
+    assert Task.objects.filter(active=False, event__isnull=True).count() == 5
 
 
 @pytest.mark.django_db
@@ -325,3 +327,61 @@ def test_the_task_admin_shows_the_event(client, boss):
     client.force_login(boss)
     got = client.get("/admin/dashboard/task/")
     assert got.status_code == 200 and "Evidence workshop" in got.content.decode()
+
+
+# --- step 5: write about the speaker, in Ghost ---------------------------------
+
+GHOST = {"VOLKIT_GHOST_URL": "https://ghost.example"}
+
+
+@pytest.mark.django_db
+def test_step_five_is_made_with_its_due_day():
+    event = make(days=5)
+    tasks, _ = event_steps.create_event_steps(event)
+    five = tasks[4]
+    assert five.order == 5 and five.title == "Write about the speaker: Evidence workshop"
+    assert five.due_on == timezone.localtime(event.starts_at).date()
+    assert five.url == "" and "http" not in five.description
+    five.full_clean()
+
+
+@pytest.mark.django_db
+def test_an_event_with_steps_one_to_four_gets_only_step_five():
+    event = make()
+    event_steps.create_event_steps(event)
+    before = {t.order: (t.pk, t.title, t.due_on) for t in event.steps.filter(order__lte=4)}
+    event.steps.filter(order=5).delete()
+    tasks, made = event_steps.create_event_steps(event)
+    assert made == 1 and [t.order for t in tasks] == [1, 2, 3, 4, 5]
+    assert {t.order: (t.pk, t.title, t.due_on) for t in tasks if t.order <= 4} == before
+
+
+@pytest.mark.django_db
+def test_step_five_is_left_out_while_ghost_is_unset(client, person):
+    event = make()
+    event_steps.create_event_steps(event)
+    client.force_login(person)
+    with override_settings(VOLKIT_GHOST_URL=""):
+        steps = steps_in_list(client, event.id)["steps"]
+    assert [s["order"] for s in steps] == [1, 2, 3, 4]
+
+
+@pytest.mark.django_db
+@override_settings(**GHOST)
+def test_step_five_is_the_ghost_editor_when_ghost_is_set(client, person):
+    event = make()
+    event_steps.create_event_steps(event)
+    client.force_login(person)
+    steps = steps_in_list(client, event.id)["steps"]
+    assert [s["order"] for s in steps] == [1, 2, 3, 4, 5]
+    assert steps[4]["link"] == "https://ghost.example/ghost/#/editor/post"
+    assert [s["link"] for s in steps[:4]] == [URL, URL, URL, FUND]
+
+
+@pytest.mark.django_db
+@override_settings(**GHOST)
+def test_step_five_does_not_need_the_event_to_have_a_link(client, person):
+    event = make(url="", fundraiser_url="")
+    event_steps.create_event_steps(event)
+    client.force_login(person)
+    assert [s["order"] for s in steps_in_list(client, event.id)["steps"]] == [5]

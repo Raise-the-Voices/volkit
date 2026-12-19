@@ -1,4 +1,4 @@
-"""The four steps of an event: what a volunteer can do for it.
+"""The five steps of an event: what a volunteer can do for it.
 
 A step is a Task that points at its event, so a step is claimed and finished the
 way every task is, and the Tasks card shows it. Nothing here records who comes:
@@ -6,11 +6,12 @@ a volunteer's own finish is the only trace, and it is the task's.
 
 The steps are made by an editor's explicit act (`create_event_steps`), never by
 saving an event. The links a step offers are not stored: they are read from the
-event each time, so they cannot go stale. The steps are shown in order and are
+event (or from a setting) each time, so they cannot go stale. The steps are shown in order and are
 not held to it."""
 
 from datetime import timedelta
 
+from django.conf import settings
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 
@@ -22,6 +23,9 @@ EVENT_DAY = "event_day"
 # Which link of the event a step offers.
 EVENT_LINK = "url"
 FUNDRAISER_LINK = "fundraiser_url"
+# Not a field of the event: Ghost's page for a new post, built from VOLKIT_GHOST_URL.
+GHOST_EDITOR_LINK = "ghost_editor"
+GHOST_NEW_POST = "/ghost/#/editor/post"
 
 # The steps, in the order they are offered. The text is fixed; the description
 # says what to do and never what to say (Amplify: links and facts, no words to post).
@@ -34,6 +38,8 @@ STEPS = (
      "description": "While the event is on, post its link, the speaker's name and the date."},
     {"order": 4, "title": "Support the speaker", "link": FUNDRAISER_LINK, "due": EVENT_DAY,
      "description": "Visit the speaker's fundraiser page."},
+    {"order": 5, "title": "Write about the speaker", "link": GHOST_EDITOR_LINK, "due": EVENT_DAY,
+     "description": "Write an article about the speaker for the site, in Ghost."},
 )
 
 # The one label every step carries, so the task passes the model's own checks.
@@ -113,7 +119,10 @@ def deactivate_steps(event):
 
 
 def link_of(event, step):
-    """The link a step offers, read from the event; empty when there is none."""
+    """The link a step offers, read from the event or a setting; empty when
+    there is none, and then the step is left out of what the card shows."""
+    if step["link"] == GHOST_EDITOR_LINK:
+        return f"{settings.VOLKIT_GHOST_URL}{GHOST_NEW_POST}" if settings.VOLKIT_GHOST_URL else ""
     return getattr(event, step["link"]) or ""
 
 

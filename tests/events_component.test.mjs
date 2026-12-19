@@ -151,6 +151,9 @@ const STEPS = [
   { id: 14, title: 'Support the speaker: Evidence workshop', description: 'Visit.', order: 4, due_on: '2027-01-14', done: false, link: EVENT.fundraiser_url },
 ];
 
+// The fifth step comes only when the server has a Ghost address to give it.
+const STEP_FIVE = { id: 15, title: 'Write about the speaker: Evidence workshop', description: 'Write.', order: 5, due_on: '2027-01-14', done: false, link: 'https://ghost.example/ghost/#/editor/post' };
+
 // The element with a kit that writes down what was sent. `fail` is the path
 // that answers with an error.
 async function mountWriting(list, { fail = null } = {}) {
@@ -349,4 +352,14 @@ test('both links must be https', () => {
     assert.equal(refused({ url: link }).url, 'Use a link that starts with https://.');
     assert.equal(refused({ fundraiser_url: link }).fundraiser_url, 'Use a link that starts with https://.');
   }
+});
+
+test('the fifth step is a link to write in Ghost, and is counted with the others', async () => {
+  const { host } = await mountWriting({ events: [{ ...EVENT, has_steps: true, steps: [...STEPS, STEP_FIVE] }], can_edit: false });
+  const steps = host.querySelectorAll('.events-step');
+  assert.equal(steps.length, 5);
+  const link = steps[4].querySelectorAll('.events-link')[0];
+  assert.equal(link.textContent, 'Write in Ghost');
+  assert.equal(link.href, STEP_FIVE.link);
+  assert.equal(host.querySelector('summary').textContent, 'Your steps \u00b7 1/5 done');
 });

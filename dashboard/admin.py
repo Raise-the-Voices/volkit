@@ -127,7 +127,7 @@ class EventAdmin(admin.ModelAdmin):
     search_fields = ("title", "speaker")
     actions = ["create_steps"]
 
-    @admin.action(description="Create the four steps")
+    @admin.action(description="Create the five steps")
     def create_steps(self, request, queryset):
         made = sum(event_steps.create_event_steps(event)[1] for event in queryset)
         self.message_user(request, f"{made} steps made.")
