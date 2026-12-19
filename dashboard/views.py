@@ -46,8 +46,9 @@ def has_news_source(app_cards):
     components. The other apps' components decide for themselves what they
     have — this app does not ask them, and does not call their backends — so
     the column is mounted when one of them is there, and it hides itself if
-    nothing comes."""
-    return site_has_posts() or bool(app_cards)
+    nothing comes. A card of this app's own that sits in a section (one with a
+    script of its own and no app) is not another app's news."""
+    return site_has_posts() or any(card.get("app") for card in app_cards.values())
 
 
 def home(request):

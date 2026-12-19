@@ -205,6 +205,9 @@ def test_home_shows_volkit_cards_and_cases_only_when_set(client, started):
         page = client.get("/").content
     assert b"<volkit-my-articles" in page and b"Your articles" in page
     assert b"embed/volkit.js" in page
+    # The card is this app's own: it does not make the News column ask for news
+    # when Ghost's Content API has none.
+    assert b"<volkit-news" not in page
 
 
 RAW = {"posts": [
