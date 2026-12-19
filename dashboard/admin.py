@@ -2,6 +2,7 @@ from django import forms
 from django.contrib import admin
 from django.core.exceptions import ValidationError
 
+from . import event_steps
 from .models import (App, Certificate, CertificateRequest, CompanyAsk,
                      CompanyAskDraft, DashLayout, Event, Identity,
                      NavPlace, OnboardingState, PostShare, ShareablePost, Task,
@@ -65,9 +66,9 @@ class TaskForm(forms.ModelForm):
 @admin.register(Task)
 class TaskAdmin(admin.ModelAdmin):
     form = TaskForm
-    list_display = ("title", "team", "certificate", "minutes", "capacity", "due_on", "order", "active")
+    list_display = ("title", "team", "event", "certificate", "minutes", "capacity", "due_on", "order", "active")
     list_editable = ("order", "active")
-    list_filter = ("certificate",)
+    list_filter = ("certificate", "event")
     search_fields = ("title", "description", "team")
 
 
@@ -124,3 +125,22 @@ class EventAdmin(admin.ModelAdmin):
     list_editable = ("active",)
     list_filter = ("active",)
     search_fields = ("title", "speaker")
+    actions = ["create_steps"]
+
+    @admin.action(description="Create the four steps")
+    def create_steps(self, request, queryset):
+        made = sum(event_steps.create_event_steps(event)[1] for event in queryset)
+        self.message_user(request, f"{made} steps made.")
+
+    def save_model(self, request, obj, form, change):
+        super().save_model(request, obj, form, change)
+        event_steps.sync_step_activity(obj)
+
+    def delete_model(self, request, obj):
+        event_steps.deactivate_steps(obj)
+        super().delete_model(request, obj)
+
+    def delete_queryset(self, request, queryset):
+        for event in queryset:
+            event_steps.deactivate_steps(event)
+        super().delete_queryset(request, queryset)

@@ -16,7 +16,8 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from .models import Event
+from . import event_steps
+from .models import Event, Task, TaskClaim
 from .security import IsEditor
 
 # How many events the list holds: five unless the card asks for another number,
@@ -54,6 +55,44 @@ class EventSerializer(serializers.ModelSerializer):
         read_only_fields = ["id", "active"]
 
 
+def step_data(event, task, done):
+    """One step as the card reads it: what it is, when it is due, whether this
+    person has finished it, and the link it offers. The link is read from the
+    event, so it is never older than the event."""
+    step = event_steps.step_for(task)
+    return {
+        "id": task.id,
+        "title": task.title,
+        "description": task.description,
+        "order": task.order,
+        "due_on": task.due_on.isoformat() if task.due_on else None,
+        "done": done,
+        "link": event_steps.link_of(event, step) if step else "",
+    }
+
+
+def steps_of(events, viewer):
+    """The steps of each event, for one viewer, in order: {event id: [step, …]}.
+
+    A step with no link to offer is left out, so a step is never shown with
+    nowhere to go. Two reads, however many events there are."""
+    tasks = list(Task.objects.filter(event__in=events, active=True).order_by("order", "id"))
+    finished = set(TaskClaim.objects.filter(
+        user=viewer, task__in=tasks, completed_at__isnull=False).values_list("task_id", flat=True))
+    by_id = {e.id: e for e in events}
+    out = {e.id: [] for e in events}
+    for task in tasks:
+        data = step_data(by_id[task.event_id], task, task.id in finished)
+        if data["link"]:
+            out[task.event_id].append(data)
+    return out
+
+
+def made_steps(events):
+    """The ids of the events that have steps made, whatever they offer."""
+    return set(Task.objects.filter(event__in=events).values_list("event_id", flat=True))
+
+
 class EventListView(APIView):
     """GET the events to come; POST a new one. A write is for the editors."""
 
@@ -65,10 +104,14 @@ class EventListView(APIView):
         return super().get_permissions()
 
     def get(self, request):
-        return Response({
-            "events": EventSerializer(upcoming(limit_of(request)), many=True).data,
-            "can_edit": request.user.is_staff,
-        })
+        events = upcoming(limit_of(request))
+        steps = steps_of(events, request.user)
+        made = made_steps(events)
+        data = EventSerializer(events, many=True).data
+        for row in data:
+            row["steps"] = steps[row["id"]]
+            row["has_steps"] = row["id"] in made
+        return Response({"events": data, "can_edit": request.user.is_staff})
 
     def post(self, request):
         serializer = EventSerializer(data=request.data)
@@ -97,11 +140,33 @@ class EventDetailView(APIView):
         return Response(serializer.data)
 
     def delete(self, request, pk):
-        get_object_or_404(Event, pk=pk).delete()
+        event = get_object_or_404(Event, pk=pk)
+        # The steps are switched off first: they stay, with whoever finished
+        # them, but nobody is offered them any more.
+        event_steps.deactivate_steps(event)
+        event.delete()
         return Response(status=204)
+
+
+class EventStepsView(APIView):
+    """POST to make the event's four steps. A write is for the editors.
+
+    It makes only the steps that are missing, so pressing it twice is the same
+    as pressing it once: 201 when it made any, 200 when all four were there."""
+
+    permission_classes = [IsAuthenticated, IsEditor]
+
+    def post(self, request, pk):
+        event = get_object_or_404(Event, pk=pk)
+        tasks, made = event_steps.create_event_steps(event)
+        done = set(TaskClaim.objects.filter(
+            user=request.user, task__in=tasks, completed_at__isnull=False).values_list("task_id", flat=True))
+        return Response({"steps": [step_data(event, t, t.id in done) for t in tasks]},
+                        status=201 if made else 200)
 
 
 urls = [
     path("events/", EventListView.as_view()),
     path("events/<int:pk>/", EventDetailView.as_view()),
+    path("events/<int:pk>/steps/", EventStepsView.as_view()),
 ]
