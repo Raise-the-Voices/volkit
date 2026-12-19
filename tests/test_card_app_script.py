@@ -90,3 +90,19 @@ def test_a_script_with_no_app_is_as_before(client, started, tmp_path, monkeypatc
     card = {"id": "mine", "w": 12, "title": "Mine", "tag": "rtv-my-cases", "script": ORIGIN + "/embed/activity.js"}
     body = _page(client, started, tmp_path, monkeypatch, card).content.decode()
     assert f'src="{ORIGIN}/embed/activity.js"' in body
+
+
+def test_the_home_dashboard_shows_the_cases_you_follow_card(client, started, cases_app):
+    client.force_login(started)
+    response = client.get("/")
+    body = response.content.decode()
+    assert f'<rtv-my-cases data-app="{ORIGIN}/" data-up="{ORIGIN}/"></rtv-my-cases>' in body
+    assert f'src="{ORIGIN}/embed/my-cases.js"' in body
+    assert 'data-card="my-cases"' in body
+    assert body.index('data-card="my-cases"') < body.index("rtv-my-cases data-app")
+
+
+def test_the_home_dashboard_leaves_the_card_out_without_the_cases_app(client, started, db):
+    client.force_login(started)
+    body = client.get("/").content.decode()
+    assert "rtv-my-cases" not in body

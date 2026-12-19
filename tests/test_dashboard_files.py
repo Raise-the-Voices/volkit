@@ -156,12 +156,13 @@ def test_the_rows_of_the_dashboard_are_the_ones_the_mock_has(cards):
         row.append(c["id"])
         x += w
     rows.append(row)
-    assert rows[:4] == [
+    assert rows[:5] == [
         ["do-this-next", "certificates"],
         ["cases", "team"],
+        ["my-cases"],
         ["amplify-posts", "ask"],
         ["activity-news", "activity-mine"],
-    ], f"the rows are not the ones the mock has: {rows[:4]}"
+    ], f"the rows are not the ones the mock has: {rows[:5]}"
 
 
 def test_a_band_is_a_row_of_its_own(cards):
