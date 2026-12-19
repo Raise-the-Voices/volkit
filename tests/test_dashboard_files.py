@@ -34,7 +34,14 @@ def test_every_card_has_its_own_id(cards):
 def test_every_card_is_shaped_like_a_card(cards):
     for c in cards:
         kinds = [k for k in ("template", "section", "app", "script") if k in c]
-        assert len(kinds) == 1, f"{c['id']}: needs exactly one of template, section, app, script"
+        if kinds == ["app", "script"]:
+            # The one allowed pair: an app's component, by a relative path on the app.
+            script = c["script"]
+            assert not re.match(r"^([a-z][a-z0-9+.-]*:|/)", script) and ".." not in script.split("/"), (
+                f"{c['id']}: with an app, script is a relative path"
+            )
+        else:
+            assert len(kinds) == 1, f"{c['id']}: needs exactly one of template, section, app, script"
         if c.get("sidebar") or c.get("in_section"):
             # A card in the sidebar: the page's own column gives it its width.
             # A card inside a section: the section gives it its place.
@@ -61,6 +68,8 @@ def test_every_card_names_files_that_exist(cards):
             path = TEMPLATES / c["template"]
         elif "section" in c:
             path = TEMPLATES / c["section"]
+        elif "app" in c:
+            continue  # an app's component; the App row, or a path on the app, names the file
         elif "script" in c:
             script = c["script"]
             if "://" in script:
