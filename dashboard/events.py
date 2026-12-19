@@ -8,6 +8,7 @@ The list is the events still to happen, soonest first. An event that has begun,
 or that is switched off, is not in it. A volunteer reads; an editor — the staff
 of this app — adds, changes and takes away."""
 
+from django.db import transaction
 from django.shortcuts import get_object_or_404
 from django.urls import path
 from django.utils import timezone
@@ -136,7 +137,10 @@ class EventDetailView(APIView):
     def put(self, request, pk):
         serializer = EventSerializer(get_object_or_404(Event, pk=pk), data=request.data)
         serializer.is_valid(raise_exception=True)
-        serializer.save()
+        # The event and its steps' titles change together, or not at all.
+        with transaction.atomic():
+            event = serializer.save()
+            event_steps.refresh_step_titles(event)
         return Response(serializer.data)
 
     def delete(self, request, pk):

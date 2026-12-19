@@ -94,3 +94,74 @@ def test_the_add_form_refuses_a_place_the_event_already_has(client, boss):
         "due_on": (timezone.localdate() + timedelta(days=3)).isoformat()})
     assert got.status_code == 200 and MESSAGE in got.content.decode()
     assert Task.objects.filter(event=event).count() == 4
+
+
+# --- a new title goes onto the steps -------------------------------------------
+
+def event_form(event, title):
+    return {"title": title, "starts_at_0": event.starts_at.date().isoformat(),
+            "starts_at_1": event.starts_at.time().strftime("%H:%M:%S"), "url": event.url,
+            "speaker": event.speaker, "fundraiser_url": event.fundraiser_url, "active": "on"}
+
+
+def titles(event):
+    return list(Task.objects.filter(event=event).order_by("order").values_list("title", flat=True))
+
+
+@pytest.mark.django_db
+def test_renaming_an_event_in_the_admin_renames_its_steps(client, boss):
+    event = make_event()
+    event_steps.create_event_steps(event)
+    got = client.post(f"/admin/dashboard/event/{event.pk}/change/", event_form(event, "Safety clinic"))
+    assert got.status_code == 302
+    assert titles(event) == ["Share the event: Safety clinic", "Invite your friends: Safety clinic",
+                             "Post about the event live: Safety clinic", "Support the speaker: Safety clinic"]
+
+
+@pytest.mark.django_db
+def test_renaming_an_event_through_the_api_renames_its_steps(client, boss):
+    from conftest import EMBED
+    event = make_event(url="https://r.example/e")
+    event_steps.create_event_steps(event)
+    got = client.put(f"/api/events/{event.pk}/", {"title": "Safety clinic", "starts_at": event.starts_at.isoformat(),
+                                                 "url": event.url}, content_type="application/json", **EMBED)
+    assert got.status_code == 200
+    assert titles(event)[0] == "Share the event: Safety clinic"
+
+
+@pytest.mark.django_db
+def test_a_very_long_new_title_is_cut_as_at_creation(client, boss):
+    from dashboard.models import TITLE_MAX
+    event = make_event()
+    event_steps.create_event_steps(event)
+    long = "w" * 120
+    client.post(f"/admin/dashboard/event/{event.pk}/change/", event_form(event, long))
+    got = titles(event)
+    assert all(len(t) <= TITLE_MAX for t in got)
+    assert got[0] == event_steps.step_title("Share the event", long) and got[0].endswith("…")
+
+
+@pytest.mark.django_db
+def test_renaming_an_event_with_no_steps_is_no_error(client, boss):
+    event = make_event()
+    got = client.post(f"/admin/dashboard/event/{event.pk}/change/", event_form(event, "Safety clinic"))
+    assert got.status_code == 302 and not Task.objects.filter(event=event).exists()
+
+
+@pytest.mark.django_db
+def test_a_rename_leaves_everything_but_the_title_alone(client, boss):
+    from dashboard.models import TaskClaim
+    event = make_event()
+    steps, _ = event_steps.create_event_steps(event)
+    TaskClaim.objects.create(user=boss, task=steps[0], completed_at=timezone.now())
+    other = Task.objects.create(title="Mine", description="d", tags=["x"], event=event, order=9,
+                                due_on=timezone.localdate() + timedelta(days=3))
+    before = list(Task.objects.filter(event=event).order_by("order").values(
+        "description", "due_on", "url", "active", "capacity", "tags"))
+    client.post(f"/admin/dashboard/event/{event.pk}/change/", event_form(event, "Safety clinic"))
+    after = list(Task.objects.filter(event=event).order_by("order").values(
+        "description", "due_on", "url", "active", "capacity", "tags"))
+    assert before == after
+    assert TaskClaim.objects.get(task=steps[0]).completed_at is not None
+    other.refresh_from_db()
+    assert other.title == "Mine"

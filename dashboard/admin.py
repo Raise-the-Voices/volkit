@@ -168,8 +168,11 @@ class EventAdmin(admin.ModelAdmin):
         self.message_user(request, f"{made} steps made.")
 
     def save_model(self, request, obj, form, change):
+        # The admin's change view runs in one transaction, so the event and its
+        # steps change together.
         super().save_model(request, obj, form, change)
         event_steps.sync_step_activity(obj)
+        event_steps.refresh_step_titles(obj)
 
     def delete_model(self, request, obj):
         event_steps.deactivate_steps(obj)

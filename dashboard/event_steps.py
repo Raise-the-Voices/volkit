@@ -107,6 +107,17 @@ def sync_step_activity(event):
     event.steps.exclude(active=event.active).update(active=event.active)
 
 
+def refresh_step_titles(event):
+    """The steps carry the event's title, so a new title goes onto them.
+
+    Only the four fixed steps are touched, matched by (event, order), and only
+    their title: the description, the day, the completion records and any task
+    this code did not make stay as they are."""
+    for step in STEPS:
+        title = step_title(step["title"], event.title)
+        event.steps.filter(order=step["order"]).exclude(title=title).update(title=title)
+
+
 def deactivate_steps(event):
     """Switch the steps off, before the event goes."""
     event.steps.filter(active=True).update(active=False)
