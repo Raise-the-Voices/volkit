@@ -2,7 +2,8 @@
 
 A dashboard is a file, dashboards/<name>.json: its cards in default order. A card is a
 template in this dashboard app, or a custom element: this dashboard app's own, an app's,
-or one from a library on an app's origin. A card may also bring its own section: the
+or one from a library on an app's origin. A card of an app may name a second file of
+that app by a relative "script" path. A card may also bring its own section: the
 heading and the body it needs, when the card's shape is not the usual one. A card with
 "requires" shows only while that setting is set. A card marked "sidebar" sits in the
 page's own column, beside the grid, and stays in view while the page scrolls. A card
@@ -11,6 +12,7 @@ that cannot be shown is left out and logged. How each person arranges it is thei
 import json
 import logging
 import re
+from urllib.parse import unquote, urljoin, urlsplit
 
 from django.conf import settings
 from django.http import Http404
@@ -71,6 +73,32 @@ def position(c, card_id):
     return {"x": x, "y": y}
 
 
+def app_script(app, script, allowed):
+    """The URL of a second component file of an app, or the reason it cannot be used.
+
+    A card names it by a relative path ("embed/my-cases.js"), and it is resolved
+    against the app's own address. An absolute URL, a host, a "..", a query or a
+    fragment is not a path; and the result has to stay on the app's origin, which
+    the page's script policy has to allow as well."""
+    if not isinstance(script, str) or not script or script != script.strip():
+        return None, "script is not a relative path"
+    if "\\" in script or any(ord(ch) < 32 for ch in script):
+        return None, f"script {script!r} is not a relative path"
+    parts = urlsplit(script)
+    if parts.scheme or parts.netloc or script.startswith("//") or "://" in script:
+        return None, f"script {script!r} is not a relative path (no scheme or host)"
+    if parts.query or parts.fragment or "?" in script or "#" in script:
+        return None, f"script {script!r} has a query or fragment"
+    if any(seg in ("..", ".") for seg in unquote(parts.path).split("/")):
+        return None, f"script {script!r} goes up a directory"
+    url = urljoin(app.app_url, script)
+    if url_origin(url) != url_origin(app.app_url):
+        return None, f"script {script!r} leaves the app's origin"
+    if url_origin(url) not in allowed:
+        return None, f"{url_origin(url)} has no component file under Apps, so its scripts are not allowed"
+    return url, None
+
+
 def build_card(c, apps, allowed):
     """One card from a dashboard file, or the reason it cannot be shown."""
     card = {"id": c.get("id"), "title": c.get("title", "")}
@@ -114,7 +142,14 @@ def build_card(c, apps, allowed):
         app = apps.get(c["app"])
         if app is None:
             return None, f"no app {c['app']!r} (add it under Apps in the admin)"
-        card.update(app=app, script=app.embed_url or None)
+        if "script" in c:
+            # An app's second component file, by a relative path on the app.
+            script, problem = app_script(app, c["script"], allowed)
+            if problem:
+                return None, problem
+            card.update(app=app, script=script)
+        else:
+            card.update(app=app, script=app.embed_url or None)
     elif "script" in c:
         if "://" in c["script"]:
             if url_origin(c["script"]) not in allowed:
