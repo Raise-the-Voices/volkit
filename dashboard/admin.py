@@ -3,7 +3,7 @@ from django.contrib import admin
 from django.core.exceptions import ValidationError
 
 from .models import (App, Certificate, CertificateRequest, CompanyAsk,
-                     CompanyAskDraft, DashLayout, Identity,
+                     CompanyAskDraft, DashLayout, Event, Identity,
                      NavPlace, OnboardingState, PostShare, ShareablePost, Task,
                      TaskClaim, check_due_on)
 
@@ -116,3 +116,11 @@ class CertificateRequestAdmin(admin.ModelAdmin):
     list_display = ("user", "certificate", "requested_at", "issued_at", "issued_by")
     list_filter = ("certificate",)
     readonly_fields = ("requested_at",)
+
+
+@admin.register(Event)
+class EventAdmin(admin.ModelAdmin):
+    list_display = ("title", "starts_at", "speaker", "active")
+    list_editable = ("active",)
+    list_filter = ("active",)
+    search_fields = ("title", "speaker")

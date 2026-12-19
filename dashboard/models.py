@@ -46,6 +46,13 @@ REGION_MAX = 80
 REASON_MAX = 300
 DRAFT_MAX = 1200
 
+# The limits an event has. They are written down once here, and the browser's form
+# holds to the same numbers (dashboard/static/events/schema.mjs): a test holds the
+# two together.
+EVENT_TITLE_MAX = 120
+EVENT_SPEAKER_MAX = 80
+EVENT_URL_MAX = 200
+
 
 # The limits a certificate has. The link the staff paste when they issue one is
 # written down once here; the endpoint and the page hold to the same number.
@@ -460,3 +467,31 @@ class CompanyAskDraft(models.Model):
 
     def __str__(self):
         return f"{self.user} drafted {self.ask}"
+
+
+class Event(models.Model):
+    """An event volunteers can come to or share: what it is, when it starts, who
+    speaks, and where to read more.
+
+    This app's own list of events, and the record of them. Nothing else holds
+    the events, so nothing is copied from another system. The speaker's
+    fundraiser is a link the speaker's own page holds; it is shown, never
+    collected. Nobody who comes is recorded here."""
+
+    title = models.CharField(max_length=EVENT_TITLE_MAX, help_text="What the event is.")
+    starts_at = models.DateTimeField(db_index=True, help_text="When it starts.")
+    url = models.URLField(max_length=EVENT_URL_MAX, blank=True, validators=[https_only],
+                          help_text="Where to read about the event. Optional.")
+    speaker = models.CharField(max_length=EVENT_SPEAKER_MAX, blank=True,
+                               help_text="Who speaks. Optional.")
+    fundraiser_url = models.URLField(max_length=EVENT_URL_MAX, blank=True, validators=[https_only],
+                                     help_text="The speaker's fundraiser or donation page. Optional.")
+    active = models.BooleanField(default=True, help_text="Whether it is offered at all.")
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        # The next one to happen comes first.
+        ordering = ["starts_at", "id"]
+
+    def __str__(self):
+        return self.title
