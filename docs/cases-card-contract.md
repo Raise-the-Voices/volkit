@@ -82,9 +82,7 @@ never makes a case look fresh. One entry per case that needs a voice:
   "status": "detained",
   "status_label": "Detained",
   "location": { "country": "Sudan", "display": "Port Sudan" },
-  "days_since_last_report": 94,
-  "severity": "serious",
-  "withheld": []
+  "days_since_last_report": 94
 }
 ```
 
