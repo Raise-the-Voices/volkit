@@ -64,8 +64,15 @@ ADMIN = dict(VOLKIT_GHOST_URL="https://ghost.example", VOLKIT_GHOST_ADMIN_KEY="a
 
 def mine(client, person, posts, users=({"slug": "vee"},)):
     """What /api/articles/mine/ answers when Ghost's Admin API says `posts`."""
-    answers = [{"users": list(users)}, {"posts": posts}]
-    with mock.patch("ghost.client._get", side_effect=answers) as get:
+    def answer(path, params, auth=None):
+        if "/users/" in path:
+            return {"users": list(users)}
+        wanted = ("draft", "scheduled") if "draft" in params["filter"] else ("published",)
+        kept = [p for p in posts if p["status"] in wanted or p["status"] not in ("draft", "scheduled", "published")]
+        # Ghost applies the filter, then the order, then the limit.
+        kept.sort(key=lambda p: p["updated_at"], reverse=True)
+        return {"posts": kept[:params["limit"]]}
+    with mock.patch("ghost.client._get", side_effect=answer) as get:
         client.force_login(person)
         verified(client)
         return client.get("/api/articles/mine/"), get
@@ -78,8 +85,10 @@ def test_my_articles_are_the_persons_own(client, person):
     assert r.json() == [{"title": "Draft", "status": "draft", "label": "Draft", "updated_at": "2026-09-20",
                          "edit_url": "https://ghost.example/ghost/#/editor/post/p1"}]
     assert get.call_args_list[0][0][1]["filter"] == "email:'a@example.com'"
-    assert get.call_args_list[1][0][1]["filter"] == "authors:vee"
-    assert get.call_args_list[1][0][1]["fields"] == "id,title,status,updated_at,url"
+    posts_reads = [c[0][1] for c in get.call_args_list[1:]]
+    assert [r["filter"] for r in posts_reads] == ["authors:vee+status:[draft,scheduled]", "authors:vee+status:published"]
+    assert all(r["fields"] == "id,title,status,updated_at,url" and r["limit"] == 5 and r["order"] == "updated_at desc"
+               for r in posts_reads)
 
 
 @override_settings(**ADMIN)
@@ -104,6 +113,45 @@ def test_drafts_come_first_then_scheduled_then_published_newest_change_first(cli
     rows = mine(client, person, posts)[0].json()
     assert [r["title"] for r in rows] == ["d1", "d2", "s1", "p1", "p2"]
     assert [r["label"] for r in rows] == ["Draft", "Draft", "Scheduled", "Published", "Published"]
+
+
+@override_settings(**ADMIN)
+def test_a_draft_older_than_the_limit_of_newer_published_posts_is_still_listed(client, person):
+    published = [{"id": f"p{i}", "title": f"P{i}", "status": "published", "updated_at": f"2026-09-{20 + i}", "url": ""}
+                 for i in range(6)]
+    draft = {"id": "d", "title": "Old draft", "status": "draft", "updated_at": "2026-01-01", "url": ""}
+    rows = mine(client, person, published + [draft])[0].json()
+    assert rows[0]["title"] == "Old draft"
+    assert len(rows) == 5
+
+
+@override_settings(**ADMIN)
+def test_the_answer_is_trimmed_to_the_limit_with_drafts_kept_first(client, person):
+    posts = [{"id": f"d{i}", "title": f"D{i}", "status": "draft", "updated_at": f"2026-09-{10 + i}", "url": ""}
+             for i in range(4)]
+    posts += [{"id": f"p{i}", "title": f"P{i}", "status": "published", "updated_at": f"2026-09-{20 + i}", "url": ""}
+              for i in range(4)]
+    rows = mine(client, person, posts)[0].json()
+    assert [r["title"] for r in rows] == ["D3", "D2", "D1", "D0", "P3"]
+
+
+@pytest.mark.parametrize("failing", [0, 1])
+@override_settings(**ADMIN)
+def test_either_post_read_failing_is_a_404_with_no_half_answer(client, person, failing):
+    reads = []
+
+    def answer(path, params, auth=None):
+        if "/users/" in path:
+            return {"users": [{"slug": "vee"}]}
+        reads.append(params["filter"])
+        if len(reads) - 1 == failing:
+            raise OSError
+        return {"posts": [{"id": "x", "title": "X", "status": "draft", "updated_at": "2026-09-20", "url": ""}]}
+    with mock.patch("ghost.client._get", side_effect=answer):
+        client.force_login(person)
+        verified(client)
+        r = client.get("/api/articles/mine/")
+    assert r.status_code == 404
 
 
 @override_settings(**ADMIN)
