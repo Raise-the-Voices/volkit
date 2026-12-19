@@ -26,6 +26,10 @@ from .security import IsEditor
 DEFAULT_LIMIT = 5
 MAX_LIMIT = 20
 
+# What an editor reads when the start is already past. The form's rule
+# (static/events/schema.mjs) says the same words.
+PAST_START = "Pick a start in the future. Past events are not shown on the card."
+
 
 def limit_of(request):
     """How many events to give: what was asked for, held to the limits."""
@@ -54,6 +58,15 @@ class EventSerializer(serializers.ModelSerializer):
         model = Event
         fields = ["id", "title", "starts_at", "url", "speaker", "fundraiser_url", "active"]
         read_only_fields = ["id", "active"]
+
+    def validate_starts_at(self, value):
+        """A new event, or a changed start, is not in the past: the card shows
+        only events to come, so such an event would vanish from it. A start left
+        as it is stays allowed, so an old row can still be saved."""
+        unchanged = self.instance is not None and value == self.instance.starts_at
+        if value < timezone.now() and not unchanged:
+            raise serializers.ValidationError(PAST_START)
+        return value
 
 
 def step_data(event, task, done):

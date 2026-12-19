@@ -209,6 +209,59 @@ def test_the_server_refuses_a_missing_title_or_time(client, editor):
     assert send(client, "post", LIST, body(title="x" * (EVENT_TITLE_MAX + 1))).status_code == 400
 
 
+PAST = "Pick a start in the future. Past events are not shown on the card."
+
+
+@pytest.mark.django_db
+def test_a_new_event_in_the_past_is_refused_with_a_message_on_the_start(client, editor):
+    client.force_login(editor)
+    answer = send(client, "post", LIST, body(starts_at="1999-06-09T10:00:00Z"))
+    assert answer.status_code == 400
+    assert answer.json()["starts_at"] == [PAST]
+    assert Event.objects.count() == 0
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("delta", [timedelta(minutes=1), timedelta(days=7)])
+def test_a_new_event_from_a_minute_ahead_on_is_made(client, editor, delta):
+    client.force_login(editor)
+    answer = send(client, "post", LIST, body(starts_at=(timezone.now() + delta).isoformat()))
+    assert answer.status_code == 201
+
+
+@pytest.mark.django_db
+def test_an_event_cannot_be_moved_to_the_past(client, editor):
+    event = make()
+    client.force_login(editor)
+    answer = send(client, "put", f"{LIST}{event.pk}/", body(starts_at="1999-06-09T10:00:00Z"))
+    assert answer.status_code == 400
+    assert answer.json()["starts_at"] == [PAST]
+    event.refresh_from_db()
+    assert event.starts_at > timezone.now()
+
+
+@pytest.mark.django_db
+def test_an_event_already_past_may_be_saved_with_its_start_unchanged(client, editor):
+    event = make(days=-30)
+    client.force_login(editor)
+    answer = send(client, "put", f"{LIST}{event.pk}/",
+                  body(title="Renamed", starts_at=event.starts_at.isoformat()))
+    assert answer.status_code == 200
+    event.refresh_from_db()
+    assert event.title == "Renamed"
+
+
+@pytest.mark.django_db
+def test_a_volunteer_still_cannot_write_and_gets_403_not_a_message(client, person):
+    client.force_login(person)
+    assert send(client, "post", LIST, body(starts_at="1999-06-09T10:00:00Z")).status_code == 403
+
+
+def test_the_form_and_the_server_say_the_same_words_about_a_past_start():
+    from dashboard.events import PAST_START
+    assert f"'{PAST_START}'" in SCHEMA.read_text()
+
+
 def test_a_missing_event_is_a_404(client, editor):
     client.force_login(editor)
     assert send(client, "put", f"{LIST}99/", body()).status_code == 404

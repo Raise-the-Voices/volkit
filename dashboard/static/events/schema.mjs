@@ -13,6 +13,8 @@ export const LIMITS = {
   urlMax: 200,
 };
 
+export const PAST_START = 'Pick a start in the future. Past events are not shown on the card.';
+
 // A link a volunteer follows: https, and something after it. Both links are
 // optional: an event may have no page and no fundraiser.
 const LINK = /^https:\/\/\S+$/i;
@@ -35,7 +37,10 @@ export const eventSchema = z.object({
   starts_at: z.string({ required_error: 'Choose when it starts.' })
     .trim()
     .min(1, 'Choose when it starts.')
-    .refine((value) => !Number.isNaN(Date.parse(value)), 'Choose when it starts.'),
+    .refine((value) => !Number.isNaN(Date.parse(value)), 'Choose when it starts.')
+    // Checked when the form is sent, against the clock then. The server says the
+    // same (dashboard/events.py, PAST_START).
+    .refine((value) => Number.isNaN(Date.parse(value)) || Date.parse(value) >= Date.now(), PAST_START),
   speaker: z.string()
     .trim()
     .max(LIMITS.speakerMax, `At most ${LIMITS.speakerMax} characters.`),
