@@ -84,7 +84,11 @@ maximum 50. The endpoint is not on the cases app's main yet — see blocker 1. T
 }
 ```
 
-`location` is null when the case withholds it, and `withheld` lists what was withheld. An entry has
+`location` is always present in an entry, and is `null` when the case withholds it (the card
+payload leaves the key out, and the entry fills it with null). `withheld` is a list of labels that
+name what was taken out and never its value: `precise location`, `identity`, `photograph`,
+`other restricted information`. It is `[]` when nothing is withheld. A withheld name shows as
+`Identity withheld` in `display_name`. An entry has
 no URL field and no adopter field. The component does not build the link from a hostname in the
 payload: it links to `<data-app>/persons/<id>`.
 
@@ -109,7 +113,7 @@ give it; show anything when the list is empty (the card hides, the way every Vol
 
 ## The four blockers
 
-### 1. The cases app has no masked list, and no component file
+### 1. The masked list and the component file are built, and not on the cases app's main yet
 
 The mock's row is the masked projection: partial name, disclosed location, status, days since the
 last report. Today the masked projection exists for **one case at a time**
