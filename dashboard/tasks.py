@@ -34,7 +34,7 @@ from rest_framework.views import APIView
 from .board import board_tasks
 from django.core.exceptions import ValidationError
 
-from .models import (CAPACITY_MAX, CAPACITY_MIN, MINUTES_MAX, MINUTES_MIN, TAG_MAX,
+from .models import (CAPACITY_MAX, CAPACITY_MIN, MINUTES_MAX, MINUTES_MIN, POINTS_MAX, POINTS_MIN, TAG_MAX,
                      TAGS_MAX, Certificate, Task, TaskClaim, check_capacity, check_due_on)
 from .security import IsEditor
 from .session import name_of
@@ -85,6 +85,7 @@ class TaskSerializer(serializers.ModelSerializer):
     minutes = serializers.IntegerField(min_value=MINUTES_MIN, max_value=MINUTES_MAX,
                                        required=False, allow_null=True)
     capacity = serializers.IntegerField(min_value=CAPACITY_MIN, max_value=CAPACITY_MAX, required=False)
+    points = serializers.IntegerField(min_value=POINTS_MIN, max_value=POINTS_MAX, required=False)
     due_on = serializers.DateField(
         error_messages={"required": "Choose a deadline.", "null": "Choose a deadline.",
                         "invalid": "Choose a deadline.", "blank": "Choose a deadline."})
@@ -106,7 +107,7 @@ class TaskSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Task
-        fields = ["id", "source", "title", "description", "team", "tags", "minutes", "capacity",
+        fields = ["id", "source", "title", "description", "team", "tags", "minutes", "capacity", "points",
                   "due_on", "overdue", "past_due", "certificate", "certificate_name", "url", "order", "active", "claimed",
                   "claimed_by", "completed", "completed_by", "taken", "done_count", "full",
                   "page_url"]
@@ -473,10 +474,15 @@ class TaskCompleteView(APIView):
         mine = TaskClaim.objects.filter(task=task, user=request.user).select_related("user").first()
         if mine is None:
             raise PermissionDenied("Claim the task before marking it done.")
-        if not mine.completed_at:
-            # The first time it was done is the time it was done.
-            mine.completed_at = timezone.now()
-            mine.save(update_fields=["completed_at"])
+        with transaction.atomic():
+            # The finish and its points are written together, so a done claim always has
+            # them. The first time it was done is the time it was done, and the points
+            # are the task's at that moment: a later edit of the task does not change them.
+            mine = TaskClaim.objects.select_for_update().get(pk=mine.pk)
+            if not mine.completed_at:
+                mine.points = Task.objects.values_list("points", flat=True).get(pk=task.pk)
+                mine.completed_at = timezone.now()
+                mine.save(update_fields=["completed_at", "points"])
         return Response({"id": task.id, "completed": True,
                          "completed_by": holder_of(mine, request.user)})
 
@@ -488,7 +494,8 @@ class TaskCompleteView(APIView):
             raise PermissionDenied("Only the person who holds the task can undo it.")
         if mine.completed_at:
             mine.completed_at = None
-            mine.save(update_fields=["completed_at"])
+            mine.points = None
+            mine.save(update_fields=["completed_at", "points"])
         return Response(status=204)
 
 

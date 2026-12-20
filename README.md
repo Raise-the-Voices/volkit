@@ -68,19 +68,19 @@ Endpoints, scopes and the flow: `trust_claim_backend/docs/sso-integration.md`.
 | `/static/embed/nav.js` | `<site-nav data-up="<this app>">`: the nav bar, for any other app to mount so everything looks like one place |
 | `/static/embed/theme.css` | The `--theme-*` variables |
 | `/static/embed/grid.js` | `<dashboard-grid>`, the arrangeable dashboard |
-| `/api/nav/` | The nav bar's facts: `site`, `places`, `me` (with `links`: the staff pages a person may open), `login_url`, `tools` |
+| `/api/nav/` | The nav bar's facts: `site`, `places`, `me` (with `links`: the staff pages a person may open, and `points`: the sum of what the tasks they finished were worth), `login_url`, `tools` |
 | `/api/logout/` | POST with `X-Embed: 1`: sign out, from the nav on any page |
 | `/api/me/layouts/<dashboard>/` | GET, PUT, DELETE the person's arrangement |
 | `/api/me/onboarding/` | GET, POST the person's own onboarding: the list, their ticks, the certificate's state |
 | `/api/articles/team/`, `/api/articles/mine/` | The Ghost cards' data, for anyone signed in. `mine` rows are `title`, `status`, `label`, `updated_at`, `edit_url`, and `url` on a published post |
-| `/api/tasks/` | GET the tasks on offer; POST a new one (an editor only) |
+| `/api/tasks/` | GET the tasks on offer (each carries `points`, what finishing it is worth); POST a new one (an editor only; `points` 1 to 100, 1 by default) |
 | `/api/members/` | POST a person onto the task board's team by email (an editor only) |
-| `/api/tasks/<id>/` | GET, PUT, DELETE one task (an editor writes). DELETE archives a task that has a claim (`200 {"archived": true}`) and deletes one nobody took (204); an archived task is read only by those who hold a claim on it |
+| `/api/tasks/<id>/` | GET, PUT, DELETE one task (an editor writes; `points` is set here too). DELETE archives a task that has a claim (`200 {"archived": true}`) and deletes one nobody took (204); an archived task is read only by those who hold a claim on it |
 | `/api/tasks/<id>/claim/` | POST that this person took the task on (409 when every place is taken); DELETE that they let it go (409 once their claim is done) |
 | `/api/me/certificates/` | GET the person's certificates: the onboarding one, then one row for each offered certificate (`in_progress`, `ready`, `requested`, `issued`) |
 | `/api/me/certificates/<slug>/request/` | POST that the person asks for a certificate; 409 below the number of tasks it takes or if they asked before |
 | `/api/certificates/requests/<id>/issue/` | POST the link to the certificate (http or https): the staff issue a request (staff only; 409 once issued) |
-| `/api/tasks/<id>/complete/` | POST that the holder marked their own claim as done; DELETE that they take it back (that holder only; the claim stays) |
+| `/api/tasks/<id>/complete/` | POST that the holder marked their own claim as done (the task's points are credited to that claim); DELETE that they take it back (that holder only; the claim stays) |
 | `/api/amplify/` | GET the posts to share: the hand-written ones and the site's latest from Ghost, newest first, ten at most, each with a `source` (`hand` or `ghost`); POST a new hand post (an editor only) |
 | `/api/amplify/<id>/` | GET, PUT, DELETE one post (an editor writes) |
 | `/api/amplify/<id>/share/` | POST that this person shared the post |
@@ -158,7 +158,10 @@ one person at a time and everyone sees who holds it. With more, each person take
 their own, finishes it and takes the finish back for themselves, and everybody sees only counts
 ("3 of 5 taken", "2 done"), never names; when every place is taken the button says "Full" and the
 task stays on the list. The capacity cannot be set below the number of people who already hold the
-task. A task that is done stays done: with one place everyone sees it is done and who did it, and
+task. A task has **points** (1 to 100, 1 by default), set by the editor beside the capacity. Each person who
+finishes it is credited its points at that moment; a later change of the task's points does not change
+what was credited, and taking the finish back removes it. The nav bar shows a person's total.
+A task that is done stays done: with one place everyone sees it is done and who did it, and
 it cannot be let go.
 
 A task has a **deadline** (`due_on`), required whenever a task is written or changed (the form,

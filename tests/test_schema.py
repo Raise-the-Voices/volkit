@@ -5,8 +5,8 @@ import json
 import subprocess
 from pathlib import Path
 
-from dashboard.models import (CAPACITY_MAX, CAPACITY_MIN, CERT_SLUG_MAX, DESCRIPTION_MAX, MINUTES_MAX, MINUTES_MIN, TAG_MAX,
-                              TAGS_MAX, TEAM_MAX, TITLE_MAX)
+from dashboard.models import (CAPACITY_MAX, CAPACITY_MIN, CERT_SLUG_MAX, DESCRIPTION_MAX, MINUTES_MAX, MINUTES_MIN,
+                              POINTS_MAX, POINTS_MIN, TAG_MAX, TAGS_MAX, TEAM_MAX, TITLE_MAX)
 
 ROOT = Path(__file__).resolve().parents[1]
 SCHEMA = (ROOT / "dashboard" / "static" / "next" / "schema.mjs").as_uri()
@@ -21,6 +21,7 @@ const good = {
   tags: ['research'],
   minutes: 30,
   capacity: 1,
+  points: 1,
   due_on: '2027-01-14',
   certificate: 'case-advocate',
   url: 'https://cases.example/khalid',
@@ -44,6 +45,11 @@ const cases = {
   halfAPlace: { ...good, capacity: 1.5 },
   notAPlace: { ...good, capacity: NaN },
   fivePlaces: { ...good, capacity: 5 },
+  noPoints: { ...good, points: 0 },
+  manyPoints: { ...good, points: 101 },
+  halfAPoint: { ...good, points: 1.5 },
+  notAPoint: { ...good, points: NaN },
+  fivePoints: { ...good, points: 5 },
   noDay: { ...good, due_on: '' },
   missingDay: { ...good, due_on: undefined },
   oddDay: { ...good, due_on: '14/01/2027' },
@@ -94,6 +100,8 @@ def test_the_limits_are_the_models():
         "minutesMax": MINUTES_MAX,
         "capacityMin": CAPACITY_MIN,
         "capacityMax": CAPACITY_MAX,
+        "pointsMin": POINTS_MIN,
+        "pointsMax": POINTS_MAX,
         "certificateSlugMax": CERT_SLUG_MAX,
     }
 
@@ -168,6 +176,15 @@ def test_the_places_follow_the_models_limits():
     assert got["halfAPlace"]["message"] == "Say a whole number of people."
     assert got["notAPlace"]["message"] == "Say how many people can take it."
     assert got["fivePlaces"]["ok"] is True and got["fivePlaces"]["value"]["capacity"] == 5
+
+
+def test_the_points_follow_the_models_limits():
+    got = results()
+    assert (got["noPoints"]["field"], got["noPoints"]["message"]) == ("points", f"At least {POINTS_MIN} point.")
+    assert got["manyPoints"]["message"] == f"At most {POINTS_MAX} points."
+    assert got["halfAPoint"]["message"] == "Say a whole number of points."
+    assert got["notAPoint"]["message"] == "Say what it is worth."
+    assert got["fivePoints"]["ok"] is True and got["fivePoints"]["value"]["points"] == 5
 
 
 def test_a_link_has_to_be_https():

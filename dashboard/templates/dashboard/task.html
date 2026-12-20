@@ -33,6 +33,10 @@ it done.
       <dt class="task-fact-label">Time</dt>
       <dd class="task-fact-value">About {{ task.minutes }} minute{% if task.minutes != 1 %}s{% endif %}</dd>
     </div>
+    <div class="task-fact">
+      <dt class="task-fact-label">Points</dt>
+      <dd class="task-fact-value">Worth {{ task.points }} point{% if task.points != 1 %}s{% endif %}</dd>
+    </div>
     {% if certificate %}
     <div class="task-fact">
       <dt class="task-fact-label">Certificate</dt>

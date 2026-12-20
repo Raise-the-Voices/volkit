@@ -77,6 +77,9 @@ async function mount({ answer, canEdit = false, banded = false } = {}) {
   const capacity = page.document.createElement('input');
   capacity.setAttribute('name', 'capacity');
   fields.appendChild(capacity);
+  const points = page.document.createElement('input');
+  points.setAttribute('name', 'points');
+  fields.appendChild(points);
   const dueOn = page.document.createElement('input');
   dueOn.setAttribute('name', 'due_on');
   fields.appendChild(dueOn);
@@ -160,6 +163,7 @@ function aTask(over) {
     completed_by: null,
     page_url: 'http://testserver/tasks/7/',
     capacity: 1,
+    points: 1,
     due_on: null,
     overdue: false,
     past_due: false,
@@ -1007,4 +1011,39 @@ test('a dateless task opens the form with an empty deadline', async () => {
   const { host } = await mount({ answer: anAnswer([aTask()], { can_edit: true }) });
   host.openForm(host.tasks[0]);
   assert.equal(host.form.querySelector('[name="due_on"]').value, '');
+});
+
+
+// --- Points ---------------------------------------------------------------------
+
+const worthOf = (host, id) => rowOf(host, id).querySelectorAll('.next-chip').map((c) => c.textContent)
+  .find((text) => text.startsWith('Worth '));
+
+test('a task says what it is worth, one point in the singular', async () => {
+  const { host } = await mount({ answer: anAnswer([aTask({ points: 1 })]) });
+  assert.equal(worthOf(host, 'local:7'), 'Worth 1 point');
+});
+
+test('a task worth more says points', async () => {
+  const { host } = await mount({ answer: anAnswer([aTask({ points: 12 })]) });
+  assert.equal(worthOf(host, 'local:7'), 'Worth 12 points');
+});
+
+test('a task the server sent without points says nothing of them', async () => {
+  const { host } = await mount({ answer: anAnswer([aTask({ points: undefined })]) });
+  assert.equal(worthOf(host, 'local:7'), undefined);
+});
+
+test('a board row says nothing of points', async () => {
+  const { host } = await mount({ answer: anAnswer([aBoardTask()]) });
+  assert.ok(!chipsOf(host).some((text) => text.startsWith('Worth ')));
+});
+
+test('the editor`s form carries the points: one for a new task, the task`s own for an old one', async () => {
+  const { host } = await mount({ answer: anAnswer([aTask({ points: 6 })], { can_edit: true }) });
+  const input = host.form.querySelector('[name="points"]');
+  host.openForm(null);
+  assert.equal(input.value, 1);
+  host.openForm(host.tasks[0]);
+  assert.equal(input.value, 6);
 });

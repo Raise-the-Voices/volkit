@@ -836,6 +836,7 @@ def test_the_task_s_page_shows_the_reader_s_own_certificate_count(client, person
                                certificate=case_advocate)
     claim = TaskClaim.objects.create(user=other, task=done)
     claim.completed_at = timezone.now()
+    claim.points = 1
     claim.save()
 
     client.force_login(person)
@@ -866,6 +867,7 @@ def test_the_completions_page_lists_what_was_done(client, editor):
     person = get_user_model().objects.create_user(username="a@example.com", email="a@example.com")
     claim = TaskClaim.objects.create(user=person, task=task)
     claim.completed_at = timezone.now()
+    claim.points = 1
     claim.save()
     client.force_login(editor)
     page = client.get("/tasks/completions/").content.decode()
@@ -887,6 +889,7 @@ def test_the_completions_page_names_the_person_the_way_the_rest_of_the_app_does(
                                                    last_name="Osei")
     claim = TaskClaim.objects.create(user=person, task=task)
     claim.completed_at = timezone.now()
+    claim.points = 1
     claim.save()
     client.force_login(editor)
     assert "Tara Osei" in client.get("/tasks/completions/").content.decode()
@@ -897,6 +900,7 @@ def test_an_editor_archives_a_task_from_the_completions_page(client, editor):
     person = get_user_model().objects.create_user(username="a@example.com", email="a@example.com")
     claim = TaskClaim.objects.create(user=person, task=task)
     claim.completed_at = timezone.now()
+    claim.points = 1
     claim.save()
     client.force_login(editor)
     assert client.post(f"/tasks/completions/{claim.id}/delete/").status_code == 302
@@ -910,6 +914,7 @@ def test_the_completions_page_delete_is_for_staff_only(client, person, other):
     task = Task.objects.create(title="Write the report", description="It is short.")
     claim = TaskClaim.objects.create(user=other, task=task)
     claim.completed_at = timezone.now()
+    claim.points = 1
     claim.save()
     client.force_login(person)
     assert client.post(f"/tasks/completions/{claim.id}/delete/").status_code == 403

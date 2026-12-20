@@ -54,6 +54,10 @@
     return span;
   }
 
+  function worth(value) {
+    return 'Worth ' + value + (value === 1 ? ' point' : ' points');
+  }
+
   function minutes(value) {
     return 'About ' + value + (value === 1 ? ' minute' : ' minutes');
   }
@@ -122,6 +126,7 @@
       tags: tags,
       minutes: Number(text('minutes')),
       capacity: Number(text('capacity')),
+      points: Number(text('points')),
       due_on: text('due_on'),
       certificate: certificate && certificate.value ? certificate.value : null,
       url: text('url'),
@@ -334,6 +339,7 @@
         if (task.team) meta.appendChild(chip(task.team, 'team'));
         (task.tags || []).forEach(function (tag) { meta.appendChild(chip(tag, 'tag')); });
         meta.appendChild(chip(minutes(task.minutes), 'time'));
+        if (typeof task.points === 'number' && task.points > 0) meta.appendChild(chip(worth(task.points), 'points'));
         if (places(task)) meta.appendChild(chip(places(task), 'places'));
         if (task.certificate) {
           meta.appendChild(chip(task.certificate_name
@@ -678,6 +684,7 @@
       set('tags', task ? (task.tags || []).join(', ') : '');
       set('minutes', task ? task.minutes : 30);
       set('capacity', task ? task.capacity : 1);
+      set('points', task ? task.points : 1);
       set('due_on', task && task.due_on ? task.due_on : '');
       // The earliest day the picker offers: a hint, since the server decides.
       var due = form.querySelector('[name="due_on"]');

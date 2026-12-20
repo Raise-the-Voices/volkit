@@ -66,7 +66,7 @@ class TaskForm(forms.ModelForm):
 @admin.register(Task)
 class TaskAdmin(admin.ModelAdmin):
     form = TaskForm
-    list_display = ("title", "team", "event", "certificate", "minutes", "capacity", "due_on", "order", "active")
+    list_display = ("title", "team", "event", "certificate", "minutes", "capacity", "points", "due_on", "order", "active")
     list_editable = ("order", "active")
     list_filter = ("certificate", "event")
     search_fields = ("title", "description", "team")
@@ -82,7 +82,18 @@ class TaskAdmin(admin.ModelAdmin):
 
 @admin.register(TaskClaim)
 class TaskClaimAdmin(admin.ModelAdmin):
-    list_display = ("user", "task", "created_at", "completed_at")
+    list_display = ("user", "task", "created_at", "completed_at", "points")
+    readonly_fields = ("points",)
+
+    def save_model(self, request, obj, form, change):
+        """The points follow the finish: a claim marked done here is credited what its
+        task is worth now, one marked not done holds none. A finish that was already
+        there keeps the points it was credited with."""
+        if obj.completed_at is None:
+            obj.points = None
+        elif obj.points is None:
+            obj.points = obj.task.points
+        super().save_model(request, obj, form, change)
 
     def has_delete_permission(self, request, obj=None):
         """A finished claim is the record of the work: points and certificate

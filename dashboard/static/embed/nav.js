@@ -113,7 +113,7 @@
       // so the account asks for no room of its own: asking twice would push
       // the places into a corner.
       'site-nav .bn-account { position: relative; flex: none; width: max-content; display: flex; align-items: center; gap: var(--theme-space-8, 8px); }',
-      'site-nav .bn-since { order: -1; padding: var(--theme-space-4, 4px) var(--theme-space-12, 12px); border-radius: var(--theme-radius-pill, 999px); background: var(--theme-chip-ground, #f1e8dc); color: var(--theme-ink-2, #4a423a); font: var(--theme-weight-regular, 400) var(--theme-size-nav, 13px)/1 var(--theme-font-body, system-ui, sans-serif); white-space: nowrap; }',
+      'site-nav .bn-since, site-nav .bn-points { order: -1; padding: var(--theme-space-4, 4px) var(--theme-space-12, 12px); border-radius: var(--theme-radius-pill, 999px); background: var(--theme-chip-ground, #f1e8dc); color: var(--theme-ink-2, #4a423a); font: var(--theme-weight-regular, 400) var(--theme-size-nav, 13px)/1 var(--theme-font-body, system-ui, sans-serif); white-space: nowrap; }',
       // The team the person is on, on the same ground as the month they
       // joined. It sits before the month, the way the mock puts it.
       'site-nav .bn-team { order: -2; padding: var(--theme-space-4, 4px) var(--theme-space-12, 12px); border-radius: var(--theme-radius-pill, 999px); background: var(--theme-chip-ground, #f1e8dc); color: var(--theme-ink-2, #4a423a); font: var(--theme-weight-regular, 400) var(--theme-size-nav, 13px)/1 var(--theme-font-body, system-ui, sans-serif); white-space: nowrap; }',
@@ -471,6 +471,14 @@
         since.className = 'bn-since';
         since.textContent = 'Volunteer since ' + monthYear(me.since);
         wrap.appendChild(since);
+      }
+      if (typeof me.points === 'number' && me.points > 0) {
+        // What the tasks they finished were worth. A person with none, or a server
+        // that does not say, gets no chip.
+        var points = document.createElement('span');
+        points.className = 'bn-points';
+        points.textContent = me.points + (me.points === 1 ? ' point' : ' points');
+        wrap.appendChild(points);
       }
       var out = document.createElement('button');
       out.type = 'button';
