@@ -16,6 +16,7 @@ reloads when it is issued, so the row moves to the issued list.
   <h1 class="dones-title">Requests</h1>
 
   {% if open %}
+  {% if linkedtrust %}<p class="field-hint creq-hint" id="creq-hint">Leave a link empty to publish on LinkedTrust: the person's LinkedTrust ID, the level or the certificate's name, and the date. No name, no email.</p>{% endif %}
   <ul class="dones-list">
     {% for row in open %}
     <li class="dones-row creq-row">
@@ -30,9 +31,8 @@ reloads when it is issued, so the row moves to the issued list.
         <label class="creq-label" for="creq-link-{{ row.request.id }}">Link to the certificate{% if linkedtrust %} (optional){% endif %}</label>
         <input class="field-input creq-link" id="creq-link-{{ row.request.id }}" name="link" type="url"
                maxlength="{{ link_max }}" autocomplete="off" placeholder="https://"
-               aria-describedby="{% if linkedtrust %}creq-hint-{{ row.request.id }} {% endif %}creq-error-{{ row.request.id }}">
+               aria-describedby="{% if linkedtrust %}creq-hint {% endif %}creq-error-{{ row.request.id }}">
         <button type="submit" class="btn creq-submit">{% if linkedtrust %}Issue and publish{% else %}Issue{% endif %}</button>
-        {% if linkedtrust %}<p class="field-hint creq-hint" id="creq-hint-{{ row.request.id }}">Leave the link empty to publish on LinkedTrust: the person's LinkedTrust ID, the level and the date. No name, no email.</p>{% endif %}
         <p class="field-error creq-error" id="creq-error-{{ row.request.id }}" role="alert" hidden></p>
       </form>
     </li>

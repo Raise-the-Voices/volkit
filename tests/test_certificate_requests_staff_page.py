@@ -42,6 +42,7 @@ def test_off_the_button_says_issue_and_nothing_mentions_linkedtrust(client, edit
     assert ">Issue</button>" in page
     assert "Issue and publish" not in page
     assert "LinkedTrust" not in page
+    assert "creq-hint" not in page
     assert "(optional)" not in page
     assert "data-publish" not in page
 
@@ -53,9 +54,31 @@ def test_on_the_link_is_optional_and_the_button_publishes(client, editor, open_a
     page = html(client, editor)
     assert ">Issue and publish</button>" in page
     assert "Link to the certificate (optional)" in page
-    assert "Leave the link empty to publish on LinkedTrust" in page
+    assert "Leave a link empty to publish on LinkedTrust" in page
     assert "No name, no email." in page
     assert "data-publish" in page
+
+
+def test_the_hint_is_said_once_above_the_list_however_many_rows_wait(client, editor, person, other, settings):
+    settings.VOLKIT_LINKEDTRUST_CLIENT_ID = CLIENT_ID
+    settings.VOLKIT_LINKEDTRUST_CLIENT_SECRET = CLIENT_SECRET
+    settings.VOLKIT_LINKEDTRUST_URL = BASE
+    certificate = Certificate.objects.create(name="Case Advocate", slug="advocate")
+    for user in (person, other):
+        CertificateRequest.objects.create(user=user, certificate=certificate)
+    page = html(client, editor)
+    assert page.count("Leave a link empty to publish on LinkedTrust") == 1
+    assert page.count("Issue and publish</button>") == 2
+    assert page.index('id="creq-hint"') < page.index('class="dones-list"')
+    # Each link field is described by the one hint.
+    assert page.count('aria-describedby="creq-hint creq-error-') == 2
+
+
+def test_with_nothing_waiting_there_is_no_hint(client, editor, settings):
+    settings.VOLKIT_LINKEDTRUST_CLIENT_ID = CLIENT_ID
+    settings.VOLKIT_LINKEDTRUST_CLIENT_SECRET = CLIENT_SECRET
+    settings.VOLKIT_LINKEDTRUST_URL = BASE
+    assert "Leave a link empty" not in html(client, editor)
 
 
 def test_the_page_never_holds_the_secret(client, editor, open_ask, settings):
