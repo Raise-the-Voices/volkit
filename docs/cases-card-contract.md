@@ -138,7 +138,15 @@ rule: it talks only to the cases app. It reads `GET <data-up>/api/persons/attent
 case's name as the link to `<data-app>/persons/<id>`, the status, the days since the last report
 (`No report yet` when `null`) with the server's `severity`, and "Renew by <date>" from
 `adoption_expires_on`; seven days or fewer to that date shows as a warning. Soonest renewal first.
-It hides when the viewer is signed out (an empty list) or follows no cases, and when the request answers 401, 403 or 404 or fails. The browser
+It hides when there is no `data-up`, and when the request answers 401, 403 or 404, is not `ok`, or fails. It is the one card that does **not** hide on an empty list: a person who follows no cases sees a calm line and `a.my-cases-find`, an invitation to find one. That is an exception to "a card with nothing to show hides".
+
+*Markup contract (the cases app's markup; VolKit styles these class names and never changes the markup):*
+
+- `.my-cases-list` > `.my-cases-row` > `a.my-cases-name` (a `span` when there is no link), `span.my-cases-status` (may be absent), `span.my-cases-stale` (+ `.my-cases-ok`, `.my-cases-warn` or `.my-cases-serious`) holding `span.my-cases-dot` (+ the same severity class) and the days text, `span.my-cases-renew` (+ `.my-cases-warn` at seven days or fewer; may be absent).
+- Empty: `div.my-cases-empty` (a paragraph).
+- `a.my-cases-find`: in both states, may be absent.
+
+*Styles:* in `dashboard/static/dashboard.css`, next to the `.cases-*` rules (`volkit.css` holds only the `volkit-*` cards). `rtv-my-cases[hidden]` has its own rule so the component's `host.hidden = true` is not defeated by `display: block`. The browser
 calls the cases app, so the VolKit origin must be in the cases app's `CORS_ALLOWED_ORIGINS`.
 
 **VolKit's side**, when the component exists:
