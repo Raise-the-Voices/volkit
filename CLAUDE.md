@@ -294,6 +294,14 @@ one can never be taken for the other.
 test holds to the model's own limits; the vendored Zod checks the form before it is sent,
 and the server checks it again.
 
+**Points.** `Task.points` (`POINTS_MIN`..`POINTS_MAX`, 1..100, default 1) is set by the editor where the
+capacity is set: the form, the API, the admin. Marking a task done writes `TaskClaim.points = task.points`
+in the same transaction as `completed_at`; undo clears both; a database check (`claim_points_iff_done`)
+holds the two together. A later edit of the task's points does not touch a finished claim. A person's total
+is `points.total(user)`, the sum of their finished claims, worked out on read and never stored; archived
+tasks count, onboarding gives none. `/api/nav/` adds `me.points` (an integer) and `nav.js` shows it beside
+the name, hidden at 0. Levels and certificates do not read it.
+
 ## A task's own page
 
 `/tasks/<id>/`: what a volunteer is to do, and what they can do with it. It is not a public
