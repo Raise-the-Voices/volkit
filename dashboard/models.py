@@ -284,10 +284,14 @@ class TaskClaim(models.Model):
     and task. The holder's name is shown to the others when the capacity is 1.
 
     A claim that has been finished carries the time it was finished at. That is
-    what the staff read: who did what, and when."""
+    what the staff read: who did what, and when.
+
+    A task that has a claim cannot be deleted (PROTECT): the claim is the record
+    of the work, and points and certificate progress are read from it. A task
+    that is no longer wanted is archived (`active=False`), never deleted."""
 
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="task_claims")
-    task = models.ForeignKey(Task, on_delete=models.CASCADE, related_name="claims")
+    task = models.ForeignKey(Task, on_delete=models.PROTECT, related_name="claims")
     created_at = models.DateTimeField(auto_now_add=True)
     completed_at = models.DateTimeField(null=True, blank=True, default=None,
                                         help_text="When the holder marked the task as done.")

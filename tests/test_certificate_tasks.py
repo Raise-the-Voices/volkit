@@ -333,12 +333,12 @@ def test_an_unknown_request_is_not_found(client, editor):
                        content_type="application/json", **EMBED).status_code == 404
 
 
-def test_issued_stays_issued_when_a_task_is_taken_back_or_deleted(client, person, editor):
+def test_issued_stays_issued_when_a_task_is_taken_back_or_archived(client, person, editor):
     asked = an_ask(person, tasks=2)
     client.force_login(editor)
     issue(client, asked)
     TaskClaim.objects.filter(user=person).update(completed_at=None)
-    Task.objects.first().delete()
+    Task.objects.filter(pk=Task.objects.first().pk).update(active=False)
     client.force_login(person)
     got = row(client, "advocate")
     assert got["state"] == "issued"

@@ -108,3 +108,28 @@ def test_archiving_from_the_completions_page_twice_changes_nothing(client, edito
         assert client.post(f"/tasks/completions/{done.id}/delete/").status_code == 302
     assert Task.objects.count() == 1 and TaskClaim.objects.count() == 1
     assert Task.objects.get().active is False
+
+
+# --- The model: a claim holds its task. ----------------------------------------
+
+def test_a_task_with_a_claim_cannot_be_deleted(person):
+    from django.db.models import ProtectedError
+    task = a_task()
+    took(person, task)
+    with pytest.raises(ProtectedError):
+        task.delete()
+    assert Task.objects.count() == 1 and TaskClaim.objects.count() == 1
+
+
+def test_a_task_with_no_claim_still_deletes(db):
+    task = a_task()
+    task.delete()
+    assert not Task.objects.exists()
+
+
+def test_deleting_an_account_still_removes_its_claims(person):
+    task = a_task()
+    took(person, task)
+    person.delete()
+    assert not TaskClaim.objects.exists()
+    assert Task.objects.count() == 1
