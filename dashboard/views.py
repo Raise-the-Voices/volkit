@@ -14,6 +14,7 @@ from django.urls import reverse
 from ghost import client as ghost_client
 
 from . import amplify, events, linkedtrust
+from .projects import active_projects
 from .resources import resources
 from .cards import cards_for, load_dashboard
 from .cases import stale_cases
@@ -115,6 +116,10 @@ def dashboard(request, dashboard="home"):
         "can_edit_events": request.user.is_staff,
         "event_count": events.waiting(),
         "resources": resources(),
+        # The "Active projects" card: the board's projects with open work, from
+        # the read "Do this next" already makes. Unset or down: none, card hides.
+        "active_projects": active_projects(),
+        "board_url": board_url(),
         # The "Ask a company to help" card inside the Amplify section: it is
         # there only when there is an ask to put to a company.
         "ask_count": CompanyAsk.objects.filter(active=True).count(),
