@@ -19,7 +19,7 @@ reloads when it is issued, so the row moves to the issued list.
     {% for row in open %}
     <li class="dones-row creq-row">
       <span class="dones-who">{{ row.who }}</span>
-      <span class="creq-cert">{{ row.request.certificate.name }}</span>
+      <span class="creq-cert">{{ row.request.certificate.name }}{% if row.level %} <span class="creq-level">{{ row.level }}</span>{% endif %}</span>
       <time class="dones-when" datetime="{{ row.request.requested_at|date:'c' }}">{{ row.request.requested_at|date:'j M Y' }}</time>
       <ul class="creq-tasks" aria-label="Tasks finished">
         {% for title in row.tasks %}<li>{{ title }}</li>{% empty %}<li class="creq-none">No finished task is left on record.</li>{% endfor %}
@@ -46,7 +46,7 @@ reloads when it is issued, so the row moves to the issued list.
     {% for row in issued %}
     <li class="dones-row">
       <span class="dones-who">{{ row.who }}</span>
-      <span class="creq-cert">{{ row.request.certificate.name }}</span>
+      <span class="creq-cert">{{ row.request.certificate.name }}{% if row.level %} <span class="creq-level">{{ row.level }}</span>{% endif %}</span>
       <time class="dones-when" datetime="{{ row.request.issued_at|date:'c' }}">{{ row.request.issued_at|date:'j M Y' }}</time>
       {% if row.by %}<span class="dones-team">by {{ row.by }}</span>{% endif %}
       <a class="dones-what" href="{{ row.request.link }}" target="_blank" rel="noopener noreferrer">Certificate</a>

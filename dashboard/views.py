@@ -17,7 +17,7 @@ from . import amplify, events
 from .cards import cards_for, load_dashboard
 from .cases import stale_cases
 from .certificates import certificate_progress, certificates, open_requests
-from .models import (CERT_LINK_MAX, App, CertificateRequest, CompanyAsk,
+from .models import (CERT_LINK_MAX, LEVEL_LABELS, App, CertificateRequest, CompanyAsk,
                      OnboardingState, PostShare, ShareablePost, Task, TaskClaim)
 from .net import url_host, url_origin
 from .onboarding import onboarding
@@ -271,8 +271,17 @@ def certificate_requests_page(request):
               .select_related("task").order_by("completed_at"))
     for claim in claims:
         finished.setdefault((claim.user_id, claim.task.certificate_id), []).append(claim.task.title)
+    # A level is earned by points in all, from any finished task: those are what is reviewed.
+    in_all = {}
+    for claim in (TaskClaim.objects
+                  .filter(completed_at__isnull=False, user__in={a.user_id for a in asked if a.level})
+                  .select_related("task").order_by("completed_at")):
+        in_all.setdefault(claim.user_id, []).append(
+            f"{claim.task.title} ({claim.points} point{'' if claim.points == 1 else 's'})")
     rows = [{"request": a, "who": name_of(a.user), "by": name_of(a.issued_by) if a.issued_by else "",
-             "tasks": finished.get((a.user_id, a.certificate_id), [])} for a in asked]
+             "level": LEVEL_LABELS.get(a.level, ""),
+             "tasks": in_all.get(a.user_id, []) if a.level else finished.get((a.user_id, a.certificate_id), [])}
+            for a in asked]
     return render(request, "dashboard/certificate_requests.html", {
         "open": [r for r in rows if not r["request"].issued_at],
         "issued": sorted((r for r in rows if r["request"].issued_at),
