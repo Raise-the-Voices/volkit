@@ -394,7 +394,7 @@ deleted and nothing is issued (fail closed; so is an answer with no claim id). A
 single `UPDATE` that issues; that one writes `issued_at`, `issued_by`, `link` (the claim's public page,
 `{base}/api/share/<id>`) and `linkedtrust_claim_id` together, and a lost race answers 409 and leaves the claim.
 A failure answers 502 with a short message and nothing issued. The claim holds no name or email. The volunteer's
-card says so before they ask (`linkedtrust` on `GET /api/me/certificates/`): pressing the request is the consent.
+card says so before they ask (`linkedtrust` on `GET /api/me/certificates/`): pressing the request is the consent. The words (your LinkedTrust ID, the level or the certificate's name, the date) are one list in `linkedtrust.py` (`FIELD_OF`, `note`); `tests/test_linkedtrust_consent.py` fails when the card's sentence or the payload's fields drift from it. The hint on the staff page is said once, above the list.
 The secret is never logged, returned or put in an error.
 
 **Levels.** A `Certificate` may carry `silver_points`, `gold_points`, `platinum_points`: all three empty
