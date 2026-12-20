@@ -344,6 +344,18 @@ with the link. Issued is read from the request row, never worked out again, so a
 archived or taken back later does not take it away. The row's states are `in_progress`,
 `ready`, `requested`, `issued`; the card hides when nothing is started and nothing is asked.
 
+**Levels.** A `Certificate` may carry `silver_points`, `gold_points`, `platinum_points`: all three empty
+(it works by `tasks_required`, as above) or all three set, strictly ascending, `CERT_POINTS_MIN`..`CERT_POINTS_MAX`
+(`clean()` and the check constraint `certificate_levels_all_or_none_ascending`). The names and their order are
+code (`LEVELS`, `LEVEL_LABELS`); the numbers are the admin's; `tasks_required` is ignored. The level is the highest
+whose points `points.total(user)` reaches (all finished tasks, whatever certificate), worked out on read, never
+stored. `CertificateRequest.level` ("" for a certificate without levels) and the unique
+(user, certificate, level) make each level its own ask: `POST .../request/` has no body, the server picks the
+person's current level and answers 409 below Silver or if that level was asked for. Issue is unchanged, per request.
+The row adds `level`, `level_label`, `next_level`, `history` (levels issued before); `progress` and `target` are
+points; `state` is read from the request of the current level. The card writes the level's name as text; its
+colours are `--theme-level-*`. An admin makes the certificate; no migration does.
+
 Staff also get a card in the sidebar under Getting started: "N certificate requests waiting"
 and a "Review requests" link to `/certificates/requests/`
 (`dashboard/templates/dashboard/cert_requests_waiting.html`). The server reads the count with

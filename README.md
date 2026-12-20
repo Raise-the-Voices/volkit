@@ -63,7 +63,7 @@ Endpoints, scopes and the flow: `trust_claim_backend/docs/sso-integration.md`.
 | `/d/<dashboard>/` | Another dashboard |
 | `/onboarding/` | The four steps of getting started, on a page of their own |
 | `/amplify/<id>/` | One post's own page: public, and the link a volunteer shares |
-| `/certificates/requests/` | The staff's list of certificate requests: who asked, the tasks they finished, and the link to issue with (staff only) |
+| `/certificates/requests/` | The staff's list of certificate requests: who asked, for which level, the tasks they finished, and the link to issue with (staff only) |
 | `/auth/login/?next=` | Sign in; `next` may be a path here or a URL on an origin in `EMBED_ORIGINS` |
 | `/static/embed/nav.js` | `<site-nav data-up="<this app>">`: the nav bar, for any other app to mount so everything looks like one place |
 | `/static/embed/theme.css` | The `--theme-*` variables |
@@ -77,8 +77,8 @@ Endpoints, scopes and the flow: `trust_claim_backend/docs/sso-integration.md`.
 | `/api/members/` | POST a person onto the task board's team by email (an editor only) |
 | `/api/tasks/<id>/` | GET, PUT, DELETE one task (an editor writes; `points` is set here too). DELETE archives a task that has a claim (`200 {"archived": true}`) and deletes one nobody took (204); an archived task is read only by those who hold a claim on it |
 | `/api/tasks/<id>/claim/` | POST that this person took the task on (409 when every place is taken); DELETE that they let it go (409 once their claim is done) |
-| `/api/me/certificates/` | GET the person's certificates: the onboarding one, then one row for each offered certificate (`in_progress`, `ready`, `requested`, `issued`) |
-| `/api/me/certificates/<slug>/request/` | POST that the person asks for a certificate; 409 below the number of tasks it takes or if they asked before |
+| `/api/me/certificates/` | GET the person's certificates: the onboarding one, then one row for each offered certificate (`in_progress`, `ready`, `requested`, `issued`). A certificate with levels adds `level`, `level_label`, `next_level` and `history` to its row, and its `progress` and `target` are points |
+| `/api/me/certificates/<slug>/request/` | POST that the person asks for a certificate, no body; 409 below the number of tasks it takes or if they asked before. With levels the server picks the highest level their points reach: 409 below Silver or if that level was asked for |
 | `/api/certificates/requests/<id>/issue/` | POST the link to the certificate (http or https): the staff issue a request (staff only; 409 once issued) |
 | `/api/tasks/<id>/complete/` | POST that the holder marked their own claim as done (the task's points are credited to that claim); DELETE that they take it back (that holder only; the claim stays) |
 | `/api/amplify/` | GET the posts to share: the hand-written ones and the site's latest from Ghost, newest first, ten at most, each with a `source` (`hand` or `ghost`); POST a new hand post (an editor only) |
@@ -520,6 +520,10 @@ An app (its URL, API and web components file) is a row under Apps in the admin. 
 backend decides what the viewer may see; this app holds no permissions.
 
 ## Links
+
+The certificate rows gained keys for levels (`level`, `level_label`, `next_level`, `history`, on a
+certificate that has levels only), and `CertificateRequest` gained `level`. Fields were added;
+none was removed or renamed, and no address or request body changed.
 
 `/`, `/d/<dashboard>/`, `/onboarding/`, `/amplify/<id>/`, `/tasks/<id>/`,
 `/certificates/requests/`, `/api/me/certificates/`, `/api/me/certificates/<slug>/request/`,

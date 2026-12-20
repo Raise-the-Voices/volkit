@@ -6,6 +6,12 @@
 // and the tasks they took on — and decides what that means. Nothing is copied
 // from another system.
 //
+// A certificate can have levels (Silver, Gold, Platinum) reached by the person's
+// points. The server sends the level they are at (`level`, `level_label`), the next
+// one (`next_level`), the points they have and the points the next level takes
+// (`progress`, `target`), and the levels issued before (`history`). The card writes
+// the level's name every time: a colour is never the only way to tell them apart.
+//
 // A certificate that takes tasks moves through four states, and the server says
 // which: in_progress, ready (the person finished what it takes, and a button
 // asks for it), requested, and issued (the staff pasted a link, and the row
@@ -56,6 +62,24 @@
   // A link the card may follow: http or https, nothing else.
   function webLink(url) {
     return typeof url === 'string' && /^https?:\/\/\S+$/i.test(url) ? url : '';
+  }
+
+  // The server's words for a level: a short name, or nothing.
+  function levelName(value) {
+    return typeof value === 'string' && value ? value : '';
+  }
+
+  // The level slug as a class: only the three names, never what the server sent.
+  // The names of the levels, as the server writes them (dashboard/models.py LEVEL_LABELS):
+  // a test holds the two together. The server sends the slug of the next level only.
+  var LEVEL_NAMES = { silver: 'Silver', gold: 'Gold', platinum: 'Platinum' };
+  var LEVEL_CLASSES = { silver: 'cert-level-silver', gold: 'cert-level-gold', platinum: 'cert-level-platinum' };
+
+  // The levels issued before, as the server sent them: those with a name.
+  function earlier(one) {
+    return Array.isArray(one.history) ? one.history.filter(function (h) {
+      return h && levelName(h.level_label);
+    }) : [];
   }
 
   customElements.define('volkit-certificates', class extends HTMLElement {
@@ -116,7 +140,7 @@
       li.className = 'cert-item';
       li.setAttribute('data-cert', one.id || '');
 
-      var earned = one.state === 'earned' || one.state === 'issued';
+      var earned = one.state === 'earned' || one.state === 'issued' || earlier(one).length > 0;
 
       var seal = document.createElement('span');
       seal.className = 'cert-seal';
@@ -130,7 +154,18 @@
       var name = document.createElement('span');
       name.className = 'cert-name';
       name.textContent = one.name;
-      body.appendChild(name);
+      var head = name;
+      if (levelName(one.level_label)) {
+        // The level they are at, written out, beside the name.
+        head = document.createElement('span');
+        head.className = 'cert-head';
+        var badge = document.createElement('span');
+        badge.className = 'cert-level ' + (LEVEL_CLASSES[one.level] || '');
+        badge.textContent = one.level_label;
+        head.appendChild(name);
+        head.appendChild(badge);
+      }
+      body.appendChild(head);
 
       var note = document.createElement('span');
       note.className = 'cert-note';
@@ -145,9 +180,14 @@
         body.appendChild(line);
       }
 
-      if (!earned && one.state !== 'requested') body.appendChild(this.meter(one));
+      var levelled = 'level' in one;
+      if (levelled ? Boolean(LEVEL_NAMES[one.next_level]) : (!earned && one.state !== 'requested')) {
+        body.appendChild(this.meter(one));
+      }
       var action = this.action(one, li);
       if (action) body.appendChild(action);
+      var past = earlier(one);
+      if (past.length) body.appendChild(this.history(past));
 
       li.appendChild(body);
       return li;
@@ -182,7 +222,9 @@
       var button = document.createElement('button');
       button.type = 'button';
       button.className = 'btn cert-request';
-      button.textContent = 'Request certificate';
+      button.textContent = levelName(one.level_label)
+        ? 'Request ' + one.level_label + ' certificate'
+        : 'Request certificate';
       var problem = document.createElement('span');
       problem.className = 'cert-problem';
       problem.setAttribute('role', 'alert');
@@ -231,10 +273,51 @@
 
       var count = document.createElement('span');
       count.className = 'cert-progress';
-      count.textContent = done + ' of ' + target + ' done';
+      if ('level' in one) {
+        // A certificate with levels counts points to the next level.
+        var left = Math.max(target - done, 0);
+        count.textContent = left + (left === 1 ? ' point to ' : ' points to ') + LEVEL_NAMES[one.next_level];
+      } else {
+        count.textContent = done + ' of ' + target + ' done';
+      }
       wrap.appendChild(count);
 
       return wrap;
+    }
+
+    // The levels that were issued before, each a link to its certificate.
+    history(past) {
+      var list = document.createElement('ul');
+      list.className = 'cert-history';
+      past.forEach(function (h) {
+        var li = document.createElement('li');
+        li.className = 'cert-history-item';
+        var href = webLink(h.link);
+        var label = h.level_label + ' certificate';
+        var when = earnedOn(h.issued_at);
+        if (href) {
+          var a = document.createElement('a');
+          a.className = 'cert-link';
+          a.setAttribute('href', href);
+          a.setAttribute('target', '_blank');
+          a.setAttribute('rel', 'noopener noreferrer');
+          a.textContent = label;
+          li.appendChild(a);
+        } else {
+          var plain = document.createElement('span');
+          plain.className = 'cert-history-label';
+          plain.textContent = label;
+          li.appendChild(plain);
+        }
+        if (when) {
+          var date = document.createElement('span');
+          date.className = 'cert-when';
+          date.textContent = ' Issued ' + when;
+          li.appendChild(date);
+        }
+        list.appendChild(li);
+      });
+      return list;
     }
 
     // Nothing to show: the element and the card it is in leave the page.

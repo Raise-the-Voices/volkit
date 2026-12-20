@@ -63,6 +63,12 @@ CERT_DESCRIPTION_MAX = 200
 CERT_TASKS_MIN = 1
 CERT_TASKS_MAX = 100
 CERT_LINK_MAX = 300
+CERT_POINTS_MIN = 1
+CERT_POINTS_MAX = 10000
+# The levels of a certificate, lowest first. The names and their order are code; the
+# points each one takes are the admin's (Certificate.silver_points and the others).
+LEVELS = ("silver", "gold", "platinum")
+LEVEL_LABELS = {"silver": "Silver", "gold": "Gold", "platinum": "Platinum"}
 
 
 def https_only(value):
@@ -184,15 +190,59 @@ class Certificate(models.Model):
     tasks_required = models.PositiveSmallIntegerField(
         default=5,
         validators=[MinValueValidator(CERT_TASKS_MIN), MaxValueValidator(CERT_TASKS_MAX)],
-        help_text="How many of its tasks a volunteer finishes before they can ask for it.")
+        help_text="How many of its tasks a volunteer finishes before they can ask for it. "
+                  "Not used when the certificate has levels.")
+    silver_points = models.PositiveSmallIntegerField(
+        null=True, blank=True,
+        validators=[MinValueValidator(CERT_POINTS_MIN), MaxValueValidator(CERT_POINTS_MAX)],
+        help_text="Points a volunteer has in all for Silver. Set Silver, Gold and Platinum together, "
+                  "each higher than the one before, or leave all three empty.")
+    gold_points = models.PositiveSmallIntegerField(
+        null=True, blank=True,
+        validators=[MinValueValidator(CERT_POINTS_MIN), MaxValueValidator(CERT_POINTS_MAX)],
+        help_text="Points in all for Gold.")
+    platinum_points = models.PositiveSmallIntegerField(
+        null=True, blank=True,
+        validators=[MinValueValidator(CERT_POINTS_MIN), MaxValueValidator(CERT_POINTS_MAX)],
+        help_text="Points in all for Platinum.")
     active = models.BooleanField(default=True, help_text="Whether it is offered at all.")
     order = models.PositiveSmallIntegerField(default=0, help_text="The order the certificates are shown in.")
 
     class Meta:
         ordering = ["order", "id"]
+        constraints = [
+            # Levels come all together or not at all, and climb.
+            models.CheckConstraint(
+                condition=(models.Q(silver_points__isnull=True, gold_points__isnull=True, platinum_points__isnull=True)
+                           | (models.Q(silver_points__isnull=False, gold_points__isnull=False,
+                                       platinum_points__isnull=False,
+                                       silver_points__gte=CERT_POINTS_MIN, silver_points__lte=CERT_POINTS_MAX,
+                                       gold_points__gt=models.F("silver_points"),
+                                       platinum_points__gt=models.F("gold_points"),
+                                       platinum_points__lte=CERT_POINTS_MAX))),
+                name="certificate_levels_all_or_none_ascending"),
+        ]
 
     def __str__(self):
         return self.name
+
+    @property
+    def thresholds(self):
+        """[(level, points)] lowest first, or [] when the certificate has no levels."""
+        if self.silver_points is None:
+            return []
+        return [("silver", self.silver_points), ("gold", self.gold_points),
+                ("platinum", self.platinum_points)]
+
+    def clean(self):
+        super().clean()
+        values = [self.silver_points, self.gold_points, self.platinum_points]
+        if all(v is None for v in values):
+            return
+        if any(v is None for v in values):
+            raise ValidationError("Set Silver, Gold and Platinum together, or leave all three empty.")
+        if not self.silver_points < self.gold_points < self.platinum_points:
+            raise ValidationError("Each level takes more points than the one before: Silver, then Gold, then Platinum.")
 
 
 class Task(models.Model):
@@ -330,7 +380,8 @@ def web_link(value):
 class CertificateRequest(models.Model):
     """That one person asked for one certificate, and whether the staff issued it.
 
-    One row per person and certificate. It is open until the staff issue it: the
+    One row per person, certificate and level (a certificate without levels has the
+    one level ""). It is open until the staff issue it: the
     issue is the time and the person who did it, and the link to the certificate
     wherever it lives. Nothing is uploaded or copied here, only the link. An
     issued row is a recorded fact: it is read, never worked out again."""
@@ -343,10 +394,14 @@ class CertificateRequest(models.Model):
                                   related_name="certificates_issued")
     link = models.URLField(max_length=CERT_LINK_MAX, blank=True, validators=[web_link],
                            help_text="Where the certificate is. Set when it is issued.")
+    level = models.CharField(
+        max_length=len(max(LEVELS, key=len)), blank=True, default="",
+        choices=[(name, LEVEL_LABELS[name]) for name in LEVELS],
+        help_text="The level asked for, when the certificate has levels. Empty when it has none.")
 
     class Meta:
         constraints = [
-            models.UniqueConstraint(fields=["user", "certificate"], name="uniq_certificate_request"),
+            models.UniqueConstraint(fields=["user", "certificate", "level"], name="uniq_certificate_level_request"),
             models.CheckConstraint(
                 condition=(models.Q(issued_at__isnull=True, link="")
                            | (models.Q(issued_at__isnull=False) & ~models.Q(link=""))),
