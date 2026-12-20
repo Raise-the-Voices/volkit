@@ -3,9 +3,9 @@ from django.contrib import admin
 from django.core.exceptions import ValidationError
 
 from . import event_steps
-from .models import (App, Certificate, CertificateRequest, CompanyAsk,
+from .models import (App, BoardClaim, Certificate, CertificateRequest, CompanyAsk,
                      CompanyAskDraft, DashLayout, Event, Identity,
-                     NavPlace, OnboardingState, PostShare, ShareablePost, Task,
+                     NavPlace, OnboardingState, PointsRule, PostShare, ShareablePost, Task,
                      TaskClaim, check_due_on)
 
 
@@ -174,3 +174,42 @@ class EventAdmin(admin.ModelAdmin):
         for event in queryset:
             event_steps.deactivate_steps(event)
         super().delete_queryset(request, queryset)
+
+
+@admin.register(BoardClaim)
+class BoardClaimAdmin(admin.ModelAdmin):
+    list_display = ("user", "item", "title", "claimed_at", "done_at", "points")
+    search_fields = ("item", "title", "user__email", "user__username")
+    readonly_fields = ("points",)
+
+    def save_model(self, request, obj, form, change):
+        """The points follow the finish: one marked done here is credited what the rule
+        says now, one marked not done holds none. A finish already there keeps its points."""
+        if obj.done_at is None:
+            obj.points = None
+        elif obj.points is None:
+            obj.points = PointsRule.load().board_task_points
+        super().save_model(request, obj, form, change)
+
+    def has_delete_permission(self, request, obj=None):
+        """A finished claim is the record of the work, as for a task's claim."""
+        if obj is not None and obj.done_at is not None:
+            return False
+        return super().has_delete_permission(request, obj)
+
+
+@admin.register(PointsRule)
+class PointsRuleAdmin(admin.ModelAdmin):
+    """What a finished board task is worth. Change only: there is one row."""
+
+    list_display = ("__str__", "board_task_points")
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+    def changelist_view(self, request, extra_context=None):
+        PointsRule.load()
+        return super().changelist_view(request, extra_context)
