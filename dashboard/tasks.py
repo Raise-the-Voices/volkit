@@ -21,6 +21,7 @@ finished carries the time it was finished at: that is what the staff read.
 
 from django.conf import settings
 from django.db import transaction
+from django.db.models import Q
 from django.http import Http404
 from django.shortcuts import get_object_or_404
 from django.urls import path, reverse
@@ -31,10 +32,11 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from .board import board_tasks
+from .board import board_tasks, item_id, parse_item
+from .boardclaims import board_is_on
 from django.core.exceptions import ValidationError
 
-from .models import (CAPACITY_MAX, CAPACITY_MIN, MINUTES_MAX, MINUTES_MIN, POINTS_MAX, POINTS_MIN, TAG_MAX,
+from .models import (BoardClaim, PointsRule, CAPACITY_MAX, CAPACITY_MIN, MINUTES_MAX, MINUTES_MIN, POINTS_MAX, POINTS_MIN, TAG_MAX,
                      TAGS_MAX, Certificate, Task, TaskClaim, check_capacity, check_due_on)
 from .security import IsEditor
 from .session import name_of
@@ -203,8 +205,8 @@ class TaskSerializer(serializers.ModelSerializer):
 class BoardTaskSerializer(serializers.Serializer):
     """A task from the board, as it goes over the wire.
 
-    The board holds it, and this app only shows it: there is no page here, no
-    claim and no completion. The row says which board it came from and which
+    The board holds it, and this app only shows it: there is no page here. A
+    volunteer's claim on it is `claim` (see boardclaims.py). The row says which board it came from and which
     project it is on, and it carries the board's own address, so the work is
     done where the task lives. It is a task or a user story, and its `kind`
     says which."""
@@ -225,6 +227,31 @@ class BoardTaskSerializer(serializers.Serializer):
     project_name = serializers.CharField()
     modified_date = serializers.CharField()
     url = serializers.CharField()
+    claim = serializers.SerializerMethodField()
+    points = serializers.SerializerMethodField()
+    not_listed = serializers.SerializerMethodField()
+
+    def get_not_listed(self, task):
+        """True for a row made from the viewer's own claim, because the board no
+        longer lists the item as open (it may be closed). False for a listed row."""
+        return bool(task.get("not_listed"))
+
+    def get_claim(self, task):
+        """Who has taken this item here, or nothing: the claim's id, the holder's name,
+        whether it is the reader, and whether they finished it. Read from the one list
+        of claims the view made for every row, never one query per row."""
+        held = self.context.get("board_claims", {}).get(item_id(task))
+        viewer = self.context.get("viewer")
+        if held is None:
+            return None
+        mine = viewer is not None and held.user_id == viewer.id
+        # The id is only for the holder: it is what they press to finish or let go.
+        return {"id": held.pk if mine else None, "holder": name_of(held.user), "mine": mine,
+                "done": held.done_at is not None}
+
+    def get_points(self, task):
+        """What finishing it is worth: the rule's value, read once for the list."""
+        return self.context.get("board_points")
 
     def get_id(self, task):
         """The id of the row, named for where it came from, then the project,
@@ -233,8 +260,7 @@ class BoardTaskSerializer(serializers.Serializer):
         A task and a story are two counters on the board, so the kind is in the
         id. It is this app's own, never a link, and nothing addresses a task of
         this app's own with it: only the number after `local:` does."""
-        return (f"{BOARD}:{task.get('project_slug') or ''}:"
-                f"{task.get('kind')}:{task.get('ref')}")
+        return item_id(task)
 
     def get_source(self, task):
         """Where the task came from: the board."""
@@ -267,6 +293,38 @@ def holders_of(tasks):
     for row in rows:
         held.setdefault(row.task_id, []).append(row)
     return held
+
+
+def board_claims_of(rows, viewer=None):
+    """The claims that matter to a list of board rows, in one query.
+
+    Two kinds: the claims on the listed rows (by item id, anyone's), and the viewer's
+    own unfinished claims, wherever their item is. Returns the claims by item id and
+    the viewer's unfinished claims whose item is not in the list."""
+    ids = [item_id(row) for row in rows]
+    wanted = Q(item__in=ids)
+    if viewer is not None:
+        wanted |= Q(user=viewer, done_at__isnull=True)
+    claims = list(BoardClaim.objects.filter(wanted).select_related("user")) if (ids or viewer) else []
+    by_item = {c.item: c for c in claims if c.item in set(ids)}
+    unlisted = [c for c in claims if viewer is not None and c.user_id == viewer.id
+                and c.done_at is None and c.item not in by_item]
+    return by_item, unlisted
+
+
+def unlisted_row(claim):
+    """A board row made from a claim, for an item the board no longer lists as open.
+
+    Only what was kept (the item id and the title then) and what the id says (project,
+    kind, number): nothing is read from the board. `not_listed` says it is not from the list."""
+    parsed = parse_item(claim.item)
+    if parsed is None:
+        return None
+    slug, kind, ref = parsed
+    return {"ref": ref, "kind": kind, "project_slug": slug, "project_name": "", "title": claim.title,
+            "description": "", "status": "", "is_closed": False, "finished_date": "", "assignee": {},
+            "tags": [], "story_ref": None, "story_subject": "", "modified_date": "", "url": "",
+            "not_listed": True}
 
 
 def past_due(task):
@@ -327,7 +385,18 @@ class TaskListView(APIView):
             "request": request,
             "holders": holders,
         }).data
-        board = BoardTaskSerializer(board_tasks(), many=True).data
+        rows = board_tasks()
+        # The board lists open items only. A claim of this viewer's whose item is no
+        # longer listed (the holder closed it on the board) keeps a row, before the
+        # listed ones (it waits for their press), so the finish can be proven; nobody else's claim ever does.
+        on = board_is_on()
+        claims, unlisted = board_claims_of(rows, request.user) if on else ({}, [])
+        extra = [row for row in map(unlisted_row, unlisted) if row is not None]
+        board = BoardTaskSerializer(extra + rows, many=True, context={
+            "viewer": request.user,
+            "board_claims": {**claims, **{c.item: c for c in unlisted}},
+            "board_points": PointsRule.current() if (rows or extra) else None,
+        }).data
         return Response({
             # The two sources are kept apart, so a reader is never shown one
             # for the other: the board's tasks first, then this app's own.

@@ -4,8 +4,8 @@ shows.
 Two lists, and they are kept apart on purpose:
 
   * `/api/activity/mine/` is this app's own record of the person's own doings:
-    the tasks they took on, the posts they shared, the onboarding steps they
-    ticked. It is read from this app's tables and from nowhere else. A person's
+    the tasks they took on, the board tasks they finished, the posts they shared, the
+    onboarding steps they ticked. It is read from this app's tables and from nowhere else. A person's
     own doings are nobody else's business.
 
   * `/api/news/` is what is new: this app's own site posts (from Ghost) and
@@ -34,7 +34,7 @@ from rest_framework.views import APIView
 from ghost import client
 
 from .amplify import GHOST_AUTHOR, GHOST_PREFIX, GHOST_UNTITLED, LIST_MAX
-from .models import OnboardingState, PostShare, ShareablePost, TaskClaim
+from .models import BoardClaim, OnboardingState, PostShare, ShareablePost, TaskClaim
 from .onboarding import onboarding_list
 
 # The kinds of thing that can be in the feed. The kind says what the entry is,
@@ -42,6 +42,7 @@ from .onboarding import onboarding_list
 KIND_CLAIMED = "claimed"
 KIND_SHARED = "shared"
 KIND_ONBOARDING = "onboarding"
+KIND_BOARD_DONE = "board-done"
 
 # What each kind is, in words. The card's badge says this, so the card needs no
 # vocabulary of its own. Another app's entries bring their own words.
@@ -49,6 +50,7 @@ KIND_LABELS = {
     KIND_CLAIMED: "Claimed a task",
     KIND_SHARED: "Shared a post",
     KIND_ONBOARDING: "Completed a step",
+    KIND_BOARD_DONE: "Finished a board task",
 }
 
 # The most entries one list holds. A long list is not a page.
@@ -113,6 +115,11 @@ def entries_of(user, limit):
             detail, url = GHOST_AUTHOR, post["url"] if post else ""
         entries.append(entry(KIND_SHARED, f"share-{share.id}", title, detail, url,
                              share.created_at.isoformat()))
+
+    # A board task the person finished: titled from the row kept when they took it.
+    for done in (BoardClaim.objects.filter(user=user, done_at__isnull=False).order_by("-done_at")[:limit]):
+        entries.append(entry(KIND_BOARD_DONE, f"board-claim-{done.id}", done.title, "", "",
+                             done.done_at.isoformat()))
 
     entries.extend(onboarding_entries(user, limit))
 

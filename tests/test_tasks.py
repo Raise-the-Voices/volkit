@@ -112,8 +112,8 @@ def test_the_two_sources_are_kept_apart(client, person):
 
 
 def test_the_board_s_task_is_read_only_here(client, person):
-    """A task from the board is read here and acted on there: there is no
-    claim, no completion and no page of this app's own.
+    """A task from the board is read here and the work is done there: it has no
+    page of this app's own and none of a local task's claim keys.
 
     What it says is the board's own: its description and the address of its
     page there, so the work is done where the task lives."""

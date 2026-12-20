@@ -381,24 +381,79 @@
         chips.push(chip(task.project_name ? kind + ' · ' + task.project_name : kind));
       }
       if (task.status) chips.push(chip(task.status));
+      // A row made from the person's own claim knows nothing of the board's assignee.
       if (task.assignee && task.assignee.name) {
         chips.push(chip('With ' + task.assignee.name));
-      } else {
+      } else if (!task.not_listed) {
         chips.push(chip('Nobody yet'));
       }
       (task.tags || []).forEach(function (tag) { chips.push(chip(tag)); });
       if (task.story_subject) {
         chips.push(chip('Part of: ' + task.story_subject));
       }
+      if (typeof task.points === 'number' && task.points > 0 && task.claim !== undefined) {
+        chips.push(chip(worth(task.points), 'points'));
+      }
       return chips;
     }
 
-    // What a person can do with a task from the board: open it there. The
-    // board is where the task is claimed and finished, so this app does not
-    // offer those here.
+    // What a person can do with a task from the board. The work is done on the
+    // board, so the link to it stays. Here a volunteer says they have taken it,
+    // and, once the board shows it closed, that they finished it. A row from a
+    // server that sends no `claim` offers nothing to press.
     boardActions(task) {
+      var host = this;
       var row = document.createElement('div');
       row.className = 'next-actions';
+      if (task.claim === null) {
+        var claim = document.createElement('button');
+        claim.type = 'button';
+        claim.className = 'btn next-claim';
+        claim.textContent = 'Claim this task';
+        claim.addEventListener('click', function () { host.claimBoard(task); });
+        row.appendChild(claim);
+      } else if (task.claim && task.claim.mine && task.claim.done) {
+        var finished = document.createElement('span');
+        finished.className = 'next-done-note';
+        finished.textContent = 'Done';
+        row.appendChild(finished);
+      } else if (task.claim && task.claim.mine) {
+        var yours = document.createElement('button');
+        yours.type = 'button';
+        yours.className = 'btn next-claimed';
+        yours.textContent = 'Claimed by you';
+        yours.disabled = true;
+        row.appendChild(yours);
+        var letGo = quietButton('Let it go', function () { host.releaseBoard(task); });
+        letGo.classList.add('next-release');
+        row.appendChild(letGo);
+        var finish = document.createElement('button');
+        finish.type = 'button';
+        finish.className = 'btn next-done';
+        finish.textContent = 'I finished it';
+        finish.addEventListener('click', function () { host.finishBoard(task); });
+        row.appendChild(finish);
+      } else if (task.claim) {
+        var held = document.createElement('span');
+        held.className = task.claim.done ? 'next-done-note' : 'next-taken';
+        var who = task.claim.holder || 'another volunteer';
+        held.textContent = task.claim.done ? 'Done by ' + who : 'Held by ' + who;
+        row.appendChild(held);
+      }
+      if (task.not_listed && task.claim && task.claim.mine && !task.claim.done) {
+        // The board lists open work only, so this is no longer in its list. It may be
+        // closed: the press asks the board, and only a closed item earns the points.
+        var unlisted = document.createElement('p');
+        unlisted.className = 'next-note next-unlisted';
+        unlisted.textContent = 'The board no longer lists this as open. Press "I finished it" and the board is checked.';
+        row.appendChild(unlisted);
+      }
+      if (task.note) {
+        var note = document.createElement('p');
+        note.className = 'next-note';
+        note.textContent = task.note;
+        row.appendChild(note);
+      }
       // The task's own page on the board, when the board gave us one.
       var where = task.url || this.board;
       if (where) {
@@ -566,6 +621,90 @@
             host.say('The task was not claimed.', true);
           }
           host.paint();
+        });
+    }
+
+    // Take a task of the board on. The server decides: it must show the board's
+    // item open, and nobody else may hold it.
+    claimBoard(task) {
+      var host = this;
+      this.say('Claiming the task…');
+      this.kit.request(this, 'POST', '/api/board-claims/', { id: task.id })
+        .then(function (answer) {
+          var data = answer && answer.data ? answer.data : {};
+          task.claim = { id: data.id, holder: data.holder || '', mine: true, done: !!data.done };
+          task.note = '';
+          host.say('The task is yours.');
+          host.paint();
+        })
+        .catch(function (error) {
+          if (error.status === 409) {
+            var who = error.data && error.data.holder ? error.data.holder : '';
+            task.claim = { id: null, holder: who, mine: false, done: false };
+            task.note = '';
+            host.say('Taken by ' + (who || 'another volunteer') + '.', true);
+          } else if (error.status === 404) {
+            task.note = 'The board does not show this as open any more.';
+            host.say('The task was not claimed.', true);
+          } else {
+            host.say('The task was not claimed.', true);
+          }
+          host.paint();
+        });
+    }
+
+    // "I finished it": the server asks the board. Only a task the board shows
+    // closed earns the points.
+    finishBoard(task) {
+      var host = this;
+      this.say('Asking the board…');
+      this.kit.request(this, 'POST', '/api/board-claims/' + task.claim.id + '/done/', {})
+        .then(function (answer) {
+          var data = answer && answer.data ? answer.data : {};
+          task.claim.done = true;
+          task.note = '';
+          host.say(typeof data.points === 'number' && data.points > 0
+            ? 'Done. ' + worth(data.points).replace('Worth', 'You earned') + '.'
+            : 'Done.');
+          host.paint();
+        })
+        .catch(function (error) {
+          if (error.status === 409) {
+            task.note = 'The board still shows it open.';
+            host.say('The board still shows it open.', true);
+          } else if (error.status === 503) {
+            task.note = 'The board could not be reached. Nothing was awarded. Try again in a moment.';
+            host.say('The board could not be reached.', true);
+          } else {
+            host.say('The task was not marked as done.', true);
+          }
+          host.paint();
+        });
+    }
+
+    // Let go of a task of the board that is not finished.
+    releaseBoard(task) {
+      var host = this;
+      this.kit.request(this, 'DELETE', '/api/board-claims/' + task.claim.id + '/', {})
+        .then(function () {
+          task.claim = null;
+          task.note = '';
+          // A row made from the claim is not in the board's open list, so once it is
+          // let go there is nothing left to show.
+          if (task.not_listed) {
+            host.boardTasks = host.boardTasks.filter(function (one) { return one !== task; });
+          }
+          host.say('The task is free again.');
+          host.paint();
+        })
+        .catch(function (error) {
+          if (error.status === 409) {
+            task.claim.done = true;
+            host.say('The task is done and stays done.', true);
+            host.paint();
+          } else {
+            host.say('The task was not let go.', true);
+          }
         });
     }
 

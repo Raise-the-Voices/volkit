@@ -371,6 +371,78 @@ class TaskClaim(models.Model):
         return f"{self.user} claimed {self.task}"
 
 
+BOARD_ITEM_MAX = 200
+BOARD_TITLE_MAX = 300
+
+
+class PointsRule(models.Model):
+    """What a finished piece of work from the board is worth. One row, pk=1.
+
+    Edited in the admin only: no add, no delete. A board claim keeps the value this
+    held when it was finished, so changing it never changes what was earned."""
+
+    board_task_points = models.PositiveSmallIntegerField(
+        default=1,
+        validators=[MinValueValidator(POINTS_MIN), MaxValueValidator(POINTS_MAX)],
+        help_text="What finishing a task or story from the board is worth.")
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(condition=models.Q(pk=1), name="points_rule_single_row"),
+            models.CheckConstraint(
+                condition=models.Q(board_task_points__gte=POINTS_MIN, board_task_points__lte=POINTS_MAX),
+                name="points_rule_in_range"),
+        ]
+
+    def __str__(self):
+        return "Points rule"
+
+    @classmethod
+    def current(cls):
+        """What a finished board task is worth now, read without writing: the row's
+        value, or the default when the row has not been made yet."""
+        value = cls.objects.filter(pk=1).values_list("board_task_points", flat=True).first()
+        return value if value is not None else cls._meta.get_field("board_task_points").default
+
+    @classmethod
+    def load(cls):
+        """The one row, made with its defaults the first time it is asked for."""
+        return cls.objects.get_or_create(pk=1)[0]
+
+
+class BoardClaim(models.Model):
+    """That one person took a task or story of the task board on, and whether it is done.
+
+    The board keeps the work; this keeps only who took it, when, what it was called
+    then, and what finishing it earned. `item` is the row id of the task list
+    (`board:<slug>:<kind>:<ref>`). One holder per item, held by the database. A
+    finished claim is the record of the work: only the account's deletion removes it."""
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="board_claims")
+    item = models.CharField(max_length=BOARD_ITEM_MAX, help_text="board:<project>:<task|story>:<number>")
+    title = models.CharField(max_length=BOARD_TITLE_MAX, help_text="What the board called it when it was taken.")
+    claimed_at = models.DateTimeField(auto_now_add=True)
+    done_at = models.DateTimeField(null=True, blank=True, default=None,
+                                   help_text="When the board showed it closed and the holder finished it here.")
+    points = models.PositiveSmallIntegerField(
+        null=True, blank=True, default=None,
+        help_text="What it was worth when it was finished. Empty while it is not done.")
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["item"], name="uniq_board_claim_item"),
+            models.CheckConstraint(
+                condition=(models.Q(done_at__isnull=True, points__isnull=True)
+                           | (models.Q(done_at__isnull=False) & models.Q(points__isnull=False))),
+                name="board_claim_points_iff_done"),
+        ]
+        indexes = [models.Index(fields=["user", "done_at"], name="board_claim_user_done")]
+        ordering = ["-claimed_at"]
+
+    def __str__(self):
+        return f"{self.user} took {self.item}"
+
+
 def web_link(value):
     """A link to a certificate wherever it lives: http or https, nothing else."""
     if value and not value.lower().startswith(("http://", "https://")):

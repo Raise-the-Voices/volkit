@@ -74,6 +74,9 @@ Endpoints, scopes and the flow: `trust_claim_backend/docs/sso-integration.md`.
 | `/api/me/onboarding/` | GET, POST the person's own onboarding: the list, their ticks, the certificate's state |
 | `/api/articles/team/`, `/api/articles/mine/` | The Ghost cards' data, for anyone signed in. `mine` rows are `title`, `status`, `label`, `updated_at`, `edit_url`, and `url` on a published post |
 | `/api/tasks/` | GET the tasks on offer (each carries `points`, what finishing it is worth); POST a new one (an editor only; `points` 1 to 100, 1 by default) |
+| `/api/board-claims/` | POST `{id}` takes a board row (`board:<project>:<task\|story>:<number>`); 409 names the holder |
+| `/api/board-claims/<id>/done/` | POST: "I finished it"; 200 only when the board shows the item closed, 409 while it is open, 503 when the board cannot be read |
+| `/api/board-claims/<id>/` | DELETE lets go of an unfinished claim |
 | `/api/members/` | POST a person onto the task board's team by email (an editor only) |
 | `/api/tasks/<id>/` | GET, PUT, DELETE one task (an editor writes; `points` is set here too). DELETE archives a task that has a claim (`200 {"archived": true}`) and deletes one nobody took (204); an archived task is read only by those who hold a claim on it |
 | `/api/tasks/<id>/claim/` | POST that this person took the task on (409 when every place is taken); DELETE that they let it go (409 once their claim is done) |
@@ -99,9 +102,15 @@ says what a volunteer can do next. It holds two lists, and they are kept apart.
 **"From the task board"** is the work a volunteer is given. The task board is Taiga: it
 holds the record, and VolKit reads it and shows what it says. The read is a read and
 nothing else — VolKit never writes to the board, sends no credentials on it and keeps no
-copy of its own. A row from the board is read-only here: there is no claim, no completion
-and no page of VolKit's, because those belong to the board. Only VolKit's own tasks are
-claimed here.
+copy of its own beyond one row per claim (who took the item, its id and title, and when
+they finished it and for how many points). A row from the board has no page of VolKit's and
+the work is done on the board. A volunteer can claim a row here and press "I finished it";
+the points are awarded only after VolKit reads that item from the board and finds it
+closed, and a board that cannot be read awards nothing. A finished claim is never undone.
+The board lists open items only, so once the holder closes the item on the board it leaves the
+list. The holder's own unfinished claims whose item is not in the list still come back in
+`board_tasks` (before the listed rows, with `not_listed: true`, so the row that waits for the person is never behind "Read more"), so "I finished it" can still be
+pressed; nobody else's claim and no finished claim gets such a row.
 
 How it is read:
 
@@ -535,4 +544,8 @@ none was removed or renamed, and no address or request body changed.
 `/static/amplify.js`, `/static/amplify/schema.mjs`, `/static/events.js`, `/static/events/schema.mjs`, `/static/cases.js`,
 `/static/activity.js`, `/static/asks.js`, `/static/ask/schema.mjs`,
 `/static/task.js`.
+Added: `/api/board-claims/`, `/api/board-claims/<id>/done/`, `/api/board-claims/<id>/`. Board rows in
+`/api/tasks/` gained `claim` and `points`, and `/api/activity/mine/` gained entries of kind
+`board-done` ("Finished a board task"); no key was removed or renamed. No new setting: the claims
+use `VOLKIT_TASK_BOARD_URL` and `VOLKIT_TASK_BOARD_PROJECT`, and are off when those are unset.
 Published link shapes never change (CONTRACT.md section 4). `/api/articles/mine/` keeps its path; its rows gained `label` and, on a published post, `url`.
