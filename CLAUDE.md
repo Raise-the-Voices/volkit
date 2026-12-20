@@ -430,6 +430,10 @@ turn. The page the person is on is kept in memory only: a reload starts at the f
 and no address, no storage and no link shape holds it. With six cases or fewer there is no
 pager. Only the rows of the page are on the page. The card hides
 when there is nothing to show: a card with nothing to show is not on the page.
+**`<rtv-my-cases>` ("Cases you follow") is the exception:** with an empty list it stays and shows
+an invitation (a calm line and `a.my-cases-find`); it still hides on error, `!ok` and no `data-up`.
+Its class names (`.my-cases-*`, listed in `docs/cases-card-contract.md`) are the contract with the
+cases app, and its styles live in `dashboard.css`, not `volkit.css`.
 
 The staleness steps (a case that has gone 30 days without a report is stale, 90 is
 urgent) are the cases app's own, so the card and the app that holds the case say
