@@ -11,7 +11,7 @@ it done.
 {% block title %}{{ task.title }} · {{ site_name }}{% endblock %}
 {% block content %}
 <article class="card task-page">
-  <span class="eyebrow">Task</span>
+  <span class="eyebrow">Task{% if archived %} · Archived{% endif %}</span>
   <h1 class="task-title">{{ task.title }}</h1>
 
   <p class="task-desc">{{ task.description }}</p>
@@ -43,6 +43,7 @@ it done.
 
   <p class="task-status">{{ status }}</p>
 
+  {% if not archived %}
   <volkit-task-actions
     data-up="{{ app_origin }}"
     data-task-id="{{ task.id }}"
@@ -57,6 +58,7 @@ it done.
     {% if task.due_on %}data-due="{{ task.due_on|date:'Y-m-d' }}"
     data-overdue="{% if overdue %}1{% else %}0{% endif %}"
     data-past-due="{% if past_due %}1{% else %}0{% endif %}"{% endif %}></volkit-task-actions>
+  {% endif %}
 
   {% if task.url %}
   <p class="amp-source"><span class="amp-source-label">Board</span> <a class="amp-source-link" href="{{ task.url }}" target="_blank" rel="noopener noreferrer">{{ board_host }}</a></p>

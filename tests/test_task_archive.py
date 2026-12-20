@@ -197,3 +197,82 @@ def test_the_admin_can_remove_an_unfinished_claim(admin_client, person):
     held = took(person, a_task())
     admin_client.post(f"/admin/dashboard/taskclaim/{held.id}/delete/", {"post": "yes"})
     assert not TaskClaim.objects.exists()
+
+
+# --- An archived task: who can still open it. ----------------------------------
+
+def archived(person, done=True, **over):
+    task = a_task(active=False, **over)
+    took(person, task, done=done)
+    return task
+
+
+def test_a_holder_opens_an_archived_task_page_without_buttons(client, person):
+    task = archived(person)
+    client.force_login(person)
+    got = client.get(f"/tasks/{task.id}/")
+    assert got.status_code == 200
+    page = got.content.decode()
+    assert "Archived" in page and "This task is archived." in page
+    assert "volkit-task-actions" not in page
+
+
+def test_someone_else_gets_nothing_for_an_archived_task_page(client, person, other):
+    task = archived(person)
+    client.force_login(other)
+    assert client.get(f"/tasks/{task.id}/").status_code == 404
+
+
+def test_an_unarchived_task_page_still_has_its_buttons(client, person):
+    task = a_task()
+    client.force_login(person)
+    page = client.get(f"/tasks/{task.id}/").content.decode()
+    assert "<volkit-task-actions" in page and "Archived" not in page
+
+
+def test_the_api_reads_an_archived_task_for_its_holder_only(client, person, other):
+    task = archived(person)
+    client.force_login(person)
+    assert client.get(f"{LIST}{task.id}/").status_code == 200
+    client.force_login(other)
+    assert client.get(f"{LIST}{task.id}/").status_code == 404
+
+
+def test_the_list_hides_archived_tasks_even_from_their_holder(client, person):
+    archived(person)
+    on_offer = a_task(title="Still on offer")
+    client.force_login(person)
+    assert [t["title"] for t in client.get(LIST).json()["tasks"]] == [on_offer.title]
+
+
+def test_nobody_claims_or_finishes_an_archived_task(client, person, other):
+    task = archived(person, done=False)
+    client.force_login(other)
+    assert client.post(f"{LIST}{task.id}/claim/", {}, content_type="application/json", **EMBED).status_code == 404
+    client.force_login(person)
+    assert client.post(f"{LIST}{task.id}/complete/", {}, content_type="application/json", **EMBED).status_code == 404
+
+
+# --- What a finished claim of an archived task still counts for. ---------------
+
+def test_certificate_progress_keeps_an_archived_tasks_finish(client, person, editor):
+    from dashboard.certificates import certificate_progress
+    from dashboard.models import Certificate
+    cert = Certificate.objects.create(name="Advocate", slug="advocate", tasks_required=2)
+    mine = a_task(certificate=cert)
+    took(person, mine, done=True)
+    took(person, a_task(title="Second", certificate=cert), done=True)
+    assert certificate_progress(person, cert)["done"] == 2
+    client.force_login(editor)
+    assert client.delete(f"{LIST}{mine.id}/", **EMBED).status_code == 200
+    assert certificate_progress(person, cert)["done"] == 2
+    client.force_login(person)
+    row = next(r for r in client.get("/api/me/certificates/").json()["certificates"] if r["id"] == "advocate")
+    assert row["progress"] == 2 and row["state"] == "ready"
+
+
+def test_the_activity_feed_keeps_an_archived_tasks_finish(client, person):
+    archived(person, title="Archived work")
+    client.force_login(person)
+    got = client.get("/api/activity/mine/").json()
+    assert "Archived work" in str(got)

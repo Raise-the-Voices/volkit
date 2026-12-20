@@ -21,6 +21,7 @@ finished carries the time it was finished at: that is what the staff read.
 
 from django.conf import settings
 from django.db import transaction
+from django.http import Http404
 from django.shortcuts import get_object_or_404
 from django.urls import path, reverse
 from django.utils import timezone
@@ -360,6 +361,9 @@ class TaskDetailView(APIView):
 
     def get(self, request, pk):
         task = get_object_or_404(Task, pk=pk)
+        # An archived task is there only for someone who holds a claim on it.
+        if not task.active and not TaskClaim.objects.filter(task=task, user=request.user).exists():
+            raise Http404
         return Response(TaskSerializer(task, context=task_context(request, task)).data)
 
     def put(self, request, pk):

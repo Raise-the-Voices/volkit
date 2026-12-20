@@ -18,7 +18,7 @@ no script, and the browser's own protection is on it.
     {% for row in rows %}
     <li class="dones-row">
       <span class="dones-who">{{ row.who }}</span>
-      <a class="dones-what" href="{% url 'task-page' pk=row.claim.task.id %}">{{ row.claim.task.title }}</a>
+      {% if row.claim.task.active %}<a class="dones-what" href="{% url 'task-page' pk=row.claim.task.id %}">{{ row.claim.task.title }}</a>{% else %}<span class="dones-what">{{ row.claim.task.title }}</span>{% endif %}
       {% if row.claim.task.team %}<span class="dones-team">{{ row.claim.task.team }}</span>{% endif %}
       <time class="dones-when" datetime="{{ row.claim.completed_at|date:'c' }}">{{ row.claim.completed_at|date:'j M Y' }}</time>
       {% if row.claim.task.active %}
