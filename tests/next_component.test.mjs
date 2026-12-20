@@ -77,6 +77,9 @@ async function mount({ answer, canEdit = false, banded = false } = {}) {
   const capacity = page.document.createElement('input');
   capacity.setAttribute('name', 'capacity');
   fields.appendChild(capacity);
+  const points = page.document.createElement('input');
+  points.setAttribute('name', 'points');
+  fields.appendChild(points);
   const dueOn = page.document.createElement('input');
   dueOn.setAttribute('name', 'due_on');
   fields.appendChild(dueOn);
@@ -160,6 +163,7 @@ function aTask(over) {
     completed_by: null,
     page_url: 'http://testserver/tasks/7/',
     capacity: 1,
+    points: 1,
     due_on: null,
     overdue: false,
     past_due: false,
@@ -1007,4 +1011,16 @@ test('a dateless task opens the form with an empty deadline', async () => {
   const { host } = await mount({ answer: anAnswer([aTask()], { can_edit: true }) });
   host.openForm(host.tasks[0]);
   assert.equal(host.form.querySelector('[name="due_on"]').value, '');
+});
+
+
+// --- Points ---------------------------------------------------------------------
+
+test('the editor`s form carries the points: one for a new task, the task`s own for an old one', async () => {
+  const { host } = await mount({ answer: anAnswer([aTask({ points: 6 })], { can_edit: true }) });
+  const input = host.form.querySelector('[name="points"]');
+  host.openForm(null);
+  assert.equal(input.value, 1);
+  host.openForm(host.tasks[0]);
+  assert.equal(input.value, 6);
 });

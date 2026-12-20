@@ -34,7 +34,7 @@ from rest_framework.views import APIView
 from .board import board_tasks
 from django.core.exceptions import ValidationError
 
-from .models import (CAPACITY_MAX, CAPACITY_MIN, MINUTES_MAX, MINUTES_MIN, TAG_MAX,
+from .models import (CAPACITY_MAX, CAPACITY_MIN, MINUTES_MAX, MINUTES_MIN, POINTS_MAX, POINTS_MIN, TAG_MAX,
                      TAGS_MAX, Certificate, Task, TaskClaim, check_capacity, check_due_on)
 from .security import IsEditor
 from .session import name_of
@@ -85,6 +85,7 @@ class TaskSerializer(serializers.ModelSerializer):
     minutes = serializers.IntegerField(min_value=MINUTES_MIN, max_value=MINUTES_MAX,
                                        required=False, allow_null=True)
     capacity = serializers.IntegerField(min_value=CAPACITY_MIN, max_value=CAPACITY_MAX, required=False)
+    points = serializers.IntegerField(min_value=POINTS_MIN, max_value=POINTS_MAX, required=False)
     due_on = serializers.DateField(
         error_messages={"required": "Choose a deadline.", "null": "Choose a deadline.",
                         "invalid": "Choose a deadline.", "blank": "Choose a deadline."})
@@ -106,7 +107,7 @@ class TaskSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Task
-        fields = ["id", "source", "title", "description", "team", "tags", "minutes", "capacity",
+        fields = ["id", "source", "title", "description", "team", "tags", "minutes", "capacity", "points",
                   "due_on", "overdue", "past_due", "certificate", "certificate_name", "url", "order", "active", "claimed",
                   "claimed_by", "completed", "completed_by", "taken", "done_count", "full",
                   "page_url"]

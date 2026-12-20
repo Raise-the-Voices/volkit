@@ -17,6 +17,8 @@ export const LIMITS = {
   minutesMax: 480,
   capacityMin: 1,
   capacityMax: 500,
+  pointsMin: 1,
+  pointsMax: 100,
   certificateSlugMax: 50,
 };
 
@@ -53,6 +55,10 @@ export const taskSchema = z.object({
     .int('Say a whole number of people.')
     .min(LIMITS.capacityMin, `At least ${LIMITS.capacityMin} person.`)
     .max(LIMITS.capacityMax, `At most ${LIMITS.capacityMax} people.`),
+  points: z.number({ invalid_type_error: 'Say what it is worth.' })
+    .int('Say a whole number of points.')
+    .min(LIMITS.pointsMin, `At least ${LIMITS.pointsMin} point.`)
+    .max(LIMITS.pointsMax, `At most ${LIMITS.pointsMax} points.`),
   // The day it is due, as the date input writes it. Whether it is in the past is
   // the server's to say, by its own date.
   due_on: z.string({ required_error: 'Choose a deadline.' })

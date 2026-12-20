@@ -66,7 +66,7 @@ class TaskForm(forms.ModelForm):
 @admin.register(Task)
 class TaskAdmin(admin.ModelAdmin):
     form = TaskForm
-    list_display = ("title", "team", "event", "certificate", "minutes", "capacity", "due_on", "order", "active")
+    list_display = ("title", "team", "event", "certificate", "minutes", "capacity", "points", "due_on", "order", "active")
     list_editable = ("order", "active")
     list_filter = ("certificate", "event")
     search_fields = ("title", "description", "team")
