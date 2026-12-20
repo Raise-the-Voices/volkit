@@ -140,6 +140,15 @@ beside the row too, so they are a mark and not the whole of the meaning.
 | `--theme-cert-seal-bg` | `#eeeaf4` | `#372b2f` | the ground of the round mark |
 | `--theme-cert-seal-line` | `#c5b6d9` | `#524156` | the hairline round it |
 | `--theme-cert-seal-dash` | `#c8c5c0` | `#4a3a2f` | the same, on the seal not earned yet |
+| `--theme-level-silver-bg` | `#eceef0` | `#3a3d42` | the ground of the pill, for Silver |
+| `--theme-level-silver-ink` | `#4a5058` | `#d5d9de` | the word in it, for Silver |
+| `--theme-level-silver-line` | `#b9bec5` | `#6a7078` | the hairline round it, for Silver |
+| `--theme-level-gold-bg` | `#f8ecc8` | `#4a3a14` | the ground of the pill, for Gold |
+| `--theme-level-gold-ink` | `#6b4d00` | `#f0d58a` | the word in it, for Gold |
+| `--theme-level-gold-line` | `#d9b858` | `#8a6f2c` | the hairline round it, for Gold |
+| `--theme-level-platinum-bg` | `#e6e3f2` | `#3a3358` | the ground of the pill, for Platinum |
+| `--theme-level-platinum-ink` | `#3f3470` | `#d4cdf0` | the word in it, for Platinum |
+| `--theme-level-platinum-line` | `#b0a7d6` | `#6b6196` | the hairline round it, for Platinum |
 | `--theme-ok` / `--theme-warn` / `--theme-bad` | `#1d7a16` `#80690d` `#bf3c2e` | `#2cba22` `#bf9d13` `#fc7147` | done, stale, wrong |
 
 ## Type

@@ -582,6 +582,18 @@ volkit-certificates { display: grid; gap: var(--theme-space-8); }
 .cert-seal-pending { border-style: dashed; border-color: var(--theme-cert-seal-dash); background: none; }
 .cert-seal-pending::before { content: ""; position: absolute; left: 50%; top: 50%; width: var(--theme-shape-tree-stem); height: var(--theme-shape-tree-leaf-h); margin: calc(var(--theme-shape-tree-leaf-h) / -2) 0 0 calc(var(--theme-shape-tree-stem) / -2); border-radius: 0; background: var(--theme-muted); }
 .cert-seal-pending::after { content: ""; position: absolute; left: 50%; top: 50%; width: var(--theme-shape-tree-sprout); height: var(--theme-shape-tree-leaf-h); margin: calc(var(--theme-shape-tree-leaf-h) / -2) 0 0 calc(var(--theme-shape-tree-sprout) / -2); border: 0; border-radius: 100% 0 100% 0; background: var(--theme-muted); transform: rotate(-30deg); }
+/* The name and, when the certificate has levels, the level the person is at, written
+   out in a pill. Each level has its own ground, ink and hairline; the word is what
+   tells them apart, the colour only helps. */
+.cert-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--theme-space-4) var(--theme-space-8); }
+.cert-level { padding: var(--theme-space-2) var(--theme-space-10); border: var(--theme-hairline) solid var(--theme-cert-seal-line); border-radius: var(--theme-radius-pill); background: var(--theme-chip-ground); color: var(--theme-ink-2); font: var(--theme-weight-bold) var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); white-space: nowrap; }
+.cert-level-silver { background: var(--theme-level-silver-bg); color: var(--theme-level-silver-ink); border-color: var(--theme-level-silver-line); }
+.cert-level-gold { background: var(--theme-level-gold-bg); color: var(--theme-level-gold-ink); border-color: var(--theme-level-gold-line); }
+.cert-level-platinum { background: var(--theme-level-platinum-bg); color: var(--theme-level-platinum-ink); border-color: var(--theme-level-platinum-line); }
+/* The levels issued before: a line each, under the action. */
+.cert-history { display: grid; gap: var(--theme-space-4); margin: var(--theme-space-8) 0 0; padding: 0; list-style: none; }
+.cert-history-item { font: var(--theme-size-body)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
+.cert-history-item .cert-link { margin-top: 0; }
 /* What the certificate is, what it means, and when it was earned. */
 .cert-body { display: grid; gap: var(--theme-space-4); }
 .cert-name { font: var(--theme-weight-bold) var(--theme-size-card-title)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-tight); }

@@ -256,3 +256,152 @@ test('a certificate that has been asked for has no meter and a hollow seal', asy
   assert.equal(host.querySelector('.cert-meter'), null);
   assert.equal(host.querySelector('.cert-seal').classList.contains('cert-seal-pending'), true);
 });
+
+// --- a certificate with levels ---------------------------------------------
+
+// The row the server sends for one: the keys of a plain row, and the level's own.
+function aLevelled(over) {
+  return Object.assign({
+    id: 'storyteller', name: 'Storyteller', state: 'in_progress', note: 'Earn 5 points to reach Silver.',
+    earned_at: null, progress: 3, target: 5, level: null, level_label: null, next_level: 'silver', history: [],
+  }, over);
+}
+
+const text = (host, selector) => {
+  const node = host.querySelector(selector);
+  return node ? node.textContent : null;
+};
+
+test('below Silver the card says how many points are left, and has no level and no button', async () => {
+  const { host } = await mountAsking({ rows: [aLevelled()] });
+  assert.equal(text(host, '.cert-progress'), '2 points to Silver');
+  assert.equal(host.querySelector('.cert-level'), null);
+  assert.equal(host.querySelector('.cert-request'), null);
+  assert.equal(host.querySelector('.cert-seal').classList.contains('cert-seal-pending'), true);
+});
+
+test('one point away is said in the singular', async () => {
+  const { host } = await mountAsking({ rows: [aLevelled({ progress: 4 })] });
+  assert.equal(text(host, '.cert-progress'), '1 point to Silver');
+});
+
+test('at Silver the level is written out beside the name and the button names it', async () => {
+  const { host } = await mountAsking({ rows: [aLevelled({
+    state: 'ready', level: 'silver', level_label: 'Silver', next_level: 'gold', progress: 6, target: 12,
+    note: 'You have reached Silver. You can ask for it now.' })] });
+  assert.equal(text(host, '.cert-level'), 'Silver');
+  assert.ok(host.querySelector('.cert-level').classList.contains('cert-level-silver'));
+  assert.equal(text(host, '.cert-name'), 'Storyteller');
+  assert.equal(text(host, '.cert-request'), 'Request Silver certificate');
+  assert.equal(text(host, '.cert-progress'), '6 points to Gold');
+});
+
+test('at Gold and at Platinum the card names that level', async () => {
+  const gold = await mountAsking({ rows: [aLevelled({
+    state: 'ready', level: 'gold', level_label: 'Gold', next_level: 'platinum', progress: 13, target: 30 })] });
+  assert.equal(text(gold.host, '.cert-level'), 'Gold');
+  assert.ok(gold.host.querySelector('.cert-level').classList.contains('cert-level-gold'));
+  assert.equal(text(gold.host, '.cert-request'), 'Request Gold certificate');
+  assert.equal(text(gold.host, '.cert-progress'), '17 points to Platinum');
+  const top = await mountAsking({ rows: [aLevelled({
+    state: 'ready', level: 'platinum', level_label: 'Platinum', next_level: null, progress: 45, target: 30 })] });
+  assert.equal(text(top.host, '.cert-level'), 'Platinum');
+  assert.ok(top.host.querySelector('.cert-level').classList.contains('cert-level-platinum'));
+  assert.equal(text(top.host, '.cert-request'), 'Request Platinum certificate');
+});
+
+test('at the top there is no way to a next level', async () => {
+  const { host } = await mountAsking({ rows: [aLevelled({
+    state: 'ready', level: 'platinum', level_label: 'Platinum', next_level: null, progress: 45, target: 30 })] });
+  assert.equal(host.querySelector('.cert-meter'), null);
+  assert.equal(host.querySelector('.cert-progress'), null);
+});
+
+test('pressing the level button asks the server once and shows Requested', async () => {
+  const row = aLevelled({ state: 'ready', level: 'silver', level_label: 'Silver', next_level: 'gold', progress: 6, target: 12 });
+  const { host, sent, answerNow } = await mountAsking({
+    rows: [row], answer: { ...row, state: 'requested', note: 'Asked for. The team will issue it.' } });
+  const button = host.querySelector('.cert-request');
+  button.click();
+  button.click();
+  assert.equal(sent.length, 1);
+  assert.equal(sent[0].path, '/api/me/certificates/storyteller/request/');
+  assert.equal(sent[0].body, undefined, 'the body names a level');
+  await answerNow();
+  assert.equal(text(host, '.cert-status'), 'Requested');
+  assert.equal(text(host, '.cert-level'), 'Silver');
+  assert.equal(host.querySelector('.cert-request'), null);
+});
+
+test('a level that was asked for says Requested and keeps its name', async () => {
+  const { host } = await mountAsking({ rows: [aLevelled({
+    state: 'requested', level: 'gold', level_label: 'Gold', next_level: 'platinum', progress: 14, target: 30 })] });
+  assert.equal(text(host, '.cert-status'), 'Requested');
+  assert.equal(text(host, '.cert-level'), 'Gold');
+  assert.equal(host.querySelector('.cert-request'), null);
+});
+
+test('an issued level links to its certificate, and the next level can be asked for later', async () => {
+  const { host } = await mountAsking({ rows: [aLevelled({
+    state: 'issued', level: 'silver', level_label: 'Silver', next_level: 'gold', progress: 6, target: 12,
+    issued_at: '2026-03-04T10:00:00Z', link: 'https://certs.example/silver' })] });
+  assert.equal(text(host, '.cert-link'), 'View certificate');
+  assert.equal(host.querySelector('.cert-link').getAttribute('href'), 'https://certs.example/silver');
+  assert.equal(text(host, '.cert-when'), 'Issued March 2026');
+  assert.equal(host.querySelector('.cert-seal').classList.contains('cert-seal-pending'), false);
+});
+
+test('the levels issued before are links, each named by its level', async () => {
+  const { host } = await mountAsking({ rows: [aLevelled({
+    state: 'ready', level: 'gold', level_label: 'Gold', next_level: 'platinum', progress: 14, target: 30,
+    history: [{ level: 'silver', level_label: 'Silver', issued_at: '2026-03-04T10:00:00Z', link: 'https://certs.example/silver' }] })] });
+  const items = host.querySelectorAll('.cert-history-item');
+  assert.equal(items.length, 1);
+  assert.equal(items[0].querySelector('.cert-link').textContent, 'Silver certificate');
+  assert.equal(items[0].querySelector('.cert-link').getAttribute('href'), 'https://certs.example/silver');
+  assert.match(items[0].querySelector('.cert-when').textContent, /Issued March 2026/);
+  assert.equal(host.querySelector('.cert-seal').classList.contains('cert-seal-pending'), false, 'an earlier level is earned');
+});
+
+test('an earlier level with a link that is not http or https is named but not a link', async () => {
+  const { host } = await mountAsking({ rows: [aLevelled({
+    state: 'ready', level: 'gold', level_label: 'Gold', next_level: 'platinum', progress: 14, target: 30,
+    history: [{ level: 'silver', level_label: 'Silver', issued_at: '2026-03-04T10:00:00Z', link: 'javascript:alert(1)' }] })] });
+  assert.equal(host.querySelector('.cert-history-item').querySelector('.cert-link'), null);
+  assert.equal(host.querySelector('.cert-history-label').textContent, 'Silver certificate');
+});
+
+test('a plain certificate looks as it did: no level, no history, "of" count', async () => {
+  const { host } = await mountAsking({ rows: [{ ...TASKS, state: 'in_progress', progress: 2 }] });
+  assert.equal(host.querySelector('.cert-level'), null);
+  assert.equal(host.querySelector('.cert-history'), null);
+  assert.equal(text(host, '.cert-progress'), '2 of 5 done');
+});
+
+test('a plain certificate that is ready still says Request certificate', async () => {
+  const { host } = await mountAsking({ rows: [{ ...TASKS, state: 'ready' }] });
+  assert.equal(text(host, '.cert-request'), 'Request certificate');
+});
+
+test('a level the card does not know is written as text with no class of its own', async () => {
+  const { host } = await mountAsking({ rows: [aLevelled({
+    state: 'ready', level: 'bronze<b>', level_label: 'Bronze <b>x</b>', next_level: null, progress: 6, target: 12 })] });
+  const badge = host.querySelector('.cert-level');
+  assert.equal(badge.textContent, 'Bronze <b>x</b>');
+  assert.equal(badge.className.trim(), 'cert-level');
+  assert.equal(host.querySelectorAll('b').length, 0);
+});
+
+test('a next level the card does not know draws no meter', async () => {
+  const { host } = await mountAsking({ rows: [aLevelled({ next_level: 'diamond' })] });
+  assert.equal(host.querySelector('.cert-meter'), null);
+});
+
+test('the level names the card writes are the server`s', async () => {
+  const { readFileSync: read } = await import('node:fs');
+  const models = read(join(ROOT, 'dashboard/models.py'), 'utf8');
+  for (const [slug, label] of [['silver', 'Silver'], ['gold', 'Gold'], ['platinum', 'Platinum']]) {
+    assert.ok(models.includes(`"${slug}": "${label}"`), slug);
+    assert.ok(SOURCE.includes(`${slug}: '${label}'`), slug);
+  }
+});

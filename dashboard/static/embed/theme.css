@@ -105,6 +105,17 @@
   --theme-cert-seal-bg: #eeeaf4;
   --theme-cert-seal-line: #c5b6d9;
   --theme-cert-seal-dash: #c8c5c0;
+  /* The mark of a certificate's level, written beside its name: a ground, an ink and a
+     hairline for each of Silver, Gold and Platinum. The name is always written out. */
+  --theme-level-silver-bg: #eceef0;
+  --theme-level-silver-ink: #4a5058;
+  --theme-level-silver-line: #b9bec5;
+  --theme-level-gold-bg: #f8ecc8;
+  --theme-level-gold-ink: #6b4d00;
+  --theme-level-gold-line: #d9b858;
+  --theme-level-platinum-bg: #e6e3f2;
+  --theme-level-platinum-ink: #3f3470;
+  --theme-level-platinum-line: #b0a7d6;
   --theme-font-mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
   /* The type scale, from the mock's sizes: one step per job, so a rule says what
      the text is, not how big it is. */
@@ -403,6 +414,16 @@
   --theme-dark-cert-seal-bg: #372b2f;
   --theme-dark-cert-seal-line: #524156;
   --theme-dark-cert-seal-dash: #4a3a2f;
+  /* The marks of the levels, read for the dark. */
+  --theme-dark-level-silver-bg: #3a3d42;
+  --theme-dark-level-silver-ink: #d5d9de;
+  --theme-dark-level-silver-line: #6a7078;
+  --theme-dark-level-gold-bg: #4a3a14;
+  --theme-dark-level-gold-ink: #f0d58a;
+  --theme-dark-level-gold-line: #8a6f2c;
+  --theme-dark-level-platinum-bg: #3a3358;
+  --theme-dark-level-platinum-ink: #d4cdf0;
+  --theme-dark-level-platinum-line: #6b6196;
   /* The same hue families as the light page, lightened to hold their shape
      on a dark card. */
   --theme-dark-cat-0: #5399cf; --theme-dark-cat-1: #e66e82; --theme-dark-cat-2: #55a36f;
@@ -478,6 +499,15 @@
   --theme-cert-seal-bg: var(--theme-dark-cert-seal-bg);
   --theme-cert-seal-line: var(--theme-dark-cert-seal-line);
   --theme-cert-seal-dash: var(--theme-dark-cert-seal-dash);
+  --theme-level-silver-bg: var(--theme-dark-level-silver-bg);
+  --theme-level-silver-ink: var(--theme-dark-level-silver-ink);
+  --theme-level-silver-line: var(--theme-dark-level-silver-line);
+  --theme-level-gold-bg: var(--theme-dark-level-gold-bg);
+  --theme-level-gold-ink: var(--theme-dark-level-gold-ink);
+  --theme-level-gold-line: var(--theme-dark-level-gold-line);
+  --theme-level-platinum-bg: var(--theme-dark-level-platinum-bg);
+  --theme-level-platinum-ink: var(--theme-dark-level-platinum-ink);
+  --theme-level-platinum-line: var(--theme-dark-level-platinum-line);
   --theme-cat-0: var(--theme-dark-cat-0);
   --theme-cat-1: var(--theme-dark-cat-1);
   --theme-cat-2: var(--theme-dark-cat-2);
@@ -554,6 +584,15 @@
     --theme-cert-seal-bg: var(--theme-dark-cert-seal-bg);
     --theme-cert-seal-line: var(--theme-dark-cert-seal-line);
     --theme-cert-seal-dash: var(--theme-dark-cert-seal-dash);
+    --theme-level-silver-bg: var(--theme-dark-level-silver-bg);
+    --theme-level-silver-ink: var(--theme-dark-level-silver-ink);
+    --theme-level-silver-line: var(--theme-dark-level-silver-line);
+    --theme-level-gold-bg: var(--theme-dark-level-gold-bg);
+    --theme-level-gold-ink: var(--theme-dark-level-gold-ink);
+    --theme-level-gold-line: var(--theme-dark-level-gold-line);
+    --theme-level-platinum-bg: var(--theme-dark-level-platinum-bg);
+    --theme-level-platinum-ink: var(--theme-dark-level-platinum-ink);
+    --theme-level-platinum-line: var(--theme-dark-level-platinum-line);
     --theme-cat-0: var(--theme-dark-cat-0);
     --theme-cat-1: var(--theme-dark-cat-1);
     --theme-cat-2: var(--theme-dark-cat-2);
