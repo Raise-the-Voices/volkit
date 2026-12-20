@@ -285,7 +285,7 @@ they finished it (see "Board claims" below). `dashboard/board.py` is the read:
   holder only) and `points`. A person's finished claims show in `/api/activity/mine/` as
   "Finished a board task".
 - The board lists open items only, so an item the holder closed leaves the list. The viewer's own
-  unfinished claims whose item is not in the list still get a row (after the listed ones): id =
+  unfinished claims whose item is not in the list still get a row (before the listed ones, so it is never behind "Read more"): id =
   the claim's item, title = the title kept, `claim` as for a held row, `points` the rule's value,
   `not_listed: true`; project and kind are read from the id, nothing from the board. Never another
   person's claim, never a finished one. The row says the board no longer lists it as open and that

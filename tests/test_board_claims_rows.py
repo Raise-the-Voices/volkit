@@ -72,7 +72,9 @@ def test_only_the_item_claimed_carries_a_claim(client, person):
 def test_a_story_and_a_task_with_the_same_number_are_not_mixed(client, person):
     BoardClaim.objects.create(user=person, item="board:sudan:story:4", title="t")
     client.force_login(person)
-    assert rows(client, [listed()])[0]["claim"] is None
+    by_id = {r["id"]: r for r in rows(client, [listed()])}
+    assert by_id[ITEM]["claim"] is None
+    assert by_id["board:sudan:story:4"]["not_listed"] is True
 
 
 def test_the_old_keys_are_still_there(client, person):
@@ -183,10 +185,17 @@ def test_a_claim_that_is_listed_is_one_row_and_not_two(client, person):
     assert [(r["id"], r["not_listed"]) for r in got] == [(ITEM, False)]
 
 
-def test_the_claim_rows_come_after_the_listed_ones(client, person):
+def test_the_claim_rows_come_before_the_listed_ones(client, person):
     BoardClaim.objects.create(user=person, item="board:sudan:task:99", title="t")
     client.force_login(person)
-    assert [r["id"] for r in rows(client, [listed()])] == [ITEM, "board:sudan:task:99"]
+    assert [r["id"] for r in rows(client, [listed()])] == ["board:sudan:task:99", ITEM]
+
+
+def test_the_listed_rows_keep_their_order_behind_the_claim_rows(client, person):
+    BoardClaim.objects.create(user=person, item="board:sudan:task:99", title="t")
+    client.force_login(person)
+    got = rows(client, [listed(ref=7, id=7, modified_date="2026-05-18T00:00:00Z"), listed(ref=8, id=8)])
+    assert [r["id"] for r in got] == ["board:sudan:task:99", "board:sudan:task:7", "board:sudan:task:8"]
 
 
 def test_nobody_else_s_claim_gets_a_row(client, person, other):

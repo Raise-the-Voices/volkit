@@ -1303,3 +1303,18 @@ test('the Read more count counts these rows with the others', async () => {
   more.click();
   assert.equal(rows(host).length, 4);
 });
+
+
+test('the row the board no longer lists is the first board row, shown without Read more', async () => {
+  const { host } = await mount({
+    answer: anAnswer([], { board_tasks: [unlistedRow(), aBoardTask({ claim: null, points: 1 })] }),
+  });
+  assert.equal(rows(host)[0].getAttribute('data-task'), 'board:sudan:task:9');
+  const mine = rowOf(host, 'board:sudan:task:9');
+  const other = rowOf(host, 'board:sudan:task:4');
+  const behind = (row) => row.parentNode.parentNode.className.includes('vk-list-rest');
+  assert.equal(behind(mine), false, 'the row is behind Read more');
+  assert.equal(behind(other), true, 'the listed row is not behind Read more');
+  assert.ok(buttonNamed(mine, 'I finished it'));
+  assert.ok(buttonNamed(host, 'Read more (1 more)'));
+});

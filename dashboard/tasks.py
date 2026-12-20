@@ -387,12 +387,12 @@ class TaskListView(APIView):
         }).data
         rows = board_tasks()
         # The board lists open items only. A claim of this viewer's whose item is no
-        # longer listed (the holder closed it on the board) keeps a row, after the
-        # listed ones, so the finish can be proven; nobody else's claim ever does.
+        # longer listed (the holder closed it on the board) keeps a row, before the
+        # listed ones (it waits for their press), so the finish can be proven; nobody else's claim ever does.
         on = board_is_on()
         claims, unlisted = board_claims_of(rows, request.user) if on else ({}, [])
         extra = [row for row in map(unlisted_row, unlisted) if row is not None]
-        board = BoardTaskSerializer(rows + extra, many=True, context={
+        board = BoardTaskSerializer(extra + rows, many=True, context={
             "viewer": request.user,
             "board_claims": {**claims, **{c.item: c for c in unlisted}},
             "board_points": PointsRule.current() if (rows or extra) else None,

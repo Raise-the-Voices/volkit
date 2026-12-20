@@ -109,7 +109,7 @@ the points are awarded only after VolKit reads that item from the board and find
 closed, and a board that cannot be read awards nothing. A finished claim is never undone.
 The board lists open items only, so once the holder closes the item on the board it leaves the
 list. The holder's own unfinished claims whose item is not in the list still come back in
-`board_tasks` (after the listed rows, with `not_listed: true`), so "I finished it" can still be
+`board_tasks` (before the listed rows, with `not_listed: true`, so the row that waits for the person is never behind "Read more"), so "I finished it" can still be
 pressed; nobody else's claim and no finished claim gets such a row.
 
 How it is read:
