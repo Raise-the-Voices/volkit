@@ -127,6 +127,11 @@ LINKEDTRUST_URL = OIDC_ISSUER
 LINKEDTRUST_CLIENT_ID = env("OIDC_CLIENT_ID")
 LINKEDTRUST_CLIENT_SECRET = env("OIDC_CLIENT_SECRET")
 LINKEDTRUST_SCOPES = "openid email profile trust"
+# Publishing a claim when staff issue a certificate (dashboard/linkedtrust.py). Off unless the
+# client id, the secret and the address are all set. The address falls back to the sign-in's.
+VOLKIT_LINKEDTRUST_CLIENT_ID = env("VOLKIT_LINKEDTRUST_CLIENT_ID", default="").strip()
+VOLKIT_LINKEDTRUST_CLIENT_SECRET = env("VOLKIT_LINKEDTRUST_CLIENT_SECRET", default="").strip()
+VOLKIT_LINKEDTRUST_URL = env("VOLKIT_LINKEDTRUST_URL", default="").strip().rstrip("/") or LINKEDTRUST_URL
 LOGIN_URL = "/auth/login/"
 
 # --- Pieces that embed this dashboard app's cards or read its API (CONTRACT.md section 5) ---

@@ -55,6 +55,23 @@ its own.
 
 Endpoints, scopes and the flow: `trust_claim_backend/docs/sso-integration.md`.
 
+## Publishing on LinkedTrust
+
+When staff issue a certificate request with no link, VolKit can publish one public claim on
+LinkedTrust ("Raise the Voices says this person reached Gold level") and keep its public page as
+the link. It needs a LinkedTrust client for this app (client id and secret, written out by
+LinkedTrust) and three settings; all three set is on, any unset is off and staff paste a link
+as before.
+
+| Setting | What |
+|---|---|
+| `VOLKIT_LINKEDTRUST_CLIENT_ID`, `VOLKIT_LINKEDTRUST_CLIENT_SECRET` | The client's id and secret, sent as `x-lt-client-id` and `x-lt-client-secret` |
+| `VOLKIT_LINKEDTRUST_URL` | LinkedTrust's address. Unset: `OIDC_ISSUER` |
+
+The claim is public: it holds the person's LinkedTrust ID (the sign-in's `sub`, a number),
+the level or certificate, the date and the organization. No name, no email. A person with no
+LinkedTrust sign-in cannot be published; the link is pasted.
+
 ## What it serves
 
 | Path | What |
@@ -80,9 +97,9 @@ Endpoints, scopes and the flow: `trust_claim_backend/docs/sso-integration.md`.
 | `/api/members/` | POST a person onto the task board's team by email (an editor only) |
 | `/api/tasks/<id>/` | GET, PUT, DELETE one task (an editor writes; `points` is set here too). DELETE archives a task that has a claim (`200 {"archived": true}`) and deletes one nobody took (204); an archived task is read only by those who hold a claim on it |
 | `/api/tasks/<id>/claim/` | POST that this person took the task on (409 when every place is taken); DELETE that they let it go (409 once their claim is done) |
-| `/api/me/certificates/` | GET the person's certificates: the onboarding one, then one row for each offered certificate (`in_progress`, `ready`, `requested`, `issued`). A certificate with levels adds `level`, `level_label`, `next_level` and `history` to its row, and its `progress` and `target` are points |
+| `/api/me/certificates/` | GET the person's certificates: the onboarding one, then one row for each offered certificate (`in_progress`, `ready`, `requested`, `issued`). A certificate with levels adds `level`, `level_label`, `next_level` and `history` to its row, and its `progress` and `target` are points. The answer has one more top-level key, `linkedtrust` (bool): whether issuing here also publishes a claim on LinkedTrust |
 | `/api/me/certificates/<slug>/request/` | POST that the person asks for a certificate, no body; 409 below the number of tasks it takes or if they asked before. With levels the server picks the highest level their points reach: 409 below Silver or if that level was asked for |
-| `/api/certificates/requests/<id>/issue/` | POST the link to the certificate (http or https): the staff issue a request (staff only; 409 once issued) |
+| `/api/certificates/requests/<id>/issue/` | POST the link to the certificate (http or https): the staff issue a request (staff only; 409 once issued). `link` is optional when LinkedTrust is set up: with none, one public claim is published there and its page is the link (502 and nothing issued when that fails). The answer adds `linkedtrust` (bool). A given link publishes nothing |
 | `/api/tasks/<id>/complete/` | POST that the holder marked their own claim as done (the task's points are credited to that claim); DELETE that they take it back (that holder only; the claim stays) |
 | `/api/amplify/` | GET the posts to share: the hand-written ones and the site's latest from Ghost, newest first, ten at most, each with a `source` (`hand` or `ghost`); POST a new hand post (an editor only) |
 | `/api/amplify/<id>/` | GET, PUT, DELETE one post (an editor writes) |

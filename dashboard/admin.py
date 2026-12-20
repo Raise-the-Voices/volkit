@@ -146,7 +146,7 @@ class CertificateRequestAdmin(admin.ModelAdmin):
     """Who asked for which certificate. Issuing is done on /certificates/requests/."""
     list_display = ("user", "certificate", "requested_at", "issued_at", "issued_by")
     list_filter = ("certificate",)
-    readonly_fields = ("requested_at",)
+    readonly_fields = ("requested_at", "linkedtrust_claim_id")
 
 
 @admin.register(Event)

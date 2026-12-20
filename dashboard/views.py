@@ -13,7 +13,7 @@ from django.urls import reverse
 
 from ghost import client as ghost_client
 
-from . import amplify, events
+from . import amplify, events, linkedtrust
 from .cards import cards_for, load_dashboard
 from .cases import stale_cases
 from .certificates import certificate_progress, certificates, open_requests
@@ -287,6 +287,7 @@ def certificate_requests_page(request):
         "issued": sorted((r for r in rows if r["request"].issued_at),
                          key=lambda r: r["request"].issued_at, reverse=True),
         "link_max": CERT_LINK_MAX,
+        "linkedtrust": linkedtrust.on(),
     })
 
 

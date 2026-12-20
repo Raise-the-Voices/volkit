@@ -474,6 +474,10 @@ class CertificateRequest(models.Model):
         max_length=len(max(LEVELS, key=len)), blank=True, default="",
         choices=[(name, LEVEL_LABELS[name]) for name in LEVELS],
         help_text="The level asked for, when the certificate has levels. Empty when it has none.")
+    linkedtrust_claim_id = models.CharField(
+        max_length=64, blank=True, default="",
+        help_text="The id of the public claim LinkedTrust holds for this certificate. Empty when "
+                  "it was not published there.")
 
     class Meta:
         constraints = [

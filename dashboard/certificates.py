@@ -19,6 +19,7 @@ read by its tasks: the person's level is the highest whose points their total re
 level is asked for, and issued, on its own.
 """
 
+from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.validators import URLValidator
 from django.db import IntegrityError, transaction
@@ -30,9 +31,10 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from . import points
+from . import linkedtrust, points
 from .models import (CERT_LINK_MAX, LEVEL_LABELS, LEVELS, Certificate,
                      CertificateRequest, OnboardingState, TaskClaim)
+from .net import app_origin
 from .onboarding import onboarding
 from .security import IsEditor
 
@@ -218,7 +220,7 @@ class CertificatesView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
-        return Response({"certificates": certificates(request.user)})
+        return Response({"certificates": certificates(request.user), "linkedtrust": linkedtrust.on()})
 
 
 def _row_of(user, certificate):
@@ -275,27 +277,45 @@ def clean_link(value):
 
 
 class CertificateIssueView(APIView):
-    """POST the link to a certificate: the staff issue an open request.
+    """POST to issue an open request: the staff's link, or a public claim on LinkedTrust.
 
-    The link is the only thing kept: nothing is uploaded or copied. Issued is a
-    fact that is written once; a second issue is refused."""
+    With a link, the link is the only thing kept: nothing is uploaded or copied. With no
+    link, and LinkedTrust set up (`linkedtrust.on()`), one claim is published there and its
+    public page is the link. With no link and LinkedTrust off, the link is required, as it
+    always was. Issued is a fact that is written once; a second issue is refused."""
 
     permission_classes = [IsAuthenticated, IsEditor]
 
     def post(self, request, pk):
-        asked = get_object_or_404(CertificateRequest, pk=pk)
+        asked = get_object_or_404(CertificateRequest.objects.select_related("user", "certificate"), pk=pk)
         body = request.data if isinstance(request.data, dict) else {}
-        try:
-            link = clean_link(body.get("link"))
-        except ValidationError as error:
-            return Response({"link": error.messages[0]}, status=400)
-        # One statement decides who issued it: only an open row is changed.
+        given = body.get("link")
+        publishing = linkedtrust.on() and (given is None or (isinstance(given, str) and not given.strip()))
+        claim_id = ""
+        if not publishing:
+            try:
+                link = clean_link(given)
+            except ValidationError as error:
+                return Response({"link": error.messages[0]}, status=400)
+        if asked.issued_at:
+            return Response({"detail": "This certificate was already issued."}, status=409)
+        if publishing:
+            # The call to LinkedTrust is made outside any lock. Two presses at once publish
+            # the same claim (LinkedTrust names the first one again), and one of them wins below.
+            try:
+                claim_id, link = linkedtrust.publish(
+                    asked, settings.VOLKIT_PUBLIC_URL or app_origin(request))
+            except linkedtrust.LinkedTrustError as error:
+                return Response({"detail": str(error)}, status=502)
+        # One statement decides who issued it: only an open row is changed. If it changes
+        # nothing, someone else issued it; a published claim is left alone, as theirs may be it.
         issued = CertificateRequest.objects.filter(pk=asked.pk, issued_at__isnull=True).update(
-            issued_at=timezone.now(), issued_by=request.user, link=link)
+            issued_at=timezone.now(), issued_by=request.user, link=link, linkedtrust_claim_id=claim_id)
         if not issued:
             return Response({"detail": "This certificate was already issued."}, status=409)
         asked.refresh_from_db()
-        return Response({"id": asked.id, "issued_at": asked.issued_at.isoformat(), "link": asked.link})
+        return Response({"id": asked.id, "issued_at": asked.issued_at.isoformat(), "link": asked.link,
+                         "linkedtrust": bool(claim_id)})
 
 
 urls = [

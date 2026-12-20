@@ -119,6 +119,9 @@
       this.rows = rows.filter(function (row) {
         return row && typeof row.name === 'string' && row.name;
       });
+      // Whether issuing here also publishes a public claim on LinkedTrust. The server
+      // says so; only then does the card tell the person, before they ask.
+      this.linkedtrust = Boolean(data) && data.linkedtrust === true;
     }
 
     // The certificates, one under the other. With none to show, the card leaves
@@ -250,6 +253,16 @@
           });
       });
       wrap.appendChild(button);
+      if (host.linkedtrust) {
+        // Pressing the button is the person's consent, so the line says what it covers.
+        var consent = document.createElement('span');
+        consent.className = 'cert-consent';
+        // The words are the server's (dashboard/linkedtrust.py `note`); tests/test_linkedtrust_consent.py
+        // holds this sentence to them.
+        consent.textContent = 'When issued, this will be verified publicly on LinkedTrust: your LinkedTrust ID, '
+          + (levelName(one.level_label) ? 'the level' : 'the certificate\'s name') + ' and the date. No name, no email.';
+        wrap.appendChild(consent);
+      }
       wrap.appendChild(problem);
       return wrap;
     }

@@ -23,6 +23,7 @@ another system owns is shown there and linked to by URL.
 | `dashboard/layouts.py`, `dashboard/nav.py`, `dashboard/onboarding.py`, `dashboard/tasks.py`, `dashboard/amplify.py` | The endpoints: `/api/me/layouts/<dashboard>/`, `/api/nav/`, `/api/logout/`, `/api/me/onboarding/`, `/api/tasks/`, `/api/tasks/<id>/`, `/api/tasks/<id>/claim/`, `/api/me/certificates/`, `/api/me/certificates/<slug>/request/`, `/api/certificates/requests/<id>/issue/`, `/api/amplify/`, `/api/amplify/<id>/`, `/api/amplify/<id>/share/` |
 | `dashboard/asks.py` | The "Ask a company to help" endpoints: `/api/asks/`, `/api/asks/<id>/`, `/api/asks/<id>/draft/` |
 | `dashboard/activity.py`, `dashboard/news.py` | The "What happened" endpoints: `/api/activity/mine/` (this app's own record of the person's doings) and `/api/news/` (this app's own site posts, from Ghost) |
+| `dashboard/linkedtrust.py` | Publishing one public claim on LinkedTrust when staff issue a certificate; off unless `VOLKIT_LINKEDTRUST_*` are set. The only place that writes to LinkedTrust |
 | `dashboard/people.py`, `/people/`, `manage.py add_people` | Adding people: one email makes an account here (`ensure_account`), an internal user in the CRM Elm reads (Odoo JSON-RPC) and a member of the one task board project (Taiga) named by `VOLKIT_TASK_BOARD_MEMBERS_PROJECT`, or the only project in `VOLKIT_TASK_BOARD_PROJECT` (with several and none named, not added to the board). Admins (`is_staff`) only; each place off when its settings are unset. The account is made here for the team card too (`dashboard/members.py`) |
 | `dashboard/board.py` | The task board's work, read from Taiga: the listed projects, tasks and user stories, the strict projection, the time budget and the cache, and `board_item()`, one fresh read of one item. The only place that talks to the board |
 | `dashboard/boardclaims.py` | A volunteer's claim on a board item: `POST /api/board-claims/`, `POST /api/board-claims/<id>/done/`, `DELETE /api/board-claims/<id>/` |
@@ -72,7 +73,10 @@ From baobab, as checks on a diff:
   board's work (no description, status, tags or assignee) is stored.
 - **Backends do not call each other.** No client for another backend in a backend. One
   exception, the project owner's call: adding people (`dashboard/people.py`) makes the person
-  a user in the CRM and a member on the task board, so one email lets them start everywhere. VolKit reads
+  a user in the CRM and a member on the task board, so one email lets them start everywhere. A second exception, also the owner's call:
+  issuing a certificate publishes one claim on LinkedTrust (`dashboard/linkedtrust.py`, the only
+  place that writes there). Claims are public, so nothing about a person goes in one but their
+  LinkedTrust ID: no name, no email, nothing from their profile. VolKit reads
   Ghost and Taiga, both outside the dashboard family, and copies nothing: a title, a link, a
   status, a project's name.
 - **Access comes from the sign-in**, checked by this backend on its own data, every request.
@@ -378,6 +382,20 @@ press Issue (`POST /api/certificates/requests/<id>/issue/`). Only the link, `iss
 with the link. Issued is read from the request row, never worked out again, so a task that is
 archived or taken back later does not take it away. The row's states are `in_progress`,
 `ready`, `requested`, `issued`; the card hides when nothing is started and nothing is asked.
+
+**Publishing on LinkedTrust.** With `VOLKIT_LINKEDTRUST_CLIENT_ID`, `_CLIENT_SECRET` and `_URL` all set
+(`linkedtrust.on()`; the address falls back to `OIDC_ISSUER`), the link is optional on issue. A given
+link is the manual path and publishes nothing. An empty link publishes one claim (`POST {base}/api/claims`,
+client id and secret in headers, subject `{base}/user/<Identity.sub>` for the current issuer, a number only;
+a person with no such identity is refused and the link is pasted), then the claim is read back (`GET`, no
+credentials) and must carry a `proof`: LinkedTrust saves an unsigned claim without saying so, so one without is
+deleted and nothing is issued (fail closed; so is an answer with no claim id). A duplicate answer
+(409 `DUPLICATE_CLAIM`) is the same claim, so a second press is safe. The call is made before, and outside, the
+single `UPDATE` that issues; that one writes `issued_at`, `issued_by`, `link` (the claim's public page,
+`{base}/api/share/<id>`) and `linkedtrust_claim_id` together, and a lost race answers 409 and leaves the claim.
+A failure answers 502 with a short message and nothing issued. The claim holds no name or email. The volunteer's
+card says so before they ask (`linkedtrust` on `GET /api/me/certificates/`): pressing the request is the consent. The words (your LinkedTrust ID, the level or the certificate's name, the date) are one list in `linkedtrust.py` (`FIELD_OF`, `note`); `tests/test_linkedtrust_consent.py` fails when the card's sentence or the payload's fields drift from it. The hint on the staff page is said once, above the list.
+The secret is never logged, returned or put in an error.
 
 **Levels.** A `Certificate` may carry `silver_points`, `gold_points`, `platinum_points`: all three empty
 (it works by `tasks_required`, as above) or all three set, strictly ascending, `CERT_POINTS_MIN`..`CERT_POINTS_MAX`

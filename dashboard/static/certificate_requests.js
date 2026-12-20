@@ -1,4 +1,5 @@
-// The staff's list of certificate requests: pasting the link and pressing Issue.
+// The staff's list of certificate requests: pasting the link and pressing Issue (or, with
+// LinkedTrust set up and no link, "Issue and publish").
 //
 // A form posts the link to this app's own issue endpoint with the page's CSRF
 // token. The server checks the link and who is asking; this only says what it
@@ -56,7 +57,18 @@
     });
   }
 
+  // With LinkedTrust set up the button publishes when the link is empty, and issues
+  // when a link was pasted. The server decides; this only says which will happen.
+  function label(form) {
+    var button = form.querySelector('.creq-submit');
+    var link = form.querySelector('input[name="link"]');
+    button.textContent = link.value.trim() ? 'Issue' : 'Issue and publish';
+  }
+
   document.querySelectorAll('form[data-issue]').forEach(function (form) {
+    if (form.hasAttribute('data-publish')) {
+      form.querySelector('input[name="link"]').addEventListener('input', function () { label(form); });
+    }
     form.addEventListener('submit', function (event) {
       event.preventDefault();
       issue(form);
