@@ -132,8 +132,11 @@ class CompanyAskDraftAdmin(admin.ModelAdmin):
 
 @admin.register(Certificate)
 class CertificateAdmin(admin.ModelAdmin):
-    """A certificate and how many tasks it takes: the number is edited here."""
-    list_display = ("name", "slug", "tasks_required", "active", "order")
+    """A certificate, how many tasks it takes, or the points each of its levels takes.
+
+    With Silver, Gold and Platinum set, the tasks it takes are not used."""
+    list_display = ("name", "slug", "tasks_required", "silver_points", "gold_points", "platinum_points",
+                    "active", "order")
     list_editable = ("tasks_required", "active", "order")
     prepopulated_fields = {"slug": ("name",)}
 
