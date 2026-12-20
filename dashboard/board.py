@@ -199,6 +199,14 @@ def _project_id(entry, budget=None):
     return found
 
 
+def item_id(row):
+    """The id of a row: `board:<project slug>:<task|story>:<number>`.
+
+    The one place that builds it. It is this app's own, never a link, and it is
+    what a claim on the item is kept under."""
+    return f"board:{row.get('project_slug') or ''}:{row.get('kind')}:{row.get('ref')}"
+
+
 def _initials(name):
     """The letters on a badge: the first letter of each of the first three
     words of a name, uppercased.

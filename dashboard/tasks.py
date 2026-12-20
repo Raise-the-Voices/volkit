@@ -31,7 +31,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from .board import board_tasks
+from .board import board_tasks, item_id
 from django.core.exceptions import ValidationError
 
 from .models import (CAPACITY_MAX, CAPACITY_MIN, MINUTES_MAX, MINUTES_MIN, POINTS_MAX, POINTS_MIN, TAG_MAX,
@@ -233,8 +233,7 @@ class BoardTaskSerializer(serializers.Serializer):
         A task and a story are two counters on the board, so the kind is in the
         id. It is this app's own, never a link, and nothing addresses a task of
         this app's own with it: only the number after `local:` does."""
-        return (f"{BOARD}:{task.get('project_slug') or ''}:"
-                f"{task.get('kind')}:{task.get('ref')}")
+        return item_id(task)
 
     def get_source(self, task):
         """Where the task came from: the board."""
