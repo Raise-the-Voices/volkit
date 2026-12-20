@@ -388,3 +388,41 @@ test('a menu with no links is what it was: the note and Sign out', async () => {
     assert.equal(menu.querySelectorAll('a').length, 0);
   }
 });
+
+
+// --- Points ---------------------------------------------------------------------
+
+const pointsOf = (element) => element.querySelector('.bn-points');
+
+test('the bar says how many points the person has, in the plural', async () => {
+  const { element } = await mounted({ ...NAV, me: { ...NAV.me, points: 3 } });
+  assert.equal(pointsOf(element).textContent, '3 points');
+});
+
+test('one point is said in the singular', async () => {
+  const { element } = await mounted({ ...NAV, me: { ...NAV.me, points: 1 } });
+  assert.equal(pointsOf(element).textContent, '1 point');
+});
+
+test('a person with no points has no chip', async () => {
+  const { element } = await mounted({ ...NAV, me: { ...NAV.me, points: 0 } });
+  assert.equal(pointsOf(element), null);
+});
+
+test('a server that does not send points gets no chip and no error', async () => {
+  const { element } = await mounted(NAV);
+  assert.equal(pointsOf(element), null);
+  assert.ok(element.querySelector('.bn-me'), 'the account is not drawn');
+});
+
+test('the points sit in the account, beside the name', async () => {
+  const { element } = await mounted({ ...NAV, me: { ...NAV.me, points: 5 } });
+  assert.equal(pointsOf(element).parentNode.className, 'bn-account');
+});
+
+test('points that are not a number are not shown', async () => {
+  for (const points of ['5', null, -2, NaN]) {
+    const { element } = await mounted({ ...NAV, me: { ...NAV.me, points } });
+    assert.equal(pointsOf(element), null, String(points));
+  }
+});

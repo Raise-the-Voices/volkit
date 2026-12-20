@@ -10,6 +10,7 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from . import points
 from .board import board_tasks
 from .cases import stale_cases
 from .certificates import open_requests
@@ -117,6 +118,7 @@ class NavView(APIView):
             if team and team.get("name"):
                 me["team"] = team["name"]
             me["links"] = links_for(u, request)
+            me["points"] = points.total(u)
         return Response({
             "site": {"name": settings.SITE_NAME, "url": request.build_absolute_uri("/")},
             "places": places,
