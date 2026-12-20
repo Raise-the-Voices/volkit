@@ -744,3 +744,24 @@ test('a volunteer who leaves does not get the dashboard afterwards', async () =>
   assert.deepEqual(page.went, [],
     'the dashboard came into a page the volunteer had left');
 });
+
+// --- where to start ----------------------------------------------------------
+
+test('a reference says where to start: the first step not done, with its link', async () => {
+  const answer = anAnswer([
+    aStep({ id: 'team-chat', label: 'Join the team chat', done: true }),
+    aStep({ id: 'meet-team', label: 'Meet your team', url: 'https://help.raisethevoices.org/meet' }),
+    aStep({ id: 'case-tools', label: 'Learn the case tools' }),
+  ]);
+  const { host } = await mount({ answer, mode: 'reference' });
+  const start = host.querySelectorAll('.gs-start');
+  assert.equal(start.length, 1, 'the start line is not there');
+  assert.ok(start[0].text.startsWith('Start here: '), start[0].text);
+  assert.ok(start[0].text.includes('Meet your team'), 'it names a step that is done or a later one');
+  assert.ok(!start[0].text.includes('Join the team chat'));
+});
+
+test('a person who has done every step gets no start line', async () => {
+  const { host } = await mount({ answer: aFinishedAnswer(), mode: 'reference' });
+  assert.equal(host.querySelectorAll('.gs-start').length, 0);
+});

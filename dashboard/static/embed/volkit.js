@@ -224,7 +224,9 @@
       // A reference is only the list: the steps and their links, to be read.
       // The tree is the checklist's mark and the certificate is the checklist's
       // row; a reference carries neither.
-      host.replaceChildren(parts.list);
+      var start = startHere(data);
+      if (start) host.replaceChildren(start, parts.list);
+      else host.replaceChildren(parts.list);
     } else {
       host.replaceChildren(parts.tree, parts.list, parts.certificate.block);
     }
@@ -237,6 +239,26 @@
     host.hidden = false;
     countIn(host, countDone(parts), parts.steps.length);
     foldIn(host);
+  }
+
+  // The line that tells a new volunteer where to begin: the first step that is
+  // not done, said in words and linked to where it goes. A person who has done
+  // every step gets no line. It stays on screen when the card is folded.
+  function startHere(data) {
+    var next = null;
+    for (var i = 0; i < data.steps.length; i++) {
+      if (!data.steps[i].done) { next = data.steps[i]; break; }
+    }
+    if (!next) return null;
+    var line = document.createElement('p');
+    line.className = 'gs-start';
+    var lead = document.createElement('span');
+    lead.className = 'gs-start-lead';
+    lead.textContent = 'Start here: ';
+    line.appendChild(lead);
+    if (safeUrl(next.url)) line.appendChild(link(next.label, next.url));
+    else line.appendChild(document.createTextNode(next.label));
+    return line;
   }
 
   // The card's parts, and the handles on them. The card is built once, and a
