@@ -871,7 +871,7 @@ volkit-team { display: grid; gap: var(--theme-space-12); }
 /* One column on its own takes the whole row: half a row of one column reads as
    something missing. */
 .activity-inner:has(> .activity-card:only-child) { grid-template-columns: minmax(0, 1fr); }
-.activity-card { display: grid; gap: var(--theme-space-12); align-content: start; min-width: 0; }
+.activity-card { display: grid; gap: var(--theme-space-12); align-content: start; min-width: 0; container-type: inline-size; container-name: activity; }
 /* A column with nothing to show goes away: the heading, the list and the link
    under it. `display: grid` would lose to `hidden` on its own. */
 .activity-card[hidden] { display: none; }
@@ -888,6 +888,12 @@ volkit-team { display: grid; gap: var(--theme-space-12); }
    line up down the column instead of following the words beside them. */
 .act-row { display: grid; grid-template-columns: var(--theme-width-act-date) minmax(0, 1fr) auto; align-items: baseline; gap: var(--theme-space-10); }
 .act-row > * { min-width: 0; }
+/* In a narrow card the badge would squeeze the words to one a line: it drops
+   under them, in the words' own column, and the date keeps its place. */
+@container activity (max-width: 420px) {
+  .act-row { grid-template-columns: var(--theme-width-act-date) minmax(0, 1fr); row-gap: var(--theme-space-4); }
+  .act-row > .act-badge { grid-column: 2; justify-self: start; }
+}
 /* One entry of the news: the dot that says what it is, what it says, and when
    it was. The news is not the person's own doing, so there is no badge. */
 .act-row-news { display: flex; align-items: baseline; gap: var(--theme-space-10); }
