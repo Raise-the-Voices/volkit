@@ -6,7 +6,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("dashboard", "0026_certificaterequest_level"),
+        ("dashboard", "0027_board_claims_points_rule"),
     ]
 
     operations = [
