@@ -153,12 +153,13 @@ def test_the_total_is_the_sum_of_the_finished_claims_only(client, person):
     assert points.total(person) == 7
 
 
-def test_the_total_is_one_query(client, person):
+def test_the_total_is_two_queries_however_many_claims(client, person):
+    """One for the tasks finished here, one for the board items; never one per claim."""
     for n in range(4):
         done(client, person, a_task(f"T{n}", points=n + 1))
     with CaptureQueriesContext(connection) as seen:
         points.total(person)
-    assert len(seen) == 1
+    assert len(seen) == 2
 
 
 def test_an_archived_task_still_counts(client, person):

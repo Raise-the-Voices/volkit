@@ -398,6 +398,13 @@ class PointsRule(models.Model):
         return "Points rule"
 
     @classmethod
+    def current(cls):
+        """What a finished board task is worth now, read without writing: the row's
+        value, or the default when the row has not been made yet."""
+        value = cls.objects.filter(pk=1).values_list("board_task_points", flat=True).first()
+        return value if value is not None else cls._meta.get_field("board_task_points").default
+
+    @classmethod
     def load(cls):
         """The one row, made with its defaults the first time it is asked for."""
         return cls.objects.get_or_create(pk=1)[0]

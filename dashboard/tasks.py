@@ -34,7 +34,7 @@ from rest_framework.views import APIView
 from .board import board_tasks, item_id
 from django.core.exceptions import ValidationError
 
-from .models import (CAPACITY_MAX, CAPACITY_MIN, MINUTES_MAX, MINUTES_MIN, POINTS_MAX, POINTS_MIN, TAG_MAX,
+from .models import (BoardClaim, PointsRule, CAPACITY_MAX, CAPACITY_MIN, MINUTES_MAX, MINUTES_MIN, POINTS_MAX, POINTS_MIN, TAG_MAX,
                      TAGS_MAX, Certificate, Task, TaskClaim, check_capacity, check_due_on)
 from .security import IsEditor
 from .session import name_of
@@ -203,8 +203,8 @@ class TaskSerializer(serializers.ModelSerializer):
 class BoardTaskSerializer(serializers.Serializer):
     """A task from the board, as it goes over the wire.
 
-    The board holds it, and this app only shows it: there is no page here, no
-    claim and no completion. The row says which board it came from and which
+    The board holds it, and this app only shows it: there is no page here. A
+    volunteer's claim on it is `claim` (see boardclaims.py). The row says which board it came from and which
     project it is on, and it carries the board's own address, so the work is
     done where the task lives. It is a task or a user story, and its `kind`
     says which."""
@@ -225,6 +225,25 @@ class BoardTaskSerializer(serializers.Serializer):
     project_name = serializers.CharField()
     modified_date = serializers.CharField()
     url = serializers.CharField()
+    claim = serializers.SerializerMethodField()
+    points = serializers.SerializerMethodField()
+
+    def get_claim(self, task):
+        """Who has taken this item here, or nothing: the claim's id, the holder's name,
+        whether it is the reader, and whether they finished it. Read from the one list
+        of claims the view made for every row, never one query per row."""
+        held = self.context.get("board_claims", {}).get(item_id(task))
+        viewer = self.context.get("viewer")
+        if held is None:
+            return None
+        mine = viewer is not None and held.user_id == viewer.id
+        # The id is only for the holder: it is what they press to finish or let go.
+        return {"id": held.pk if mine else None, "holder": name_of(held.user), "mine": mine,
+                "done": held.done_at is not None}
+
+    def get_points(self, task):
+        """What finishing it is worth: the rule's value, read once for the list."""
+        return self.context.get("board_points")
 
     def get_id(self, task):
         """The id of the row, named for where it came from, then the project,
@@ -266,6 +285,14 @@ def holders_of(tasks):
     for row in rows:
         held.setdefault(row.task_id, []).append(row)
     return held
+
+
+def board_claims_of(rows):
+    """The claims on these board rows, by item id: one query for the whole list."""
+    if not rows:
+        return {}
+    ids = [item_id(row) for row in rows]
+    return {c.item: c for c in BoardClaim.objects.filter(item__in=ids).select_related("user")}
 
 
 def past_due(task):
@@ -326,7 +353,12 @@ class TaskListView(APIView):
             "request": request,
             "holders": holders,
         }).data
-        board = BoardTaskSerializer(board_tasks(), many=True).data
+        rows = board_tasks()
+        board = BoardTaskSerializer(rows, many=True, context={
+            "viewer": request.user,
+            "board_claims": board_claims_of(rows),
+            "board_points": PointsRule.current() if rows else None,
+        }).data
         return Response({
             # The two sources are kept apart, so a reader is never shown one
             # for the other: the board's tasks first, then this app's own.
