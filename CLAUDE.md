@@ -17,14 +17,15 @@ another system owns is shown there and linked to by URL.
 | Path | What |
 |---|---|
 | `config/settings.py`, `config/settings_test.py` | Every value from the environment (django-environ); `.env` is read at startup, except under tests, where the values are fixed: SQLite in memory, no Postgres |
-| `dashboard/models.py` | The only tables: `Identity`, `App`, `NavPlace`, `DashLayout`, `OnboardingState`, `Certificate`, `Task`, `TaskClaim`, `CertificateRequest`, `Event`, `ShareablePost`, `PostShare`, `CompanyAsk`, `CompanyAskDraft` |
+| `dashboard/models.py` | The only tables: `Identity`, `App`, `NavPlace`, `DashLayout`, `OnboardingState`, `Certificate`, `Task`, `TaskClaim`, `BoardClaim`, `PointsRule`, `CertificateRequest`, `Event`, `ShareablePost`, `PostShare`, `CompanyAsk`, `CompanyAskDraft` |
 | `dashboard/cards.py` | The rules for a card: what a dashboard file says, what shows, what is left out |
 | `dashboard/views.py`, `dashboard/templatetags/` | The pages: `/`, `/d/<dashboard>/` and `/amplify/<id>/`; `element_card` renders a custom element with its `data-*` attributes |
 | `dashboard/layouts.py`, `dashboard/nav.py`, `dashboard/onboarding.py`, `dashboard/tasks.py`, `dashboard/amplify.py` | The endpoints: `/api/me/layouts/<dashboard>/`, `/api/nav/`, `/api/logout/`, `/api/me/onboarding/`, `/api/tasks/`, `/api/tasks/<id>/`, `/api/tasks/<id>/claim/`, `/api/me/certificates/`, `/api/me/certificates/<slug>/request/`, `/api/certificates/requests/<id>/issue/`, `/api/amplify/`, `/api/amplify/<id>/`, `/api/amplify/<id>/share/` |
 | `dashboard/asks.py` | The "Ask a company to help" endpoints: `/api/asks/`, `/api/asks/<id>/`, `/api/asks/<id>/draft/` |
 | `dashboard/activity.py`, `dashboard/news.py` | The "What happened" endpoints: `/api/activity/mine/` (this app's own record of the person's doings) and `/api/news/` (this app's own site posts, from Ghost) |
 | `dashboard/people.py`, `/people/`, `manage.py add_people` | Adding people: one email makes an account here (`ensure_account`), an internal user in the CRM Elm reads (Odoo JSON-RPC) and a member of the one task board project (Taiga) named by `VOLKIT_TASK_BOARD_MEMBERS_PROJECT`, or the only project in `VOLKIT_TASK_BOARD_PROJECT` (with several and none named, not added to the board). Admins (`is_staff`) only; each place off when its settings are unset. The account is made here for the team card too (`dashboard/members.py`) |
-| `dashboard/board.py` | The task board's work, read from Taiga: the listed projects, tasks and user stories, the strict projection, the time budget and the cache. No copy is kept here |
+| `dashboard/board.py` | The task board's work, read from Taiga: the listed projects, tasks and user stories, the strict projection, the time budget and the cache, and `board_item()`, one fresh read of one item. The only place that talks to the board |
+| `dashboard/boardclaims.py` | A volunteer's claim on a board item: `POST /api/board-claims/`, `POST /api/board-claims/<id>/done/`, `DELETE /api/board-claims/<id>/` |
 | `dashboard/navtools.py` | The places in the nav bar: the tools, each from a setting or from the onboarding guide's own URL |
 | `dashboard/footer.py` | The places in the page's footer: the nav places, each with an address a browser follows |
 | `dashboard/auth.py`, `dashboard/session.py`, `dashboard/security.py` | LinkedTrust sign-in, linking an account only by a verified, unique email; what the sign-in leaves in the session; `EmbedSessionAuthentication` (X-Embed, Origin), `ScriptPolicyMiddleware` (CSP) |
@@ -63,8 +64,12 @@ From baobab, as checks on a diff:
 
 - **One home per fact.** Name the system that owns the fact (contacts: the CRM; tasks: Taiga).
   If it is another system, link to it by URL; do not copy it here. The task board's tasks are
-  read, never copied: the row says what the board says, and the board's own address is on
-  the row, so the work is done where the task lives.
+  read, not copied: the row says what the board says, and the board's own address is on
+  the row, so the work is done where the task lives. The one exception, the owner's call: a
+  `BoardClaim` row keeps who took an item, its id, its title when it was taken, and when it was
+  finished and for how many points. A claim is a fact of this app (who earned what), and the
+  title is kept so the person's history reads after the board changes. Nothing else of the
+  board's work (no description, status, tags or assignee) is stored.
 - **Backends do not call each other.** No client for another backend in a backend. One
   exception, the project owner's call: adding people (`dashboard/people.py`) makes the person
   a user in the CRM and a member on the task board, so one email lets them start everywhere. VolKit reads
@@ -225,9 +230,9 @@ holds the rule and the mark on the rail, and the name is said once, not twice.
 of the projects in `VOLKIT_TASK_BOARD_PROJECT`, a comma-separated list of ids or slugs. The
 task board is Taiga: it holds the record, and this app reads it and shows what it says. It is
 a read and nothing else: no write, no credentials on the read (no `Authorization`, no
-`X-Volkit-Token`), no copy kept here beyond a short cache. A row from the board is read-only
-here: there is no claim, no completion and no page of this app's, because those belong to
-the board. `dashboard/board.py` is the read:
+`X-Volkit-Token`), no copy kept here beyond a short cache. A row from the board has no page
+of this app's, and the work is done on the board. A volunteer can take a row on here and say
+they finished it (see "Board claims" below). `dashboard/board.py` is the read:
 
 - Each project is read on its own, by its number: `GET {VOLKIT_TASK_BOARD_URL}/api/v1/tasks`
   and `/api/v1/userstories` with `project=<id>&page_size=100`, following `X-Pagination-Next`.
@@ -258,6 +263,30 @@ the board. `dashboard/board.py` is the read:
   The settings: `VOLKIT_TASK_BOARD_URL`, `VOLKIT_TASK_BOARD_PROJECT`, `VOLKIT_TASK_BOARD_TAG`,
   `VOLKIT_TASK_BOARD_MEMBERS_PROJECT`, and `VOLKIT_TASK_BOARD_WEB_URL` for an item's page when
   there is one.
+
+**Board claims** (`dashboard/boardclaims.py`, table `BoardClaim`, singleton `PointsRule`):
+- A claim is `(user, item, title, claimed_at, done_at, points)`. `item` is the row's id,
+  `board:<slug>:<kind>:<ref>`, checked by a strict pattern; only projects in
+  `VOLKIT_TASK_BOARD_PROJECT` can be claimed. One holder per item (`UNIQUE(item)`): another
+  person gets 409 with the holder's name; the same person again is the same claim.
+- A claim is made only on an item the current `board_tasks()` read shows open. The board is never
+  written to.
+- "I finished it": one fresh read of that item (`board_item()`: not cached, 5 s in all, no
+  credentials, description never read or logged). Closed (`is_closed` true, or the status's
+  `is_closed` true) sets `done_at` and `points` in one transaction. Still open: 409. Unreadable,
+  404, timeout, another item's answer: 503, nothing awarded. Who closed it on the board does not
+  matter.
+- No undo. The holder may let go of an unfinished claim (the row is deleted); a finished claim is
+  deleted by nobody, only by the account's deletion (the admin refuses too).
+- Points: `PointsRule.board_task_points` (one row, pk=1, 1 to 100, default 1, admin change only).
+  A claim keeps the value it had when finished. `points.total` = finished `TaskClaim` +
+  finished `BoardClaim`.
+- Rows in `/api/tasks/` carry `claim` (`null`, or `holder`, `mine`, `done`, and `id` for the
+  holder only) and `points`. A person's finished claims show in `/api/activity/mine/` as
+  "Finished a board task".
+- Board settings unset: the endpoints answer 404 and no row has a claim control.
+- The closed shape of a board item has not been seen on the real board; the code accepts both
+  `is_closed` and `status_extra_info.is_closed`, and nothing else counts as closed.
 
 **"Added here"** holds this app's own list: the extra, urgent task the board does not
 carry. An editor (the staff of this app, `is_staff`) writes it; a volunteer reads it,
