@@ -135,11 +135,11 @@ test('a date that cannot be read is no date', async () => {
 
 // Mount with a kit of the test's own, so what the card sends is written down
 // and the server's answer is the test's to give.
-async function mountAsking({ rows, answer }) {
+async function mountAsking({ rows, answer, linkedtrust }) {
   const sent = [];
   let release;
   const kit = {
-    getJSON: () => Promise.resolve({ certificates: rows }),
+    getJSON: () => Promise.resolve({ certificates: rows, ...(linkedtrust === undefined ? {} : { linkedtrust }) }),
     post: (host, path, body) => {
       sent.push({ path, body });
       return new Promise((resolve, reject) => {
@@ -404,4 +404,41 @@ test('the level names the card writes are the server`s', async () => {
     assert.ok(models.includes(`"${slug}": "${label}"`), slug);
     assert.ok(SOURCE.includes(`${slug}: '${label}'`), slug);
   }
+});
+
+// --- The line about LinkedTrust, before the person asks --------------------------
+
+const CONSENT = 'When issued, this will be verified publicly on LinkedTrust: your LinkedTrust ID, the level and the date. No name, no email.';
+
+test('with LinkedTrust on, a level request is followed by the line that says what is published', async () => {
+  const { host } = await mountAsking({ linkedtrust: true, rows: [aLevelled({
+    state: 'ready', level: 'gold', level_label: 'Gold', next_level: 'platinum', progress: 13, target: 30 })] });
+  assert.equal(text(host, '.cert-consent'), CONSENT);
+  const order = host.querySelector('.cert-action').children.map((child) => child.className);
+  assert.deepEqual(order.slice(0, 2), ['btn cert-request', 'cert-consent']);
+});
+
+test('a certificate with no level gets the line without the level', async () => {
+  const { host } = await mountAsking({ linkedtrust: true, rows: [{ ...TASKS, state: 'ready' }] });
+  assert.equal(text(host, '.cert-consent'),
+    'When issued, this will be verified publicly on LinkedTrust: your LinkedTrust ID, the date. No name, no email.');
+});
+
+test('the line is not there when the server does not say LinkedTrust is on', async () => {
+  for (const linkedtrust of [undefined, false, 'yes', 1, null]) {
+    const { host } = await mountAsking({ linkedtrust, rows: [{ ...TASKS, state: 'ready' }] });
+    assert.equal(host.querySelector('.cert-consent'), null, String(linkedtrust));
+    assert.ok(host.querySelector('.cert-request'));
+  }
+});
+
+test('the line is not there where there is no button to press', async () => {
+  for (const state of ['in_progress', 'requested', 'issued']) {
+    const { host } = await mountAsking({ linkedtrust: true, rows: [{ ...TASKS, state, link: 'https://certs.example/a', issued_at: '2026-03-04T10:00:00Z' }] });
+    assert.equal(host.querySelector('.cert-consent'), null, state);
+  }
+});
+
+test('the line is written as text', async () => {
+  assert.equal(/innerHTML|insertAdjacentHTML|outerHTML/.test(SOURCE), false);
 });
