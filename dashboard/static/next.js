@@ -381,9 +381,10 @@
         chips.push(chip(task.project_name ? kind + ' · ' + task.project_name : kind));
       }
       if (task.status) chips.push(chip(task.status));
+      // A row made from the person's own claim knows nothing of the board's assignee.
       if (task.assignee && task.assignee.name) {
         chips.push(chip('With ' + task.assignee.name));
-      } else {
+      } else if (!task.not_listed) {
         chips.push(chip('Nobody yet'));
       }
       (task.tags || []).forEach(function (tag) { chips.push(chip(tag)); });
@@ -438,6 +439,14 @@
         var who = task.claim.holder || 'another volunteer';
         held.textContent = task.claim.done ? 'Done by ' + who : 'Held by ' + who;
         row.appendChild(held);
+      }
+      if (task.not_listed && task.claim && task.claim.mine && !task.claim.done) {
+        // The board lists open work only, so this is no longer in its list. It may be
+        // closed: the press asks the board, and only a closed item earns the points.
+        var unlisted = document.createElement('p');
+        unlisted.className = 'next-note next-unlisted';
+        unlisted.textContent = 'The board no longer lists this as open. Press "I finished it" and the board is checked.';
+        row.appendChild(unlisted);
       }
       if (task.note) {
         var note = document.createElement('p');
@@ -680,6 +689,11 @@
         .then(function () {
           task.claim = null;
           task.note = '';
+          // A row made from the claim is not in the board's open list, so once it is
+          // let go there is nothing left to show.
+          if (task.not_listed) {
+            host.boardTasks = host.boardTasks.filter(function (one) { return one !== task; });
+          }
           host.say('The task is free again.');
           host.paint();
         })

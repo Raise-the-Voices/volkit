@@ -1225,3 +1225,81 @@ test('a name is shown as text, never as markup', async () => {
 test('next.js writes no markup into the page for the board claim', () => {
   assert.equal(/innerHTML|insertAdjacentHTML/.test(SOURCE), false);
 });
+
+
+// --- a claim whose item the board no longer lists as open -------------------
+
+function unlistedRow(over) {
+  return aBoardTask(Object.assign({
+    id: 'board:sudan:task:9', title: 'Call the clinic', description: '', status: '', project_name: '',
+    assignee: {}, tags: [], story_ref: null, story_subject: '', modified_date: '', url: '',
+    points: 2, not_listed: true, claim: { id: 44, holder: 'Ann', mine: true, done: false },
+  }, over));
+}
+
+test('a claim the board no longer lists says so and offers I finished it and Let it go', async () => {
+  const { host } = await mount({ answer: anAnswer([], { board_tasks: [unlistedRow()] }) });
+  const row = rowOf(host, 'board:sudan:task:9');
+  assert.equal(row.querySelector('.next-task-title').textContent, 'Call the clinic');
+  assert.equal(row.querySelector('.next-unlisted').textContent,
+    'The board no longer lists this as open. Press "I finished it" and the board is checked.');
+  assert.ok(buttonNamed(row, 'I finished it'));
+  assert.ok(buttonNamed(row, 'Let it go'));
+  assert.equal(buttonNamed(row, 'Claim this task'), null);
+});
+
+test('that row does not claim that nobody has the task', async () => {
+  const { host } = await mount({ answer: anAnswer([], { board_tasks: [unlistedRow()] }) });
+  const chips = host.querySelectorAll('.next-chip').map((c) => c.textContent);
+  assert.equal(chips.includes('Nobody yet'), false);
+  assert.ok(chips.includes('Worth 2 points'));
+});
+
+test('pressing I finished it on that row asks the server about the claim', async () => {
+  const { host, kit } = await mount({
+    answer: anAnswer([], { board_tasks: [unlistedRow()] }),
+    respond: () => Promise.resolve({ status: 200, data: { id: 44, done: true, points: 2 } }),
+  });
+  buttonNamed(host, 'I finished it').click();
+  await settle();
+  assert.deepEqual(JSON.parse(JSON.stringify(kit.written)), [{ method: 'POST', path: '/api/board-claims/44/done/', body: {} }]);
+  const row = rowOf(host, 'board:sudan:task:9');
+  assert.equal(row.querySelector('.next-done-note').textContent, 'Done');
+  assert.equal(row.querySelector('.next-unlisted'), null, 'the line about the list stays after the finish');
+});
+
+test('the board still showing it open says so and keeps the row', async () => {
+  const { host } = await mount({
+    answer: anAnswer([], { board_tasks: [unlistedRow()] }),
+    respond: () => refused(409, { detail: 'The board still shows it open.' }),
+  });
+  buttonNamed(host, 'I finished it').click();
+  await settle();
+  const row = rowOf(host, 'board:sudan:task:9');
+  assert.equal(row.querySelector('.next-note').textContent !== '', true);
+  assert.ok(row.querySelectorAll('.next-note').some((n) => n.textContent === 'The board still shows it open.'));
+  assert.ok(buttonNamed(row, 'I finished it'));
+});
+
+test('Let it go on that row frees it and the row leaves the list', async () => {
+  const { host } = await mount({
+    answer: anAnswer([], { board_tasks: [unlistedRow()] }),
+    respond: () => Promise.resolve({ status: 204, data: null }),
+  });
+  buttonNamed(host, 'Let it go').click();
+  await settle();
+  assert.equal(rowOf(host, 'board:sudan:task:9'), null);
+  assert.equal(buttonNamed(host, 'Claim this task'), null, 'a row the board does not list offers a claim');
+});
+
+test('the Read more count counts these rows with the others', async () => {
+  const { host } = await mount({
+    answer: anAnswer([aTask()], {
+      board_tasks: [aBoardTask({ claim: null, points: 1 }), unlistedRow(), unlistedRow({ id: 'board:sudan:task:10', claim: { id: 45, holder: 'Ann', mine: true, done: false } })],
+    }),
+  });
+  const more = buttonNamed(host, 'Read more (2 more)');
+  assert.ok(more, 'the count does not match the rows held back: ' + host.querySelectorAll('button').map((b) => b.textContent).join(' / '));
+  more.click();
+  assert.equal(rows(host).length, 4);
+});
