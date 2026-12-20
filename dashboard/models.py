@@ -380,7 +380,8 @@ def web_link(value):
 class CertificateRequest(models.Model):
     """That one person asked for one certificate, and whether the staff issued it.
 
-    One row per person and certificate. It is open until the staff issue it: the
+    One row per person, certificate and level (a certificate without levels has the
+    one level ""). It is open until the staff issue it: the
     issue is the time and the person who did it, and the link to the certificate
     wherever it lives. Nothing is uploaded or copied here, only the link. An
     issued row is a recorded fact: it is read, never worked out again."""
@@ -393,10 +394,14 @@ class CertificateRequest(models.Model):
                                   related_name="certificates_issued")
     link = models.URLField(max_length=CERT_LINK_MAX, blank=True, validators=[web_link],
                            help_text="Where the certificate is. Set when it is issued.")
+    level = models.CharField(
+        max_length=len(max(LEVELS, key=len)), blank=True, default="",
+        choices=[(name, LEVEL_LABELS[name]) for name in LEVELS],
+        help_text="The level asked for, when the certificate has levels. Empty when it has none.")
 
     class Meta:
         constraints = [
-            models.UniqueConstraint(fields=["user", "certificate"], name="uniq_certificate_request"),
+            models.UniqueConstraint(fields=["user", "certificate", "level"], name="uniq_certificate_level_request"),
             models.CheckConstraint(
                 condition=(models.Q(issued_at__isnull=True, link="")
                            | (models.Q(issued_at__isnull=False) & ~models.Q(link=""))),
