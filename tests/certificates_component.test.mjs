@@ -421,7 +421,7 @@ test('with LinkedTrust on, a level request is followed by the line that says wha
 test('a certificate with no level gets the line without the level', async () => {
   const { host } = await mountAsking({ linkedtrust: true, rows: [{ ...TASKS, state: 'ready' }] });
   assert.equal(text(host, '.cert-consent'),
-    'When issued, this will be verified publicly on LinkedTrust: your LinkedTrust ID, the date. No name, no email.');
+    'When issued, this will be verified publicly on LinkedTrust: your LinkedTrust ID, the certificate\'s name and the date. No name, no email.');
 });
 
 test('the line is not there when the server does not say LinkedTrust is on', async () => {

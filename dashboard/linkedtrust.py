@@ -36,6 +36,31 @@ MESSAGE_MAX = 200
 CLAIM_ID = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 
 
+# What a claim says about a person, in the words a volunteer reads before they ask, and the
+# payload field that carries each. The card's note and the staff page's hint are written from
+# these words (tests/test_linkedtrust_consent.py holds them to each other and to `publish`),
+# so what is promised is what is sent.
+FACT_ID = "your LinkedTrust ID"
+FACT_LEVEL = "the level"
+FACT_CERTIFICATE = "the certificate's name"
+FACT_DATE = "the date"
+FIELD_OF = {FACT_ID: "subject", FACT_LEVEL: "object", FACT_CERTIFICATE: "object", FACT_DATE: "effectiveDate"}
+# The payload fields that say nothing about the person: what kind of claim it is, how it is
+# known, who says it, and the sentence that repeats the level or certificate already counted above.
+CONSTANT_FIELDS = {"claim", "statement", "sourceURI", "howKnown", "confidence"}
+
+
+def facts(levelled):
+    """What a claim for this kind of certificate carries about the person."""
+    return (FACT_ID, FACT_LEVEL if levelled else FACT_CERTIFICATE, FACT_DATE)
+
+
+def note(levelled):
+    """The sentence shown to a volunteer before they ask (dashboard/static/certificates.js)."""
+    a, b, c = facts(levelled)
+    return f"When issued, this will be verified publicly on LinkedTrust: {a}, {b} and {c}. No name, no email."
+
+
 class LinkedTrustError(Exception):
     """Publishing failed. The message is short, fit to show staff, and has no secret."""
 
