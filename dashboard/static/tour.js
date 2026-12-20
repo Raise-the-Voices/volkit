@@ -47,6 +47,8 @@
       body: 'A starting point for a note to a company. Change it into your own words before you send it.' },
     { card: 'activity-news', title: 'What happened',
       body: 'News from Raise the Voices, and a record of what you have done here.' },
+    { card: 'resources', title: 'Helpful resources',
+      body: 'Guides to read when you are not sure what to do or where to find something.' },
     { card: 'events', title: 'Upcoming events',
       body: 'Talks and meetings coming up, in one place.' },
   ];

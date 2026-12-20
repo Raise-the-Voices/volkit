@@ -1079,3 +1079,14 @@ a.act-title:hover { text-decoration: underline; }
 .tour-actions .tour-skip { margin-right: auto; }
 .tour-actions button:disabled { opacity: 0.5; cursor: default; }
 .tour-on { outline: calc(var(--theme-focus-ring) * 2) solid var(--theme-accent); outline-offset: var(--theme-space-4); border-radius: var(--theme-radius-card); scroll-margin-top: var(--theme-space-48); }
+
+/* The "Helpful resources" card: a short list of guides, each a link and a note. */
+.resources-head { display: flex; align-items: baseline; gap: var(--theme-space-10); flex-wrap: wrap; }
+.resources-heading { margin: 0; font: var(--theme-weight-bold) var(--theme-size-section)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-tight); }
+.resources-sub { font: var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
+.resources-list { list-style: none; margin: var(--theme-space-12) 0 0; padding: 0; display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--theme-space-12) var(--theme-space-24); }
+.resources-item { display: grid; gap: var(--theme-space-2); align-content: start; }
+.resources-link { font: var(--theme-weight-bold) var(--theme-size-body)/var(--theme-leading) var(--theme-font-body); color: var(--theme-accent-deep); text-decoration: none; justify-self: start; }
+.resources-link:hover { text-decoration: underline; }
+.resources-link:focus-visible { outline: var(--theme-focus-ring) solid var(--theme-accent); outline-offset: var(--theme-focus-ring); }
+.resources-note { font: var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }

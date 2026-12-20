@@ -1,0 +1,23 @@
+{% comment %}
+The "Helpful resources" card: the guides and links a volunteer is pointed to, so a
+new person knows where to read first. The list is this app's own file
+(dashboard/resources.json); each link goes to where the thing lives.
+
+The card is not on the page when the list is empty.
+{% endcomment %}
+{% if resources %}
+<section class="card resources-section" data-card="{{ card.id }}" data-w="{{ card.w }}" aria-labelledby="resources-heading">
+  <div class="resources-head">
+    <h2 class="resources-heading" id="resources-heading">Helpful resources</h2>
+    <span class="resources-sub">guides to read when you are not sure</span>
+  </div>
+  <ul class="resources-list">
+    {% for r in resources %}
+    <li class="resources-item">
+      <a class="resources-link" href="{{ r.url }}" target="_blank" rel="noopener noreferrer">{{ r.label }}</a>
+      {% if r.note %}<span class="resources-note">{{ r.note }}</span>{% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
