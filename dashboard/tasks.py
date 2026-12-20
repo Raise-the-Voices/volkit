@@ -21,6 +21,7 @@ finished carries the time it was finished at: that is what the staff read.
 
 from django.conf import settings
 from django.db import transaction
+from django.db.models import Q
 from django.http import Http404
 from django.shortcuts import get_object_or_404
 from django.urls import path, reverse
@@ -31,7 +32,8 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from .board import board_tasks, item_id
+from .board import board_tasks, item_id, parse_item
+from .boardclaims import board_is_on
 from django.core.exceptions import ValidationError
 
 from .models import (BoardClaim, PointsRule, CAPACITY_MAX, CAPACITY_MIN, MINUTES_MAX, MINUTES_MIN, POINTS_MAX, POINTS_MIN, TAG_MAX,
@@ -227,6 +229,12 @@ class BoardTaskSerializer(serializers.Serializer):
     url = serializers.CharField()
     claim = serializers.SerializerMethodField()
     points = serializers.SerializerMethodField()
+    not_listed = serializers.SerializerMethodField()
+
+    def get_not_listed(self, task):
+        """True for a row made from the viewer's own claim, because the board no
+        longer lists the item as open (it may be closed). False for a listed row."""
+        return bool(task.get("not_listed"))
 
     def get_claim(self, task):
         """Who has taken this item here, or nothing: the claim's id, the holder's name,
@@ -287,12 +295,36 @@ def holders_of(tasks):
     return held
 
 
-def board_claims_of(rows):
-    """The claims on these board rows, by item id: one query for the whole list."""
-    if not rows:
-        return {}
+def board_claims_of(rows, viewer=None):
+    """The claims that matter to a list of board rows, in one query.
+
+    Two kinds: the claims on the listed rows (by item id, anyone's), and the viewer's
+    own unfinished claims, wherever their item is. Returns the claims by item id and
+    the viewer's unfinished claims whose item is not in the list."""
     ids = [item_id(row) for row in rows]
-    return {c.item: c for c in BoardClaim.objects.filter(item__in=ids).select_related("user")}
+    wanted = Q(item__in=ids)
+    if viewer is not None:
+        wanted |= Q(user=viewer, done_at__isnull=True)
+    claims = list(BoardClaim.objects.filter(wanted).select_related("user")) if (ids or viewer) else []
+    by_item = {c.item: c for c in claims if c.item in set(ids)}
+    unlisted = [c for c in claims if viewer is not None and c.user_id == viewer.id
+                and c.done_at is None and c.item not in by_item]
+    return by_item, unlisted
+
+
+def unlisted_row(claim):
+    """A board row made from a claim, for an item the board no longer lists as open.
+
+    Only what was kept (the item id and the title then) and what the id says (project,
+    kind, number): nothing is read from the board. `not_listed` says it is not from the list."""
+    parsed = parse_item(claim.item)
+    if parsed is None:
+        return None
+    slug, kind, ref = parsed
+    return {"ref": ref, "kind": kind, "project_slug": slug, "project_name": "", "title": claim.title,
+            "description": "", "status": "", "is_closed": False, "finished_date": "", "assignee": {},
+            "tags": [], "story_ref": None, "story_subject": "", "modified_date": "", "url": "",
+            "not_listed": True}
 
 
 def past_due(task):
@@ -354,10 +386,16 @@ class TaskListView(APIView):
             "holders": holders,
         }).data
         rows = board_tasks()
-        board = BoardTaskSerializer(rows, many=True, context={
+        # The board lists open items only. A claim of this viewer's whose item is no
+        # longer listed (the holder closed it on the board) keeps a row, after the
+        # listed ones, so the finish can be proven; nobody else's claim ever does.
+        on = board_is_on()
+        claims, unlisted = board_claims_of(rows, request.user) if on else ({}, [])
+        extra = [row for row in map(unlisted_row, unlisted) if row is not None]
+        board = BoardTaskSerializer(rows + extra, many=True, context={
             "viewer": request.user,
-            "board_claims": board_claims_of(rows),
-            "board_points": PointsRule.current() if rows else None,
+            "board_claims": {**claims, **{c.item: c for c in unlisted}},
+            "board_points": PointsRule.current() if (rows or extra) else None,
         }).data
         return Response({
             # The two sources are kept apart, so a reader is never shown one

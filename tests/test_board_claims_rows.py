@@ -100,14 +100,15 @@ def test_the_claims_of_a_long_list_cost_the_queries_of_a_short_one(client, perso
     assert count(client, big) == count(client, small)
 
 
-def test_a_list_of_no_board_rows_costs_no_more_than_before(client, person):
+def test_a_list_of_no_board_rows_costs_one_query_more_than_with_the_board_off(client, person):
     client.force_login(person)
-    assert count(client, []) == 3
+    assert count(client, []) == 4
 
 
-def test_a_list_of_board_rows_costs_two_queries_more_than_none(client, person):
+def test_a_list_of_board_rows_costs_one_query_more_than_none(client, person):
+    """The points rule is read once when there are rows; the claims are one query either way."""
     client.force_login(person)
-    assert count(client, [listed()]) == count(client, []) + 2
+    assert count(client, [listed()]) == count(client, []) + 1
 
 
 # --- What happened. ----------------------------------------------------------
@@ -137,3 +138,104 @@ def test_the_nav_total_counts_a_board_finish(client, person):
     BoardClaim.objects.create(user=person, item=ITEM, title="t", done_at=timezone.now(), points=4)
     client.force_login(person)
     assert client.get("/api/nav/").json()["me"]["points"] == 4
+
+
+# --- A claim whose item the board no longer lists as open. -------------------
+
+def test_a_claim_whose_item_closed_still_has_a_row_to_press_done_on(client, person):
+    """The board lists open items only. Once the holder closes theirs it leaves the
+    list, and with it the only button that proves the finish."""
+    held = BoardClaim.objects.create(user=person, item=ITEM, title="Confirm with Jihad")
+    client.force_login(person)
+    got = rows(client, [])
+    assert [r["id"] for r in got] == [ITEM], "the holder has no row for the claim"
+    assert got[0]["claim"]["id"] == held.pk
+
+
+def test_the_holder_gets_a_row_made_from_the_claim(client, person):
+    held = BoardClaim.objects.create(user=person, item=ITEM, title="Confirm with Jihad")
+    PointsRule.objects.update_or_create(pk=1, defaults={"board_task_points": 3})
+    client.force_login(person)
+    row = rows(client, [])[0]
+    assert row["id"] == ITEM and row["title"] == "Confirm with Jihad"
+    assert (row["kind"], row["project_slug"], row["source"]) == ("task", "sudan", "board")
+    assert row["claim"] == {"id": held.pk, "holder": "a@example.com", "mine": True, "done": False}
+    assert row["points"] == 3 and row["not_listed"] is True
+    assert row["description"] == "" and row["url"] == "" and row["assignee"] == {}
+
+
+def test_a_story_claim_reads_its_kind_from_the_id(client, person):
+    BoardClaim.objects.create(user=person, item="board:sudan:story:9", title="Plan")
+    client.force_login(person)
+    row = rows(client, [])[0]
+    assert (row["kind"], row["id"]) == ("story", "board:sudan:story:9")
+
+
+def test_a_listed_row_is_not_not_listed(client, person):
+    client.force_login(person)
+    assert rows(client, [listed()])[0]["not_listed"] is False
+
+
+def test_a_claim_that_is_listed_is_one_row_and_not_two(client, person):
+    BoardClaim.objects.create(user=person, item=ITEM, title="t")
+    client.force_login(person)
+    got = rows(client, [listed()])
+    assert [(r["id"], r["not_listed"]) for r in got] == [(ITEM, False)]
+
+
+def test_the_claim_rows_come_after_the_listed_ones(client, person):
+    BoardClaim.objects.create(user=person, item="board:sudan:task:99", title="t")
+    client.force_login(person)
+    assert [r["id"] for r in rows(client, [listed()])] == [ITEM, "board:sudan:task:99"]
+
+
+def test_nobody_else_s_claim_gets_a_row(client, person, other):
+    BoardClaim.objects.create(user=other, item=ITEM, title="t")
+    client.force_login(person)
+    assert rows(client, []) == []
+
+
+def test_a_finished_claim_gets_no_row(client, person):
+    BoardClaim.objects.create(user=person, item=ITEM, title="t", done_at=timezone.now(), points=1)
+    client.force_login(person)
+    assert rows(client, []) == []
+
+
+def test_a_claim_with_an_id_that_is_not_a_row_id_gets_no_row(client, person):
+    BoardClaim.objects.create(user=person, item="local:4", title="t")
+    client.force_login(person)
+    assert rows(client, []) == []
+
+
+@pytest.mark.parametrize("setting", [{"VOLKIT_TASK_BOARD_URL": ""}, {"VOLKIT_TASK_BOARD_PROJECT": ""}])
+def test_with_the_board_unset_there_are_no_such_rows(client, person, setting):
+    BoardClaim.objects.create(user=person, item=ITEM, title="t")
+    client.force_login(person)
+    cache.clear()
+    with override_settings(**{**ON, **setting}), mock.patch("urllib.request.urlopen", Board([])):
+        assert client.get(LIST).json()["board_tasks"] == []
+
+
+def test_the_rows_of_claims_cost_no_query_each(client, person):
+    client.force_login(person)
+    BoardClaim.objects.create(user=person, item="board:sudan:task:90", title="t")
+    small = count(client, [listed()])
+    for n in range(91, 111):
+        BoardClaim.objects.create(user=person, item=f"board:sudan:task:{n}", title="t")
+    assert count(client, [listed()]) == small
+
+
+def test_the_holder_finishes_from_the_row_after_the_item_closed(client, person):
+    """The whole path: the item leaves the open list, the row is still there, and the
+    press on it is proven by the board."""
+    from test_board_claims import closed, finish
+    held = BoardClaim.objects.create(user=person, item=ITEM, title="t")
+    client.force_login(person)
+    row = rows(client, [])[0]
+    assert row["claim"]["id"] == held.pk
+    cache.clear()
+    with override_settings(**ON), mock.patch("urllib.request.urlopen", Board([], by_ref=closed())):
+        assert finish(client, row["claim"]["id"]).status_code == 200
+    held.refresh_from_db()
+    assert held.done_at is not None and held.points == 1
+    assert rows(client, []) == []
