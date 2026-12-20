@@ -1,0 +1,103 @@
+// The staff's list of certificate requests, exercised as the staff use it: the button
+// says what pressing it will do, and an answer from the server is shown as text.
+//
+// Run it with: node --test tests/certificate_requests.test.mjs
+
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
+import vm from 'node:vm';
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
+const SOURCE = readFileSync(join(ROOT, 'dashboard/static/certificate_requests.js'), 'utf8');
+
+// A form with the parts the script reads. `publish`: the form carries data-publish.
+function page({ publish, label, answer }) {
+  const listeners = {};
+  const sent = [];
+  const input = {
+    name: 'link', value: '',
+    addEventListener(type, fn) { input.on = fn; },
+  };
+  const button = { className: 'creq-submit', textContent: label, disabled: false };
+  const error = { textContent: '', hidden: true };
+  const token = { value: 'csrf' };
+  const form = {
+    getAttribute: (name) => (name === 'data-issue' ? '7' : null),
+    hasAttribute: (name) => name === 'data-publish' && publish,
+    addEventListener(type, fn) { listeners[type] = fn; },
+    querySelector(selector) {
+      if (selector === '.creq-submit') return button;
+      if (selector === 'input[name="link"]') return input;
+      if (selector === '.creq-error') return error;
+      if (selector.startsWith('input[name="csrf')) return token;
+      return null;
+    },
+  };
+  const context = {
+    document: { querySelectorAll: () => [form] },
+    window: { location: { reload() { context.reloaded = true; } } },
+    reloaded: false,
+    JSON,
+    encodeURIComponent,
+    fetch(url, options) {
+      sent.push({ url, options });
+      return Promise.resolve({
+        ok: answer.status < 400, status: answer.status,
+        text: () => Promise.resolve(JSON.stringify(answer.body)),
+      });
+    },
+  };
+  vm.runInNewContext(SOURCE, context);
+  return { form, input, button, error, listeners, sent, context };
+}
+
+const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+test('with LinkedTrust on, an empty link says Issue and publish and a pasted one says Issue', () => {
+  const p = page({ publish: true, label: 'Issue and publish', answer: { status: 200, body: {} } });
+  p.input.value = 'https://certs.example/a';
+  p.input.on();
+  assert.equal(p.button.textContent, 'Issue');
+  p.input.value = '   ';
+  p.input.on();
+  assert.equal(p.button.textContent, 'Issue and publish');
+});
+
+test('with LinkedTrust off, the button keeps its words and nothing listens to the input', () => {
+  const p = page({ publish: false, label: 'Issue', answer: { status: 200, body: {} } });
+  assert.equal(p.input.on, undefined);
+  assert.equal(p.button.textContent, 'Issue');
+});
+
+test('an empty link is sent as empty, so the server publishes', async () => {
+  const p = page({ publish: true, label: 'Issue and publish', answer: { status: 200, body: {} } });
+  p.listeners.submit({ preventDefault() {} });
+  await settle();
+  assert.equal(p.sent[0].url, '/api/certificates/requests/7/issue/');
+  assert.deepEqual(JSON.parse(p.sent[0].options.body), { link: '' });
+  assert.equal(p.context.reloaded, true);
+});
+
+for (const [status, body, words] of [
+  [502, { detail: 'LinkedTrust did not sign the claim' }, 'LinkedTrust did not sign the claim'],
+  [409, { detail: 'This certificate was already issued.' }, 'This certificate was already issued.'],
+  [400, { link: 'Use a link that starts with http:// or https://.' }, 'Use a link that starts with http:// or https://.'],
+  [500, null, 'It was not issued. Try again.'],
+]) {
+  test(`a ${status} answer is shown as words and the button works again`, async () => {
+    const p = page({ publish: true, label: 'Issue and publish', answer: { status, body } });
+    p.listeners.submit({ preventDefault() {} });
+    await settle();
+    assert.equal(p.error.textContent, words);
+    assert.equal(p.error.hidden, false);
+    assert.equal(p.button.disabled, false);
+    assert.equal(p.context.reloaded, false);
+  });
+}
+
+test('the answer is written as text, never as markup', () => {
+  assert.equal(/innerHTML|insertAdjacentHTML|outerHTML/.test(SOURCE), false);
+});
