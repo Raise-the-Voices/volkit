@@ -70,11 +70,27 @@ class TaskAdmin(admin.ModelAdmin):
     list_editable = ("order", "active")
     list_filter = ("certificate", "event")
     search_fields = ("title", "description", "team")
+    actions = ["archive"]
+
+    @admin.action(description="Archive selected tasks")
+    def archive(self, request, queryset):
+        """Take tasks off the board without losing who finished them. A task
+        with a claim cannot be deleted, so this is how it is retired."""
+        archived = queryset.filter(active=True).update(active=False)
+        self.message_user(request, f"{archived} task{'' if archived == 1 else 's'} archived.")
 
 
 @admin.register(TaskClaim)
 class TaskClaimAdmin(admin.ModelAdmin):
     list_display = ("user", "task", "created_at", "completed_at")
+
+    def has_delete_permission(self, request, obj=None):
+        """A finished claim is the record of the work: points and certificate
+        progress are read from it, so it is not deleted here. An unfinished
+        claim is only a hold on a task and can still be removed."""
+        if obj is not None and obj.completed_at is not None:
+            return False
+        return super().has_delete_permission(request, obj)
 
 
 @admin.register(ShareablePost)

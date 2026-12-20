@@ -7,6 +7,7 @@ from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.contrib.auth.views import redirect_to_login
 from django.core.exceptions import PermissionDenied
+from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 
@@ -192,6 +193,11 @@ def task_page(request, pk):
         return redirect_to_login(request.get_full_path(), "/auth/login/")
     task = get_object_or_404(Task, pk=pk)
     claims = list(TaskClaim.objects.filter(task=task).select_related("user"))
+    # An archived task is not offered any more. It opens only for someone who
+    # holds a claim on it, so they can still read what they did; for anyone
+    # else it is not there.
+    if not task.active and not any(c.user_id == request.user.id for c in claims):
+        raise Http404
     stand = standing(task, claims, request.user)
     group = task.capacity > 1
     # A task of one place says who holds it. A task of several says no name.
@@ -212,8 +218,10 @@ def task_page(request, pk):
         "is_holder": is_holder,
         "is_held": claim is not None,
         "is_done": stand["completed"],
-        "status": (group_status(is_holder, stand["completed"], stand["full"]) if group
-                   else task_status(claim, holder_name, is_holder)),
+        "archived": not task.active,
+        "status": ("This task is archived. " if not task.active else "") + (
+            group_status(is_holder, stand["completed"], stand["full"]) if group
+            else task_status(claim, holder_name, is_holder)),
         "board_host": url_host(task.url),
         "board_url": board_url(),
         # The certificate the task counts toward, and the volunteer's own
@@ -274,16 +282,18 @@ def certificate_requests_page(request):
 
 
 def completion_delete(request, pk):
-    """Take a task off the board: the staff's own way of removing a done task.
+    """Take a task off the board: the staff's own way of retiring a done task.
 
-    The task goes, and the claim with it. A form posts here; the page it comes
-    from is the staff's list of what has been done."""
+    The task is archived (`active=False`), not deleted: nobody is offered it any
+    more, and the claim stays, so what was finished still counts toward points
+    and a certificate. A form posts here; the page it comes from is the staff's
+    list of what has been done."""
     if not request.user.is_authenticated:
         return redirect_to_login(request.get_full_path(), "/auth/login/")
     if not request.user.is_staff:
         raise PermissionDenied
     claim = get_object_or_404(TaskClaim, pk=pk)
-    claim.task.delete()
+    Task.objects.filter(pk=claim.task_id).update(active=False)
     return redirect("task-completions")
 
 

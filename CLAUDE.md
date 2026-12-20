@@ -308,7 +308,12 @@ no date says nothing of one.
 A task that has been marked as done counts toward the certificate the editor chose for it
 (`Task.certificate`, empty: none): the certificate is for work that was finished, not for
 work that was taken on. The staff see what has been done on `/tasks/completions/`, and can
-take a task off the board from there.
+take a task off the board from there: that archives it (`active=False`), it does not delete it.
+A task that has a claim, finished or not, is never deleted (`TaskClaim.task` is `PROTECT`; the
+editor's `DELETE /api/tasks/<id>/` answers `200 {"archived": true}` for it, and a task nobody
+took is still deleted). An archived task is off the list and cannot be claimed or finished; its
+page and `GET /api/tasks/<id>/` open only for someone who holds a claim on it, and answer 404
+to anyone else. A finished claim is never lost, so points and progress never go down.
 
 ## The certificates
 
@@ -318,7 +323,7 @@ ticked every step. It has no button: the team issues it in the volunteer Slack.
 Every other certificate is a `Certificate` row an admin edits in the Django admin: its name,
 `tasks_required` (how many of its tasks a volunteer finishes) and whether it is offered. There
 is no number in the code. A person's progress is their finished claims of tasks that point at
-the certificate, capped at that number; deleting the task or taking back the done lowers it.
+the certificate, capped at that number; only taking back the done lowers it (an archived task's finish still counts).
 
 At the number the row is `ready` and the card shows "Request certificate". The server decides
 (`POST /api/me/certificates/<slug>/request/`: 409 below the number, and 409 for a second ask),
@@ -328,7 +333,7 @@ paste a link to the certificate wherever it lives (http or https, at most `CERT_
 press Issue (`POST /api/certificates/requests/<id>/issue/`). Only the link, `issued_at` and
 `issued_by` are kept; nothing is uploaded and nobody is emailed. The row then reads `issued`
 with the link. Issued is read from the request row, never worked out again, so a task that is
-deleted or taken back later does not take it away. The row's states are `in_progress`,
+archived or taken back later does not take it away. The row's states are `in_progress`,
 `ready`, `requested`, `issued`; the card hides when nothing is started and nothing is asked.
 
 Staff also get a card in the sidebar under Getting started: "N certificate requests waiting"

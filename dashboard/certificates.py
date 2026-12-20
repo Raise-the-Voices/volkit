@@ -10,7 +10,7 @@ that has not been earned is not shown as earned.
 A task certificate is a row an admin edits (Certificate): its name and how many
 of its tasks a volunteer finishes before they can ask for it. The staff issue it
 on /certificates/requests/ and paste the link to it wherever it lives. Issued is
-read from the request row and never worked out again, so a task that is deleted
+read from the request row and never worked out again, so a task that is archived
 or taken back later does not take it away.
 """
 

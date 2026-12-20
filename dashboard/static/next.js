@@ -719,7 +719,7 @@
     }
 
     askDelete() {
-      this.setTitle('Delete the task', 'This task goes off the board for good.');
+      this.setTitle('Take the task off the board', 'It is deleted, or archived if anyone took it. What was finished stays on record.');
       this.form.querySelector('.next-fields').hidden = true;
       this.form.querySelector('.next-dialog-actions').hidden = true;
       this.confirm.hidden = false;
@@ -740,13 +740,15 @@
       var task = this.editing;
       if (!task) return;
       this.kit.request(this, 'DELETE', '/api/tasks/' + pkOf(task) + '/')
-        .then(function () {
+        .then(function (answer) {
           host.closeForm();
-          host.say('The task was deleted.');
+          var archived = answer && answer.data && answer.data.archived;
+          host.say(archived ? 'The task was archived. What was finished stays on record.'
+                            : 'The task was deleted.');
           host.reload();
         })
         .catch(function () {
-          host.say('The task was not deleted.', true);
+          host.say('The task was not taken off the board.', true);
         });
     }
 

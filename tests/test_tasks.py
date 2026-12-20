@@ -892,7 +892,7 @@ def test_the_completions_page_names_the_person_the_way_the_rest_of_the_app_does(
     assert "Tara Osei" in client.get("/tasks/completions/").content.decode()
 
 
-def test_an_editor_can_delete_a_task_from_the_completions_page(client, editor):
+def test_an_editor_archives_a_task_from_the_completions_page(client, editor):
     task = Task.objects.create(title="Write the report", description="It is short.")
     person = get_user_model().objects.create_user(username="a@example.com", email="a@example.com")
     claim = TaskClaim.objects.create(user=person, task=task)
@@ -900,7 +900,10 @@ def test_an_editor_can_delete_a_task_from_the_completions_page(client, editor):
     claim.save()
     client.force_login(editor)
     assert client.post(f"/tasks/completions/{claim.id}/delete/").status_code == 302
-    assert not Task.objects.exists()
+    task.refresh_from_db()
+    assert task.active is False
+    claim.refresh_from_db()
+    assert claim.completed_at is not None
 
 
 def test_the_completions_page_delete_is_for_staff_only(client, person, other):

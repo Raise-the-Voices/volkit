@@ -75,7 +75,7 @@ Endpoints, scopes and the flow: `trust_claim_backend/docs/sso-integration.md`.
 | `/api/articles/team/`, `/api/articles/mine/` | The Ghost cards' data, for anyone signed in. `mine` rows are `title`, `status`, `label`, `updated_at`, `edit_url`, and `url` on a published post |
 | `/api/tasks/` | GET the tasks on offer; POST a new one (an editor only) |
 | `/api/members/` | POST a person onto the task board's team by email (an editor only) |
-| `/api/tasks/<id>/` | GET, PUT, DELETE one task (an editor writes) |
+| `/api/tasks/<id>/` | GET, PUT, DELETE one task (an editor writes). DELETE archives a task that has a claim (`200 {"archived": true}`) and deletes one nobody took (204); an archived task is read only by those who hold a claim on it |
 | `/api/tasks/<id>/claim/` | POST that this person took the task on (409 when every place is taken); DELETE that they let it go (409 once their claim is done) |
 | `/api/me/certificates/` | GET the person's certificates: the onboarding one, then one row for each offered certificate (`in_progress`, `ready`, `requested`, `issued`) |
 | `/api/me/certificates/<slug>/request/` | POST that the person asks for a certificate; 409 below the number of tasks it takes or if they asked before |

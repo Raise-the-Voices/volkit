@@ -302,7 +302,7 @@ def test_the_completions_page_lists_each_persons_own_finish(client, editor, peop
     assert "p0@example.com" in page and "p2@example.com" in page and "p1@example.com" not in page
 
 
-def test_an_editor_takes_a_group_task_off_the_board_from_the_completions_page(client, editor, people):
+def test_an_editor_archives_a_group_task_from_the_completions_page(client, editor, people):
     task = a_task(3)
     claim(client, people[0], task)
     claim(client, people[1], task)
@@ -310,7 +310,9 @@ def test_an_editor_takes_a_group_task_off_the_board_from_the_completions_page(cl
     done = TaskClaim.objects.get(completed_at__isnull=False)
     client.force_login(editor)
     assert client.post(f"/tasks/completions/{done.id}/delete/").status_code == 302
-    assert not Task.objects.exists() and not TaskClaim.objects.exists()
+    assert Task.objects.get().active is False
+    assert TaskClaim.objects.count() == 2
+    assert TaskClaim.objects.filter(completed_at__isnull=False).count() == 1
 
 
 # --- The task's own page. -----------------------------------------------------
