@@ -10,10 +10,10 @@
     {"id": "my-cases", "w": 12, "band": "cases", "title": "Cases you follow", "tag": "rtv-my-cases", "app": "cases", "script": "embed/my-cases.js"},
     {"id": "amplify-posts", "w": 7, "band": "amplify", "band_title": "Amplify", "band_sub": "the link and the facts — you write your own words", "title": "Posts you can share", "section": "dashboard/amplify_posts.html", "skeleton": "posts"},
     {"id": "ask", "w": 5, "band": "amplify", "title": "Ask a company to help", "section": "dashboard/ask.html", "skeleton": "asks"},
+    {"id": "events", "w": 12, "title": "Upcoming events", "section": "dashboard/events.html", "skeleton": "activity"},
     {"id": "activity-news", "w": 7, "band": "happened", "band_title": "What happened", "band_sub": "Updates from Raise the Voices and your team", "title": "News", "section": "dashboard/activity_news.html", "skeleton": "activity"},
     {"id": "activity-mine", "w": 5, "band": "happened", "title": "Your activity", "section": "dashboard/activity_mine.html", "skeleton": "activity"},
     {"id": "resources", "w": 12, "title": "Helpful resources", "section": "dashboard/resources.html"},
-    {"id": "events", "w": 12, "title": "Upcoming events", "section": "dashboard/events.html", "skeleton": "activity"},
     {"id": "your-articles", "w": 12, "title": "Your articles", "section": "dashboard/your_articles.html", "requires": "VOLKIT_GHOST_ADMIN_KEY", "skeleton": "activity"},
     {"id": "your-articles-component", "in_section": true, "tag": "volkit-my-articles", "script": "embed/volkit.js", "requires": "VOLKIT_GHOST_ADMIN_KEY"},
     {"id": "cases_activity", "in_section": true, "tag": "rtv-activity", "app": "cases", "attrs": {"data-merge": "1"}}

@@ -70,6 +70,9 @@ volkit-getting-started .gs-cert-title { font-weight: var(--theme-weight-bold, 70
 volkit-getting-started .gs-hint { font-size: var(--theme-size-meta, 12px); color: var(--theme-muted, #6d6459); margin: var(--theme-space-2, 2px) 0 0; padding: 0 var(--theme-space-8, 8px); }
 volkit-getting-started .gs-guide { display: block; margin-top: var(--theme-space-12, 12px); padding: var(--theme-space-8, 8px); font-size: var(--theme-size-control, 12.5px); color: var(--theme-accent-deep, #5b2d91); text-decoration: none; }
 volkit-getting-started .gs-guide:hover { text-decoration: underline; }
+volkit-getting-started .gs-start { margin: 0 0 var(--theme-space-8, 8px); font-size: var(--theme-size-control, 12.5px); color: var(--theme-ink, #1f1a16); }
+volkit-getting-started .gs-start a { color: var(--theme-accent-deep, #5b2d91); font-weight: var(--theme-weight-medium, 600); }
+volkit-getting-started .gs-start-lead { font-weight: var(--theme-weight-medium, 600); }
 
 /* The celebration: the moment the last step is done. It takes the place of
    the checklist, in the same element, so the words follow the steps the
@@ -231,7 +234,7 @@ volkit-getting-started .gs-list li:has(.gs-box:focus-visible) .gs-tree-leaf { ou
 .gs-toggle:focus-visible { outline: var(--theme-focus-ring, 2px) solid var(--theme-accent, #6b3fa0); outline-offset: var(--theme-focus-ring, 2px); }
 @media (max-width: 760px) {
   .gs-toggle { display: inline-block; }
-  volkit-getting-started:not(.gs-open) > * { display: none; }
+  volkit-getting-started:not(.gs-open) > *:not(.gs-start) { display: none; }
 }
 
 /* The placeholder for a list that is still coming: a bar of grey in the place
