@@ -284,6 +284,12 @@ they finished it (see "Board claims" below). `dashboard/board.py` is the read:
 - Rows in `/api/tasks/` carry `claim` (`null`, or `holder`, `mine`, `done`, and `id` for the
   holder only) and `points`. A person's finished claims show in `/api/activity/mine/` as
   "Finished a board task".
+- The board lists open items only, so an item the holder closed leaves the list. The viewer's own
+  unfinished claims whose item is not in the list still get a row (after the listed ones): id =
+  the claim's item, title = the title kept, `claim` as for a held row, `points` the rule's value,
+  `not_listed: true`; project and kind are read from the id, nothing from the board. Never another
+  person's claim, never a finished one. The row says the board no longer lists it as open and that
+  "I finished it" checks the board; "Let it go" removes the row.
 - Board settings unset: the endpoints answer 404 and no row has a claim control.
 - The closed shape of a board item has not been seen on the real board; the code accepts both
   `is_closed` and `status_extra_info.is_closed`, and nothing else counts as closed.

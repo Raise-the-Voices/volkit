@@ -107,6 +107,10 @@ they finished it and for how many points). A row from the board has no page of V
 the work is done on the board. A volunteer can claim a row here and press "I finished it";
 the points are awarded only after VolKit reads that item from the board and finds it
 closed, and a board that cannot be read awards nothing. A finished claim is never undone.
+The board lists open items only, so once the holder closes the item on the board it leaves the
+list. The holder's own unfinished claims whose item is not in the list still come back in
+`board_tasks` (after the listed rows, with `not_listed: true`), so "I finished it" can still be
+pressed; nobody else's claim and no finished claim gets such a row.
 
 How it is read:
 
