@@ -1016,6 +1016,29 @@ test('a dateless task opens the form with an empty deadline', async () => {
 
 // --- Points ---------------------------------------------------------------------
 
+const worthOf = (host, id) => rowOf(host, id).querySelectorAll('.next-chip').map((c) => c.textContent)
+  .find((text) => text.startsWith('Worth '));
+
+test('a task says what it is worth, one point in the singular', async () => {
+  const { host } = await mount({ answer: anAnswer([aTask({ points: 1 })]) });
+  assert.equal(worthOf(host, 'local:7'), 'Worth 1 point');
+});
+
+test('a task worth more says points', async () => {
+  const { host } = await mount({ answer: anAnswer([aTask({ points: 12 })]) });
+  assert.equal(worthOf(host, 'local:7'), 'Worth 12 points');
+});
+
+test('a task the server sent without points says nothing of them', async () => {
+  const { host } = await mount({ answer: anAnswer([aTask({ points: undefined })]) });
+  assert.equal(worthOf(host, 'local:7'), undefined);
+});
+
+test('a board row says nothing of points', async () => {
+  const { host } = await mount({ answer: anAnswer([aBoardTask()]) });
+  assert.ok(!chipsOf(host).some((text) => text.startsWith('Worth ')));
+});
+
 test('the editor`s form carries the points: one for a new task, the task`s own for an old one', async () => {
   const { host } = await mount({ answer: anAnswer([aTask({ points: 6 })], { can_edit: true }) });
   const input = host.form.querySelector('[name="points"]');

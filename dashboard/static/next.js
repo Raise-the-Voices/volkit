@@ -54,6 +54,10 @@
     return span;
   }
 
+  function worth(value) {
+    return 'Worth ' + value + (value === 1 ? ' point' : ' points');
+  }
+
   function minutes(value) {
     return 'About ' + value + (value === 1 ? ' minute' : ' minutes');
   }
@@ -335,6 +339,7 @@
         if (task.team) meta.appendChild(chip(task.team, 'team'));
         (task.tags || []).forEach(function (tag) { meta.appendChild(chip(tag, 'tag')); });
         meta.appendChild(chip(minutes(task.minutes), 'time'));
+        if (typeof task.points === 'number' && task.points > 0) meta.appendChild(chip(worth(task.points), 'points'));
         if (places(task)) meta.appendChild(chip(places(task), 'places'));
         if (task.certificate) {
           meta.appendChild(chip(task.certificate_name
