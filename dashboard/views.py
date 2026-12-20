@@ -274,16 +274,18 @@ def certificate_requests_page(request):
 
 
 def completion_delete(request, pk):
-    """Take a task off the board: the staff's own way of removing a done task.
+    """Take a task off the board: the staff's own way of retiring a done task.
 
-    The task goes, and the claim with it. A form posts here; the page it comes
-    from is the staff's list of what has been done."""
+    The task is archived (`active=False`), not deleted: nobody is offered it any
+    more, and the claim stays, so what was finished still counts toward points
+    and a certificate. A form posts here; the page it comes from is the staff's
+    list of what has been done."""
     if not request.user.is_authenticated:
         return redirect_to_login(request.get_full_path(), "/auth/login/")
     if not request.user.is_staff:
         raise PermissionDenied
     claim = get_object_or_404(TaskClaim, pk=pk)
-    claim.task.delete()
+    Task.objects.filter(pk=claim.task_id).update(active=False)
     return redirect("task-completions")
 
 

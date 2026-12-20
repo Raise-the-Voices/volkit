@@ -72,3 +72,39 @@ def test_signed_out_cannot_archive_a_task(client, db, person):
 def test_an_unknown_task_is_not_found(client, editor):
     client.force_login(editor)
     assert client.delete(f"{LIST}999/", **EMBED).status_code == 404
+
+
+# --- The staff's "take a task off the board" on /tasks/completions/. -----------
+
+def test_the_completions_page_archives_and_keeps_the_finish(client, editor, person):
+    task = a_task()
+    done = took(person, task, done=True)
+    client.force_login(editor)
+    assert client.post(f"/tasks/completions/{done.id}/delete/").status_code == 302
+    task.refresh_from_db()
+    assert task.active is False
+    done.refresh_from_db()
+    assert done.completed_at is not None
+    page = client.get("/tasks/completions/").content.decode()
+    assert task.title in page
+    assert "Off the board" in page
+    assert "Take this task off the board" not in page
+
+
+def test_an_unarchived_task_offers_the_button(client, editor, person):
+    task = a_task()
+    took(person, task, done=True)
+    client.force_login(editor)
+    page = client.get("/tasks/completions/").content.decode()
+    assert "Take this task off the board" in page
+    assert "Off the board" not in page.replace("Take this task off the board", "")
+
+
+def test_archiving_from_the_completions_page_twice_changes_nothing(client, editor, person):
+    task = a_task()
+    done = took(person, task, done=True)
+    client.force_login(editor)
+    for _ in range(2):
+        assert client.post(f"/tasks/completions/{done.id}/delete/").status_code == 302
+    assert Task.objects.count() == 1 and TaskClaim.objects.count() == 1
+    assert Task.objects.get().active is False
