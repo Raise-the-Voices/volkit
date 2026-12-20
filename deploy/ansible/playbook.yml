@@ -48,6 +48,11 @@
     # The shared secret with the board, for putting a person on a team.
     # Unset: nobody may be added to a team.
     volkit_task_board_token: ""
+    # Publishing a claim when staff issue a certificate. Off unless the id and the
+    # secret are both set. The address, when empty, is the sign-in issuer's.
+    volkit_linkedtrust_client_id: ""
+    volkit_linkedtrust_client_secret: ""
+    volkit_linkedtrust_url: ""
     # First-deploy data (apps, nav). Existing rows are never changed.
     # Empty = deploy/seed.json in the repo. Set it in vars.yml to override.
     volkit_seed: {}
@@ -79,6 +84,8 @@
 
     - name: Settings
       template: {src: env.j2, dest: "{{ volkit_dir }}/app/.env", owner: "{{ volkit_user }}", mode: "0600"}
+      # .env holds secrets: a run with --diff must not print them.
+      diff: false
       notify: restart volkit
 
     - name: Seed file
