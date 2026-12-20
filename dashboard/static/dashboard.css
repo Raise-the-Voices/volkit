@@ -701,6 +701,62 @@ volkit-cases { display: grid; gap: var(--theme-space-8); align-content: start; }
    is set off from the list by a rule of its own. */
 .cases-note { margin: 0; padding: var(--theme-space-4) 0 var(--theme-space-4) var(--theme-space-12); border-left: var(--theme-space-2) solid var(--theme-note-rule); font: var(--theme-size-body)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink-2); }
 
+/* The "Cases you follow" card: <rtv-my-cases>, the cases app's component. Its
+   markup is the cases app's, and its class names are the contract between the
+   two apps (docs/cases-card-contract.md); the look is VolKit's, so it is here
+   with the cases card. Colours and the type come from embed/theme.css.
+   The component hides itself with `hidden`, which a display of its own would
+   defeat, so the rule that restores it comes with it. */
+rtv-my-cases { display: block; container-type: inline-size; container-name: mycases; }
+rtv-my-cases[hidden] { display: none; }
+.my-cases-list { display: grid; margin: 0; padding: 0; list-style: none; }
+/* A narrow card: three lines. The name, the status, then the days and the
+   renewal date side by side. A part that is not there leaves no line and no gap. */
+.my-cases-row { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: baseline; column-gap: var(--theme-space-16); row-gap: var(--theme-space-4); padding: var(--theme-space-12) 0; border-top: var(--theme-hairline) solid var(--theme-tan-rule); }
+.my-cases-row:first-child { padding-top: 0; border-top: 0; }
+.my-cases-row > * { min-width: 0; }
+.my-cases-name, .my-cases-status { grid-column: 1 / -1; }
+.my-cases-name { font: var(--theme-weight-bold) var(--theme-size-row)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink); text-decoration: none; overflow-wrap: anywhere; }
+a.my-cases-name:hover { color: var(--theme-accent-deep); text-decoration: underline; }
+a.my-cases-name:focus-visible { outline: var(--theme-focus-ring) solid var(--theme-accent); outline-offset: var(--theme-space-2); }
+.my-cases-status { font: var(--theme-size-nav)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink-2); overflow-wrap: anywhere; }
+.my-cases-status:empty { display: none; }
+/* The days since the last report, and the dot that says how much the case
+   needs attention. A case that is fine is quiet: muted days, the rail's dot. */
+.my-cases-stale { display: inline-flex; align-items: center; gap: var(--theme-space-8); font: var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.my-cases-stale.my-cases-warn { color: var(--theme-cases-warn); }
+.my-cases-stale.my-cases-serious { color: var(--theme-cases-urgent); }
+.my-cases-dot { flex: none; width: var(--theme-size-dot); height: var(--theme-size-dot); border-radius: 50%; background: var(--theme-cases-rail); }
+.my-cases-dot.my-cases-warn { background: var(--theme-cases-warn); }
+.my-cases-dot.my-cases-serious { background: var(--theme-cases-urgent); }
+.my-cases-renew { font: var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); white-space: nowrap; }
+.my-cases-renew.my-cases-warn { color: var(--theme-cases-warn); }
+/* The card is wide enough for a case on one line: dot, name, status, days,
+   renewal. The list owns the columns and each row takes them over, so the days
+   and the renewal stand at the same edge on every row. The days give up their
+   box so the dot can lead the row; without a status the name takes its column. */
+@container mycases (min-width: 520px) {
+  .my-cases-list { grid-template-columns: var(--theme-size-dot) minmax(0, auto) minmax(var(--theme-width-cases-why), 1fr) auto auto; column-gap: var(--theme-space-10); }
+  .my-cases-row { grid-column: 1 / -1; grid-template-columns: var(--theme-size-dot) minmax(0, auto) minmax(var(--theme-width-cases-why), 1fr) auto auto; column-gap: var(--theme-space-10); row-gap: 0; }
+  @supports (grid-template-columns: subgrid) {
+    .my-cases-row { grid-template-columns: subgrid; }
+  }
+  .my-cases-name, .my-cases-status { grid-column: auto; }
+  .my-cases-name:not(:has(+ .my-cases-status)) { grid-column: span 2; }
+  .my-cases-stale { display: contents; }
+  .my-cases-dot { order: -1; align-self: baseline; }
+  .my-cases-renew { justify-self: end; }
+}
+/* Nothing followed yet: a calm line, and the way to find a case. It is the one
+   card that stays on the page when its list is empty. */
+.my-cases-empty, .my-cases-empty p { margin: 0; font: var(--theme-size-body)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
+.my-cases-find { display: block; margin-top: var(--theme-space-8); font: var(--theme-weight-bold) var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-accent-deep); text-decoration: none; }
+.my-cases-find:hover { text-decoration: underline; }
+.my-cases-find:focus-visible { outline: var(--theme-focus-ring) solid var(--theme-accent); outline-offset: var(--theme-space-2); }
+/* Under a list of cases the link is small and quiet. */
+.my-cases-list ~ .my-cases-find { margin-top: var(--theme-space-12); font: var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
+.my-cases-list ~ .my-cases-find:hover { color: var(--theme-accent-deep); }
+
 /* The "Your team" card: the team the signed-in person is in, the people on it,
    and the role each one has. It is a card of the grid, in the narrow column,
    beside "Cases that need a voice". The mock's shape
