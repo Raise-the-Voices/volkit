@@ -57,7 +57,7 @@ def test_the_admin_refuses_a_capacity_below_the_claims(client, db, person, other
     TaskClaim.objects.create(user=other, task=task)
     url = f"/admin/dashboard/task/{task.id}/change/"
     form = {"title": "A", "description": "B", "team": "", "tags": "[\"a\"]", "minutes": 30,
-            "capacity": 1, "order": 0, "active": "on", "url": "",
+            "capacity": 1, "points": 1, "order": 0, "active": "on", "url": "",
             "due_on": "2099-01-01"}
     refused = client.post(url, form)
     assert refused.status_code == 200

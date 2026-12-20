@@ -15,7 +15,8 @@ def a_task(title="Write the report", **over):
 
 
 def took(person, task, done=False):
-    return TaskClaim.objects.create(user=person, task=task, completed_at=timezone.now() if done else None)
+    return TaskClaim.objects.create(user=person, task=task, completed_at=timezone.now() if done else None,
+                                    points=1 if done else None)
 
 
 # --- The editor's DELETE. ------------------------------------------------------

@@ -21,6 +21,8 @@ MINUTES_MIN = 1
 MINUTES_MAX = 480
 CAPACITY_MIN = 1
 CAPACITY_MAX = 500
+POINTS_MIN = 1
+POINTS_MAX = 100
 CERT_SLUG_MAX = 50
 
 # The limits a post has. They are written down once here, and the browser's form
@@ -211,6 +213,10 @@ class Task(models.Model):
         default=1,
         validators=[MinValueValidator(CAPACITY_MIN), MaxValueValidator(CAPACITY_MAX)],
         help_text="How many people can take it. 1: one person at a time.")
+    points = models.PositiveSmallIntegerField(
+        default=1,
+        validators=[MinValueValidator(POINTS_MIN), MaxValueValidator(POINTS_MAX)],
+        help_text="What finishing it is worth. Each person who finishes it is credited this many.")
     due_on = models.DateField(
         null=True, blank=True,
         help_text="The day it is due. Required when a task is written or changed; "
@@ -295,10 +301,19 @@ class TaskClaim(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     completed_at = models.DateTimeField(null=True, blank=True, default=None,
                                         help_text="When the holder marked the task as done.")
+    points = models.PositiveSmallIntegerField(
+        null=True, blank=True, default=None,
+        help_text="What the task was worth when this was finished. Empty while it is not done.")
 
     class Meta:
         constraints = [
             models.UniqueConstraint(fields=["user", "task"], name="uniq_task_claim"),
+            # Points are credited once, when the claim is finished, and never change after:
+            # editing the task's points later does not touch a finished claim.
+            models.CheckConstraint(
+                condition=(models.Q(completed_at__isnull=True, points__isnull=True)
+                           | (models.Q(completed_at__isnull=False) & models.Q(points__isnull=False))),
+                name="claim_points_iff_done"),
         ]
         ordering = ["-created_at"]
 

@@ -217,8 +217,8 @@ def test_the_viewers_own_done_state_is_told_and_nobody_elses(client, person, oth
     event = make()
     event_steps.create_event_steps(event)
     first = event.steps.get(order=1)
-    TaskClaim.objects.create(user=person, task=first, completed_at=timezone.now())
-    TaskClaim.objects.create(user=other, task=event.steps.get(order=2), completed_at=timezone.now())
+    TaskClaim.objects.create(user=person, task=first, completed_at=timezone.now(), points=1)
+    TaskClaim.objects.create(user=other, task=event.steps.get(order=2), completed_at=timezone.now(), points=1)
     client.force_login(person)
     assert [s["done"] for s in steps_in_list(client, event.id)["steps"]] == [True, False, False, False]
     client.force_login(other)

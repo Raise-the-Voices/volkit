@@ -53,6 +53,7 @@ def done_task(person, counts=True):
     """A task the person has claimed and finished."""
     claim = TaskClaim.objects.create(user=person, task=a_task(counts))
     claim.completed_at = timezone.now()
+    claim.points = 1
     claim.save()
     return claim
 

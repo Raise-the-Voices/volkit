@@ -473,10 +473,15 @@ class TaskCompleteView(APIView):
         mine = TaskClaim.objects.filter(task=task, user=request.user).select_related("user").first()
         if mine is None:
             raise PermissionDenied("Claim the task before marking it done.")
-        if not mine.completed_at:
-            # The first time it was done is the time it was done.
-            mine.completed_at = timezone.now()
-            mine.save(update_fields=["completed_at"])
+        with transaction.atomic():
+            # The finish and its points are written together, so a done claim always has
+            # them. The first time it was done is the time it was done, and the points
+            # are the task's at that moment: a later edit of the task does not change them.
+            mine = TaskClaim.objects.select_for_update().get(pk=mine.pk)
+            if not mine.completed_at:
+                mine.points = Task.objects.values_list("points", flat=True).get(pk=task.pk)
+                mine.completed_at = timezone.now()
+                mine.save(update_fields=["completed_at", "points"])
         return Response({"id": task.id, "completed": True,
                          "completed_by": holder_of(mine, request.user)})
 
@@ -488,7 +493,8 @@ class TaskCompleteView(APIView):
             raise PermissionDenied("Only the person who holds the task can undo it.")
         if mine.completed_at:
             mine.completed_at = None
-            mine.save(update_fields=["completed_at"])
+            mine.points = None
+            mine.save(update_fields=["completed_at", "points"])
         return Response(status=204)
 
 
