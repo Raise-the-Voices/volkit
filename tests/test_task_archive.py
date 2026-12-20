@@ -10,8 +10,8 @@ from dashboard.models import Task, TaskClaim
 LIST = "/api/tasks/"
 
 
-def a_task(**over):
-    return Task.objects.create(title="Write the report", description="It is short.", **over)
+def a_task(title="Write the report", **over):
+    return Task.objects.create(title=title, description="It is short.", **over)
 
 
 def took(person, task, done=False):
@@ -133,3 +133,67 @@ def test_deleting_an_account_still_removes_its_claims(person):
     person.delete()
     assert not TaskClaim.objects.exists()
     assert Task.objects.count() == 1
+
+
+# --- The Django admin. ---------------------------------------------------------
+
+@pytest.fixture
+def admin_client(client, db):
+    from django.contrib.auth import get_user_model
+    boss = get_user_model().objects.create_superuser(username="boss@example.com", email="boss@example.com", password="x")
+    client.force_login(boss)
+    return client
+
+
+@pytest.mark.parametrize("done", [False, True])
+def test_the_admin_refuses_to_delete_a_task_with_a_claim(admin_client, person, done):
+    task = a_task()
+    took(person, task, done=done)
+    page = admin_client.post("/admin/dashboard/task/", {
+        "action": "delete_selected", "_selected_action": [task.id], "post": "yes"})
+    assert page.status_code == 200
+    text = page.content.decode().lower()
+    assert "cannot delete task" in text
+    assert Task.objects.count() == 1 and TaskClaim.objects.count() == 1
+
+
+def test_the_admin_refuses_the_delete_page_of_a_task_with_a_claim(admin_client, person):
+    task = a_task()
+    took(person, task)
+    url = f"/admin/dashboard/task/{task.id}/delete/"
+    assert admin_client.get(url).status_code == 200
+    assert admin_client.post(url, {"post": "yes"}).status_code == 200
+    assert Task.objects.count() == 1 and TaskClaim.objects.count() == 1
+
+
+def test_the_admin_still_deletes_a_task_nobody_took(admin_client):
+    task = a_task()
+    admin_client.post("/admin/dashboard/task/", {
+        "action": "delete_selected", "_selected_action": [task.id], "post": "yes"})
+    assert not Task.objects.exists()
+
+
+def test_the_admin_archives_selected_tasks(admin_client, person):
+    mine, other_task = a_task(), a_task(title="Other")
+    took(person, mine, done=True)
+    got = admin_client.post("/admin/dashboard/task/", {
+        "action": "archive", "_selected_action": [mine.id, other_task.id]}, follow=True)
+    assert got.status_code == 200
+    assert "2 tasks archived." in got.content.decode()
+    assert not Task.objects.filter(active=True).exists()
+    assert TaskClaim.objects.count() == 1
+
+
+def test_the_admin_does_not_delete_a_finished_claim(admin_client, person):
+    done = took(person, a_task(), done=True)
+    bulk = admin_client.post("/admin/dashboard/taskclaim/", {
+        "action": "delete_selected", "_selected_action": [done.id], "post": "yes"})
+    assert bulk.status_code == 403
+    assert admin_client.post(f"/admin/dashboard/taskclaim/{done.id}/delete/", {"post": "yes"}).status_code == 403
+    assert TaskClaim.objects.count() == 1
+
+
+def test_the_admin_can_remove_an_unfinished_claim(admin_client, person):
+    held = took(person, a_task())
+    admin_client.post(f"/admin/dashboard/taskclaim/{held.id}/delete/", {"post": "yes"})
+    assert not TaskClaim.objects.exists()
