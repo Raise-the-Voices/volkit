@@ -1,0 +1,12 @@
+{
+  "items": [
+    {"label": "Volunteer guide", "note": "Start here: how we work and what to do first.",
+     "url": "https://help.raisethevoices.org/onboarding/"},
+    {"label": "Join the team chat", "note": "Where the team talks, and where to ask for help.",
+     "url": "https://help.raisethevoices.org/onboarding/#/start/get-connected"},
+    {"label": "Meet your team", "note": "Who is on your team and what each person does.",
+     "url": "https://help.raisethevoices.org/onboarding/#/teams/teams"},
+    {"label": "Learn the case tools", "note": "How to read a case and search for news about it.",
+     "url": "https://help.raisethevoices.org/onboarding/#/work/cases-database"}
+  ]
+}
