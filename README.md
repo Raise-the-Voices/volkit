@@ -538,7 +538,7 @@ none was removed or renamed, and no address or request body changed.
 `/certificates/requests/`, `/api/me/certificates/`, `/api/me/certificates/<slug>/request/`,
 `/api/certificates/requests/<id>/issue/`, `/static/certificate_requests.js`, `/static/certificates.js`,
 `/api/articles/team/`, `/api/articles/mine/`, `/api/amplify/`,
-`/api/amplify/<id>/`, `/api/amplify/<id>/share/`, `/api/amplify/ghost:<id>/share/`, `/api/events/`, `/api/events/<id>/`, `/api/events/<id>/steps/`, `/api/cases/`, `/api/asks/`,
+`/api/amplify/<id>/`, `/api/me/tour/`, `/api/amplify/<id>/share/`, `/api/amplify/ghost:<id>/share/`, `/api/events/`, `/api/events/<id>/`, `/api/events/<id>/steps/`, `/api/cases/`, `/api/asks/`,
 `/api/asks/<id>/`, `/api/asks/<id>/draft/`, `/api/activity/mine/`, `/api/news/`,
 `/static/embed/volkit.js`, `/static/embed/volkit.css`, `/static/embed/grid.js`,
 `/static/amplify.js`, `/static/amplify/schema.mjs`, `/static/events.js`, `/static/events/schema.mjs`, `/static/cases.js`,

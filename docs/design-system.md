@@ -234,6 +234,7 @@ wherever it is used.
 | `--theme-width-cases-why` | 110px | the status column of a case's row |
 | `--theme-width-menu` | 12rem | the add menu of the grid's controls |
 | `--theme-width-menu-account` | 9rem | the menu under the person's own initials |
+| `--theme-width-tour` | 34rem | the guided tour's card, fixed at the foot of the page |
 | `--theme-height-bar` | 48px | the nav bar's height |
 | `--theme-height-tools` | 22px | the row of the grid's own controls |
 | `--theme-height-step` | 44px | a row of the getting-started list |

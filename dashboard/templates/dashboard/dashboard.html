@@ -7,6 +7,7 @@
   <div class="dash-head">
     <h1 class="dash-title">{{ title }}</h1>
     <div class="dash-tools" data-grid-tools></div>
+    {% if dashboard == "home" %}<volkit-tour data-up="{{ app_origin }}"></volkit-tour>{% endif %}
   </div>
   <aside class="dash-side">
     {% for c in side_cards %}{% include "dashboard/card.html" with card=c %}{% endfor %}
@@ -28,6 +29,7 @@
 <script src="{% static 'team.js' %}" defer></script>
 <script src="{% static 'certificates.js' %}" defer></script>
 <script src="{% static 'activity.js' %}" defer></script>
+{% if dashboard == "home" %}<script src="{% static 'tour.js' %}" defer></script>{% endif %}
 {% for s in scripts %}<script src="{{ s }}" defer></script>
 {% endfor %}
 {% endblock %}

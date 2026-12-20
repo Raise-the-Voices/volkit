@@ -1,0 +1,209 @@
+// The guided tour: a short walk over the dashboard, one card at a time.
+//
+// It opens by itself once, the first time a person is on the page, and then
+// only when they press "Take the tour". The server keeps whether they have
+// seen it (`/api/me/tour/`), so a second device or a second visit does not
+// open it again. Finishing it and skipping it both count as seen.
+//
+// A step points at a card by its `data-card` id. A card that is not on the page
+// (it hid itself because it had nothing to show, or the person put it away) is
+// left out of the walk, so the tour never points at an empty place and the
+// count it shows ("Step 2 of 6") is the count of what is really there.
+//
+// The words of a step are written here, once. They say what a card is for, and
+// nothing about the person's own data.
+//
+// Vanilla JS, no framework, no build step, no shadow DOM; the page styles it
+// by class name (`.tour-*`). Everything is built with createElement and
+// textContent.
+
+(function () {
+  'use strict';
+
+  var HERE = document.currentScript.src;
+  var KIT = new URL('embed/kit.js', HERE).href;
+  var SLUG = 'volkit-tour';
+
+  // How long the page is given to fill its cards before the tour opens by
+  // itself. A card that has not answered yet is not on the page, and the tour
+  // would leave it out.
+  var SETTLE_MS = 1500;
+
+  // The walk, in the order a person reads the page.
+  var STEPS = [
+    { card: 'getting-started', title: 'Start here',
+      body: 'The short list of first steps. Tick them off as you go. When it is finished you are set up as a volunteer.' },
+    { card: 'do-this-next', title: 'Do this next',
+      body: 'The work waiting for you: tasks from the task board and tasks added here. Take one, finish it, and it counts toward your points.' },
+    { card: 'certificates', title: 'Your certificates',
+      body: 'What you have earned and how far you are from the next level. Ask for a certificate here when you reach it.' },
+    { card: 'cases', title: 'Cases that need a voice',
+      body: 'Cases waiting for a report. Search for news about one and tell the team what you find.' },
+    { card: 'team', title: 'Your team',
+      body: 'The people you work with, and who to ask when you are stuck.' },
+    { card: 'amplify-posts', title: 'Amplify',
+      body: 'Posts you can share. The link and the facts are ready; the words are yours.' },
+    { card: 'ask', title: 'Ask a company to help',
+      body: 'A starting point for a note to a company. Change it into your own words before you send it.' },
+    { card: 'activity-news', title: 'What happened',
+      body: 'News from Raise the Voices, and a record of what you have done here.' },
+    { card: 'events', title: 'Upcoming events',
+      body: 'Talks and meetings coming up, in one place.' },
+  ];
+
+  function loadKit() {
+    return new Promise(function (resolve, reject) {
+      if (window.embedKits && window.embedKits[KIT]) return resolve(window.embedKits[KIT](SLUG));
+      var script = document.createElement('script');
+      script.src = KIT;
+      script.onload = function () { resolve(window.embedKits[KIT](SLUG)); };
+      script.onerror = reject;
+      document.head.appendChild(script);
+    });
+  }
+
+  // A card is on the page when it is there, not hidden by itself or by what it
+  // sits in, and the browser has given it a place.
+  function shown(node) {
+    for (var n = node; n; n = n.parentNode) {
+      if (n.hidden) return false;
+    }
+    if (!node) return false;
+    if (typeof node.getClientRects === 'function') return node.getClientRects().length > 0;
+    return true;
+  }
+
+  function cardOf(id) {
+    return document.querySelector('[data-card="' + id + '"]');
+  }
+
+  // The steps whose cards are on the page now.
+  function plan() {
+    return STEPS.filter(function (step) { return shown(cardOf(step.card)); });
+  }
+
+  function add(parent, children) {
+    children.forEach(function (c) { parent.appendChild(c); });
+    return parent;
+  }
+
+  function button(label, className, onclick) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = className;
+    b.textContent = label;
+    b.addEventListener('click', onclick);
+    return b;
+  }
+
+  customElements.define('volkit-tour', class extends HTMLElement {
+    connectedCallback() {
+      // The grid moves things when it arranges the page, and an element that
+      // moves is connected again. The button is made once.
+      if (this.started) return;
+      this.started = true;
+      var host = this;
+      this.steps = [];
+      this.at = -1;
+      this.panel = null;
+      this.lit = null;
+      loadKit().then(function (kit) {
+        host.kit = kit;
+        return kit.getJSON(host, '/api/me/tour/');
+      }).then(function (data) {
+        // The button is there for anyone who is signed in; the tour opens
+        // itself only for a person who has not seen it.
+        host.replaceChildren(button('Take the tour', 'tour-open', function () { host.start(); }));
+        if (data && data.seen === false) {
+          setTimeout(function () { host.start(true); }, SETTLE_MS);
+        }
+      }).catch(function () {
+        // The answer was not read: there is no tour, and no button.
+        if (host.kit) host.kit.hide(host);
+      });
+    }
+
+    // Open the walk. `welcome` opens with a question first, for the first visit;
+    // the button goes straight to the first card.
+    start(welcome) {
+      if (this.panel) return;
+      this.steps = plan();
+      if (!this.steps.length) return;
+      this.keys = this.keys || this.onKey.bind(this);
+      document.addEventListener('keydown', this.keys);
+      this.show(welcome ? -1 : 0);
+    }
+
+    // One step. -1 is the welcome, and the steps follow it.
+    show(index) {
+      this.at = index;
+      var host = this;
+      var last = this.steps.length - 1;
+      var panel = document.createElement('div');
+      panel.className = 'tour-panel';
+      panel.setAttribute('role', 'dialog');
+      panel.setAttribute('aria-label', 'Guided tour');
+
+      var count = document.createElement('p');
+      count.className = 'tour-count';
+      var title = document.createElement('h2');
+      title.className = 'tour-title';
+      var body = document.createElement('p');
+      body.className = 'tour-body';
+      var row = document.createElement('div');
+      row.className = 'tour-actions';
+
+      var focus;
+      if (index < 0) {
+        count.textContent = 'Welcome';
+        title.textContent = 'Take a quick tour?';
+        body.textContent = 'It takes a minute and shows what each part of this page is for. You can open it again any time with "Take the tour".';
+        focus = button('Start the tour', 'btn tour-next', function () { host.show(0); });
+        add(row, [button('Not now', 'btn team-quiet tour-skip', function () { host.finish(); }), focus]);
+      } else {
+        var step = this.steps[index];
+        count.textContent = 'Step ' + (index + 1) + ' of ' + this.steps.length;
+        title.textContent = step.title;
+        body.textContent = step.body;
+        var back = button('Back', 'btn team-quiet tour-back', function () { host.show(index - 1); });
+        if (index === 0) back.disabled = true;
+        var next = button(index === last ? 'Done' : 'Next', 'btn tour-next', function () {
+          if (index === last) host.finish(); else host.show(index + 1);
+        });
+        focus = next;
+        add(row, [button('Skip tour', 'btn team-quiet tour-skip', function () { host.finish(); }), back, next]);
+        this.light(cardOf(step.card));
+      }
+      if (index < 0) this.light(null);
+      add(panel, [count, title, body, row]);
+      if (this.panel) this.panel.replaceWith(panel); else document.body.appendChild(panel);
+      this.panel = panel;
+      focus.focus();
+    }
+
+    // The card the step is about stands out, and comes into view.
+    light(card) {
+      if (this.lit) this.lit.classList.remove('tour-on');
+      this.lit = card;
+      if (!card) return;
+      card.classList.add('tour-on');
+      if (typeof card.scrollIntoView === 'function') card.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    }
+
+    onKey(event) {
+      if (event.key === 'Escape') this.finish();
+    }
+
+    // The walk is over, whichever way: it is written down once, and the page is
+    // left as it was.
+    finish() {
+      if (this.lit) this.lit.classList.remove('tour-on');
+      this.lit = null;
+      if (this.panel) this.panel.remove();
+      this.panel = null;
+      document.removeEventListener('keydown', this.keys);
+      // A failed write only means the tour may open once more; it is not shown.
+      this.kit.post(this, '/api/me/tour/').catch(function () {});
+    }
+  });
+})();
