@@ -338,11 +338,13 @@ volkit-do-this-next { display: grid; gap: var(--theme-space-8); }
 /* A task somebody else has taken on: it is a fact, not an action, so it is
    quiet grey text where the Claim button was. */
 .next-taken { font: var(--theme-size-nav)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
-/* A task from the board: it is read here and acted on there, so the row says
-   what the board says and offers nothing to press. */
+/* A task from the board: the work is done there, so the row says what the board
+   says; here a volunteer takes it on and says they finished it. */
 .next-item-board .next-task-title { font-weight: var(--theme-weight-medium); }
 .next-board-facts { color: var(--theme-muted); }
 .next-board-link { flex: 1 0 100%; margin-top: var(--theme-space-8); }
+/* What the server said about a press the row could not finish: quiet text on a line of its own. */
+.next-note { flex: 1 0 100%; margin: 0; font: var(--theme-size-nav)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
 /* Alone in its row, the link has nothing above it to keep apart from: the
    card's own gap is the room, as it is above a task's first button. */
 .next-actions > .next-board-link:only-child { margin-top: 0; }

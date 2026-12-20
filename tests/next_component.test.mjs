@@ -20,7 +20,7 @@ const SOURCE = readFileSync(join(ROOT, 'dashboard/static/next.js'), 'utf8');
 //
 // The kit writes down what the component sent, so a test can say what the
 // server answered.
-function makeKit(answer) {
+function makeKit(answer, respond) {
   const written = [];
   return {
     written,
@@ -34,6 +34,7 @@ function makeKit(answer) {
     },
     request(host, method, path, body) {
       written.push({ method, path, body });
+      if (respond) return respond({ method, path, body });
       return Promise.resolve({ status: 200, data: body });
     },
   };
@@ -44,8 +45,8 @@ function makeKit(answer) {
 // With `banded`, the card is in a grid with the band's own row above it, and
 // the editor's button is on that row: the band names the card it heads, and
 // the card finds its band that way.
-async function mount({ answer, canEdit = false, banded = false } = {}) {
-  const kit = makeKit(answer);
+async function mount({ answer, canEdit = false, banded = false, respond = null } = {}) {
+  const kit = makeKit(answer, respond);
   const page = makePage({ source: SOURCE, name: 'next', kit });
   const Element = page.defined['volkit-do-this-next'];
   const host = new Element();
@@ -193,6 +194,11 @@ function aBoardTask(over) {
     modified_date: '2026-05-17T20:50:08.929Z',
     url: 'https://tasks.example/project/sudan/task/4',
   }, over);
+}
+
+// What the server says when it refuses a write: the kit rejects with the status.
+function refused(status, data) {
+  return Promise.reject(Object.assign(new Error('http ' + status), { status, data }));
 }
 
 function anAnswer(tasks, over) {
@@ -1046,4 +1052,176 @@ test('the editor`s form carries the points: one for a new task, the task`s own f
   assert.equal(input.value, 1);
   host.openForm(host.tasks[0]);
   assert.equal(input.value, 6);
+});
+
+
+// --- claiming a task of the board ------------------------------------------
+
+function claimable(claim, over) {
+  return aBoardTask(Object.assign({ points: 2, claim }, over));
+}
+
+function boardRow(host) {
+  return rowOf(host, 'board:sudan:task:4');
+}
+
+const mine = () => ({ id: 31, holder: 'Ann', mine: true, done: false });
+
+test('a board row from a server that sends no claim has nothing to press', async () => {
+  const { host } = await mount({ answer: anAnswer([], { board_tasks: [aBoardTask()] }) });
+  assert.equal(host.querySelectorAll('button').length, 0);
+  assert.equal(host.querySelector('.next-chip-points'), null);
+});
+
+test('an unclaimed board row offers Claim, says what it is worth and still links to the board', async () => {
+  const { host } = await mount({ answer: anAnswer([], { board_tasks: [claimable(null)] }) });
+  assert.ok(buttonNamed(boardRow(host), 'Claim this task'), 'there is no claim button');
+  assert.equal(boardRow(host).querySelector('.next-chip-points').textContent, 'Worth 2 points');
+  assert.ok(linkNamed(boardRow(host), 'Open it on the task board'), 'the link to the board is gone');
+  assert.equal(buttonNamed(host, 'I finished it'), null);
+});
+
+test('one point is worth one point, in the singular', async () => {
+  const { host } = await mount({ answer: anAnswer([], { board_tasks: [claimable(null, { points: 1 })] }) });
+  assert.equal(host.querySelector('.next-chip-points').textContent, 'Worth 1 point');
+});
+
+test('claiming a board row sends its id and then the row is mine', async () => {
+  const { host, kit } = await mount({
+    answer: anAnswer([], { board_tasks: [claimable(null)] }),
+    respond: () => Promise.resolve({ status: 201, data: { id: 31, holder: 'Ann', mine: true, done: false } }),
+  });
+  buttonNamed(host, 'Claim this task').click();
+  await settle();
+  assert.deepEqual(JSON.parse(JSON.stringify(kit.written)), [{ method: 'POST', path: '/api/board-claims/', body: { id: 'board:sudan:task:4' } }]);
+  assert.ok(buttonNamed(boardRow(host), 'I finished it'), 'no finish button after the claim');
+  assert.ok(buttonNamed(boardRow(host), 'Let it go'), 'no let-go button after the claim');
+  assert.equal(buttonNamed(boardRow(host), 'Claim this task'), null);
+});
+
+test('claiming a row somebody took meanwhile says who holds it', async () => {
+  const { host } = await mount({
+    answer: anAnswer([], { board_tasks: [claimable(null)] }),
+    respond: () => refused(409, { detail: 'Taken by Sam Lee.', holder: 'Sam Lee' }),
+  });
+  buttonNamed(host, 'Claim this task').click();
+  await settle();
+  assert.equal(boardRow(host).querySelector('.next-taken').textContent, 'Held by Sam Lee');
+  assert.equal(buttonNamed(boardRow(host), 'Claim this task'), null);
+});
+
+test('claiming a row the board no longer shows open says so', async () => {
+  const { host } = await mount({
+    answer: anAnswer([], { board_tasks: [claimable(null)] }),
+    respond: () => refused(404, null),
+  });
+  buttonNamed(host, 'Claim this task').click();
+  await settle();
+  assert.equal(boardRow(host).querySelector('.next-note').textContent, 'The board does not show this as open any more.');
+  assert.ok(buttonNamed(boardRow(host), 'Claim this task'), 'the button is gone');
+});
+
+test('a row I hold says so and offers I finished it and Let it go', async () => {
+  const { host } = await mount({ answer: anAnswer([], { board_tasks: [claimable(mine())] }) });
+  const row = boardRow(host);
+  assert.equal(buttonNamed(row, 'Claimed by you').disabled, true);
+  assert.ok(buttonNamed(row, 'I finished it'));
+  assert.ok(buttonNamed(row, 'Let it go'));
+  assert.equal(buttonNamed(row, 'Claim this task'), null);
+  assert.ok(linkNamed(row, 'Open it on the task board'));
+});
+
+test('I finished it asks the server about my claim and shows the row as done', async () => {
+  const { host, kit } = await mount({
+    answer: anAnswer([], { board_tasks: [claimable(mine())] }),
+    respond: () => Promise.resolve({ status: 200, data: { id: 31, done: true, points: 2 } }),
+  });
+  buttonNamed(host, 'I finished it').click();
+  await settle();
+  assert.deepEqual(JSON.parse(JSON.stringify(kit.written)), [{ method: 'POST', path: '/api/board-claims/31/done/', body: {} }]);
+  assert.equal(boardRow(host).querySelector('.next-done-note').textContent, 'Done');
+  assert.equal(buttonNamed(boardRow(host), 'I finished it'), null);
+  assert.equal(buttonNamed(boardRow(host), 'Let it go'), null);
+  assert.equal(host.querySelector('.next-status').textContent, 'Done. You earned 2 points.');
+});
+
+test('the board still showing it open says so on the row and keeps it mine', async () => {
+  const { host } = await mount({
+    answer: anAnswer([], { board_tasks: [claimable(mine())] }),
+    respond: () => refused(409, { detail: 'The board still shows it open.' }),
+  });
+  buttonNamed(host, 'I finished it').click();
+  await settle();
+  assert.equal(boardRow(host).querySelector('.next-note').textContent, 'The board still shows it open.');
+  assert.ok(buttonNamed(boardRow(host), 'I finished it'), 'cannot press it again');
+  assert.equal(boardRow(host).querySelector('.next-done-note'), null);
+});
+
+test('a board that cannot be read says nothing was awarded and lets me try again', async () => {
+  const { host } = await mount({
+    answer: anAnswer([], { board_tasks: [claimable(mine())] }),
+    respond: () => refused(503, { detail: 'x' }),
+  });
+  buttonNamed(host, 'I finished it').click();
+  await settle();
+  assert.match(boardRow(host).querySelector('.next-note').textContent, /Nothing was awarded/);
+  assert.ok(buttonNamed(boardRow(host), 'I finished it'));
+  assert.equal(boardRow(host).querySelector('.next-done-note'), null);
+});
+
+test('Let it go deletes my claim and the row can be claimed again', async () => {
+  const { host, kit } = await mount({
+    answer: anAnswer([], { board_tasks: [claimable(mine())] }),
+    respond: () => Promise.resolve({ status: 204, data: null }),
+  });
+  buttonNamed(host, 'Let it go').click();
+  await settle();
+  assert.deepEqual(JSON.parse(JSON.stringify(kit.written)), [{ method: 'DELETE', path: '/api/board-claims/31/', body: {} }]);
+  assert.ok(buttonNamed(boardRow(host), 'Claim this task'));
+});
+
+test('a row somebody else holds says who, with nothing to press', async () => {
+  const { host } = await mount({
+    answer: anAnswer([], { board_tasks: [claimable({ id: null, holder: 'Sam Lee', mine: false, done: false })] }),
+  });
+  const row = boardRow(host);
+  assert.equal(row.querySelector('.next-taken').textContent, 'Held by Sam Lee');
+  assert.equal(row.querySelectorAll('button').length, 0);
+  assert.ok(linkNamed(row, 'Open it on the task board'));
+});
+
+test('a row held by somebody with no name says another volunteer', async () => {
+  const { host } = await mount({
+    answer: anAnswer([], { board_tasks: [claimable({ id: null, holder: '', mine: false, done: false })] }),
+  });
+  assert.equal(boardRow(host).querySelector('.next-taken').textContent, 'Held by another volunteer');
+});
+
+test('a row somebody else finished says who', async () => {
+  const { host } = await mount({
+    answer: anAnswer([], { board_tasks: [claimable({ id: null, holder: 'Sam Lee', mine: false, done: true })] }),
+  });
+  assert.equal(boardRow(host).querySelector('.next-done-note').textContent, 'Done by Sam Lee');
+});
+
+test('a row I finished says done and nothing can undo it', async () => {
+  const { host } = await mount({
+    answer: anAnswer([], { board_tasks: [claimable({ id: 31, holder: 'Ann', mine: true, done: true })] }),
+  });
+  const row = boardRow(host);
+  assert.equal(row.querySelector('.next-done-note').textContent, 'Done');
+  assert.equal(row.querySelectorAll('button').length, 0);
+});
+
+test('a name is shown as text, never as markup', async () => {
+  const name = '<img src=x onerror=alert(1)>';
+  const { host } = await mount({
+    answer: anAnswer([], { board_tasks: [claimable({ id: null, holder: name, mine: false, done: false })] }),
+  });
+  assert.equal(boardRow(host).querySelector('.next-taken').textContent, 'Held by ' + name);
+  assert.equal(host.querySelectorAll('img').length, 0);
+});
+
+test('next.js writes no markup into the page for the board claim', () => {
+  assert.equal(/innerHTML|insertAdjacentHTML/.test(SOURCE), false);
 });
