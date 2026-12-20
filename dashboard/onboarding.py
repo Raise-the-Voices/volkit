@@ -115,6 +115,26 @@ class OnboardingView(APIView):
         return Response(onboarding(request.user))
 
 
+class TourView(APIView):
+    """Whether the person has seen the guided tour. The tour opens by itself once;
+    after that only the person's own button opens it. Only they change it."""
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        row = OnboardingState.objects.filter(user=request.user).only("tour_seen_at").first()
+        return Response({"seen": bool(row and row.tour_seen_at)})
+
+    def post(self, request):
+        # No body: the call says only "I have seen it". The first time is kept.
+        state, _ = OnboardingState.objects.get_or_create(user=request.user)
+        if state.tour_seen_at is None:
+            state.tour_seen_at = timezone.now()
+            state.save(update_fields=["tour_seen_at", "updated_at"])
+        return Response({"seen": True})
+
+
 urls = [
     path("me/onboarding/", OnboardingView.as_view()),
+    path("me/tour/", TourView.as_view()),
 ]

@@ -173,6 +173,10 @@ class OnboardingState(models.Model):
     completed_at = models.DateTimeField(
         null=True, blank=True,
         help_text="When the person finished the list. It is set once and kept.")
+    tour_seen_at = models.DateTimeField(
+        null=True, blank=True,
+        help_text="When the person finished or skipped the guided tour. Set once; the tour "
+                  "does not open by itself again.")
     updated_at = models.DateTimeField(auto_now=True)
 
     def __str__(self):
