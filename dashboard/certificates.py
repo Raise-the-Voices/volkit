@@ -12,6 +12,11 @@ of its tasks a volunteer finishes before they can ask for it. The staff issue it
 on /certificates/requests/ and paste the link to it wherever it lives. Issued is
 read from the request row and never worked out again, so a task that is archived
 or taken back later does not take it away.
+
+A certificate can have levels (Silver, Gold, Platinum) with points each. Then it is not
+read by its tasks: the person's level is the highest whose points their total reaches
+(`points.total`, all finished tasks), worked out on every read and never stored, and each
+level is asked for, and issued, on its own.
 """
 
 from django.core.exceptions import ValidationError
@@ -25,8 +30,9 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from .models import (CERT_LINK_MAX, Certificate, CertificateRequest,
-                     OnboardingState, TaskClaim)
+from . import points
+from .models import (CERT_LINK_MAX, LEVEL_LABELS, LEVELS, Certificate,
+                     CertificateRequest, OnboardingState, TaskClaim)
 from .onboarding import onboarding
 from .security import IsEditor
 
@@ -71,6 +77,15 @@ def certificate_progress(user, certificate):
     return {"done": min(done, certificate.tasks_required), "target": certificate.tasks_required}
 
 
+def current_level(certificate, total):
+    """The highest level of a certificate that `total` points reach, or None.
+
+    A level is reached when the total is at least its threshold. A certificate
+    with no levels has none."""
+    reached = [name for name, needed in certificate.thresholds if total >= needed]
+    return reached[-1] if reached else None
+
+
 def _words(state, certificate):
     """What a task certificate's row says about itself."""
     n = certificate.tasks_required
@@ -107,6 +122,57 @@ def _task_certificate(certificate, done, request):
     return row
 
 
+def _level_words(state, certificate, level, needed):
+    """What a row with levels says about itself."""
+    if state == "issued":
+        return "Issued by the team."
+    if state == "requested":
+        return "Asked for. The team will issue it."
+    if state == "ready":
+        return f"You have reached {LEVEL_LABELS[level]}. You can ask for it now."
+    return certificate.description or f"Earn {needed} points to reach Silver."
+
+
+def _level_certificate(certificate, total, asked):
+    """One certificate with levels: where the person's points put them, and where the ask
+    for that level stands.
+
+    The level is worked out from the points each time and never stored. `asked` is the
+    person's requests for this certificate, by level."""
+    thresholds = certificate.thresholds
+    level = current_level(certificate, total)
+    after = [name for name, needed in thresholds if total < needed]
+    next_level = after[0] if after else None
+    target = dict(thresholds)[next_level or LEVELS[-1]]
+    request = asked.get(level) if level else None
+    if level is None:
+        state = "in_progress"
+    elif request is None:
+        state = "ready"
+    else:
+        state = "issued" if request.issued_at else "requested"
+    row = {
+        "id": certificate.slug,
+        "name": certificate.name,
+        "state": state,
+        "note": _level_words(state, certificate, level, thresholds[0][1]),
+        "earned_at": None,
+        "progress": total,
+        "target": target,
+        "level": level,
+        "level_label": LEVEL_LABELS[level] if level else None,
+        "next_level": next_level,
+        "history": [
+            {"level": name, "level_label": LEVEL_LABELS[name],
+             "issued_at": asked[name].issued_at.isoformat(), "link": asked[name].link}
+            for name in LEVELS if name != level and name in asked and asked[name].issued_at],
+    }
+    if state == "issued":
+        row["issued_at"] = request.issued_at.isoformat()
+        row["link"] = request.link
+    return row
+
+
 def certificates(user):
     """The person's certificates, and whether there is anything to show.
 
@@ -116,11 +182,23 @@ def certificates(user):
     counts = dict(
         TaskClaim.objects.filter(user=user, completed_at__isnull=False, task__certificate__isnull=False)
         .values_list("task__certificate").annotate(n=Count("id")))
-    requests = {r.certificate_id: r for r in CertificateRequest.objects.filter(user=user)}
+    # One query for the person's asks, one for their points: a certificate with levels
+    # reads both from memory.
+    requests, by_level = {}, {}
+    for r in CertificateRequest.objects.filter(user=user):
+        by_level.setdefault(r.certificate_id, {})[r.level] = r
+        if r.level == "":
+            requests[r.certificate_id] = r
+    total = None
     rows = [_onboarding_certificate(user)]
     for certificate in Certificate.objects.filter(active=True):
-        rows.append(_task_certificate(
-            certificate, counts.get(certificate.id, 0), requests.get(certificate.id)))
+        if certificate.thresholds:
+            if total is None:
+                total = points.total(user)
+            rows.append(_level_certificate(certificate, total, by_level.get(certificate.id, {})))
+        else:
+            rows.append(_task_certificate(
+                certificate, counts.get(certificate.id, 0), requests.get(certificate.id)))
     if all(row["progress"] == 0 and row["state"] not in ("requested", "issued") for row in rows):
         return []
     return rows
@@ -153,19 +231,28 @@ class CertificateRequestView(APIView):
 
     The server decides whether they may: the certificate is offered, they have
     finished the tasks it takes, and they have not asked before. One ask per
-    person and certificate, open or issued."""
+    person and certificate, open or issued.
+
+    A certificate with levels is asked for at the person's highest level reached,
+    by their points in all; the body names nothing, the server picks the level.
+    One ask per level, so each new level is a new ask."""
 
     permission_classes = [IsAuthenticated]
 
     def post(self, request, slug):
         certificate = get_object_or_404(Certificate, slug=slug, active=True)
-        if CertificateRequest.objects.filter(user=request.user, certificate=certificate).exists():
+        level = ""
+        if certificate.thresholds:
+            level = current_level(certificate, points.total(request.user))
+            if level is None:
+                return Response({"detail": "Earn the points for Silver before you ask for it."}, status=409)
+        if CertificateRequest.objects.filter(user=request.user, certificate=certificate, level=level).exists():
             return Response({"detail": "You have already asked for this certificate."}, status=409)
-        if certificate_progress(request.user, certificate)["done"] < certificate.tasks_required:
+        if not level and certificate_progress(request.user, certificate)["done"] < certificate.tasks_required:
             return Response({"detail": "Finish the tasks it takes before you ask for it."}, status=409)
         try:
             with transaction.atomic():
-                CertificateRequest.objects.create(user=request.user, certificate=certificate)
+                CertificateRequest.objects.create(user=request.user, certificate=certificate, level=level)
         except IntegrityError:
             # Two presses at the same time: the other one made the row.
             return Response({"detail": "You have already asked for this certificate."}, status=409)
