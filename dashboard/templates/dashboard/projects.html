@@ -1,0 +1,24 @@
+{% comment %}
+The "Active projects" card: the board's projects that have open work, and how
+many open items each has. The board owns the projects, so this card reads what
+the "Do this next" read already holds, and links to the board for the rest.
+
+The card is not on the page when no project has open work, or the board is
+unset or cannot be read.
+{% endcomment %}
+{% if active_projects %}
+<section class="card projects-section" data-card="{{ card.id }}" data-w="{{ card.w }}" aria-labelledby="projects-heading">
+  <div class="resources-head">
+    <h2 class="resources-heading" id="projects-heading">Active projects</h2>
+    <span class="resources-sub">where the open work is</span>
+  </div>
+  <ul class="resources-list">
+    {% for p in active_projects %}
+    <li class="resources-item">
+      {% if board_url %}<a class="resources-link" href="{{ board_url }}" target="_blank" rel="noopener noreferrer">{{ p.name }}</a>{% else %}<span class="resources-link">{{ p.name }}</span>{% endif %}
+      <span class="resources-note">{{ p.open }} open item{{ p.open|pluralize }}</span>
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
