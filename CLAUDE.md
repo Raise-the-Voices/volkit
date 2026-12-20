@@ -712,3 +712,13 @@ copy is `/opt/volkit` behind nginx: it is not edited by hand, a change reaches i
 - A change to LinkedTrust, to GovKit, or to the deploy.
 
 Write what did not fit in the repo's own notes; do not work around it.
+
+## The guided tour
+
+`dashboard/static/tour.js` is `<volkit-tour>`, on the home dashboard only: a "Take the tour" button in the
+page's heading row, and a panel fixed at the foot of the page that walks the cards one at a time ("Step 2
+of 6", Back, Next, Skip). It opens by itself once; `OnboardingState.tour_seen_at` (`GET`/`POST
+/api/me/tour/`, no body, the first time is kept) says whether the person has seen it, so it does not
+come back on another visit or device. Finishing, skipping and "Not now" all count as seen; the button
+always opens it. A step names a card by its `data-card` id, and a card that is hidden or not on the page
+is left out of the walk and the count. A test holds the ids to `dashboards/home.json`.
