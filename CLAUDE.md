@@ -94,7 +94,7 @@ From baobab, as checks on a diff:
   data. No sensitive record in a component: the cases app keeps the records, VolKit shows
   counts.
 - **A person's layout is theirs.** Code never rewrites it.
-- **Published links never change.** The URL shapes are listed in the README under "Links".
+- **Published links never change.** The URL shapes are listed in docs/reference.md under "Links".
 
 ## Django and DRF
 

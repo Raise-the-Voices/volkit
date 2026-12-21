@@ -1,4 +1,4 @@
-# VolKit
+# VolKit: technical reference
 
 The Raise the Voices volunteer dashboard: one page, what is next for me.
 

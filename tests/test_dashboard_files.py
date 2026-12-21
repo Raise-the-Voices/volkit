@@ -1,5 +1,5 @@
 """The files the dashboard app ships with: the card list of the home dashboard, and
-the example of one in the README.
+the example of one in the technical reference (docs/reference.md).
 
 They are read as files, so a card that cannot work is found here rather than by a
 person on a page.
@@ -14,7 +14,7 @@ from django.conf import settings
 
 ROOT = Path(__file__).resolve().parents[1]
 HOME = ROOT / "dashboards" / "home.json"
-README = ROOT / "README.md"
+README = ROOT / "docs" / "reference.md"
 TEMPLATES = ROOT / "dashboard" / "templates"
 STATIC = ROOT / "dashboard" / "static"
 TAG = re.compile(r"^[a-z][a-z0-9]*-[a-z0-9-]+$")
