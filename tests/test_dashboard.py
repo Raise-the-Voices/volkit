@@ -72,7 +72,9 @@ def test_dashboard_loads_scripts_only_from_apps(client, person):
     App.objects.create(slug="crm", name="CRM", app_url="https://crm.example/",
                        api_url="https://crm.example", embed_url="https://crm.example/embed/crm.js")
     client.force_login(person)
-    assert client.get("/")["Content-Security-Policy"] == "script-src 'self' https://crm.example"
+    assert client.get("/")["Content-Security-Policy"] == (
+        "script-src 'self' https://crm.example; "
+        "object-src 'none'; base-uri 'self'; frame-ancestors 'none'")
 
 
 def test_cards_from_apps_own_scripts_and_requires(client, started, settings, tmp_path, monkeypatch):
@@ -423,3 +425,21 @@ def test_an_in_section_card_takes_its_own_attributes(client, started, tmp_path, 
     client.force_login(started)
     page = client.get("/").content.decode()
     assert '<rtv-activity data-app="https://cases.example/" data-merge="1" data-up="https://cases.example"></rtv-activity>' in page
+
+
+def test_a_page_refuses_plugins_a_base_tag_and_frames(client, person):
+    client.force_login(person)
+    policy = client.get("/")["Content-Security-Policy"]
+    for rule in ("object-src 'none'", "base-uri 'self'", "frame-ancestors 'none'"):
+        assert rule in policy
+
+
+def test_the_superuser_password_has_rules():
+    from django.contrib.auth.password_validation import validate_password
+    from django.core.exceptions import ValidationError
+    with pytest.raises(ValidationError):
+        validate_password("12345678")
+
+
+def test_hsts_is_off_unless_asked(settings):
+    assert settings.SECURE_HSTS_SECONDS == 0

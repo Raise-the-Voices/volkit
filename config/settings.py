@@ -65,7 +65,17 @@ TEMPLATES = [
 
 DATABASES = {"default": env.db("DATABASE_URL")}
 
-AUTH_PASSWORD_VALIDATORS = []
+# The only password in this app is a superuser's, for /admin/. Everyone else signs in with
+# LinkedTrust and has no usable password.
+AUTH_PASSWORD_VALIDATORS = [
+    {"NAME": f"django.contrib.auth.password_validation.{name}"}
+    for name in (
+        "UserAttributeSimilarityValidator",
+        "MinimumLengthValidator",
+        "CommonPasswordValidator",
+        "NumericPasswordValidator",
+    )
+]
 LANGUAGE_CODE = "en-us"
 TIME_ZONE = "UTC"
 USE_I18N = True
@@ -119,6 +129,9 @@ SESSION_COOKIE_SAMESITE = "Lax"
 SESSION_COOKIE_NAME = "volkit_session"
 CSRF_COOKIE_NAME = "volkit_csrftoken"
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+# HTTP Strict Transport Security, in seconds. Unset (0) means off: turn it on only once the whole
+# site answers over HTTPS, because a browser keeps the rule for that long.
+SECURE_HSTS_SECONDS = int(env("VOLKIT_HSTS_SECONDS", default="").strip() or 0)
 
 # --- Sign-in (CONTRACT.md section 1) ---
 OIDC_ISSUER = env("OIDC_ISSUER", default="https://live.linkedtrust.us").rstrip("/")
