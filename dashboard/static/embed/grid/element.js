@@ -28,12 +28,18 @@ import { ViewTabs } from './tabs.js';
 import { cardTitle, decorateHead } from './card.js';
 import { CardWatchers } from './watchers.js';
 import { Frame } from './frames.js';
+import { whenSettled, whenFonts } from './settle.js';
+import { Entrance } from './entrance.js';
 
 // The directory the script was served from: the stylesheet and GridStack are there.
 var BASE = '';
 
 // Below this width the grid is one column.
 var NARROW = 760;
+
+// The longest the grid waits for its cards to answer and its fonts to load before
+// it brings the cards in anyway, in milliseconds.
+var SETTLE_MAX = 3500;
 
 export function mount(base) {
   BASE = base;
@@ -63,6 +69,9 @@ class DashboardGrid extends HTMLElement {
   connectedCallback() {
     if (this._started) return;
     this._started = true;
+    // The page holds its placeholder until the cards are in (see arrive()).
+    this.dataset.state = 'pending';
+    this.entrance = new Entrance(this);
     ensureStyles(BASE);
     var self = this;
     this.up = (this.dataset.up || '').replace(/\/$/, '');
@@ -166,6 +175,7 @@ class DashboardGrid extends HTMLElement {
   // GridStack could not load: the cards stay where the page put them, as a plain
   // stack. Nothing to arrange, nothing lost.
   fallback() {
+    this.dataset.state = 'ready';
     this.toolbar.el.hidden = true;
     var self = this;
     this.cards.forEach(function (c) {
@@ -186,7 +196,7 @@ class DashboardGrid extends HTMLElement {
       // in a row.
       margin: 10,
       float: false,
-      animate: true,
+      animate: false,
       sizeToContent: true,
       handle: '.bg-handle',
       resizable: { handles: 'e,w' },
@@ -226,6 +236,32 @@ class DashboardGrid extends HTMLElement {
     this.grid.on('dragstop resizestop', function () { self.save(); self.syncStatic(); });
     this.renderAddList();
     this.setView(this.state.saved.view, false);
+    this.arrive();
+  }
+
+  disconnectedCallback() {
+    if (this.entrance) this.entrance.stop();
+  }
+
+  // The cards are in the grid and answering. The page is shown when they have
+  // answered and the fonts are in, or when SETTLE_MAX has passed: then the cards
+  // come in together.
+  arrive() {
+    var self = this;
+    Promise.all([
+      whenSettled(this.parentElement || this, SETTLE_MAX),
+      whenFonts(SETTLE_MAX),
+    ]).then(function () { self.unveil(); });
+  }
+
+  unveil() {
+    var items = this.grid.getGridItems().filter(function (item) {
+      return !item.classList.contains('bg-placeholder');
+    });
+    this.entrance.hold(items);
+    this.dataset.state = 'ready';
+    this.entrance.play(items);
+    this.grid.setAnimation(true);
   }
 
   // A card is on the grid when it is still in the page, not hidden by itself, and

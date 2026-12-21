@@ -275,6 +275,7 @@
   --theme-width-tour: 34rem;        /* the guided tour's card, fixed at the foot of the page */
   --theme-width-menu-account: 9rem; /* the menu under the person's own initials */
   --theme-height-bar: 48px;       /* the nav bar's height */
+  --theme-height-boot: 60vh;       /* the room the grid holds while its cards answer */
   --theme-height-tools: 22px;     /* the row of the grid's own controls */
   --theme-control-box: 28px;      /* a square control, like the form's close */
   --theme-control-check: 16px;    /* a checkbox in the form */
@@ -312,6 +313,11 @@
   --theme-duration: 200ms;         /* a state change, a list opening */
   --theme-ease: cubic-bezier(0.2, 0, 0, 1);
   --theme-skeleton-pulse: 1.6s;    /* the placeholder's own breathing */
+  /* The page coming in: the cards arrive together, one after another. */
+  --theme-duration-enter: 500ms;   /* how long a card takes to come in */
+  --theme-stagger: 70ms;           /* the wait between one card and the next */
+  --theme-enter-distance: 14px;    /* how far under its place a card starts */
+  --theme-boot-limit: 6s;          /* the longest the page stays behind its placeholder */
   --theme-radius: 7px;
   --theme-radius-card: 10px;
   --theme-radius-pill: 999px;

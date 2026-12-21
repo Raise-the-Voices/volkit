@@ -29,6 +29,8 @@ PARTS = [
     "card.js",
     "watchers.js",
     "frames.js",
+    "settle.js",
+    "entrance.js",
     "dom.js",
     "styles.js",
 ]

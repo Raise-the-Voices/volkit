@@ -45,3 +45,10 @@ dashboard-grid.bg-one .grid-stack-item { display: none; }
 dashboard-grid.bg-one .grid-stack-item.bg-current { display: block; position: relative !important; top: auto !important; left: auto !important; width: 100% !important; height: auto !important; transform: none !important; }
 dashboard-grid.bg-one .grid-stack-item.bg-current > .grid-stack-item-content { position: relative !important; inset: auto !important; }
 dashboard-grid.bg-one .ui-resizable-handle { display: none !important; }
+/* the cards coming in: each waits under its place, then rises into it */
+dashboard-grid .grid-stack-item[data-enter] > .grid-stack-item-content { transition: opacity var(--theme-duration-enter, 500ms) var(--theme-ease, cubic-bezier(0.2, 0, 0, 1)), transform var(--theme-duration-enter, 500ms) var(--theme-ease, cubic-bezier(0.2, 0, 0, 1)); }
+dashboard-grid .grid-stack-item[data-enter="wait"] > .grid-stack-item-content { opacity: 0; transform: translateY(var(--theme-enter-distance, 14px)); }
+dashboard-grid .grid-stack-item[data-enter="in"] > .grid-stack-item-content { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) {
+  dashboard-grid .grid-stack-item[data-enter] > .grid-stack-item-content { transition: none; transform: none; }
+}
