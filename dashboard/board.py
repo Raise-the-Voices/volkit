@@ -30,6 +30,7 @@ import html
 import json
 import logging
 import re
+import threading
 import time
 import urllib.parse
 import urllib.request
@@ -95,6 +96,36 @@ class Budget:
         if self.expired():
             raise TimeoutError("no time left for the request")
         return min(TIMEOUT, self.deadline - time.monotonic())
+
+
+def _within(seconds, call):
+    """Run `call()` and give up on it after `seconds`: TimeoutError.
+
+    The timeout a request is given does not cover the lookup of the board's
+    name: the system's resolver has no timeout of its own, so a name that will
+    not resolve holds the request far longer than the budget, and a worker that
+    is kept longer than gunicorn's 30 seconds is killed (the page answers 502
+    for everyone). So the read runs on a thread of its own and this waits for
+    it only as long as the budget allows. A read that is still going is left to
+    end by itself and its answer is dropped. What `call` raises is raised here
+    as it was: a mistake in this app's own code is not hidden."""
+    box = []
+
+    def run():
+        try:
+            box.append((True, call()))
+        except BaseException as error:  # handed to the caller, not swallowed
+            box.append((False, error))
+
+    thread = threading.Thread(target=run, daemon=True)
+    thread.start()
+    thread.join(seconds)
+    if not box:
+        raise TimeoutError(f"the board did not answer in {seconds} seconds")
+    ok, value = box[0]
+    if ok:
+        return value
+    raise value
 
 
 def _timeout(budget):
@@ -512,6 +543,20 @@ def board_tasks():
     cached = cache.get(partial_key)
     if cached is not None:
         return cached
+    try:
+        return _within(READ_BUDGET + 1, lambda: _read_board(entries, tag, known, partial_key))
+    except TimeoutError:
+        # The board did not answer at all, not even to say no: the lookup of its
+        # name, or a connection, is hanging. Say so once, and do not ask again
+        # for a while.
+        log.warning("board read did not answer in time")
+        cache.set(partial_key, [], INCOMPLETE_SECONDS)
+        return []
+
+
+def _read_board(entries, tag, known, partial_key):
+    """One whole read of the board, for `board_tasks()`: the projects, their
+    tasks and stories, the descriptions. It keeps its answer in the cache."""
     budget = Budget()
     complete = True
     ids = []
@@ -573,7 +618,7 @@ def item_allowed(item_id):
     if not ids:
         return False
     try:
-        return _project_id(slug, Budget(TIMEOUT)) in ids
+        return _within(TIMEOUT + 1, lambda: _project_id(slug, Budget(TIMEOUT))) in ids
     except (OSError, ValueError, KeyError) as error:
         log.warning("board project lookup failed for %r: %s", slug, error)
         return False
@@ -595,13 +640,17 @@ def board_item(item_id):
         return None
     slug, kind, ref = parse_item(item_id)
     budget = Budget(TIMEOUT)
-    try:
+
+    def fetch():
         project_id = _project_id(slug, budget)
         query = urllib.parse.urlencode({"ref": ref, "project": project_id})
         req = urllib.request.Request(
             f"{_base()}{BY_REF_PATHS[kind]}?{query}", headers={"Accept": "application/json"})
         with urllib.request.urlopen(req, timeout=budget.timeout()) as r:
-            data = json.load(r)
+            return project_id, json.load(r)
+
+    try:
+        project_id, data = _within(TIMEOUT + 1, fetch)
     except (OSError, ValueError, KeyError) as error:
         log.warning("board %s read failed: %s", kind, error)
         return None
