@@ -3,6 +3,7 @@ from django.contrib import admin
 from django.core.exceptions import ValidationError
 
 from . import event_steps
+from .adminforms import ListField
 from .models import (App, BoardClaim, Certificate, CertificateRequest, CompanyAsk,
                      CompanyAskDraft, DashLayout, Event, Identity,
                      NavPlace, OnboardingState, PointsRule, PostShare, ShareablePost, Task,
@@ -74,6 +75,8 @@ class TaskForm(forms.ModelForm):
     form and the API. The column allows no date so that tasks written before
     deadlines stay valid; one of those asks for a date when it is saved."""
 
+    tags = ListField(separator=",", rows=2, help_text="Short labels, separated by commas: what kind of work it is.")
+
     class Meta:
         model = Task
         fields = "__all__"
@@ -133,8 +136,17 @@ class TaskClaimAdmin(VolunteerRecordAdmin):
         return super().has_delete_permission(request, obj)
 
 
+class ShareablePostForm(forms.ModelForm):
+    facts = ListField(separator="\n", help_text="One fact on each line.")
+
+    class Meta:
+        model = ShareablePost
+        fields = "__all__"
+
+
 @admin.register(ShareablePost)
 class ShareablePostAdmin(admin.ModelAdmin):
+    form = ShareablePostForm
     list_display = ("author", "summary", "active", "created_at")
     list_editable = ("active",)
     search_fields = ("author", "handle", "summary")
@@ -145,8 +157,17 @@ class PostShareAdmin(TechnicalAdmin):
     list_display = ("user", "post", "created_at")
 
 
+class CompanyAskForm(forms.ModelForm):
+    facts = ListField(separator="\n", help_text="One fact on each line.")
+
+    class Meta:
+        model = CompanyAsk
+        fields = "__all__"
+
+
 @admin.register(CompanyAsk)
 class CompanyAskAdmin(admin.ModelAdmin):
+    form = CompanyAskForm
     list_display = ("company", "active", "order", "facts_checked_on", "updated_at")
     list_editable = ("active", "order")
     search_fields = ("company", "quote")

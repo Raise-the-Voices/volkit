@@ -62,3 +62,29 @@ def test_technical_tables_are_for_a_superuser(rf, django_user_model):
 def test_the_admin_has_a_name_and_plain_table_names():
     assert admin.site.site_header == "VolKit admin"
     assert models.Identity._meta.verbose_name_plural == "Sign-in identities"
+
+
+from dashboard.adminforms import ListField
+
+
+def test_a_list_is_typed_as_text_and_kept_as_a_list():
+    labels = ListField(separator=",")
+    assert labels.clean("cases,  news,, cases ") == ["cases", "news"]
+    assert labels.prepare_value(["cases", "news"]) == "cases, news"
+    sentences = ListField(separator="\n")
+    assert sentences.clean("Paid $5,000 in 2024\n\nSecond fact") == ["Paid $5,000 in 2024", "Second fact"]
+    assert labels.clean("") == []
+
+
+@pytest.mark.django_db
+def test_the_task_form_takes_tags_and_holds_the_models_limits():
+    import datetime
+    from dashboard.admin import TaskForm
+    due = (datetime.date.today() + datetime.timedelta(days=3)).isoformat()
+    base = {"title": "T", "description": "d", "team": "", "minutes": 30, "capacity": 1, "points": 1,
+            "due_on": due, "order": 0, "active": "on"}
+    good = TaskForm({**base, "tags": "cases, news"})
+    assert good.is_valid(), good.errors
+    assert good.cleaned_data["tags"] == ["cases", "news"]
+    too_many = TaskForm({**base, "tags": "a,b,c,d,e,f"})
+    assert not too_many.is_valid()
