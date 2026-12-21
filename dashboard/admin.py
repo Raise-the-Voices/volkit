@@ -9,6 +9,33 @@ from .models import (App, BoardClaim, Certificate, CertificateRequest, CompanyAs
                      TaskClaim, check_due_on)
 
 
+admin.site.site_header = "VolKit admin"
+admin.site.site_title = "VolKit admin"
+admin.site.index_title = "Edit what volunteers see"
+
+
+class VolunteerRecordAdmin(admin.ModelAdmin):
+    """A table the volunteers' own doing writes: a claim, a share, a draft, a tick.
+
+    Nobody makes one by hand here, since a row made in the admin would point a
+    person at work they never did. Staff may still read and, where the model
+    says so, correct one."""
+
+    def has_add_permission(self, request):
+        return False
+
+
+class TechnicalAdmin(VolunteerRecordAdmin):
+    """A table only the developer has a reason to open: it is read-only and is
+    left off the index for everyone but a superuser."""
+
+    def has_module_permission(self, request):
+        return request.user.is_superuser
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+
 @admin.register(App)
 class AppAdmin(admin.ModelAdmin):
     list_display = ("name", "slug", "app_url", "api_url", "embed_url")
@@ -21,7 +48,7 @@ class NavPlaceAdmin(admin.ModelAdmin):
 
 
 @admin.register(Identity)
-class IdentityAdmin(admin.ModelAdmin):
+class IdentityAdmin(TechnicalAdmin):
     """The provider's id for a person, so a staff member can find it.
 
     The provider's own id (`sub`) is the link back to the sign-in. It is read,
@@ -32,11 +59,13 @@ class IdentityAdmin(admin.ModelAdmin):
     readonly_fields = ("issuer", "sub")
 
 
-admin.site.register(DashLayout)
+@admin.register(DashLayout)
+class DashLayoutAdmin(TechnicalAdmin):
+    list_display = ("user", "dashboard")
 
 
 @admin.register(OnboardingState)
-class OnboardingStateAdmin(admin.ModelAdmin):
+class OnboardingStateAdmin(TechnicalAdmin):
     list_display = ("user", "updated_at")
 
 
@@ -81,7 +110,7 @@ class TaskAdmin(admin.ModelAdmin):
 
 
 @admin.register(TaskClaim)
-class TaskClaimAdmin(admin.ModelAdmin):
+class TaskClaimAdmin(VolunteerRecordAdmin):
     list_display = ("user", "task", "created_at", "completed_at", "points")
     readonly_fields = ("points",)
 
@@ -112,7 +141,7 @@ class ShareablePostAdmin(admin.ModelAdmin):
 
 
 @admin.register(PostShare)
-class PostShareAdmin(admin.ModelAdmin):
+class PostShareAdmin(TechnicalAdmin):
     list_display = ("user", "post", "created_at")
 
 
@@ -126,7 +155,7 @@ class CompanyAskAdmin(admin.ModelAdmin):
 
 
 @admin.register(CompanyAskDraft)
-class CompanyAskDraftAdmin(admin.ModelAdmin):
+class CompanyAskDraftAdmin(TechnicalAdmin):
     list_display = ("user", "ask", "updated_at")
 
 
@@ -142,7 +171,7 @@ class CertificateAdmin(admin.ModelAdmin):
 
 
 @admin.register(CertificateRequest)
-class CertificateRequestAdmin(admin.ModelAdmin):
+class CertificateRequestAdmin(VolunteerRecordAdmin):
     """Who asked for which certificate. Issuing is done on /certificates/requests/."""
     list_display = ("user", "certificate", "requested_at", "issued_at", "issued_by")
     list_filter = ("certificate",)
@@ -177,7 +206,7 @@ class EventAdmin(admin.ModelAdmin):
 
 
 @admin.register(BoardClaim)
-class BoardClaimAdmin(admin.ModelAdmin):
+class BoardClaimAdmin(VolunteerRecordAdmin):
     list_display = ("user", "item", "title", "claimed_at", "done_at", "points")
     search_fields = ("item", "title", "user__email", "user__username")
     readonly_fields = ("points",)
