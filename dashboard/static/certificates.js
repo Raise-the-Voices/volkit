@@ -9,8 +9,11 @@
 // A certificate can have levels (Silver, Gold, Platinum) reached by the person's
 // points. The server sends the level they are at (`level`, `level_label`), the next
 // one (`next_level`), the points they have and the points the next level takes
-// (`progress`, `target`), and the levels issued before (`history`). The card writes
-// the level's name every time: a colour is never the only way to tell them apart.
+// (`progress`, `target`), and, for each of the three levels, where it stands (`levels`:
+// locked, ready, requested or issued). Each level is asked for on its own, so a row with
+// `levels` has a line for each level that is not locked: a button, "Asked for", or a link.
+// The card writes the level's name every time: a colour is never the only way to tell
+// them apart. A row without `levels` (an older server) is drawn as it always was.
 //
 // A certificate that takes tasks moves through four states, and the server says
 // which: in_progress, ready (the person finished what it takes, and a button
@@ -82,6 +85,13 @@
     }) : [];
   }
 
+  // The levels of a row that has them: the entries with a name and a slug the card knows.
+  function levelsOf(one) {
+    return Array.isArray(one.levels) ? one.levels.filter(function (e) {
+      return e && LEVEL_NAMES[e.level] && levelName(e.level_label);
+    }) : null;
+  }
+
   customElements.define('volkit-certificates', class extends HTMLElement {
     connectedCallback() {
       // The grid moves a card when it arranges the page, and a card that moves
@@ -143,7 +153,9 @@
       li.className = 'cert-item';
       li.setAttribute('data-cert', one.id || '');
 
-      var earned = one.state === 'earned' || one.state === 'issued' || earlier(one).length > 0;
+      var levels = levelsOf(one);
+      var earned = one.state === 'earned' || one.state === 'issued' || earlier(one).length > 0
+        || (levels !== null && levels.some(function (e) { return e.state === 'issued'; }));
 
       var seal = document.createElement('span');
       seal.className = 'cert-seal';
@@ -175,7 +187,7 @@
       note.textContent = one.note || '';
       body.appendChild(note);
 
-      var when = one.state === 'issued' ? earnedOn(one.issued_at) : earnedOn(one.earned_at);
+      var when = levels ? '' : (one.state === 'issued' ? earnedOn(one.issued_at) : earnedOn(one.earned_at));
       if (when) {
         var line = document.createElement('span');
         line.className = 'cert-when';
@@ -187,10 +199,15 @@
       if (levelled ? Boolean(LEVEL_NAMES[one.next_level]) : (!earned && one.state !== 'requested')) {
         body.appendChild(this.meter(one));
       }
-      var action = this.action(one, li);
-      if (action) body.appendChild(action);
-      var past = earlier(one);
-      if (past.length) body.appendChild(this.history(past));
+      if (levels) {
+        var lines = this.levelLines(one, li, levels);
+        if (lines) body.appendChild(lines);
+      } else {
+        var action = this.action(one, li);
+        if (action) body.appendChild(action);
+        var past = earlier(one);
+        if (past.length) body.appendChild(this.history(past));
+      }
 
       li.appendChild(body);
       return li;
@@ -200,7 +217,6 @@
     // when they have finished what it takes, wait when they have asked, open it
     // when it is issued. Nothing otherwise.
     action(one, li) {
-      var host = this;
       if (one.state === 'requested') {
         var waiting = document.createElement('span');
         waiting.className = 'cert-status';
@@ -219,15 +235,20 @@
         return open;
       }
       if (one.state !== 'ready') return null;
+      return this.requestControl(one, li, '', levelName(one.level_label));
+    }
 
+    // The button that asks for a certificate, with the line that says what is published
+    // and the place a refusal is written. `level` is the slug of the level it asks for, or
+    // '' for a certificate with no levels of its own (then the server picks).
+    requestControl(one, li, level, label) {
+      var host = this;
       var wrap = document.createElement('div');
       wrap.className = 'cert-action';
       var button = document.createElement('button');
       button.type = 'button';
       button.className = 'btn cert-request';
-      button.textContent = levelName(one.level_label)
-        ? 'Request ' + one.level_label + ' certificate'
-        : 'Request certificate';
+      button.textContent = label ? 'Request ' + label + ' certificate' : 'Request certificate';
       var problem = document.createElement('span');
       problem.className = 'cert-problem';
       problem.setAttribute('role', 'alert');
@@ -238,7 +259,8 @@
         if (button.disabled) return;
         button.disabled = true;
         problem.hidden = true;
-        host.kit.post(host, '/api/me/certificates/' + encodeURIComponent(one.id) + '/request/')
+        var path = '/api/me/certificates/' + encodeURIComponent(one.id) + '/request/';
+        (level ? host.kit.post(host, path, { level: level }) : host.kit.post(host, path))
           .then(function (row) {
             var fresh = Object.assign({}, one, row || { state: 'requested' });
             host.rows = host.rows.map(function (r) { return r === one ? fresh : r; });
@@ -260,11 +282,65 @@
         // The words are the server's (dashboard/linkedtrust.py `note`); tests/test_linkedtrust_consent.py
         // holds this sentence to them.
         consent.textContent = 'When issued, this will be verified publicly on LinkedTrust: your LinkedTrust ID, '
-          + (levelName(one.level_label) ? 'the level' : 'the certificate\'s name') + ' and the date. No name, no email.';
+          + (label ? 'the level' : 'the certificate\'s name') + ' and the date. No name, no email.';
         wrap.appendChild(consent);
       }
       wrap.appendChild(problem);
       return wrap;
+    }
+
+    // One line for each level that is not locked, in the order the server gave them:
+    // a button to ask for a level that is ready, "Asked for" while the team has it, and
+    // a link to the certificate once it is issued. A locked level has no line: the meter
+    // already says how far the next one is. With no line to show, nothing.
+    levelLines(one, li, levels) {
+      var host = this;
+      var list = document.createElement('ul');
+      list.className = 'cert-levels';
+      levels.forEach(function (entry) {
+        if (entry.state !== 'ready' && entry.state !== 'requested' && entry.state !== 'issued') return;
+        var item = document.createElement('li');
+        item.className = 'cert-levels-item';
+        item.setAttribute('data-level', entry.level);
+        if (entry.state === 'ready') {
+          item.appendChild(host.requestControl(one, li, entry.level, entry.level_label));
+        } else if (entry.state === 'requested') {
+          var waiting = document.createElement('span');
+          waiting.className = 'cert-status';
+          waiting.textContent = 'Asked for. The team will issue it.';
+          var named = document.createElement('span');
+          named.className = 'cert-levels-label';
+          named.textContent = entry.level_label + ': ';
+          item.appendChild(named);
+          item.appendChild(waiting);
+        } else {
+          var href = webLink(entry.link);
+          var label = entry.level_label + ' certificate';
+          if (href) {
+            var a = document.createElement('a');
+            a.className = 'cert-link';
+            a.setAttribute('href', href);
+            a.setAttribute('target', '_blank');
+            a.setAttribute('rel', 'noopener noreferrer');
+            a.textContent = label;
+            item.appendChild(a);
+          } else {
+            var plain = document.createElement('span');
+            plain.className = 'cert-history-label';
+            plain.textContent = label;
+            item.appendChild(plain);
+          }
+          var when = earnedOn(entry.issued_at);
+          if (when) {
+            var date = document.createElement('span');
+            date.className = 'cert-when';
+            date.textContent = ' Issued ' + when;
+            item.appendChild(date);
+          }
+        }
+        list.appendChild(item);
+      });
+      return list.children.length ? list : null;
     }
 
     // How far along the certificate is: a bar and the count behind it. A
