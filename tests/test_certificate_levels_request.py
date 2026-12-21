@@ -136,13 +136,83 @@ def test_an_archived_task_still_counts_for_the_level(client, person):
     assert ask(client).status_code == 201
 
 
-def test_a_body_that_names_a_level_is_ignored(client, person):
+def ask_level(client, level, slug="storyteller"):
+    return client.post(ASK.format(slug), {"level": level}, content_type="application/json", **EMBED)
+
+
+def undo_all(person):
+    TaskClaim.objects.filter(user=person).update(completed_at=None, points=None)
+
+
+def test_a_body_that_names_a_level_the_points_reach_asks_for_that_level(client, person):
+    levelled()
+    earn(person, 12)
+    client.force_login(person)
+    assert ask_level(client, "silver").status_code == 201
+    assert levels_of(person) == ["silver"]
+
+
+def test_gold_reached_without_asking_silver_both_can_be_asked_once(client, person):
+    levelled()
+    earn(person, 12)
+    client.force_login(person)
+    assert ask_level(client, "gold").status_code == 201
+    assert ask_level(client, "silver").status_code == 201
+    assert ask_level(client, "gold").status_code == 409
+    assert ask_level(client, "silver").status_code == 409
+    assert levels_of(person) == ["gold", "silver"]
+
+
+def test_a_level_below_its_points_is_refused_even_if_a_lower_one_was_asked(client, person):
     levelled()
     earn(person, 5)
     client.force_login(person)
-    got = client.post(ASK.format("storyteller"), {"level": "platinum"}, content_type="application/json", **EMBED)
-    assert got.status_code == 201
+    assert ask_level(client, "silver").status_code == 201
+    got = ask_level(client, "gold")
+    assert got.status_code == 409
+    assert "Gold" in got.json()["detail"]
     assert levels_of(person) == ["silver"]
+
+
+@pytest.mark.parametrize("bad", ["bronze", "", "Silver", 3, None, ["gold"]])
+def test_a_level_that_is_not_one_of_the_three_is_400(client, person, bad):
+    levelled()
+    earn(person, 45)
+    client.force_login(person)
+    assert ask_level(client, bad).status_code == 400
+    assert CertificateRequest.objects.count() == 0
+
+
+def test_a_body_on_a_certificate_without_levels_is_ignored(client, person):
+    certificate = plain(1)
+    task = Task.objects.create(title="T", description="Short.", certificate=certificate)
+    TaskClaim.objects.create(user=person, task=task, completed_at=timezone.now(), points=1)
+    client.force_login(person)
+    assert ask_level(client, "bronze", "plain").status_code == 201
+    assert levels_of(person) == [""]
+
+
+def test_an_issued_level_stays_and_cannot_be_asked_again_when_the_points_fall(client, person, editor):
+    levelled()
+    earn(person, 12)
+    client.force_login(person)
+    ask_level(client, "gold")
+    client.force_login(editor)
+    issue(client, CertificateRequest.objects.get().id)
+    undo_all(person)
+    client.force_login(person)
+    assert ask_level(client, "gold").status_code == 409
+    assert levels_of(person) == ["gold"]
+
+
+def test_an_open_ask_stays_in_the_database_when_the_points_fall(client, person):
+    levelled()
+    earn(person, 12)
+    client.force_login(person)
+    ask_level(client, "gold")
+    undo_all(person)
+    assert ask_level(client, "gold").status_code == 409
+    assert levels_of(person) == ["gold"]
 
 
 def test_two_people_are_independent(client, person, other):

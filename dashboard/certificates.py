@@ -14,9 +14,10 @@ read from the request row and never worked out again, so a task that is archived
 or taken back later does not take it away.
 
 A certificate can have levels (Silver, Gold, Platinum) with points each. Then it is not
-read by its tasks: the person's level is the highest whose points their total reaches
-(`points.total`, all finished tasks), worked out on every read and never stored, and each
-level is asked for, and issued, on its own.
+read by its tasks: the person's level is the highest unlocked one: a level is unlocked when
+their points (`points.total`, all finished tasks) reach it, or when its ask was issued. That
+is worked out on every read and never stored. Each level is asked for, and issued, on its own:
+an issued level stays, an open ask follows the points.
 """
 
 from django.conf import settings
@@ -124,54 +125,80 @@ def _task_certificate(certificate, done, request):
     return row
 
 
-def _level_words(state, certificate, level, needed):
-    """What a row with levels says about itself."""
+def _level_words(state, certificate, label, needed):
+    """What a row with levels says about itself. `label` is the name of the level the
+    state is about (the highest one in that state)."""
     if state == "issued":
         return "Issued by the team."
     if state == "requested":
         return "Asked for. The team will issue it."
     if state == "ready":
-        return f"You have reached {LEVEL_LABELS[level]}. You can ask for it now."
+        return f"You have reached {label}. You can ask for it now."
     return certificate.description or f"Earn {needed} points to reach Silver."
+
+
+def _level_state(asked, name, needed, total):
+    """Where one level stands. An issued level is issued whatever the points say; an open
+    ask follows the points: below the threshold the level is locked again, and `requested`
+    again when the points come back. The ask row itself is never touched."""
+    request = asked.get(name)
+    if request is not None and request.issued_at:
+        return "issued"
+    if total < needed:
+        return "locked"
+    return "ready" if request is None else "requested"
 
 
 def _level_certificate(certificate, total, asked):
     """One certificate with levels: where the person's points put them, and where the ask
-    for that level stands.
+    for each level stands.
 
-    The level is worked out from the points each time and never stored. `asked` is the
-    person's requests for this certificate, by level."""
+    Each level is its own. A level is unlocked when the points reach it, or when its ask
+    was issued: an issued level never goes away, an open ask follows the points. Worked out
+    from the points each time and never stored. `asked` is the person's requests for this
+    certificate, by level."""
     thresholds = certificate.thresholds
-    level = current_level(certificate, total)
-    after = [name for name, needed in thresholds if total < needed]
+    levels = []
+    for name, needed in thresholds:
+        entry = {"level": name, "level_label": LEVEL_LABELS[name], "points": needed,
+                 "state": _level_state(asked, name, needed, total)}
+        if entry["state"] == "issued":
+            entry["issued_at"] = asked[name].issued_at.isoformat()
+            entry["link"] = asked[name].link
+        levels.append(entry)
+    unlocked = [e["level"] for e in levels if total >= e["points"] or e["state"] == "issued"]
+    level = unlocked[-1] if unlocked else None
+    after = [e["level"] for e in levels if e["level"] not in unlocked]
     next_level = after[0] if after else None
     target = dict(thresholds)[next_level or LEVELS[-1]]
-    request = asked.get(level) if level else None
-    if level is None:
-        state = "in_progress"
-    elif request is None:
-        state = "ready"
-    else:
-        state = "issued" if request.issued_at else "requested"
+    state, about = "in_progress", None
+    for wanted in ("ready", "requested", "issued"):
+        found = [e for e in levels if e["state"] == wanted]
+        if found:
+            state, about = wanted, found[-1]
+            break
     row = {
         "id": certificate.slug,
         "name": certificate.name,
         "state": state,
-        "note": _level_words(state, certificate, level, thresholds[0][1]),
+        "note": _level_words(state, certificate, about["level_label"] if about else None,
+                             thresholds[0][1]),
         "earned_at": None,
         "progress": total,
         "target": target,
         "level": level,
         "level_label": LEVEL_LABELS[level] if level else None,
         "next_level": next_level,
+        "levels": levels,
         "history": [
             {"level": name, "level_label": LEVEL_LABELS[name],
              "issued_at": asked[name].issued_at.isoformat(), "link": asked[name].link}
             for name in LEVELS if name != level and name in asked and asked[name].issued_at],
     }
-    if state == "issued":
-        row["issued_at"] = request.issued_at.isoformat()
-        row["link"] = request.link
+    issued = [e for e in levels if e["state"] == "issued"]
+    if issued:
+        row["issued_at"] = issued[-1]["issued_at"]
+        row["link"] = issued[-1]["link"]
     return row
 
 
@@ -192,16 +219,21 @@ def certificates(user):
         if r.level == "":
             requests[r.certificate_id] = r
     total = None
+    kept = set()
     rows = [_onboarding_certificate(user)]
     for certificate in Certificate.objects.filter(active=True):
         if certificate.thresholds:
             if total is None:
                 total = points.total(user)
             rows.append(_level_certificate(certificate, total, by_level.get(certificate.id, {})))
+            if by_level.get(certificate.id):
+                # An ask, open or issued, keeps the row on the page whatever the points say now.
+                kept.add(certificate.slug)
         else:
             rows.append(_task_certificate(
                 certificate, counts.get(certificate.id, 0), requests.get(certificate.id)))
-    if all(row["progress"] == 0 and row["state"] not in ("requested", "issued") for row in rows):
+    if all(row["progress"] == 0 and row["state"] not in ("requested", "issued")
+           and row["id"] not in kept for row in rows):
         return []
     return rows
 
@@ -235,9 +267,10 @@ class CertificateRequestView(APIView):
     finished the tasks it takes, and they have not asked before. One ask per
     person and certificate, open or issued.
 
-    A certificate with levels is asked for at the person's highest level reached,
-    by their points in all; the body names nothing, the server picks the level.
-    One ask per level, so each new level is a new ask."""
+    A certificate with levels is asked for one level at a time. The body may name the
+    level (`{"level": "silver"|"gold"|"platinum"}`): it is allowed when the person's points
+    reach it, and each level is asked once. With no body the server picks the highest level
+    the points reach. A body on a certificate without levels is ignored."""
 
     permission_classes = [IsAuthenticated]
 
@@ -245,9 +278,22 @@ class CertificateRequestView(APIView):
         certificate = get_object_or_404(Certificate, slug=slug, active=True)
         level = ""
         if certificate.thresholds:
-            level = current_level(certificate, points.total(request.user))
-            if level is None:
-                return Response({"detail": "Earn the points for Silver before you ask for it."}, status=409)
+            body = request.data if isinstance(request.data, dict) else {}
+            if "level" in body:
+                level = body["level"]
+                if not isinstance(level, str) or level not in LEVELS:
+                    return Response({"level": "Use silver, gold or platinum."}, status=400)
+                if CertificateRequest.objects.filter(
+                        user=request.user, certificate=certificate, level=level).exists():
+                    return Response({"detail": "You have already asked for this certificate."}, status=409)
+                if points.total(request.user) < dict(certificate.thresholds)[level]:
+                    return Response(
+                        {"detail": f"Earn the points for {LEVEL_LABELS[level]} before you ask for it."},
+                        status=409)
+            else:
+                level = current_level(certificate, points.total(request.user))
+                if level is None:
+                    return Response({"detail": "Earn the points for Silver before you ask for it."}, status=409)
         if CertificateRequest.objects.filter(user=request.user, certificate=certificate, level=level).exists():
             return Response({"detail": "You have already asked for this certificate."}, status=409)
         if not level and certificate_progress(request.user, certificate)["done"] < certificate.tasks_required:
