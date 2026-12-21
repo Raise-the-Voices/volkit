@@ -76,25 +76,30 @@ for (const card of CARDS) {
     assert.equal(asked.length, 1, 'two reads were started');
   });
 
-  test(card.tag + ': a card that hid itself for want of posts stays hidden when it is connected again', async () => {
+  test(card.tag + ': a card with no posts says so, and stays so when it is connected again', async () => {
     const { host, asked, connect } = await mount(card, []);
     connect();
     await settle();
-    assert.equal(host.hidden, true, 'the empty card is on the page');
+    assert.equal(host.hidden, false);
+    assert.equal(host.children.length, 1);
+    const line = host.children[0];
+    assert.equal(line.textContent, 'Nothing here yet.');
     connect();
     await settle();
-    assert.equal(host.hidden, true, 'the reconnect showed the card again');
+    assert.equal(host.children[0], line, 'the reconnect drew the card again');
     assert.equal(asked.length, 1);
   });
 
-  test(card.tag + ': a card whose read failed stays hidden when it is connected again', async () => {
+  test(card.tag + ': a card whose read failed says so, and stays so when it is connected again', async () => {
     const { host, asked, connect } = await mount(card, new Error('404'));
     connect();
     await settle();
-    assert.equal(host.hidden, true);
+    assert.equal(host.hidden, false);
+    const line = host.children[0];
+    assert.equal(line.textContent, 'Nothing here yet.');
     connect();
     await settle();
-    assert.equal(host.hidden, true, 'the reconnect showed the card again');
+    assert.equal(host.children[0], line, 'the reconnect drew the card again');
     assert.equal(asked.length, 1, 'a failed read was asked for again');
   });
 

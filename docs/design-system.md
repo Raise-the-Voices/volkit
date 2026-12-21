@@ -273,6 +273,7 @@ when they arrive.
 | `--theme-height-skeleton-posts` | 85.1px | the placeholder a card of posts holds |
 | `--theme-height-skeleton-asks` | 147.2px | the placeholder a card of asks holds |
 | `--theme-height-skeleton-activity` | 63px | the placeholder a card of the feed holds |
+| `--theme-height-boot` | 60vh | the room the grid holds while its cards answer |
 
 ## Motion
 
@@ -283,6 +284,10 @@ when they arrive.
 | `--theme-duration-grow` | 400ms | a leaf takes to open |
 | `--theme-duration-mark` | 2.6s | a task that was just saved |
 | `--theme-skeleton-pulse` | 1.6s | the placeholder's breathing |
+| `--theme-duration-enter` | 500ms | a card takes to come in |
+| `--theme-stagger` | 70ms | the wait between one card and the next |
+| `--theme-enter-distance` | 14px | how far under its place a card starts |
+| `--theme-boot-limit` | 6s | the longest the page stays behind its placeholder |
 | `--theme-ease` | `cubic-bezier(0.2, 0, 0,  1)` | how a change moves |
 
 ## The mock's own shapes

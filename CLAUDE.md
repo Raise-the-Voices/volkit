@@ -31,6 +31,7 @@ another system owns is shown there and linked to by URL.
 | `dashboard/footer.py` | The places in the page's footer: the nav places, each with an address a browser follows |
 | `dashboard/auth.py`, `dashboard/session.py`, `dashboard/security.py` | LinkedTrust sign-in, linking an account only by a verified, unique email; what the sign-in leaves in the session; `EmbedSessionAuthentication` (X-Embed, Origin), `ScriptPolicyMiddleware` (CSP) |
 | `dashboard/context.py`, `dashboard/net.py` | The page's own facts (its name, its own origin, the cases URL); the origins, written once |
+| `dashboard/static/fonts.css`, `dashboard/static/fonts/` | The two typefaces, Inter and Newsreader (variable woff2, latin and latin-ext), served from this app. `base.html` preloads the two latin files and links `fonts.css` before `theme.css`; no request leaves the page for a font |
 | `dashboard/static/embed/` | `kit.js` (the shared kit), `nav.js` (`<site-nav>`), `grid.js` (the `<dashboard-grid>` door), `volkit.js` and `volkit.css` (the cards, and their own styles), `theme.css` (`--theme-*`); `grid/` (the grid's parts, ES modules, and `grid.css` beside them, see The grid); `vendor/` (GridStack, third party. Do not edit) |
 | `dashboard/static/next.js`, `dashboard/static/next/schema.mjs` | The "Do this next" element, and the rules of its form (Zod); `dashboard/static/vendor/zod.mjs` (third party. Do not edit) |
 | `dashboard/static/amplify.js`, `dashboard/static/amplify/schema.mjs` | The Amplify element (`<volkit-amplify>`, `<volkit-share>`), and the rules of its form (Zod) |
@@ -88,7 +89,8 @@ From baobab, as checks on a diff:
 - **Unset setting means off**, never an error.
 - **Sign-in** with `django-linkedtrust-auth`. No password path, no token where page JavaScript
   can read it. Link to an existing account by email only when verified and unique.
-- **A card with nothing to show hides.** No "Loading…", no "Sign in to see this", no sample
+- **A card with nothing to show stays.** It says so in one quiet line (`kit.empty`), and its
+  heading stays. No "Loading…", no "Sign in to see this", no sample
   data. No sensitive record in a component: the cases app keeps the records, VolKit shows
   counts.
 - **A person's layout is theirs.** Code never rewrites it.
@@ -114,7 +116,7 @@ Ghost holds the articles; VolKit reads them and copies nothing.
 - `ghost/client.py` is the only place that talks to Ghost. It stays out of the views.
 - Team posts: the Content API, the newest four, cached five minutes. Own posts: the Admin API,
   matched by email, never cached, and only when the sign-in said the email is verified.
-- Ghost unset, or Ghost down: `/api/articles/...` answers `404` and the card hides. A request
+- Ghost unset, or Ghost down: `/api/articles/...` answers `404` and the card says there is nothing. A request
   to Ghost times out after five seconds, and a failed read of the Content API is kept for
   30 seconds (both reads share it), so a dead Ghost costs one wait, not one per page; the Admin key is `id:secret`, its token HS256, five
   minutes. The cases app has its own sign-in; its card is a link until VolKit knows its URL.
@@ -182,7 +184,7 @@ during it.
   page), and whatever `attrs` the dashboard file adds. The grid is the one with parts, in
   `dashboard/static/embed/grid/` (see The grid).
 - Build the DOM with `textContent` and `document.createElement`, never `innerHTML`.
-- `kit.js` holds the shared kit: `getJSON`, `post`, `request`, `hide`, `changed`; `kit.hide(host)` hides a card.
+- `kit.js` holds the shared kit: `getJSON`, `post`, `request`, `empty`, `changed`; `kit.empty(host, message)` draws the card's one quiet line.
 - Look and feel lives in `theme.css` as `--theme-*` variables, the one place the values are
   written: a warm light page with white cards, dark brown ink and a purple accent.
   Newsreader for the headings, Inter for the text, hairlines, a soft shadow under a card.
@@ -381,7 +383,7 @@ press Issue (`POST /api/certificates/requests/<id>/issue/`). Only the link, `iss
 `issued_by` are kept; nothing is uploaded and nobody is emailed. The row then reads `issued`
 with the link. Issued is read from the request row, never worked out again, so a task that is
 archived or taken back later does not take it away. The row's states are `in_progress`,
-`ready`, `requested`, `issued`; the card hides when nothing is started and nothing is asked.
+`ready`, `requested`, `issued`; the card says so when nothing is started and nothing is asked.
 
 **Publishing on LinkedTrust.** With `VOLKIT_LINKEDTRUST_CLIENT_ID`, `_CLIENT_SECRET` and `_URL` all set
 (`linkedtrust.on()`; the address falls back to `OIDC_ISSUER`), the link is optional on issue. A given
@@ -515,10 +517,10 @@ one page to the next; that is chosen over a list that holds the height of its ta
 which left an empty space under a short page. The page does not scroll on a
 turn. The page the person is on is kept in memory only: a reload starts at the first page,
 and no address, no storage and no link shape holds it. With six cases or fewer there is no
-pager. Only the rows of the page are on the page. The card hides
-when there is nothing to show: a card with nothing to show is not on the page.
-**`<rtv-my-cases>` ("Cases you follow") is the exception:** with an empty list it stays and shows
-an invitation (a calm line and `a.my-cases-find`); it still hides on error, `!ok` and no `data-up`.
+pager. Only the rows of the page are on the page. With nothing to show the card stays and
+says so in one quiet line.
+**`<rtv-my-cases>` ("Cases you follow") shows an invitation instead:** with an empty list a calm
+line and `a.my-cases-find`; it still hides on error, `!ok` and no `data-up`.
 Its class names (`.my-cases-*`, listed in `docs/cases-card-contract.md`) are the contract with the
 cases app, and its styles live in `dashboard.css`, not `volkit.css`.
 
@@ -530,9 +532,8 @@ the same thing about it.
 
 A card of the grid, under both columns: what is new, and what the signed-in person has
 done. It brings its own section (`"section"` in the dashboard file), so it has a heading of
-its own. Two columns in it: **News** and **Your activity**. Each hides itself when it has
-nothing to show — the heading, the list and the link under it go away with it. The whole
-section is gone when neither has anything.
+its own. Two columns in it: **News** and **Your activity**. Each stays when it has
+nothing to show, with its heading and one quiet line. The section is always there.
 
 The two lists are kept apart on purpose:
 
@@ -628,13 +629,30 @@ A part that does two jobs is two parts. The door's comment lists them and is kep
 layout rules for a page that loads only the script; a test holds the copy to the stylesheet.
 The grid reads a person's arrangement and saves what the person did. It never rewrites it.
 
+## The page coming in
+
+The dashboard page is held behind a placeholder until its cards have answered, then the cards come in
+together. The grid element says `data-state="pending"` from the page's first byte (`dashboard.html`) and
+`ready` when the cards come in (`grid/element.js`, `arrive()`, `unveil()`) or when the grid could not load.
+`grid/settle.js` says when: three calm frames in a row (no `aria-busy`, no undefined element) and the
+fonts ready, or `SETTLE_MAX` (3.5 s), whichever is first. `grid/entrance.js` then brings the cards in, top
+to bottom and left to right, `--theme-stagger` apart; a card below the fold comes in when it is scrolled to.
+
+The hold is CSS only (`dashboard.css`, "The page coming in"), and only for a page with scripting: the
+sidebar, the grid, the tools, the tour button and the footer are `visibility: hidden` while the grid is
+pending, and `.dash-boot` (two cards beside three, bars and no words, `aria-hidden`) stands over the
+columns. Both let go by the clock after `--theme-boot-limit` (6 s), whatever the script does, so a card that
+never answers does not hold the page. With less motion asked for, the cards still appear after the same
+hold and only the rise is left out. The tokens are `--theme-duration-enter`, `--theme-stagger`,
+`--theme-enter-distance`, `--theme-boot-limit` and `--theme-height-boot`.
+
 ## The page's columns
 
 The dashboard page has two areas: the sidebar on the left, and the grid of cards beside
 it. The sidebar is the page's own column (`dashboard.css`: `.dash-cols` and `.dash-side`),
 not the grid's: a card the dashboard file marks `sidebar` goes there, it sticks to the top
 of the column and stays in view while the page scrolls, and it is not a card of the grid —
-the person cannot drag it about, and a card with nothing to show hides itself. Below the
+the person cannot drag it about, and a card with nothing to show says so. Below the
 width where the grid needs the whole page to hold its twelve columns, the sidebar sits
 above the grid. The grid's own cards are placed by their width: the cards of the file are
 packed left to right in the order they are written, twelve columns a row, and a person's

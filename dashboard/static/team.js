@@ -141,7 +141,7 @@
         host.take(data);
         if (!host.members.length && !host.canEdit) {
           // Nobody on the team, and this person may not put anyone on it: the
-          // card has nothing to show, and it leaves the page.
+          // card has nothing to show, and says so.
           host.hide();
           return;
         }
@@ -149,8 +149,8 @@
         // put the first person on it is what the card is for.
         host.paint();
       }).catch(function () {
-        // The task board is down, or the answer was not read. The card hides:
-        // it is not shown broken.
+        // The task board is down, or the answer was not read. The card says there is
+        // nothing to show: it is not shown broken.
         host.hide();
       });
     }
@@ -527,24 +527,18 @@
       return li;
     }
 
-    // Nothing to show: the element and the card it is in leave the page.
+    // Nothing to show: the card stays, and says so in one quiet line.
     hide() {
       if (this.kit) {
-        this.kit.busy(this, false);
-        this.kit.hide(this);
+        this.kit.empty(this, 'No team to show yet.');
       } else {
         this.replaceChildren();
-        this.hidden = true;
       }
-      var card = this.closest('.card');
-      if (card) card.hidden = true;
     }
 
-    // There is something to show: the card comes back to the page.
+    // There is something to show: the element is drawn again.
     show() {
       this.hidden = false;
-      var card = this.closest('.card');
-      if (card) card.hidden = false;
     }
   });
 })();

@@ -186,7 +186,13 @@ vm.runInContext(KIT_SOURCE, kitContext);
 const kit = kitContext.window.embedKits['http://volkit.test/static/embed/kit.js']('volkit-activity');
 // The kit's getJSON answers from the table above.
 kit.getJSON = (host, path) => Promise.resolve(ANSWERS[path]);
-kit.hide = (host) => { host.replaceChildren(); host.hidden = true; };
+kit.empty = (host, message) => {
+  const line = new Element('p');
+  line.className = 'vk-empty';
+  line.textContent = message || 'Nothing here yet.';
+  host.replaceChildren(line);
+  host.hidden = false;
+};
 
 context.window.embedKits = { 'http://volkit.test/static/embed/kit.js': () => kit };
 context.document.currentScript = { src: 'http://volkit.test/static/activity.js' };
@@ -277,8 +283,8 @@ async function run() {
   {
     const { card, element } = mount('volkit-news', '/api/news/', []);
     await new Promise((r) => setTimeout(r, 30));
-    check('the column is hidden', card.hidden === true);
-    check('nothing is left on the page', element.read().trim() === '');
+    check('the column stays', card.hidden === false);
+    check('it says so, in one quiet line', element.read().trim() === 'Nothing here yet.');
   }
 
   console.log('the activity column');
@@ -308,8 +314,8 @@ async function run() {
   {
     const { card, element } = mount('volkit-my-activity', '/api/activity/mine/', []);
     await new Promise((r) => setTimeout(r, 30));
-    check('the column is hidden', card.hidden === true);
-    check('nothing is left on the page', element.read().trim() === '');
+    check('the column stays', card.hidden === false);
+    check('it says so, in one quiet line', element.read().trim() === 'Nothing here yet.');
   }
 
   console.log('an entry with nothing to badge');

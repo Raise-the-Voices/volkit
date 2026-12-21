@@ -125,8 +125,8 @@
         host.take(data);
         host.paint();
       }).catch(function () {
-        // The events could not be read: the card is not on the page, and a card
-        // that is not there is not waiting for anything.
+        // The events could not be read: the card says there are none, and it is
+        // not waiting for anything.
         host.leave();
       });
     }
@@ -138,11 +138,10 @@
       this.events = (data && Array.isArray(data.events)) ? data.events : [];
     }
 
-    // The card is not on the page: no events to come, and nobody here to add one.
+    // No events to come, and nobody here to add one: the section stays, and says so.
     leave() {
-      if (this.kit) this.kit.hide(this);
-      else this.hidden = true;
-      if (this.section) this.section.hidden = true;
+      if (this.kit) this.kit.empty(this, 'No events coming up.');
+      else this.replaceChildren();
     }
 
     // The events to come, soonest first.
@@ -152,7 +151,6 @@
         this.leave();
         return;
       }
-      if (this.section) this.section.hidden = false;
       this.hidden = false;
       if (!this.events.length) {
         var empty = document.createElement('p');

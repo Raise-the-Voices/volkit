@@ -13,7 +13,7 @@ the name of the band of cards under it.
   {% endif %}
 </section>
 {% elif card.section %}{% include card.section with card=card %}
-{% else %}<section class="card" data-card="{{ card.id }}"{% if card.w %} data-w="{{ card.w }}"{% endif %} data-autohide>
+{% else %}<section class="card" data-card="{{ card.id }}"{% if card.w %} data-w="{{ card.w }}"{% endif %}>
   <div class="card-header">
     <span class="card-title{% if card.title_level == 'eyebrow' %} eyebrow{% endif %}">{{ card.title }}</span>
   </div>

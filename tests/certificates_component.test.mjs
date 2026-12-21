@@ -102,16 +102,18 @@ test('a certificate that is earned has no meter', async () => {
   assert.equal(host.querySelector('.cert-meter'), null);
 });
 
-test('the card hides when there is nothing to show', async () => {
+test('the card stays and says so when there is nothing to show', async () => {
   const { host, card } = await mount({ answer: anAnswer([]) });
-  assert.equal(card.hidden, true);
-  assert.equal(host.hidden, true);
+  assert.equal(card.hidden, false);
+  assert.equal(host.hidden, false);
+  assert.equal(host.querySelector('.vk-empty').textContent, 'No certificates started yet.');
   assert.equal(host.querySelectorAll('.cert-item').length, 0);
 });
 
-test('the card hides when the answer cannot be read', async () => {
+test('the card stays and says so when the answer cannot be read', async () => {
   const { host, card } = await mount({ answer: new Error('down') });
-  assert.equal(card.hidden, true);
+  assert.equal(card.hidden, false);
+  assert.ok(host.querySelector('.vk-empty'));
   assert.equal(host.querySelectorAll('.cert-item').length, 0);
 });
 

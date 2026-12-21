@@ -29,6 +29,8 @@ PARTS = [
     "card.js",
     "watchers.js",
     "frames.js",
+    "settle.js",
+    "entrance.js",
     "dom.js",
     "styles.js",
 ]
@@ -54,7 +56,7 @@ def test_the_dashboard_page_brings_the_grid_and_its_styles(client, started):
     body = client.get("/").content.decode()
     assert '<link rel="stylesheet" href="/static/embed/grid/grid.css">' in body
     assert '<script src="/static/embed/grid.js" defer></script>' in body
-    assert '<dashboard-grid data-up="http://testserver" data-dashboard="home">' in body
+    assert '<dashboard-grid data-up="http://testserver" data-dashboard="home" data-state="pending">' in body
 
 
 def test_the_published_file_is_the_door_to_the_parts():

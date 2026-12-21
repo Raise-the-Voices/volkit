@@ -276,7 +276,13 @@ function makeKit(asks, { refuse } = {}) {
       }
       return Promise.resolve({ status: 200, data: body });
     },
-    hide(host) { host.replaceChildren(); host.hidden = true; },
+    empty(host, message) {
+      const line = host.ownerDocument.createElement('p');
+      line.className = 'vk-empty';
+      line.textContent = message;
+      host.replaceChildren(line);
+      host.hidden = false;
+    },
   };
   return kit;
 }
@@ -333,16 +339,18 @@ test('the card shows the ask it is given', async () => {
     'We are asking, politely and publicly, for your help.');
 });
 
-test('the card hides when there is no ask', async () => {
+test('the card stays and says so when there is no ask', async () => {
   const { host, card } = await mount({ asks: { asks: [] } });
-  assert.equal(card.hidden, true);
-  assert.equal(host.hidden, true);
+  assert.equal(card.hidden, false);
+  assert.equal(host.hidden, false);
+  assert.equal(host.querySelector('.vk-empty').textContent, 'No companies to ask right now.');
   assert.equal(host.querySelectorAll('.ask-item').length, 0);
 });
 
-test('the card hides when the asks cannot be read', async () => {
+test('the card stays and says so when the asks cannot be read', async () => {
   const { host, card } = await mount({ asks: new Error('down') });
-  assert.equal(card.hidden, true);
+  assert.equal(card.hidden, false);
+  assert.ok(host.querySelector('.vk-empty'));
   assert.equal(host.querySelectorAll('.ask-item').length, 0);
 });
 

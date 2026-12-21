@@ -114,17 +114,18 @@ test('an editor is given edit and delete on each event', async () => {
     ['Edit this event', 'Delete this event']);
 });
 
-test('with no event to come the card leaves the page', async () => {
+test('with no event to come the card stays and says so', async () => {
   const { host, section } = await mount({ events: [], can_edit: false });
-  assert.equal(host.hidden, true);
-  assert.equal(section.hidden, true);
-  assert.equal(host.children.length, 0);
+  assert.equal(host.hidden, false);
+  assert.equal(section.hidden, false);
+  assert.equal(host.children[0].textContent, 'No events coming up.');
 });
 
-test('a read that failed leaves the card off the page', async () => {
+test('a read that failed leaves the section and says there are no events', async () => {
   const { host, section } = await mount(new Error('404'));
-  assert.equal(host.hidden, true);
-  assert.equal(section.hidden, true);
+  assert.equal(host.hidden, false);
+  assert.equal(section.hidden, false);
+  assert.equal(host.children[0].textContent, 'No events coming up.');
 });
 
 test('an editor keeps the card with no event to come, to add the first one', async () => {

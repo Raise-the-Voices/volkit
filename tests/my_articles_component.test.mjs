@@ -73,17 +73,19 @@ test('a link that is not http(s) is not shown', async () => {
   assert.equal(rows[0].children.some((n) => n.className === 'view'), false);
 });
 
-test('with nothing to show the card and its heading leave, with no message', async () => {
+test('with nothing to show the card and its heading stay, with one quiet line', async () => {
   const { host, section } = await mount([]);
-  assert.equal(host.hidden, true);
-  assert.equal(host.children.length, 0);
-  assert.equal(section.hidden, true);
+  assert.equal(host.hidden, false);
+  assert.equal(host.children.length, 1);
+  assert.equal(host.children[0].textContent, 'Nothing here yet.');
+  assert.equal(section.hidden, false);
 });
 
-test('when Ghost cannot be read the section leaves too', async () => {
+test('when Ghost cannot be read the section stays and says so', async () => {
   const { host, section } = await mount(new Error('404'));
-  assert.equal(host.hidden, true);
-  assert.equal(section.hidden, true);
+  assert.equal(host.hidden, false);
+  assert.equal(host.children[0].textContent, 'Nothing here yet.');
+  assert.equal(section.hidden, false);
 });
 
 test('the file builds nothing from strings', () => {

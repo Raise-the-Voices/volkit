@@ -17,6 +17,8 @@
 //   card.js      the card's heading: the drag handle and the hide control
 //   watchers.js  what follows the cards as they fill in and empty
 //   frames.js    the browser's own frame: work asked for many times, done once
+//   settle.js    when the cards have answered and the fonts are in
+//   entrance.js  the cards coming in, one after another
 //   dom.js       elements, textContent only
 //   styles.js    the stylesheet, and the rules to stand in for it
 //   grid.css     the styles
