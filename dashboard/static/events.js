@@ -198,10 +198,10 @@
 
       var links = document.createElement('div');
       links.className = 'events-links';
-      if (isWebLink(event.url)) links.appendChild(this.link('Read about it', event.url));
+      if (isWebLink(event.url)) links.appendChild(this.link('Read about it', event.url, event.title));
       // With steps shown, step 4 is where "Support the speaker" lives.
       var hasSteps = Array.isArray(event.steps) && event.steps.length > 0;
-      if (!hasSteps && isWebLink(event.fundraiser_url)) links.appendChild(this.link('Support the speaker', event.fundraiser_url));
+      if (!hasSteps && isWebLink(event.fundraiser_url)) links.appendChild(this.link('Support the speaker', event.fundraiser_url, event.title));
       if (this.canEdit) {
         var edit = document.createElement('span');
         edit.className = 'events-item-edit';
@@ -370,13 +370,15 @@
     }
 
     // A link out of the card: it opens in its own tab.
-    link(text, href) {
+    link(text, href, about) {
       var a = document.createElement('a');
       a.className = 'events-link';
       a.href = href;
       a.target = '_blank';
       a.rel = 'noopener noreferrer';
       a.textContent = text;
+      // The same words on every event; the event's name tells them apart.
+      if (about) a.setAttribute('aria-label', text + ': ' + about);
       return a;
     }
 

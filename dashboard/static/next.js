@@ -554,6 +554,8 @@
         open.href = task.page_url;
         open.rel = 'noopener';
         open.textContent = 'open the task';
+        // Every row has the same words; the task's name tells them apart.
+        if (task.title) open.setAttribute('aria-label', 'open the task: ' + task.title);
         row.appendChild(open);
       }
 

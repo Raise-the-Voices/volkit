@@ -152,6 +152,8 @@
         go.target = '_blank';
         go.rel = 'noopener noreferrer';
         go.textContent = target.name;
+        // Every post has the same three links; the post's name tells them apart.
+        if (title) go.setAttribute('aria-label', target.name + ': ' + (title.length > 80 ? title.slice(0, 80) + '…' : title));
         // The person has the link and is on their way with it: it is written
         // down that they shared the post.
         go.addEventListener('click', function () { host.record(); });
