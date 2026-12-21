@@ -1170,3 +1170,7 @@ site-nav { display: block; min-height: var(--theme-height-bar); }
 .skip-link { position: absolute; inset-inline-start: var(--theme-space-8); top: var(--theme-space-8); z-index: 70; padding: var(--theme-space-8) var(--theme-space-12); background: var(--theme-surface); color: var(--theme-accent-deep); border: var(--theme-hairline) solid var(--theme-accent); border-radius: var(--theme-radius); font: var(--theme-weight-medium) var(--theme-size-control)/1 var(--theme-font-body); transform: translateY(-200%); }
 .skip-link:focus-visible { transform: none; outline: var(--theme-focus-ring) solid var(--theme-accent); outline-offset: var(--theme-focus-ring); }
 .page:focus { outline: none; }
+
+@media (forced-colors: active) {
+  .card { border: var(--theme-hairline) solid CanvasText; }
+}
