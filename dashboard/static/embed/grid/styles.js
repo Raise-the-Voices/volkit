@@ -19,10 +19,10 @@ export var FALLBACK_CSS = [
   ':where(dashboard-grid).bg-one .ui-resizable-handle { display: none !important; }',
 ].join('\n');
 
-// The stylesheet: the page's own link if it brought one, otherwise this one.
+// The stylesheet: the page's own link if it brought one (its name may carry a hash: grid.1a2b3c.css), otherwise this one.
 // If the page's link did not load, the rules above stand in.
 export function ensureStyles(base) {
-  var brought = document.querySelector('head link[href*="grid.css"]');
+  var brought = document.querySelector('head link[href*="/grid/grid."][href*=".css"]');
   if (brought) {
     if (!brought.sheet) installFallback();
     return;
