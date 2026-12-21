@@ -1,5 +1,8 @@
 /* The two typefaces, served from this app: no request leaves the page for them.
-   Inter and Newsreader, latin and latin-ext, variable. Licence: SIL OFL 1.1. */
+   Inter and Newsreader, latin and latin-ext, variable. Licence: SIL OFL 1.1.
+   The files hold only the range the page uses: weights 400 to 700 (both faces)
+   and the optical sizes of Newsreader that the type scale reaches. A weight or
+   a size outside that is not in the file. */
 
 @font-face {
   font-family: 'Inter';
