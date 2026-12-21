@@ -88,3 +88,35 @@ def test_the_task_form_takes_tags_and_holds_the_models_limits():
     assert good.cleaned_data["tags"] == ["cases", "news"]
     too_many = TaskForm({**base, "tags": "a,b,c,d,e,f"})
     assert not too_many.is_valid()
+
+
+from dashboard.admin import csv_cell
+
+
+def test_a_cell_that_starts_like_a_formula_is_made_plain():
+    assert csv_cell("=HYPERLINK(1)") == "'=HYPERLINK(1)"
+    assert csv_cell("+1") == "'+1" and csv_cell("@x") == "'@x"
+    assert csv_cell("Ana") == "Ana" and csv_cell(None) == ""
+
+
+@pytest.mark.django_db
+def test_certificate_requests_download_as_csv(client, django_user_model):
+    root = django_user_model.objects.create_superuser("root", "r@example.com", "x")
+    person = django_user_model.objects.create_user("p", email="p@example.com", password="x")
+    cert = models.Certificate.objects.create(name="Case Advocate", slug="ca-test")
+    asked = models.CertificateRequest.objects.create(user=person, certificate=cert)
+    client.force_login(root)
+    answer = client.post("/admin/dashboard/certificaterequest/", {
+        "action": "export", "_selected_action": [asked.pk]})
+    assert answer["Content-Type"].startswith("text/csv")
+    body = answer.content.decode()
+    assert "p@example.com" in body and "Case Advocate" in body
+
+
+@pytest.mark.django_db
+def test_the_admin_lists_open_without_error(client, django_user_model):
+    root = django_user_model.objects.create_superuser("root", "r@example.com", "x")
+    client.force_login(root)
+    for name in ("task", "taskclaim", "certificaterequest", "boardclaim", "companyask", "shareablepost"):
+        assert client.get(f"/admin/dashboard/{name}/").status_code == 200, name
+        assert client.get(f"/admin/dashboard/{name}/?q=a").status_code == 200, name

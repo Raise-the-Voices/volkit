@@ -1,6 +1,10 @@
+import csv
+
 from django import forms
 from django.contrib import admin
 from django.core.exceptions import ValidationError
+from django.http import HttpResponse
+from django.utils.html import format_html
 
 from . import event_steps
 from .adminforms import ListField
@@ -13,6 +17,23 @@ from .models import (App, BoardClaim, Certificate, CertificateRequest, CompanyAs
 admin.site.site_header = "VolKit admin"
 admin.site.site_title = "VolKit admin"
 admin.site.index_title = "Edit what volunteers see"
+
+
+def csv_cell(value) -> str:
+    """One cell of an export. A text that starts like a formula would run in a spreadsheet,
+    so it is made plain with a leading apostrophe."""
+    text = "" if value is None else str(value)
+    return "'" + text if text[:1] in ("=", "+", "-", "@", "\t", "\r") else text
+
+
+def export_csv(modeladmin, request, queryset, filename: str, header: list[str], row) -> HttpResponse:
+    response = HttpResponse(content_type="text/csv; charset=utf-8")
+    response["Content-Disposition"] = f'attachment; filename="{filename}.csv"'
+    writer = csv.writer(response)
+    writer.writerow(header)
+    for item in queryset:
+        writer.writerow([csv_cell(cell) for cell in row(item)])
+    return response
 
 
 class VolunteerRecordAdmin(admin.ModelAdmin):
@@ -100,8 +121,10 @@ class TaskAdmin(admin.ModelAdmin):
     form = TaskForm
     list_display = ("title", "team", "event", "certificate", "minutes", "capacity", "points", "due_on", "order", "active")
     list_editable = ("order", "active")
-    list_filter = ("certificate", "event")
+    list_filter = ("active", "certificate", "event")
     search_fields = ("title", "description", "team")
+    list_select_related = ("certificate", "event")
+    date_hierarchy = "due_on"
     actions = ["archive"]
 
     @admin.action(description="Archive selected tasks")
@@ -115,7 +138,19 @@ class TaskAdmin(admin.ModelAdmin):
 @admin.register(TaskClaim)
 class TaskClaimAdmin(VolunteerRecordAdmin):
     list_display = ("user", "task", "created_at", "completed_at", "points")
+    list_select_related = ("user", "task")
+    list_filter = (("completed_at", admin.EmptyFieldListFilter),)
+    search_fields = ("user__email", "user__username", "task__title")
     readonly_fields = ("points",)
+    actions = ["export"]
+
+    @admin.action(description="Download the selected as CSV")
+    def export(self, request, queryset):
+        return export_csv(
+            self, request, queryset.select_related("user", "task"), "task-claims",
+            ["Person", "Email", "Task", "Claimed", "Finished", "Points"],
+            lambda c: [c.user.get_username(), c.user.email, c.task.title, c.created_at.date(),
+                       c.completed_at.date() if c.completed_at else "", c.points])
 
     def save_model(self, request, obj, form, change):
         """The points follow the finish: a claim marked done here is credited what its
@@ -194,9 +229,31 @@ class CertificateAdmin(admin.ModelAdmin):
 @admin.register(CertificateRequest)
 class CertificateRequestAdmin(VolunteerRecordAdmin):
     """Who asked for which certificate. Issuing is done on /certificates/requests/."""
-    list_display = ("user", "certificate", "requested_at", "issued_at", "issued_by")
-    list_filter = ("certificate",)
+    list_display = ("user", "certificate", "level", "requested_at", "state", "issue")
+    list_select_related = ("user", "certificate", "issued_by")
+    list_filter = ("certificate", ("issued_at", admin.EmptyFieldListFilter))
+    search_fields = ("user__email", "user__username", "certificate__name")
     readonly_fields = ("requested_at", "linkedtrust_claim_id")
+    actions = ["export"]
+
+    @admin.display(description="State")
+    def state(self, obj):
+        return "Issued" if obj.issued_at else "Waiting"
+
+    @admin.display(description="Issue")
+    def issue(self, obj):
+        """Issuing is done on the staff page, which checks the link and publishes."""
+        if obj.issued_at:
+            return ""
+        return format_html('<a href="/certificates/requests/">Review and issue</a>')
+
+    @admin.action(description="Download the selected as CSV")
+    def export(self, request, queryset):
+        return export_csv(
+            self, request, queryset.select_related("user", "certificate"), "certificate-requests",
+            ["Person", "Email", "Certificate", "Level", "Asked", "Issued"],
+            lambda r: [r.user.get_username(), r.user.email, r.certificate.name, r.level,
+                       r.requested_at.date(), r.issued_at.date() if r.issued_at else ""])
 
 
 @admin.register(Event)
@@ -229,6 +286,8 @@ class EventAdmin(admin.ModelAdmin):
 @admin.register(BoardClaim)
 class BoardClaimAdmin(VolunteerRecordAdmin):
     list_display = ("user", "item", "title", "claimed_at", "done_at", "points")
+    list_select_related = ("user",)
+    list_filter = (("done_at", admin.EmptyFieldListFilter),)
     search_fields = ("item", "title", "user__email", "user__username")
     readonly_fields = ("points",)
 
