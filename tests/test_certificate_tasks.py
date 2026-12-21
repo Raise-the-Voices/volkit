@@ -8,6 +8,8 @@ from dashboard.models import Certificate, Task, TaskClaim
 
 from conftest import EMBED
 
+pytestmark = pytest.mark.usefixtures("counted_by_tasks")
+
 TASKS = "/api/tasks/"
 MINE = "/api/me/certificates/"
 

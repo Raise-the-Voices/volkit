@@ -18,6 +18,8 @@ from dashboard import certificates, views
 from dashboard.models import Certificate, OnboardingState, Task, TaskClaim
 from dashboard.onboarding import onboarding_list
 
+pytestmark = pytest.mark.usefixtures("counted_by_tasks")
+
 from conftest import EMBED
 
 ROOT = Path(__file__).resolve().parents[1]

@@ -63,3 +63,13 @@ def editor(db):
     user = get_user_model().objects.create_user(
         username="e@example.com", email="e@example.com", is_staff=True)
     return finished_list(user)
+
+
+@pytest.fixture
+def counted_by_tasks(db):
+    """Case Advocate read by its tasks. It starts with levels (migration 0030), so a file that is
+    about the certificate counted by tasks takes them off. The levels have their own files
+    (tests/test_certificate_levels_*.py, tests/test_case_advocate_levels_migration.py)."""
+    from dashboard.models import Certificate
+    Certificate.objects.filter(slug="case-advocate").update(
+        silver_points=None, gold_points=None, platinum_points=None)
