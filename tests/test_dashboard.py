@@ -439,3 +439,7 @@ def test_the_superuser_password_has_rules():
     from django.core.exceptions import ValidationError
     with pytest.raises(ValidationError):
         validate_password("12345678")
+
+
+def test_hsts_is_off_unless_asked(settings):
+    assert settings.SECURE_HSTS_SECONDS == 0
