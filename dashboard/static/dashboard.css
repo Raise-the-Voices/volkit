@@ -592,6 +592,15 @@ volkit-certificates { display: grid; gap: var(--theme-space-8); }
 .cert-level-silver { background: var(--theme-level-silver-bg); color: var(--theme-level-silver-ink); border-color: var(--theme-level-silver-line); }
 .cert-level-gold { background: var(--theme-level-gold-bg); color: var(--theme-level-gold-ink); border-color: var(--theme-level-gold-line); }
 .cert-level-platinum { background: var(--theme-level-platinum-bg); color: var(--theme-level-platinum-ink); border-color: var(--theme-level-platinum-line); }
+/* The levels: a line each under the meter, with no list marks. A level that is waiting for the
+   team reads as quiet text, not as a link; its name is the only bold. */
+.cert-levels { display: grid; gap: var(--theme-space-8); margin: var(--theme-space-8) 0 0; padding: 0; list-style: none; }
+.cert-levels-item { font: var(--theme-size-body)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
+.cert-levels-item .cert-action { margin-top: 0; }
+.cert-levels-item .cert-link, .cert-levels-item .cert-status { margin-top: 0; }
+.cert-levels-item .cert-status { font: var(--theme-size-body)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
+.cert-levels-label { font-weight: var(--theme-weight-bold); color: var(--theme-ink); }
+
 /* The levels issued before: a line each, under the action. */
 .cert-history { display: grid; gap: var(--theme-space-4); margin: var(--theme-space-8) 0 0; padding: 0; list-style: none; }
 .cert-history-item { font: var(--theme-size-body)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
