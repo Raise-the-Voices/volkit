@@ -1,0 +1,35 @@
+{% extends "admin/index.html" %}
+{% load dashboard_tags %}
+{% comment %}
+The top of the admin's home: what needs a person, then (for a superuser) which places
+are connected. It is drawn with the admin's own module table, so it has no styles of its
+own and the tables stay below, as the admin draws them.
+{% endcomment %}
+{% block content %}
+{% admin_glance as glance %}
+{% if glance.lines or glance.places %}
+<div>
+  {% if glance.lines %}
+  <div class="module">
+    <table>
+      <caption>Needs a person</caption>
+      {% for line in glance.lines %}
+      <tr><th scope="row"><a href="{{ line.url }}">{{ line.label }}</a></th><td>{{ line.count }}</td></tr>
+      {% endfor %}
+    </table>
+  </div>
+  {% endif %}
+  {% if glance.places %}
+  <div class="module">
+    <table>
+      <caption>Connected places</caption>
+      {% for place in glance.places %}
+      <tr><th scope="row">{{ place.label }}</th><td>{% if place.on %}On{% else %}Not set up{% endif %}</td></tr>
+      {% endfor %}
+    </table>
+  </div>
+  {% endif %}
+</div>
+{% endif %}
+{{ block.super }}
+{% endblock %}

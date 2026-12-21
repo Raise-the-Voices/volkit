@@ -17,6 +17,7 @@ from .models import (App, BoardClaim, Certificate, CertificateRequest, CompanyAs
 admin.site.site_header = "VolKit admin"
 admin.site.site_title = "VolKit admin"
 admin.site.index_title = "Edit what volunteers see"
+admin.site.index_template = "dashboard/admin_index.html"
 
 
 def csv_cell(value) -> str:

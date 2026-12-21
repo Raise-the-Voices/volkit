@@ -120,3 +120,22 @@ def test_the_admin_lists_open_without_error(client, django_user_model):
     for name in ("task", "taskclaim", "certificaterequest", "boardclaim", "companyask", "shareablepost"):
         assert client.get(f"/admin/dashboard/{name}/").status_code == 200, name
         assert client.get(f"/admin/dashboard/{name}/?q=a").status_code == 200, name
+
+
+@pytest.mark.django_db
+def test_the_admin_home_says_what_needs_a_person(client, django_user_model):
+    root = django_user_model.objects.create_superuser("root", "r@example.com", "x")
+    client.force_login(root)
+    page = client.get("/admin/").content.decode()
+    assert "Certificate requests waiting" in page and "Tasks past their day" in page
+    assert "Connected places" in page and "Task board</th><td>Not set up" in page
+
+
+@pytest.mark.django_db
+def test_connected_places_are_for_a_superuser_and_lines_follow_permission(client, django_user_model):
+    staff = django_user_model.objects.create_user("rev", password="x", is_staff=True)
+    staff.groups.add(Group.objects.get(name="Certificate reviewers"))
+    client.force_login(staff)
+    page = client.get("/admin/").content.decode()
+    assert "Certificate requests waiting" in page
+    assert "Tasks past their day" not in page and "Connected places" not in page
