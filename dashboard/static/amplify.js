@@ -152,6 +152,8 @@
         go.target = '_blank';
         go.rel = 'noopener noreferrer';
         go.textContent = target.name;
+        // Every post has the same three links; the post's name tells them apart.
+        if (title) go.setAttribute('aria-label', target.name + ': ' + (title.length > 80 ? title.slice(0, 80) + '…' : title));
         // The person has the link and is on their way with it: it is written
         // down that they shared the post.
         go.addEventListener('click', function () { host.record(); });
@@ -334,7 +336,7 @@
       if (this.fresh && !this.posts.slice(0, VISIBLE).some(function (post) { return post.id === host.fresh; })) {
         this.expanded = true;
       }
-      var list = document.createElement('ul');
+      var list = document.createElement('div');
       list.className = 'amp-list';
       list.id = this.listId;
       // The posts that are on show are always there. The rest is a group of
@@ -342,6 +344,7 @@
       // smoothly rather than snapping between two sets of rows.
       var shown = document.createElement('div');
       shown.className = 'vk-list-rows';
+      shown.setAttribute('role', 'list');
       this.posts.slice(0, VISIBLE).forEach(function (post) { shown.appendChild(host.item(post)); });
       list.appendChild(shown);
       if (this.posts.length > VISIBLE) {
@@ -349,6 +352,7 @@
         rest.className = 'vk-list-rest';
         var restRows = document.createElement('div');
         restRows.className = 'vk-list-rows';
+        restRows.setAttribute('role', 'list');
         this.posts.slice(VISIBLE).forEach(function (post) { restRows.appendChild(host.item(post)); });
         rest.appendChild(restRows);
         if (this.expanded) rest.classList.add('vk-list-open');
@@ -422,6 +426,7 @@
     // person can do with it.
     item(post) {
       var li = document.createElement('li');
+      li.setAttribute('role', 'listitem');
       li.className = 'amp-post';
       li.setAttribute('data-post', post.id);
       if (this.fresh === post.id) li.classList.add('amp-post-new');

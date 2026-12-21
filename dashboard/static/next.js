@@ -257,11 +257,12 @@
       heading.className = 'next-group-label';
       heading.textContent = label;
       box.appendChild(heading);
-      var list = document.createElement('ul');
+      var list = document.createElement('div');
       list.className = 'next-list';
       if (!isBoard) list.id = this.listId;
       var shown = document.createElement('div');
       shown.className = 'vk-list-rows';
+      shown.setAttribute('role', 'list');
       tasks.slice(0, VISIBLE).forEach(function (task) {
         shown.appendChild(host.item(task, isBoard));
       });
@@ -271,6 +272,7 @@
         rest.className = 'vk-list-rest';
         var restRows = document.createElement('div');
         restRows.className = 'vk-list-rows';
+        restRows.setAttribute('role', 'list');
         tasks.slice(VISIBLE).forEach(function (task) { restRows.appendChild(host.item(task, isBoard)); });
         rest.appendChild(restRows);
         if (this.expanded) rest.classList.add('vk-list-open');
@@ -313,6 +315,7 @@
     // board holds it, and it is read here and nowhere else.
     item(task, isBoard) {
       var li = document.createElement('li');
+      li.setAttribute('role', 'listitem');
       li.className = 'next-item' + (isBoard ? ' next-item-board' : '');
       li.setAttribute('data-task', task.id);
       if (this.fresh === task.id) li.classList.add('next-item-new');
@@ -551,6 +554,8 @@
         open.href = task.page_url;
         open.rel = 'noopener';
         open.textContent = 'open the task';
+        // Every row has the same words; the task's name tells them apart.
+        if (task.title) open.setAttribute('aria-label', 'open the task: ' + task.title);
         row.appendChild(open);
       }
 

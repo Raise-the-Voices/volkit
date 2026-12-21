@@ -188,7 +188,7 @@
     // down. With nobody to show, the card leaves the page.
     paint() {
       var host = this;
-      var list = document.createElement('ul');
+      var list = document.createElement('div');
       list.className = 'team-list';
       list.id = this.listId;
       // The people who are on show are always there. The rest is a group of
@@ -196,6 +196,7 @@
       // smoothly rather than snapping between two sets of rows.
       var shown = document.createElement('div');
       shown.className = 'vk-list-rows';
+      shown.setAttribute('role', 'list');
       this.members.slice(0, VISIBLE).forEach(function (one, i) { shown.appendChild(host.item(one, i)); });
       list.appendChild(shown);
       if (this.members.length > VISIBLE) {
@@ -203,6 +204,7 @@
         rest.className = 'vk-list-rest';
         var restRows = document.createElement('div');
         restRows.className = 'vk-list-rows';
+        restRows.setAttribute('role', 'list');
         this.members.slice(VISIBLE).forEach(function (one, i) { restRows.appendChild(host.item(one, VISIBLE + i)); });
         rest.appendChild(restRows);
         if (this.expanded) rest.classList.add('vk-list-open');
@@ -506,6 +508,7 @@
     // carries "You" on theirs, in a colour of their own.
     item(one, index) {
       var li = document.createElement('li');
+      li.setAttribute('role', 'listitem');
       li.className = 'team-row';
 
       var badge = document.createElement('span');
