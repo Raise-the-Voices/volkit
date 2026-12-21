@@ -1,0 +1,21 @@
+{% extends "dashboard/base.html" %}
+{% comment %}
+The preview's own sign-in. It stands in for the LinkedTrust callback, which is
+not available here: no client is registered for this project.
+
+Preview only. This template is not on the main branch.
+{% endcomment %}
+{% block title %}Sign in · {{ site_name }}{% endblock %}
+{% block content %}
+<h1>Sign in to {{ site_name }}</h1>
+<p class="note">This stands in for the LinkedTrust sign-in, which is not registered for this project. Choose who to sign in as.</p>
+<p class="signin">
+  {% for person in people %}
+  <form method="post" action="/preview-login/do/" class="signin-form">
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ request.GET.next|default:'/' }}">
+    <button type="submit" class="btn" name="as" value="{{ person }}">{{ person }}</button>
+  </form>
+  {% endfor %}
+</p>
+{% endblock %}

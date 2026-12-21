@@ -19,8 +19,9 @@ rules allow scripts from files only.
 {% block head %}{% endblock %}
 </head>
 <body>
+<a class="skip-link" href="#main">Skip to the content</a>
 <site-nav data-up="{{ app_origin }}"></site-nav>
-<main class="page">{% block content %}{% endblock %}</main>
+<main id="main" class="page" tabindex="-1">{% block content %}{% endblock %}</main>
 {% include "dashboard/_footer.html" %}
 <script src="{% static 'embed/nav.js' %}" defer></script>
 {% block scripts %}{% endblock %}

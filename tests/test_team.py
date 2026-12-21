@@ -516,7 +516,7 @@ def test_the_name_is_on_the_left_and_the_role_on_the_right():
     name = [d for s, d in rules(css) if s == ".team-name"][0]
     role = [d for s, d in rules(css) if s == ".team-role"][0]
     assert "flex:1" in name.replace(" ", "")
-    assert "text-align:right" in role.replace(" ", "")
+    assert "text-align:end" in role.replace(" ", "")
 
 
 def test_the_element_holds_its_parts_one_under_the_other():
