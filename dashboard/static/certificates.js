@@ -170,13 +170,17 @@
       name.className = 'cert-name';
       name.textContent = one.name;
       var head = name;
-      if (levelName(one.level_label)) {
-        // The level they are at, written out, beside the name.
+      // The badge is the highest level the team has issued, and nothing before: a level that
+      // is only reached, or only asked for, is not one the person holds yet.
+      var held = levels !== null ? levels.filter(function (e) { return e.state === 'issued'; }).pop()
+        : (levelName(one.level_label) ? { level: one.level, level_label: one.level_label } : null);
+      if (held) {
+        // The level they hold, written out, beside the name.
         head = document.createElement('span');
         head.className = 'cert-head';
         var badge = document.createElement('span');
-        badge.className = 'cert-level ' + (LEVEL_CLASSES[one.level] || '');
-        badge.textContent = one.level_label;
+        badge.className = 'cert-level ' + (LEVEL_CLASSES[held.level] || '');
+        badge.textContent = held.level_label;
         head.appendChild(name);
         head.appendChild(badge);
       }

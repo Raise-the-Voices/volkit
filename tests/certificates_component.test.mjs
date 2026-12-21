@@ -545,3 +545,16 @@ test('a plain row and a row without levels are drawn as before', async () => {
   assert.deepEqual(host.querySelectorAll('.cert-request').map((b) => b.textContent),
     ['Request certificate', 'Request Silver certificate']);
 });
+
+test('the badge is the highest issued level: none while a level is only reached or asked for', async () => {
+  const reached = await mountAsking({ rows: [withLevels(LVL('ready'), LVL('ready'), LVL('locked'))] });
+  assert.equal(reached.host.querySelector('.cert-level'), null);
+  const asked = await mountAsking({ rows: [withLevels(LVL('locked'), LVL('requested'), LVL('locked'), { state: 'requested' })] });
+  assert.equal(asked.host.querySelector('.cert-level'), null);
+  const held = await mountAsking({ rows: [withLevels(
+    LVL('issued', { issued_at: '2026-03-04T10:00:00Z', link: 'https://certs.example/silver' }),
+    LVL('issued', { issued_at: '2026-03-05T10:00:00Z', link: 'https://certs.example/gold' }),
+    LVL('ready'), { state: 'ready' })] });
+  assert.equal(held.host.querySelectorAll('.cert-level').length, 1);
+  assert.equal(text(held.host, '.cert-level'), 'Gold');
+});
