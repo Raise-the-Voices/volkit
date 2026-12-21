@@ -50,7 +50,7 @@ def write_an_ask_in_the_admin(client, editor, company, quote):
     got = client.post("/admin/dashboard/companyask/add/", {
         "csrfmiddlewaretoken": token.group(1) if token else "",
         "company": company,
-        "facts": '["Regional operations", "Publicly listed"]',
+        "facts": "Regional operations\nPublicly listed",
         "quote": quote,
         "link": "https://example.org/where-the-facts-came-from",
         "active": "on",
