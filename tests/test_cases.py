@@ -229,7 +229,7 @@ def test_the_row_of_a_case_is_three_lines_when_the_card_is_narrow():
         "the name, the status and the footer do not share the second column"
     actions = [d for s, d in rules(css) if s == ".cases-actions"][0]
     assert "justify-content: flex-end" in actions
-    assert "margin-left: auto" in actions, "the action does not sit at the end of its line"
+    assert "margin-inline-start: auto" in actions, "the action does not sit at the end of its line"
 
 
 def test_no_size_or_colour_of_the_section_is_written_outside_the_theme():

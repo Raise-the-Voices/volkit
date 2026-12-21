@@ -51,7 +51,7 @@ main.page { flex: 1 0 auto; }
 /* An eyebrow: the small label that says what a card is about. A card's own file
    says which of its titles is one. */
 .eyebrow { font: var(--theme-weight-bold) var(--theme-size-label)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-eyebrow); text-transform: uppercase; color: var(--theme-muted); }
-.card-app { margin-left: auto; font-size: var(--theme-size-meta); color: var(--theme-muted); text-decoration: none; }
+.card-app { margin-inline-start: auto; font-size: var(--theme-size-meta); color: var(--theme-muted); text-decoration: none; }
 
 /* The placeholder for a thing that is still coming: a bar of grey in the
    place of a line of text, so the page holds its shape while the answer is on
@@ -153,12 +153,12 @@ main.page { flex: 1 0 auto; }
    line is beside the content and never inside it. The content follows the rail
    at once: the room between them is the tick at each band's head, not a gap. */
 .dash-cols { display: grid; grid-template-columns: auto var(--theme-shape-tree-stem) minmax(0, 1fr); gap: 0; align-items: start; }
-.dash-side { position: sticky; top: var(--theme-space-16); margin-right: var(--theme-space-12); display: grid; gap: var(--theme-space-12); }
+.dash-side { position: sticky; top: var(--theme-space-16); margin-inline-end: var(--theme-space-12); display: grid; gap: var(--theme-space-12); }
 /* The heading row: the page's name on the left, the grid's own controls on the
    right, above both columns. On a narrow screen the controls wrap to a row of
    their own, still at the right. */
 .dash-head { grid-column: 1 / -1; display: flex; align-items: baseline; justify-content: space-between; gap: var(--theme-space-16); flex-wrap: wrap; margin: var(--theme-space-16) 0 0; }
-.dash-tools { display: flex; align-items: baseline; gap: var(--theme-space-16); flex-wrap: wrap; margin-left: auto; min-width: 0; }
+.dash-tools { display: flex; align-items: baseline; gap: var(--theme-space-16); flex-wrap: wrap; margin-inline-start: auto; min-width: 0; }
 .dash-tools .bg-tools { padding: 0; }
 .dash-side .card { width: var(--theme-width-side); }
 /* The band: the name of a group of cards, and the row of cards under it.
@@ -200,7 +200,7 @@ main.page { flex: 1 0 auto; }
   width: var(--theme-space-2);
   height: var(--theme-space-2);
   margin-top: calc(var(--theme-space-2) / -2);
-  margin-right: var(--theme-space-8);
+  margin-inline-end: var(--theme-space-8);
   background: var(--theme-rail-cap);
 }
 .dash-band-sub { font: var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
@@ -250,7 +250,7 @@ main.page { flex: 1 0 auto; }
 .next-head-text, .amplify-head-text, .events-head-text { display: flex; align-items: baseline; gap: var(--theme-space-10); flex-wrap: wrap; }
 /* A heading row with only the editor's button in it: the button stands at the
    far end, where the heading row's other end would have been. */
-.next-head > .next-add:only-child { margin-left: auto; }
+.next-head > .next-add:only-child { margin-inline-start: auto; }
 .next-heading, .amplify-heading { margin: 0; font: var(--theme-weight-bold) var(--theme-size-section)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-tight); }
 .next-sub, .amplify-sub, .events-sub { font: var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
 /* The editor's button: quiet, like the rest of the card. Hovered, it says so
@@ -276,7 +276,7 @@ volkit-do-this-next { display: grid; gap: var(--theme-space-8); }
 .next-list { display: grid; margin: 0; padding: 0; list-style: none; }
 /* A task is a card of its own: a soft border, a purple edge down its left
    side, and room around it. The mock's task card. */
-.next-item { display: grid; gap: var(--theme-space-12); margin: 0; padding: var(--theme-space-20); background: var(--theme-surface); border: var(--theme-hairline) solid var(--theme-accent-line); border-left: var(--theme-space-4) solid var(--theme-accent-deep); border-radius: var(--theme-radius-card); }
+.next-item { display: grid; gap: var(--theme-space-12); margin: 0; padding: var(--theme-space-20); background: var(--theme-surface); border: var(--theme-hairline) solid var(--theme-accent-line); border-inline-start: var(--theme-space-4) solid var(--theme-accent-deep); border-radius: var(--theme-radius-card); }
 .next-item + .next-item { margin-top: var(--theme-space-12); }
 /* The first of the rows kept back sits in a list of its own, so it has no
    sibling to take the rule above: it takes the same room itself. The group
@@ -329,7 +329,7 @@ volkit-do-this-next { display: grid; gap: var(--theme-space-8); }
 .next-other { color: var(--theme-accent); }
 /* The note under a task: the way to ask, on a ground of its own with a rule
    down its left side, the way the mock sets it apart from the task above it. */
-.next-help { margin: 0; padding: var(--theme-space-12) var(--theme-space-16); background: var(--theme-note-bg); border-left: var(--theme-space-2) solid var(--theme-note-rule); border-radius: 0 var(--theme-radius) var(--theme-radius) 0; font: var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-note-ink); }
+.next-help { margin: 0; padding: var(--theme-space-12) var(--theme-space-16); background: var(--theme-note-bg); border-inline-start: var(--theme-space-2) solid var(--theme-note-rule); border-radius: 0 var(--theme-radius) var(--theme-radius) 0; font: var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-note-ink); }
 .next-remove { color: var(--theme-bad); }
 .next-status { min-height: 1em; margin: 0; font: var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
 .next-status-error { color: var(--theme-bad); }
@@ -383,7 +383,7 @@ volkit-do-this-next { display: grid; gap: var(--theme-space-8); }
 .field-box { width: var(--theme-control-check); height: var(--theme-control-check); accent-color: var(--theme-accent); }
 .next-dialog-actions, .amplify-dialog-actions, .events-dialog-actions { display: flex; align-items: center; gap: var(--theme-space-10); }
 /* The delete is away from the other two: it is not a primary action. */
-.next-dialog-actions .next-danger, .amplify-dialog-actions .amplify-danger, .events-dialog-actions .events-danger { margin-left: auto; }
+.next-dialog-actions .next-danger, .amplify-dialog-actions .amplify-danger, .events-dialog-actions .events-danger { margin-inline-start: auto; }
 .next-quiet, .amplify-quiet, .events-quiet { color: var(--theme-ink); background: transparent; border-color: var(--theme-border-strong); }
 .next-quiet:hover, .amplify-quiet:hover, .events-quiet:hover { background: var(--theme-neutral-soft); border-color: var(--theme-neutral-soft); }
 .next-danger, .amplify-danger, .events-danger { color: var(--theme-surface); background: var(--theme-bad); border-color: var(--theme-bad); }
@@ -408,7 +408,7 @@ volkit-do-this-next { display: grid; gap: var(--theme-space-8); }
    here is the card's own. */
 .amplify-inner-head { display: flex; align-items: center; justify-content: space-between; gap: var(--theme-space-16); flex-wrap: wrap; }
 .amplify-card-title, .events-heading { margin: 0; font: var(--theme-weight-bold) var(--theme-size-card-title)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-tight); }
-.amplify-count { margin-left: var(--theme-space-8); font: var(--theme-weight-medium) var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); white-space: nowrap; }
+.amplify-count { margin-inline-start: var(--theme-space-8); font: var(--theme-weight-medium) var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); white-space: nowrap; }
 .amplify-note { margin: 0; font: var(--theme-size-label)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
 .amp-list { display: grid; margin: 0; padding: 0; list-style: none; }
 /* The gap between the posts belongs between the rows, not between the two
@@ -452,7 +452,7 @@ volkit-do-this-next { display: grid; gap: var(--theme-space-8); }
 .amp-copied { font: var(--theme-weight-bold) var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ok); }
 /* The editor's own controls, at the other end of the row: they are not what a
    volunteer comes here for. */
-.amp-post-edit { display: flex; align-items: baseline; gap: var(--theme-space-20); margin-left: auto; }
+.amp-post-edit { display: flex; align-items: baseline; gap: var(--theme-space-20); margin-inline-start: auto; }
 .amp-alt { font: var(--theme-size-nav)/var(--theme-leading) var(--theme-font-body); color: var(--theme-accent-deep); background: none; border: 0; padding: 0; text-decoration: none; cursor: pointer; }
 .amp-alt:hover { text-decoration: underline; }
 .amp-alt:focus-visible { outline: var(--theme-focus-ring) solid var(--theme-accent); outline-offset: var(--theme-space-2); }
@@ -474,7 +474,7 @@ volkit-share { display: contents; }
 .card.amp-page > * + * { margin-top: 0; }
 .amp-page-title { margin: 0; font: var(--theme-weight-bold) var(--theme-size-section)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-tight); }
 .amp-source { margin: 0; font: var(--theme-size-row)/var(--theme-leading) var(--theme-font-body); }
-.amp-source-label { margin-right: var(--theme-space-8); font: var(--theme-weight-medium) var(--theme-size-label)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); text-transform: uppercase; letter-spacing: var(--theme-track-eyebrow); }
+.amp-source-label { margin-inline-end: var(--theme-space-8); font: var(--theme-weight-medium) var(--theme-size-label)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); text-transform: uppercase; letter-spacing: var(--theme-track-eyebrow); }
 .amp-source-link { color: var(--theme-accent-deep); }
 .amp-shared-note { margin: 0; font: var(--theme-weight-medium) var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ok); }
 
@@ -507,7 +507,7 @@ volkit-company-ask { display: grid; gap: var(--theme-space-12); }
 .ask-source:focus-visible { outline: var(--theme-focus-ring) solid var(--theme-accent); outline-offset: var(--theme-space-2); }
 /* Why we ask: context, in plain text with a rule beside it, not in the quote's
    box, so it is not mistaken for words to post. */
-.ask-reason { margin: 0; padding-left: var(--theme-space-12); border-left: var(--theme-hairline-strong) solid var(--theme-accent); font: var(--theme-size-row)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink-2); overflow-wrap: break-word; }
+.ask-reason { margin: 0; padding-inline-start: var(--theme-space-12); border-inline-start: var(--theme-hairline-strong) solid var(--theme-accent); font: var(--theme-size-row)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink-2); overflow-wrap: break-word; }
 /* The quote: the words that go out. It is a quote, so it is set off from the
    card's own text: in a box of its own, in the words of the person who wrote
    them. */
@@ -658,7 +658,7 @@ volkit-cases { display: grid; gap: var(--theme-space-8); align-content: start; }
 .cases-row > * { min-width: 0; }
 /* The dot on the rail: the case's own mark, in the colour that says how much
    it needs attention. */
-.cases-dot { flex: none; position: relative; width: var(--theme-size-dot); height: var(--theme-size-dot); margin-left: var(--theme-space-4); border-radius: 50%; background: var(--theme-cases-rail); }
+.cases-dot { flex: none; position: relative; width: var(--theme-size-dot); height: var(--theme-size-dot); margin-inline-start: var(--theme-space-4); border-radius: 50%; background: var(--theme-cases-rail); }
 .cases-dot-urgent { background: var(--theme-cases-urgent); }
 .cases-dot-warn { background: var(--theme-cases-warn); }
 .cases-dot-none { background: var(--theme-cases-rail); }
@@ -690,7 +690,7 @@ volkit-cases { display: grid; gap: var(--theme-space-8); align-content: start; }
 .cases-stale-none { color: var(--theme-muted); }
 /* The three things a volunteer can do with a case: they sit at the far end of
    the case's own line, the way the mock puts them. */
-.cases-actions { display: flex; align-items: baseline; gap: var(--theme-space-16); flex-wrap: wrap; justify-content: flex-end; margin-left: auto; }
+.cases-actions { display: flex; align-items: baseline; gap: var(--theme-space-16); flex-wrap: wrap; justify-content: flex-end; margin-inline-start: auto; }
 .cases-act { font: var(--theme-weight-bold) var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-accent-deep); text-decoration: none; white-space: nowrap; }
 .cases-act:hover { text-decoration: underline; }
 .cases-act:focus-visible { outline: var(--theme-focus-ring) solid var(--theme-accent); outline-offset: var(--theme-space-2); }
@@ -722,7 +722,7 @@ volkit-cases { display: grid; gap: var(--theme-space-8); align-content: start; }
 }
 /* The note under the list: what the cases are for, and where they go next. It
    is set off from the list by a rule of its own. */
-.cases-note { margin: 0; padding: var(--theme-space-4) 0 var(--theme-space-4) var(--theme-space-12); border-left: var(--theme-space-2) solid var(--theme-note-rule); font: var(--theme-size-body)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink-2); }
+.cases-note { margin: 0; padding: var(--theme-space-4) 0 var(--theme-space-4) var(--theme-space-12); border-inline-start: var(--theme-space-2) solid var(--theme-note-rule); font: var(--theme-size-body)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink-2); }
 
 /* The "Cases you follow" card: <rtv-my-cases>, the cases app's component. Its
    markup is the cases app's, and its class names are the contract between the
@@ -813,7 +813,7 @@ volkit-team { display: grid; gap: var(--theme-space-12); }
 /* The person who is reading the card carries "You" on their badge. */
 .team-badge-you { background: var(--theme-team-you); font-size: var(--theme-size-label); }
 .team-name { flex: 1; font: var(--theme-weight-bold) var(--theme-size-card-title)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink); }
-.team-role { font: var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); text-align: right; }
+.team-role { font: var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); text-align: end; }
 /* The button that opens the rest of the list, and closes it again: the same
    quiet look as the other text buttons, on a line of its own under the list. */
 .team-more { display: block; width: fit-content; margin-top: var(--theme-space-8); font: var(--theme-weight-bold) var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-accent-deep); background: transparent; border: var(--theme-hairline) solid var(--theme-border-strong); border-radius: var(--theme-radius); padding: var(--theme-space-8) var(--theme-space-16); cursor: pointer; }
@@ -1001,7 +1001,7 @@ a.act-title:hover { text-decoration: underline; }
 .dones-what:focus-visible { outline: var(--theme-focus-ring) solid var(--theme-accent); outline-offset: var(--theme-space-2); }
 .dones-team { font: var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
 .dones-when { font: var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.dones-delete { margin-left: auto; }
+.dones-delete { margin-inline-start: auto; }
 .dones-remove { font: var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-bad); background: transparent; border: var(--theme-hairline) solid var(--theme-border-strong); border-radius: var(--theme-radius); padding: var(--theme-space-4) var(--theme-space-10); cursor: pointer; }
 .dones-remove:hover { background: var(--theme-neutral-soft); border-color: var(--theme-bad); }
 .dones-remove:focus-visible { outline: var(--theme-focus-ring) solid var(--theme-accent); outline-offset: var(--theme-space-2); }
@@ -1009,8 +1009,8 @@ a.act-title:hover { text-decoration: underline; }
 .creq-row { align-items: flex-start; }
 .creq-cert { font: var(--theme-size-row)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink); }
 .creq-level { font-weight: var(--theme-weight-bold); color: var(--theme-ink-2); }
-.creq-tasks { flex-basis: 100%; margin: 0; padding-left: var(--theme-space-16); font: var(--theme-size-row)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink); }
-.creq-none { color: var(--theme-muted); list-style: none; margin-left: calc(var(--theme-space-16) * -1); }
+.creq-tasks { flex-basis: 100%; margin: 0; padding-inline-start: var(--theme-space-16); font: var(--theme-size-row)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink); }
+.creq-none { color: var(--theme-muted); list-style: none; margin-inline-start: calc(var(--theme-space-16) * -1); }
 .creq-issue { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: var(--theme-space-8); }
 .creq-label { flex-basis: 100%; font: var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
 .creq-link { flex: 1 1 auto; width: auto; }
@@ -1021,7 +1021,7 @@ a.act-title:hover { text-decoration: underline; }
    with the rest of it, not floating off on its own. */
 @media (max-width: 620px) {
   .dones-row { flex-direction: column; align-items: flex-start; gap: var(--theme-space-4); }
-  .dones-delete { margin-left: 0; }
+  .dones-delete { margin-inline-start: 0; }
   .creq-tasks, .creq-issue, .creq-label, .creq-error { flex-basis: auto; box-sizing: border-box; width: 100%; }
   .creq-link { min-width: 0; }
 }
@@ -1062,7 +1062,7 @@ a.act-title:hover { text-decoration: underline; }
 .events-link, .events-alt { font: var(--theme-size-nav)/var(--theme-leading) var(--theme-font-body); color: var(--theme-accent-deep); background: none; border: 0; padding: 0; text-decoration: none; cursor: pointer; }
 .events-link:hover, .events-alt:hover { text-decoration: underline; }
 .events-link:focus-visible, .events-alt:focus-visible { outline: var(--theme-focus-ring) solid var(--theme-accent); outline-offset: var(--theme-space-2); }
-.events-item-edit { display: flex; align-items: baseline; gap: var(--theme-space-20); margin-left: auto; }
+.events-item-edit { display: flex; align-items: baseline; gap: var(--theme-space-20); margin-inline-start: auto; }
 .events-remove { color: var(--theme-bad); }
 .events-status { min-height: 1em; margin: 0; font: var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
 .events-status-error { color: var(--theme-bad); }
@@ -1090,7 +1090,7 @@ a.act-title:hover { text-decoration: underline; }
 .tour-title { margin: var(--theme-space-4) 0 var(--theme-space-8); font: var(--theme-weight-bold) var(--theme-size-card-title)/var(--theme-leading-tight) var(--theme-font-head); }
 .tour-body { margin: 0 0 var(--theme-space-16); font: var(--theme-size-body)/var(--theme-leading) var(--theme-font-body); }
 .tour-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--theme-space-8); }
-.tour-actions .tour-skip { margin-right: auto; }
+.tour-actions .tour-skip { margin-inline-end: auto; }
 .tour-actions button:disabled { opacity: 0.5; cursor: default; }
 .tour-on { outline: calc(var(--theme-focus-ring) * 2) solid var(--theme-accent); outline-offset: var(--theme-space-4); border-radius: var(--theme-radius-card); scroll-margin-top: var(--theme-space-48); }
 
@@ -1142,7 +1142,7 @@ site-nav { display: block; min-height: var(--theme-height-bar); }
   .dash-cols:not(:has(> dashboard-grid[data-state="pending"])) .dash-side > .card:nth-child(3) { animation-delay: calc(var(--theme-stagger) * 2); }
   .dash-cols:not(:has(> dashboard-grid[data-state="pending"])) .dash-side > .card:nth-child(n+4) { animation-delay: calc(var(--theme-stagger) * 3); }
 }
-.dash-boot-side { width: var(--theme-width-side); margin-right: var(--theme-space-12); display: grid; gap: var(--theme-space-12); align-content: start; }
+.dash-boot-side { width: var(--theme-width-side); margin-inline-end: var(--theme-space-12); display: grid; gap: var(--theme-space-12); align-content: start; }
 .dash-boot-main { grid-column: 3; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--theme-space-10); align-content: start; }
 .dash-boot-main > :nth-child(1) { grid-column: span 7; }
 .dash-boot-main > :nth-child(2) { grid-column: span 5; }
@@ -1151,7 +1151,7 @@ site-nav { display: block; min-height: var(--theme-height-bar); }
 .dash-boot-tall { min-height: var(--theme-height-skeleton-tasks); }
 @media (max-width: 1100px) {
   .dash-boot { grid-template-columns: minmax(0, 1fr); }
-  .dash-boot-side { width: auto; margin-right: 0; margin-bottom: var(--theme-space-12); }
+  .dash-boot-side { width: auto; margin-inline-end: 0; margin-bottom: var(--theme-space-12); }
   .dash-boot-main { grid-column: 1; }
 }
 @media (max-width: 760px) {

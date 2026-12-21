@@ -11,7 +11,7 @@ volkit-team-articles li:last-child, volkit-my-articles li:last-child { border-bo
 volkit-team-articles li a, volkit-my-articles li a { color: var(--theme-ink, #1f1a16); text-decoration: none; }
 volkit-team-articles li a:hover, volkit-my-articles li a:hover { text-decoration: underline; }
 /* the time, the status: the same row, pushed to the right */
-volkit-team-articles li > :last-child, volkit-my-articles li > :last-child { margin-left: auto; }
+volkit-team-articles li > :last-child, volkit-my-articles li > :last-child { margin-inline-start: auto; }
 volkit-team-articles li time, volkit-my-articles li time { flex: none; font-size: var(--theme-size-meta, 12px); color: var(--theme-muted, #6d6459); font-variant-numeric: tabular-nums; }
 volkit-my-articles li a.view { flex: none; font-size: var(--theme-size-meta, 12px); color: var(--theme-muted, #6d6459); }
 volkit-my-articles .badge { flex: none; font-size: var(--theme-size-badge, 11px); font-weight: var(--theme-weight-bold, 700); border-radius: var(--theme-radius-pill, 999px); padding: var(--theme-space-2, 2px) var(--theme-space-9, 9px); background: var(--theme-neutral-soft, #f2ede4); color: var(--theme-accent-deep, #5b2d91); white-space: nowrap; }
@@ -23,17 +23,17 @@ volkit-getting-started .gs-list { list-style: none; margin: 0; padding: 0; }
 /* The steps stand to the right of the tree: the stem, the leaves and the
    sprout take the room on the left of the card. */
 volkit-getting-started .gs-list li { display: flex; align-items: center; gap: var(--theme-space-10, 10px); position: relative; height: var(--theme-height-step, 44px); padding: 0 var(--theme-space-16, 16px) 0 var(--theme-indent-step, 58px); border-bottom: none; }
-volkit-getting-started .gs-list li > :last-child { margin-left: 0; }
+volkit-getting-started .gs-list li > :last-child { margin-inline-start: 0; }
 /* A reference list: the steps to read, on the dashboard. There is no tree
    beside it, so there is no gutter for the tree, and no count at the end of a
    row: a reference says what the steps were, not how far the person got with
    them. */
-volkit-getting-started .gs-list-reference li { padding-left: 0; height: auto; padding-top: var(--theme-space-4, 4px); padding-bottom: var(--theme-space-4, 4px); }
+volkit-getting-started .gs-list-reference li { padding-inline-start: 0; height: auto; padding-top: var(--theme-space-4, 4px); padding-bottom: var(--theme-space-4, 4px); }
 volkit-getting-started .gs-step:hover { background: var(--theme-neutral-soft, #f2ede4); }
 volkit-getting-started .gs-text { flex: 1; font-size: var(--theme-size-row, 13.5px); }
 /* The count of the step's own parts, at the far end of its row: 1/1 once it is
    ticked, 0/1 before. */
-volkit-getting-started .gs-count-step { margin-left: auto; font-size: var(--theme-size-meta, 12px); color: var(--theme-muted, #6d6459); font-variant-numeric: tabular-nums; }
+volkit-getting-started .gs-count-step { margin-inline-start: auto; font-size: var(--theme-size-meta, 12px); color: var(--theme-muted, #6d6459); font-variant-numeric: tabular-nums; }
 volkit-getting-started .gs-text a { color: var(--theme-ink, #1f1a16); text-decoration: none; }
 volkit-getting-started .gs-text a:hover { text-decoration: underline; }
 /* The tick of a step. It is the mark on the tree that the eye sees, so the box
@@ -51,7 +51,7 @@ volkit-getting-started .gs-box:focus-visible { outline: 0; }
    ticked. There is no box to press, so nothing can be changed by accident.
    The mark of a step that is done is the leaf the tree already draws on its
    row, so the list carries no mark of its own. */
-volkit-getting-started .gs-list-settled li { padding-left: var(--theme-indent-step-settled, 46px); }
+volkit-getting-started .gs-list-settled li { padding-inline-start: var(--theme-indent-step-settled, 46px); }
 volkit-getting-started .gs-list-settled .gs-count-step { display: none; }
 /* The mark of the certificate that is not earned yet: the same plant the tree
    gives a step that is not done, drawn in the tree's own green, so the
@@ -98,7 +98,7 @@ volkit-getting-started .gs-celebration-go:focus-visible { outline: var(--theme-f
 
 /* The count of steps done, in the card's heading: the host page's row of the
    title and the count, so the count sits at the far end of it. */
-.gs-count { margin-left: auto; font-size: var(--theme-size-meta, 12px); color: var(--theme-muted, #6d6459); font-variant-numeric: tabular-nums; }
+.gs-count { margin-inline-start: auto; font-size: var(--theme-size-meta, 12px); color: var(--theme-muted, #6d6459); font-variant-numeric: tabular-nums; }
 
 /* The tree: the steps of the list as a growing thing. A stem down the left of
    the steps, a leaf on each step that is done, and a sprout on the one that is
