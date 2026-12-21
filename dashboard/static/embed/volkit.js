@@ -47,7 +47,8 @@
 
   // The cards' own stylesheet, unless the page brought it already.
   function ensureStyles() {
-    if (document.querySelector('link[href$="volkit.css"]')) return;
+    // The page's own link may name the file with a hash: volkit.1a2b3c.css.
+    if (document.querySelector('link[href*="/volkit."][href*=".css"]')) return;
     var link = document.createElement('link');
     link.rel = 'stylesheet';
     link.href = CSS;
