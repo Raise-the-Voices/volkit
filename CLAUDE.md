@@ -723,6 +723,38 @@ Commit message: `<type>: <subject>`, imperative, under 72 characters. Types: `fe
 PR title: the same subject. PR body: Summary, Changes, Testing. Merge: a merge commit, so the
 branch's commits stay readable: `git merge --no-ff <branch>` on `main`.
 
+## Pushing from the user's machine
+
+This session often cannot push: the container has no GitHub access, and a file written in
+the container never reaches the user's machine. When the user says they will push from their
+own machine (or gives this section's name), do the following once, without back and forth.
+
+1. Do not run `git push`, do not ask for access, and do not offer a patch or bundle file:
+   the user cannot download it. Everything they need is pasted in the reply, as text.
+2. The commits to push are `git log origin/main..HEAD`. If new work was asked in the same
+   message, do it first and commit it by the rules above (one commit per logical change,
+   Conventional Commits, no AI attribution).
+3. Name the branch by the rules above (prefix, then the task in the imperative, lowercase,
+   dashes). One task per branch.
+4. Give one shell script to paste in the repo root. It runs `git fetch origin && git checkout -b
+   <branch> origin/main` (if the branch exists on their machine: `git checkout <branch> && git
+   reset --hard origin/main`), then, for every commit, applies the real diff pasted in a quoted
+   heredoc (`git apply <<'PATCH' ... PATCH`), runs `git add -A` and `git commit` with the full
+   message (subject and body), then runs the checks of the Verification gate, and ends with
+   `git push -u origin <branch>`. A plain push; `--force-with-lease` only when the branch
+   already exists on the remote, and say why. Never redo the changes by hand with `sed` or
+   a script: paste the diff, so what is applied is what was tested.
+5. Test the script before giving it: clone into the scratchpad, check out the base commit, run
+   the script without the push line, and `git diff` it against the real branch. The diff must be
+   empty. If it is too large for one reply, split it into numbered scripts, each testable alone.
+   Never shorten or summarise the diff, and never call a version tested if the pasted one is not
+   the one that ran.
+6. End in a few lines: what the script does, what to run after it, and what was not verified
+   (for example, that the page was not opened in a browser). No apology, no question unless a
+   decision is the user's.
+7. If a pull request is wanted, give its title and body (Summary, Changes, Testing) as text.
+   Do not create it.
+
 ## Verification gate
 
 Before a task or a PR is called done:
