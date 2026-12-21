@@ -123,7 +123,7 @@
         }
       }).catch(function () {
         // The answer was not read: there is no tour, and no button.
-        if (host.kit) host.kit.hide(host);
+        host.replaceChildren();
       });
     }
 

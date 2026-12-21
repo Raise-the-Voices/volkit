@@ -10,8 +10,8 @@
 // (GET/PUT/DELETE /api/me/layouts/<dashboard>/) and only they change it.
 //
 // Cards come and go on their own: a card the page removes (not for this person) or
-// that sets itself `hidden` (nothing to show) leaves the grid and comes back if it
-// fills in. That is never saved as the person's choice.
+// that sets itself `hidden` leaves the grid and comes back if it is shown again.
+// That is never saved as the person's choice.
 //
 // Heights follow content. On a narrow screen the grid is one column in the saved
 // order, and nothing is dragged or saved there.
@@ -242,17 +242,7 @@ class DashboardGrid extends HTMLElement {
       return c.node.isConnected && c.node.parentNode === c.content && !c.node.hidden;
     }
     return c.node.isConnected && c.node.parentNode === c.content && !c.node.hidden
-      && this.state.saved.hidden.indexOf(c.id) === -1 && !this.empty(c);
-  }
-
-  // A card marked data-autohide leaves the grid while everything in it besides its
-  // heading is hidden or empty (an app's card that has nothing for this person).
-  empty(c) {
-    if (!c.node.hasAttribute('data-autohide')) return false;
-    var parts = Array.prototype.filter.call(c.node.children, function (n) {
-      return !n.classList.contains('card-header');
-    });
-    return parts.every(function (n) { return n.hidden || !n.childNodes.length; });
+      && this.state.saved.hidden.indexOf(c.id) === -1;
   }
 
   syncCard(c) {

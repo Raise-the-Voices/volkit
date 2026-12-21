@@ -243,8 +243,8 @@ test('the placeholder goes when the answer comes', async () => {
 test('a card with nothing to show leaves no placeholder behind', async () => {
   const { host, card, settle } = await mount('cases', { '/api/cases/': { cases: [], total: 0 } });
   await settle();
-  assert.equal(card.hidden, true, 'the card is still on the page');
-  assert.equal(host.hidden, true, 'the element is still on the page');
+  assert.equal(card.hidden, false, 'the card left the page');
+  assert.ok(host.query('.vk-empty'), 'the card does not say it is empty');
   assert.equal(host.query('.vk-skeleton'), null, 'the placeholder is still there');
   assert.equal(host.hasAttribute('aria-busy'), false, 'the card is still busy');
 });
@@ -252,7 +252,8 @@ test('a card with nothing to show leaves no placeholder behind', async () => {
 test('a card that cannot be read leaves no placeholder behind', async () => {
   const { host, card, settle } = await mount('asks', { '/api/asks/': new Error('down') });
   await settle();
-  assert.equal(card.hidden, true);
+  assert.equal(card.hidden, false);
+  assert.ok(host.query('.vk-empty'));
   assert.equal(host.query('.vk-skeleton'), null);
   assert.equal(host.hasAttribute('aria-busy'), false);
 });

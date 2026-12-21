@@ -330,10 +330,11 @@ def test_the_draft_is_written_to_the_server():
     assert "'/api/asks/' + ask.id + '/draft/'" in js
 
 
-def test_the_card_hides_when_there_is_nothing_to_show():
+def test_the_card_stays_when_there_is_nothing_to_show():
     js = (STATIC / "asks.js").read_text()
     assert "host.hide()" in js
-    assert "this.kit.hide(this)" in js
+    assert "this.kit.empty(this," in js
+    assert "card.hidden" not in js
 
 
 def test_the_dom_is_never_markup():

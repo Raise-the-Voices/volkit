@@ -248,6 +248,7 @@ volkit-getting-started .gs-list li:has(.gs-box:focus-visible) .gs-tree-leaf { ou
 .gs-bar { display: block; height: var(--theme-space-10, 10px); border-radius: var(--theme-radius, 7px); background: var(--theme-neutral-soft, #f2ede4); }
 .gs-bars { display: grid; gap: var(--theme-space-4, 4px); }
 .gs-bars .gs-bar:last-child { width: 60%; }
+.gs-empty { margin: 0; color: var(--theme-muted, #6d6459); font-size: var(--theme-size-meta, 12px); }
 /* The placeholder breathes, so a card that is waiting says so. */
 .gs-skeleton-row, .gs-bar { animation: gs-skeleton-pulse var(--theme-skeleton-pulse, 1.6s) ease-in-out infinite; }
 @keyframes gs-skeleton-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }

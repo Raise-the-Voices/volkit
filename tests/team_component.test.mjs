@@ -318,16 +318,18 @@ test('the component calls only methods a browser has', async () => {
     'the card stayed empty, so the component called something the page does not have');
 });
 
-test('the card hides when there is no team', async () => {
+test('the card stays and says so when there is no team', async () => {
   const { host, card } = await mount({ team: { team: null } });
-  assert.equal(card.hidden, true);
-  assert.equal(host.hidden, true);
+  assert.equal(card.hidden, false);
+  assert.equal(host.hidden, false);
+  assert.equal(host.querySelector('.vk-empty').textContent, 'No team to show yet.');
   assert.equal(host.querySelectorAll('.team-row').length, 0);
 });
 
-test('the card hides when the task board cannot be read', async () => {
+test('the card stays and says so when the task board cannot be read', async () => {
   const { host, card } = await mount({ team: new Error('down') });
-  assert.equal(card.hidden, true);
+  assert.equal(card.hidden, false);
+  assert.ok(host.querySelector('.vk-empty'));
   assert.equal(host.querySelectorAll('.team-row').length, 0);
 });
 

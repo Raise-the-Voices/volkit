@@ -77,6 +77,8 @@ main.page { flex: 1 0 auto; }
 .vk-bar-body { height: var(--theme-height-line-body); }
 .vk-bars { display: grid; gap: var(--theme-space-4); }
 .vk-bars .vk-bar:last-child { width: 60%; }
+/* A card with nothing to show stays, and says so in one quiet line. */
+.vk-empty { margin: 0; color: var(--theme-muted); font-size: var(--theme-size-meta); }
 /* The rows that are not a plain list row: a task is a card of its own, a
    certificate and an ask have their own room, and an entry in the feed is a
    line with the list's room around it. */

@@ -21,8 +21,8 @@
 //
 // Every entry says what it is and when it was, and points at where it is. An
 // entry with no link, or a link that is not https, is left out: a card never
-// shows a broken row. With nothing to show, the column it is in hides itself
-// — heading, list and all — so no empty box is left on the page.
+// shows a broken row. With nothing to show, the column it is in stays, with its
+// heading, and says so in one quiet line.
 
 (function () {
   'use strict';
@@ -275,13 +275,11 @@
     host.replaceChildren.apply(host, parts);
   }
 
-  // Nothing to show: the column this element is in goes away — the heading, the
-  // list, and the link under it. A card with nothing to show hides.
-  function hideColumn(host) {
-    var column = host.closest('.activity-card');
-    if (column) column.hidden = true;
-    host.replaceChildren();
-    host.hidden = true;
+  // Nothing to show: the column this element is in stays, with its heading, and
+  // says so in one quiet line.
+  function emptyColumn(host) {
+    if (host.kit) host.kit.empty(host);
+    else host.replaceChildren();
   }
 
   // The column this element is in comes back: something came after all.
@@ -311,7 +309,7 @@
     return MERGED[name];
   }
 
-  // One of the two lists: read it, show it, or hide the column it is in.
+  // One of the two lists: read it, show it, or say the column is empty.
   //
   // The news list is more than this app's own posts: the other apps' own
   // components read their own backends and say what they found, on an event
@@ -353,7 +351,7 @@
         var entries = clean(this.own.concat(this.others));
         if (!entries.length) {
           if (this.kit) this.kit.busy(this, false);
-          hideColumn(this);
+          emptyColumn(this);
           return;
         }
         paint(this, entries, drawRow);

@@ -130,11 +130,16 @@
       });
     }
 
-    // Nothing to show: the element and the card it is in leave the page. A card
-    // that is not there is not waiting for anything, so it is not busy.
-    function hide(host) {
-      host.replaceChildren();
-      host.hidden = true;
+    // Nothing to show: the card stays on the page and says so in one quiet line.
+    // The line is the message given, else the host's own `data-empty`, else a
+    // plain one. A card that is not there is a card the person cannot find, and
+    // it is not waiting for anything, so it is not busy.
+    function empty(host, message) {
+      var line = doc(host).createElement('p');
+      line.className = prefix + '-empty';
+      line.textContent = message || (host.dataset && host.dataset.empty) || 'Nothing here yet.';
+      host.replaceChildren(line);
+      host.hidden = false;
       busy(host, false);
     }
 
@@ -263,7 +268,7 @@
     }
 
     return {
-      getJSON: getJSON, post: post, request: request, hide: hide, changed: changed,
+      getJSON: getJSON, post: post, request: request, empty: empty, changed: changed,
       bar: bar, skeletonRow: skeletonRow, skeleton: skeleton, busy: busy,
       shape: shape, shapeOf: shapeOf,
     };

@@ -107,7 +107,7 @@
         }
         host.paint();
       }).catch(function () {
-        // The answer was not read. The card hides: it is not shown broken.
+        // The answer was not read. The card says there is nothing to show: it is not shown broken.
         host.hide();
       });
     }
@@ -333,24 +333,18 @@
       return list;
     }
 
-    // Nothing to show: the element and the card it is in leave the page.
+    // Nothing to show: the card stays, and says so in one quiet line.
     hide() {
       if (this.kit) {
-        this.kit.busy(this, false);
-        this.kit.hide(this);
+        this.kit.empty(this, 'No certificates started yet.');
       } else {
         this.replaceChildren();
-        this.hidden = true;
       }
-      var card = this.closest('.card');
-      if (card) card.hidden = true;
     }
 
-    // There is something to show: the card comes back to the page.
+    // There is something to show: the element is drawn again.
     show() {
       this.hidden = false;
-      var card = this.closest('.card');
-      if (card) card.hidden = false;
     }
   });
 })();

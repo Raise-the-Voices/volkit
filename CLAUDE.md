@@ -88,7 +88,8 @@ From baobab, as checks on a diff:
 - **Unset setting means off**, never an error.
 - **Sign-in** with `django-linkedtrust-auth`. No password path, no token where page JavaScript
   can read it. Link to an existing account by email only when verified and unique.
-- **A card with nothing to show hides.** No "Loading…", no "Sign in to see this", no sample
+- **A card with nothing to show stays.** It says so in one quiet line (`kit.empty`), and its
+  heading stays. No "Loading…", no "Sign in to see this", no sample
   data. No sensitive record in a component: the cases app keeps the records, VolKit shows
   counts.
 - **A person's layout is theirs.** Code never rewrites it.
@@ -114,7 +115,7 @@ Ghost holds the articles; VolKit reads them and copies nothing.
 - `ghost/client.py` is the only place that talks to Ghost. It stays out of the views.
 - Team posts: the Content API, the newest four, cached five minutes. Own posts: the Admin API,
   matched by email, never cached, and only when the sign-in said the email is verified.
-- Ghost unset, or Ghost down: `/api/articles/...` answers `404` and the card hides. A request
+- Ghost unset, or Ghost down: `/api/articles/...` answers `404` and the card says there is nothing. A request
   to Ghost times out after five seconds, and a failed read of the Content API is kept for
   30 seconds (both reads share it), so a dead Ghost costs one wait, not one per page; the Admin key is `id:secret`, its token HS256, five
   minutes. The cases app has its own sign-in; its card is a link until VolKit knows its URL.
@@ -182,7 +183,7 @@ during it.
   page), and whatever `attrs` the dashboard file adds. The grid is the one with parts, in
   `dashboard/static/embed/grid/` (see The grid).
 - Build the DOM with `textContent` and `document.createElement`, never `innerHTML`.
-- `kit.js` holds the shared kit: `getJSON`, `post`, `request`, `hide`, `changed`; `kit.hide(host)` hides a card.
+- `kit.js` holds the shared kit: `getJSON`, `post`, `request`, `empty`, `changed`; `kit.empty(host, message)` draws the card's one quiet line.
 - Look and feel lives in `theme.css` as `--theme-*` variables, the one place the values are
   written: a warm light page with white cards, dark brown ink and a purple accent.
   Newsreader for the headings, Inter for the text, hairlines, a soft shadow under a card.
@@ -381,7 +382,7 @@ press Issue (`POST /api/certificates/requests/<id>/issue/`). Only the link, `iss
 `issued_by` are kept; nothing is uploaded and nobody is emailed. The row then reads `issued`
 with the link. Issued is read from the request row, never worked out again, so a task that is
 archived or taken back later does not take it away. The row's states are `in_progress`,
-`ready`, `requested`, `issued`; the card hides when nothing is started and nothing is asked.
+`ready`, `requested`, `issued`; the card says so when nothing is started and nothing is asked.
 
 **Publishing on LinkedTrust.** With `VOLKIT_LINKEDTRUST_CLIENT_ID`, `_CLIENT_SECRET` and `_URL` all set
 (`linkedtrust.on()`; the address falls back to `OIDC_ISSUER`), the link is optional on issue. A given
@@ -506,10 +507,10 @@ one page to the next; that is chosen over a list that holds the height of its ta
 which left an empty space under a short page. The page does not scroll on a
 turn. The page the person is on is kept in memory only: a reload starts at the first page,
 and no address, no storage and no link shape holds it. With six cases or fewer there is no
-pager. Only the rows of the page are on the page. The card hides
-when there is nothing to show: a card with nothing to show is not on the page.
-**`<rtv-my-cases>` ("Cases you follow") is the exception:** with an empty list it stays and shows
-an invitation (a calm line and `a.my-cases-find`); it still hides on error, `!ok` and no `data-up`.
+pager. Only the rows of the page are on the page. With nothing to show the card stays and
+says so in one quiet line.
+**`<rtv-my-cases>` ("Cases you follow") shows an invitation instead:** with an empty list a calm
+line and `a.my-cases-find`; it still hides on error, `!ok` and no `data-up`.
 Its class names (`.my-cases-*`, listed in `docs/cases-card-contract.md`) are the contract with the
 cases app, and its styles live in `dashboard.css`, not `volkit.css`.
 
@@ -521,9 +522,8 @@ the same thing about it.
 
 A card of the grid, under both columns: what is new, and what the signed-in person has
 done. It brings its own section (`"section"` in the dashboard file), so it has a heading of
-its own. Two columns in it: **News** and **Your activity**. Each hides itself when it has
-nothing to show — the heading, the list and the link under it go away with it. The whole
-section is gone when neither has anything.
+its own. Two columns in it: **News** and **Your activity**. Each stays when it has
+nothing to show, with its heading and one quiet line. The section is always there.
 
 The two lists are kept apart on purpose:
 
@@ -625,7 +625,7 @@ The dashboard page has two areas: the sidebar on the left, and the grid of cards
 it. The sidebar is the page's own column (`dashboard.css`: `.dash-cols` and `.dash-side`),
 not the grid's: a card the dashboard file marks `sidebar` goes there, it sticks to the top
 of the column and stays in view while the page scrolls, and it is not a card of the grid —
-the person cannot drag it about, and a card with nothing to show hides itself. Below the
+the person cannot drag it about, and a card with nothing to show says so. Below the
 width where the grid needs the whole page to hold its twelve columns, the sidebar sits
 above the grid. The grid's own cards are placed by their width: the cards of the file are
 packed left to right in the order they are written, twelve columns a row, and a person's

@@ -284,8 +284,7 @@ full name, as the public case page does), a disclosed location, no location wher
 withholds one. VolKit copies nothing and masks nothing twice — the row is built key by key, so a field the cases
 app sends that is not one of the seven is dropped. The read is `GET /api/persons/attention/`
 on the cases app, named by `VOLKIT_CASES_URL`; unset, unreachable, slow or answering
-something unreadable, the list is empty and the card hides. A card with nothing to show is
-not on the page.
+something unreadable, the list is empty and the card says so. A card with nothing to show stays on the page.
 
 The list shows six cases at a time, with "Previous", the range ("7–12 of 165") and "Next"
 under it, right under the last row; the pager moves a little when pages differ in height. The page the person is on is kept in
@@ -300,8 +299,8 @@ file), so it has a heading of its own, a line under it and a note under the list
 ## What happened
 
 A card of the grid, under both columns: what is new, and what the signed-in person has
-done. Two columns in it — **News** and **Your activity** — and each hides itself when it
-has nothing to show, heading and all. The whole card is gone when neither has anything.
+done. Two columns in it — **News** and **Your activity** — and each stays when it
+has nothing to show, with its heading and one quiet line.
 
 The entries are grouped by when they happened: Today, Yesterday, This week, Earlier, with
 the time a person reads best ("2h", "5h", "Tue", "24 Jul"). The newest is first.

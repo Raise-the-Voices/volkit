@@ -1,5 +1,5 @@
 // VolKit cards. Vanilla custom elements: no framework, no build step, no shadow
-// DOM. Each hides itself when it has nothing to show.
+// DOM. Each says so, in one quiet line, when it has nothing to show.
 //
 //   <volkit-team-articles data-up="<VolKit>">
 //     The newest published articles (max 4), each a link to read and share.
@@ -70,14 +70,14 @@
     return typeof url === 'string' && /^https?:\/\//i.test(url);
   }
 
-  // A list card: GET <path>, one row per item from row(item), hide when empty.
-  function defineList(kit, tag, path, row, sectionClass) {
+  // A list card: GET <path>, one row per item from row(item), a quiet line when empty.
+  function defineList(kit, tag, path, row) {
     if (customElements.get(tag)) return;
     customElements.define(tag, class extends HTMLElement {
       connectedCallback() {
         // The grid moves a card when it arranges the page, and a card that moves
         // is connected again. The work is done once: the list is already there
-        // the second time, and a card that hid itself stays hidden. Without
+        // the second time, and a card that said it was empty stays so. Without
         // this, every move built the skeleton and asked for the list again, and
         // the change of height made the grid move the card once more.
         if (this.started) return;
@@ -87,12 +87,9 @@
         // that is coming: the page does not jump when it arrives.
         host.replaceChildren(kit.skeleton(host, ARTICLE_PLACEHOLDER));
         kit.busy(host, true);
-        // A card with nothing to show leaves the page whole: when it has a
-        // section of its own, the heading goes with it.
+        // A card with nothing to show stays, with its heading, and says so.
         function leave() {
-          kit.hide(host);
-          var section = sectionClass && host.closest('.' + sectionClass);
-          if (section) section.hidden = true;
+          kit.empty(host);
         }
         kit.getJSON(host, '/api' + path).then(function (items) {
           if (!Array.isArray(items)) return leave();
@@ -170,7 +167,7 @@
       var t = when(post.updated_at);
       if (t) li.appendChild(t);
       return li;
-    }, 'articles-section');
+    });
     defineGettingStarted(kit);
   }
 
@@ -194,9 +191,9 @@
         host.replaceChildren(kit.skeleton(host, STEP_PLACEHOLDER));
         kit.busy(host, true);
         kit.getJSON(host, '/api/me/onboarding/').then(function (data) {
-          if (!data || !Array.isArray(data.steps) || !data.steps.length) return kit.hide(host);
+          if (!data || !Array.isArray(data.steps) || !data.steps.length) return kit.empty(host);
           paintGettingStarted(host, data, kit);
-        }).catch(function () { kit.hide(host); });
+        }).catch(function () { kit.empty(host); });
       }
 
       // The grid re-connects a card when it rearranges the page. A running

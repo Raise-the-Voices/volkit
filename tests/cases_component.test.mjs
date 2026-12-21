@@ -216,16 +216,18 @@ test('the section shows the cases it is given', async () => {
   assert.equal(host.query('.cases-name').href, 'https://cases.example/persons/12/');
 });
 
-test('the card hides when there is nothing to show', async () => {
+test('the card stays and says so when there is nothing to show', async () => {
   const { host, card } = await mount({ cases: { cases: [], total: 0 }, guide: GUIDE });
-  assert.equal(card.hidden, true);
-  assert.equal(host.hidden, true);
+  assert.equal(card.hidden, false);
+  assert.equal(host.hidden, false);
+  assert.equal(host.query('.vk-empty').textContent, 'No cases need a voice right now.');
   assert.equal(host.queryAll('.cases-row').length, 0);
 });
 
-test('the card hides when the cases app cannot be read', async () => {
+test('the card stays and says so when the cases app cannot be read', async () => {
   const { host, card } = await mount({ cases: new Error('down'), guide: GUIDE });
-  assert.equal(card.hidden, true);
+  assert.equal(card.hidden, false);
+  assert.ok(host.query('.vk-empty'));
   assert.equal(host.queryAll('.cases-row').length, 0);
 });
 

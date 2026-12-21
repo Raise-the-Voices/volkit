@@ -428,17 +428,13 @@
         });
     }
 
-    // Nothing to show: the element and the card it is in leave the page.
+    // Nothing to show: the card stays, and says so in one quiet line.
     hide() {
       if (this.kit) {
-        this.kit.busy(this, false);
-        this.kit.hide(this);
+        this.kit.empty(this, 'No companies to ask right now.');
       } else {
         this.replaceChildren();
-        this.hidden = true;
       }
-      var card = this.closest('.card');
-      if (card) card.hidden = true;
     }
 
     // What the card says under the asks. It does not stay there for ever: it
