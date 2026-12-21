@@ -46,6 +46,11 @@ class EmbedSessionAuthentication(SessionAuthentication):
         return super().enforce_csrf(request)
 
 
+# Beside the scripts: no plugins, no <base> that rewrites relative links, and no page of
+# this app inside another site's frame (the same answer X-Frame-Options already gives).
+HARDENING = "object-src 'none'; base-uri 'self'; frame-ancestors 'none'"
+
+
 class ScriptPolicyMiddleware:
     """Pages load scripts from this dashboard app and from its apps' web components files only.
     A script on a dashboard runs as the viewer, so the list of apps is the trust boundary."""
@@ -57,5 +62,5 @@ class ScriptPolicyMiddleware:
         response = self.get_response(request)
         if response.get("Content-Type", "").startswith("text/html") and not request.path.startswith("/admin/"):
             origins = sorted({url_origin(p.embed_url) for p in App.objects.exclude(embed_url="")})
-            response["Content-Security-Policy"] = "script-src 'self' " + " ".join(origins)
+            response["Content-Security-Policy"] = "script-src " + " ".join(["'self'", *origins]) + "; " + HARDENING
         return response
