@@ -118,6 +118,8 @@ class Identity(models.Model):
     sub = models.CharField(max_length=255)
 
     class Meta:
+        verbose_name = "sign-in identity"
+        verbose_name_plural = "Sign-in identities"
         constraints = [models.UniqueConstraint(fields=["issuer", "sub"], name="uniq_identity")]
 
     def __str__(self):
@@ -134,6 +136,10 @@ class App(models.Model):
     api_url = models.URLField(help_text="Handed to its web components as data-up.")
     embed_url = models.URLField(blank=True, help_text="Its web components file, e.g. https://crm.example/embed/crm.js")
 
+    class Meta:
+        verbose_name = "connected app"
+        verbose_name_plural = "Connected apps"
+
     def __str__(self):
         return self.name
 
@@ -146,6 +152,8 @@ class NavPlace(models.Model):
     order = models.PositiveSmallIntegerField(default=0)
 
     class Meta:
+        verbose_name = "nav bar place"
+        verbose_name_plural = "Nav bar places"
         ordering = ["order", "id"]
 
     def __str__(self):
@@ -161,6 +169,8 @@ class DashLayout(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
+        verbose_name = "saved dashboard layout"
+        verbose_name_plural = "Saved dashboard layouts"
         constraints = [models.UniqueConstraint(fields=["user", "dashboard"], name="uniq_dash_layout")]
 
 
@@ -178,6 +188,10 @@ class OnboardingState(models.Model):
         help_text="When the person finished or skipped the guided tour. Set once; the tour "
                   "does not open by itself again.")
     updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "onboarding progress"
+        verbose_name_plural = "Onboarding progress"
 
     def __str__(self):
         return f"onboarding for {self.user}"
@@ -213,6 +227,8 @@ class Certificate(models.Model):
     order = models.PositiveSmallIntegerField(default=0, help_text="The order the certificates are shown in.")
 
     class Meta:
+        verbose_name = "certificate"
+        verbose_name_plural = "Certificates"
         ordering = ["order", "id"]
         constraints = [
             # Levels come all together or not at all, and climb.
@@ -287,6 +303,8 @@ class Task(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
+        verbose_name = "task"
+        verbose_name_plural = "Tasks"
         # The order the editor gives a task comes first; the newest of the rest
         # comes next, so a task that was just written is the one on offer.
         ordering = ["order", "-id"]
@@ -360,6 +378,8 @@ class TaskClaim(models.Model):
         help_text="What the task was worth when this was finished. Empty while it is not done.")
 
     class Meta:
+        verbose_name = "task claim"
+        verbose_name_plural = "Task claims"
         constraints = [
             models.UniqueConstraint(fields=["user", "task"], name="uniq_task_claim"),
             # Points are credited once, when the claim is finished, and never change after:
@@ -391,6 +411,8 @@ class PointsRule(models.Model):
         help_text="What finishing a task or story from the board is worth.")
 
     class Meta:
+        verbose_name = "points rule"
+        verbose_name_plural = "Points rule"
         constraints = [
             models.CheckConstraint(condition=models.Q(pk=1), name="points_rule_single_row"),
             models.CheckConstraint(
@@ -433,6 +455,8 @@ class BoardClaim(models.Model):
         help_text="What it was worth when it was finished. Empty while it is not done.")
 
     class Meta:
+        verbose_name = "task board claim"
+        verbose_name_plural = "Task board claims"
         constraints = [
             models.UniqueConstraint(fields=["item"], name="uniq_board_claim_item"),
             models.CheckConstraint(
@@ -480,6 +504,8 @@ class CertificateRequest(models.Model):
                   "it was not published there.")
 
     class Meta:
+        verbose_name = "certificate request"
+        verbose_name_plural = "Certificate requests"
         constraints = [
             models.UniqueConstraint(fields=["user", "certificate", "level"], name="uniq_certificate_level_request"),
             models.CheckConstraint(
@@ -525,6 +551,8 @@ class ShareablePost(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
+        verbose_name = "post to share"
+        verbose_name_plural = "Posts to share"
         # The newest post is the one on offer: it is what is new to share.
         ordering = ["-created_at", "-id"]
 
@@ -558,6 +586,8 @@ class PostShare(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
+        verbose_name = "post share"
+        verbose_name_plural = "Post shares"
         constraints = [
             models.UniqueConstraint(fields=["user", "post"], name="uniq_post_share"),
             models.UniqueConstraint(fields=["user", "ghost_id"], name="uniq_ghost_share"),
@@ -602,6 +632,8 @@ class CompanyAsk(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
+        verbose_name = "company ask"
+        verbose_name_plural = "Company asks"
         # The order the editor gives an ask comes first; the newest of the rest
         # comes next, so an ask that was just written is the one on offer.
         ordering = ["order", "-id"]
@@ -625,6 +657,8 @@ class CompanyAskDraft(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
+        verbose_name = "company ask draft"
+        verbose_name_plural = "Company ask drafts"
         constraints = [models.UniqueConstraint(fields=["user", "ask"],
                                                 name="uniq_company_ask_draft")]
         ordering = ["-updated_at"]
@@ -654,6 +688,8 @@ class Event(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
+        verbose_name = "event"
+        verbose_name_plural = "Events"
         # The next one to happen comes first.
         ordering = ["starts_at", "id"]
 
