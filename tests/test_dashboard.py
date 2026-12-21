@@ -432,3 +432,10 @@ def test_a_page_refuses_plugins_a_base_tag_and_frames(client, person):
     policy = client.get("/")["Content-Security-Policy"]
     for rule in ("object-src 'none'", "base-uri 'self'", "frame-ancestors 'none'"):
         assert rule in policy
+
+
+def test_the_superuser_password_has_rules():
+    from django.contrib.auth.password_validation import validate_password
+    from django.core.exceptions import ValidationError
+    with pytest.raises(ValidationError):
+        validate_password("12345678")
