@@ -226,7 +226,7 @@ def test_an_issued_level_never_goes_back(client, person, editor):
     assert got["level"] == "gold" and got["level_label"] == "Gold"
     assert states(got) == {"silver": "locked", "gold": "issued", "platinum": "locked"}
     assert got["levels"][1]["link"] == "https://certs.example/abc"
-    assert got["state"] == "issued" and got["next_level"] == "silver"
+    assert got["state"] == "issued" and got["next_level"] == "platinum"
     assert CertificateRequest.objects.count() == 1
 
 
@@ -255,3 +255,40 @@ def test_an_open_ask_keeps_the_card_when_the_points_are_gone(client, person):
     got = mine(client)
     assert got["level"] is None and got["progress"] == 0
     assert states(got) == {"silver": "locked", "gold": "locked", "platinum": "locked"}
+
+
+def test_the_counter_looks_above_the_level_the_person_holds(client, person, editor):
+    """Gold issued and the points fallen: the next level is Platinum, never Silver."""
+    levelled()
+    earn(person, 12)
+    client.force_login(person)
+    ask_level(client, "gold")
+    client.force_login(editor)
+    issue(client, CertificateRequest.objects.get().id)
+    undo_all(person)
+    earn(person, 4)
+    client.force_login(person)
+    got = mine(client)
+    assert got["next_level"] == "platinum" and got["progress"] == 4 and got["target"] == 30
+
+
+def test_nothing_unlocked_counts_toward_silver_and_all_unlocked_toward_nothing(client, person):
+    levelled()
+    client.force_login(person)
+    earn(person, 2)
+    got = mine(client)
+    assert got["next_level"] == "silver" and got["target"] == 5
+    earn(person, 30)
+    got = mine(client)
+    assert got["next_level"] is None and got["target"] == 30
+
+
+def test_the_note_names_every_level_that_can_be_asked_for(client, person):
+    levelled()
+    client.force_login(person)
+    earn(person, 5)
+    assert mine(client)["note"] == "You can ask for Silver now."
+    earn(person, 7)
+    assert mine(client)["note"] == "You can ask for Silver and Gold now."
+    earn(person, 18)
+    assert mine(client)["note"] == "You can ask for Silver, Gold and Platinum now."

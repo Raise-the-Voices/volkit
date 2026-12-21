@@ -125,15 +125,20 @@ def _task_certificate(certificate, done, request):
     return row
 
 
-def _level_words(state, certificate, label, needed):
-    """What a row with levels says about itself. `label` is the name of the level the
-    state is about (the highest one in that state)."""
+def _names(labels):
+    """"Silver", "Silver and Gold", "Silver, Gold and Platinum"."""
+    return labels[0] if len(labels) == 1 else ", ".join(labels[:-1]) + " and " + labels[-1]
+
+
+def _level_words(state, certificate, ready, needed):
+    """What a row with levels says about itself. `ready` is the names of the levels the
+    person can ask for now."""
     if state == "issued":
         return "Issued by the team."
     if state == "requested":
         return "Asked for. The team will issue it."
     if state == "ready":
-        return f"You have reached {label}. You can ask for it now."
+        return f"You can ask for {_names(ready)} now."
     return certificate.description or f"Earn {needed} points to reach Silver."
 
 
@@ -168,21 +173,23 @@ def _level_certificate(certificate, total, asked):
         levels.append(entry)
     unlocked = [e["level"] for e in levels if total >= e["points"] or e["state"] == "issued"]
     level = unlocked[-1] if unlocked else None
-    after = [e["level"] for e in levels if e["level"] not in unlocked]
+    # What is next is above the highest level the person holds: a person with Gold issued is
+    # counted toward Platinum, never "toward Silver".
+    top = max((i for i, e in enumerate(levels) if e["level"] in unlocked), default=-1)
+    after = [e["level"] for e in levels[top + 1:]]
     next_level = after[0] if after else None
     target = dict(thresholds)[next_level or LEVELS[-1]]
-    state, about = "in_progress", None
+    state = "in_progress"
     for wanted in ("ready", "requested", "issued"):
-        found = [e for e in levels if e["state"] == wanted]
-        if found:
-            state, about = wanted, found[-1]
+        if any(e["state"] == wanted for e in levels):
+            state = wanted
             break
+    ready = [e["level_label"] for e in levels if e["state"] == "ready"]
     row = {
         "id": certificate.slug,
         "name": certificate.name,
         "state": state,
-        "note": _level_words(state, certificate, about["level_label"] if about else None,
-                             thresholds[0][1]),
+        "note": _level_words(state, certificate, ready, thresholds[0][1]),
         "earned_at": None,
         "progress": total,
         "target": target,
