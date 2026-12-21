@@ -1098,3 +1098,59 @@ a.act-title:hover { text-decoration: underline; }
 .resources-link:hover { text-decoration: underline; }
 .resources-link:focus-visible { outline: var(--theme-focus-ring) solid var(--theme-accent); outline-offset: var(--theme-focus-ring); }
 .resources-note { font: var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
+
+/* The page coming in.
+   The page is held behind a placeholder until its cards have answered, then the
+   cards come in together, one after another. The hold is for a page with
+   scripting: without it, nothing is hidden. It also lets go on its own after
+   --theme-boot-limit, so a card that never answers does not hold the page. */
+.dash-cols { position: relative; }
+site-nav { display: block; min-height: var(--theme-height-bar); }
+.dash-boot { display: none; }
+@keyframes dash-unmask { to { visibility: visible; } }
+@keyframes dash-boot-gone { to { opacity: 0; visibility: hidden; } }
+@keyframes dash-enter { from { opacity: 0; transform: translateY(var(--theme-enter-distance)); } to { opacity: 1; transform: none; } }
+@media (scripting: enabled) {
+  .dash-cols > .dash-side, .dash-cols > dashboard-grid, .dash-tools, .dash-head > volkit-tour, .site-footer {
+    animation: dash-unmask 0s linear var(--theme-boot-limit) forwards;
+  }
+  body:has(dashboard-grid[data-state="pending"]) :is(.dash-side, dashboard-grid, .dash-tools, .dash-head > volkit-tour, .site-footer) { visibility: hidden; }
+  .dash-cols:has(> dashboard-grid[data-state="pending"]) > dashboard-grid { min-height: var(--theme-height-boot); }
+  .dash-boot {
+    display: grid; position: absolute; grid-column: 1 / -1; grid-row: 2 / 5; inset: 0;
+    grid-template-columns: auto var(--theme-shape-tree-stem) minmax(0, 1fr); align-content: start;
+    overflow: hidden; pointer-events: none;
+    transition: opacity var(--theme-duration-enter) var(--theme-ease), visibility 0s linear var(--theme-duration-enter);
+    animation: dash-boot-gone 0s linear var(--theme-boot-limit) forwards;
+  }
+  .dash-cols:not(:has(> dashboard-grid[data-state="pending"])) > .dash-boot { opacity: 0; visibility: hidden; }
+}
+/* The coming in itself is left out for a person who asks for less motion. */
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+  .dash-cols:not(:has(> dashboard-grid[data-state="pending"])) .dash-side > .card,
+  .dash-cols:not(:has(> dashboard-grid[data-state="pending"])) .dash-tools,
+  .dash-cols:not(:has(> dashboard-grid[data-state="pending"])) .dash-head > volkit-tour {
+    animation: dash-enter var(--theme-duration-enter) var(--theme-ease) both;
+  }
+  .dash-cols:not(:has(> dashboard-grid[data-state="pending"])) .dash-side > .card:nth-child(2) { animation-delay: var(--theme-stagger); }
+  .dash-cols:not(:has(> dashboard-grid[data-state="pending"])) .dash-side > .card:nth-child(3) { animation-delay: calc(var(--theme-stagger) * 2); }
+  .dash-cols:not(:has(> dashboard-grid[data-state="pending"])) .dash-side > .card:nth-child(n+4) { animation-delay: calc(var(--theme-stagger) * 3); }
+}
+.dash-boot-side { width: var(--theme-width-side); margin-right: var(--theme-space-12); display: grid; gap: var(--theme-space-12); align-content: start; }
+.dash-boot-main { grid-column: 3; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--theme-space-10); align-content: start; }
+.dash-boot-main > :nth-child(1) { grid-column: span 7; }
+.dash-boot-main > :nth-child(2) { grid-column: span 5; }
+.dash-boot-main > :nth-child(n+3) { grid-column: 1 / -1; }
+.dash-boot-card { display: grid; gap: var(--theme-space-12); align-content: start; min-height: var(--theme-height-skeleton-cases); }
+.dash-boot-tall { min-height: var(--theme-height-skeleton-tasks); }
+@media (max-width: 1100px) {
+  .dash-boot { grid-template-columns: minmax(0, 1fr); }
+  .dash-boot-side { width: auto; margin-right: 0; margin-bottom: var(--theme-space-12); }
+  .dash-boot-main { grid-column: 1; }
+}
+@media (max-width: 760px) {
+  .dash-boot-main > :nth-child(n) { grid-column: 1 / -1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dash-boot { transition: none; }
+}

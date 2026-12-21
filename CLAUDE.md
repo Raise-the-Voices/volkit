@@ -31,6 +31,7 @@ another system owns is shown there and linked to by URL.
 | `dashboard/footer.py` | The places in the page's footer: the nav places, each with an address a browser follows |
 | `dashboard/auth.py`, `dashboard/session.py`, `dashboard/security.py` | LinkedTrust sign-in, linking an account only by a verified, unique email; what the sign-in leaves in the session; `EmbedSessionAuthentication` (X-Embed, Origin), `ScriptPolicyMiddleware` (CSP) |
 | `dashboard/context.py`, `dashboard/net.py` | The page's own facts (its name, its own origin, the cases URL); the origins, written once |
+| `dashboard/static/fonts.css`, `dashboard/static/fonts/` | The two typefaces, Inter and Newsreader (variable woff2, latin and latin-ext), served from this app. `base.html` preloads the two latin files and links `fonts.css` before `theme.css`; no request leaves the page for a font |
 | `dashboard/static/embed/` | `kit.js` (the shared kit), `nav.js` (`<site-nav>`), `grid.js` (the `<dashboard-grid>` door), `volkit.js` and `volkit.css` (the cards, and their own styles), `theme.css` (`--theme-*`); `grid/` (the grid's parts, ES modules, and `grid.css` beside them, see The grid); `vendor/` (GridStack, third party. Do not edit) |
 | `dashboard/static/next.js`, `dashboard/static/next/schema.mjs` | The "Do this next" element, and the rules of its form (Zod); `dashboard/static/vendor/zod.mjs` (third party. Do not edit) |
 | `dashboard/static/amplify.js`, `dashboard/static/amplify/schema.mjs` | The Amplify element (`<volkit-amplify>`, `<volkit-share>`), and the rules of its form (Zod) |
@@ -618,6 +619,23 @@ A part that does two jobs is two parts. The door's comment lists them and is kep
 `grid/grid.css` sits beside the parts; the page links it. `styles.js` keeps a copy of the
 layout rules for a page that loads only the script; a test holds the copy to the stylesheet.
 The grid reads a person's arrangement and saves what the person did. It never rewrites it.
+
+## The page coming in
+
+The dashboard page is held behind a placeholder until its cards have answered, then the cards come in
+together. The grid element says `data-state="pending"` from the page's first byte (`dashboard.html`) and
+`ready` when the cards come in (`grid/element.js`, `arrive()`, `unveil()`) or when the grid could not load.
+`grid/settle.js` says when: three calm frames in a row (no `aria-busy`, no undefined element) and the
+fonts ready, or `SETTLE_MAX` (3.5 s), whichever is first. `grid/entrance.js` then brings the cards in, top
+to bottom and left to right, `--theme-stagger` apart; a card below the fold comes in when it is scrolled to.
+
+The hold is CSS only (`dashboard.css`, "The page coming in"), and only for a page with scripting: the
+sidebar, the grid, the tools, the tour button and the footer are `visibility: hidden` while the grid is
+pending, and `.dash-boot` (two cards beside three, bars and no words, `aria-hidden`) stands over the
+columns. Both let go by the clock after `--theme-boot-limit` (6 s), whatever the script does, so a card that
+never answers does not hold the page. With less motion asked for, the cards still appear after the same
+hold and only the rise is left out. The tokens are `--theme-duration-enter`, `--theme-stagger`,
+`--theme-enter-distance`, `--theme-boot-limit` and `--theme-height-boot`.
 
 ## The page's columns
 
