@@ -400,13 +400,21 @@ The secret is never logged, returned or put in an error.
 **Levels.** A `Certificate` may carry `silver_points`, `gold_points`, `platinum_points`: all three empty
 (it works by `tasks_required`, as above) or all three set, strictly ascending, `CERT_POINTS_MIN`..`CERT_POINTS_MAX`
 (`clean()` and the check constraint `certificate_levels_all_or_none_ascending`). The names and their order are
-code (`LEVELS`, `LEVEL_LABELS`); the numbers are the admin's; `tasks_required` is ignored. The level is the highest
-whose points `points.total(user)` reaches (all finished tasks, whatever certificate), worked out on read, never
-stored. `CertificateRequest.level` ("" for a certificate without levels) and the unique
-(user, certificate, level) make each level its own ask: `POST .../request/` has no body, the server picks the
-person's current level and answers 409 below Silver or if that level was asked for. Issue is unchanged, per request.
-The row adds `level`, `level_label`, `next_level`, `history` (levels issued before); `progress` and `target` are
-points; `state` is read from the request of the current level. The card writes the level's name as text; its
+code (`LEVELS`, `LEVEL_LABELS`); the numbers are the admin's; `tasks_required` is ignored. A level is unlocked
+when `points.total(user)` (all finished tasks, whatever certificate) reaches it, or when its ask is issued; worked
+out on read, never stored. The row's `level` is the highest unlocked. `CertificateRequest.level` ("" for a
+certificate without levels) and the unique (user, certificate, level) make each level its own ask, asked once, in
+any order: reaching Gold does not lose Silver. `POST .../request/` takes an optional body `{"level"}`: 400 if it is
+not one of the three, 409 if the points do not reach it or it was asked for; with no body the server picks the
+highest level the points reach (409 below Silver). An issued level stays whatever the points do; an open ask
+follows them: below its points the level is `locked` again (the row stays, the unique holds, so it cannot be
+asked twice) and `requested` again when the points return. There is no block on issuing: the staff verify the
+tasks. Issue is unchanged, per request. The row adds `level`, `level_label`, `next_level`, `history`, and
+`levels`: always three entries `{level, level_label, points, state}`, `state` `locked`, `ready`, `requested` or
+`issued` (issued adds `issued_at`, `link`). Row `state` is `ready` if any level is ready, else `requested`, else
+`issued`, else `in_progress`; `issued_at` and `link` are the highest issued level's. `progress` and `target` are
+points. The card has a line for each level that is not locked (its own button, "Asked for", or a link) and the
+counter to the next; it writes the level's name as text; its
 colours are `--theme-level-*`. An admin makes the certificate; no migration does.
 
 Staff also get a card in the sidebar under Getting started: "N certificate requests waiting"
