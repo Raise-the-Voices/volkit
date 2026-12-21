@@ -239,11 +239,8 @@ main.page { flex: 1 0 auto; }
    (demos.linkedtrust.us/i/rtv-volunteer-dash/).
    Colours and the type come from embed/theme.css.
 
-   The section is not a card of its own: the task inside it is. The mock draws
-   the task card with the purple edge down its left side, and a border round the
-   section would put a second edge round the first one. So the section holds its
-   task and the editor's button, and nothing else. */
-.card.next-section { background: transparent; border: 0; border-radius: 0; padding: 0; box-shadow: none; }
+   The section is a card like the others: the same surface, border and padding.
+   The task inside it keeps the purple edge down its left side. */
 .next-section { display: grid; gap: var(--theme-space-12); }
 /* The card's own rhythm of margins is replaced by the section's gap. */
 .card.next-section > * + * { margin-top: 0; }
@@ -254,7 +251,7 @@ main.page { flex: 1 0 auto; }
 /* A heading row with only the editor's button in it: the button stands at the
    far end, where the heading row's other end would have been. */
 .next-head > .next-add:only-child { margin-left: auto; }
-.next-heading, .amplify-heading, .events-heading { margin: 0; font: var(--theme-weight-bold) var(--theme-size-section)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-tight); }
+.next-heading, .amplify-heading { margin: 0; font: var(--theme-weight-bold) var(--theme-size-section)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-tight); }
 .next-sub, .amplify-sub, .events-sub { font: var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
 /* The editor's button: quiet, like the rest of the card. Hovered, it says so
    with a fill and a border, and the text stays dark enough to read on it. */
@@ -410,7 +407,7 @@ volkit-do-this-next { display: grid; gap: var(--theme-space-8); }
    button at the other end. The band heading is on the rail above, so the title
    here is the card's own. */
 .amplify-inner-head { display: flex; align-items: center; justify-content: space-between; gap: var(--theme-space-16); flex-wrap: wrap; }
-.amplify-card-title { margin: 0; font: var(--theme-weight-bold) var(--theme-size-card-title)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-tight); }
+.amplify-card-title, .events-heading { margin: 0; font: var(--theme-weight-bold) var(--theme-size-card-title)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-tight); }
 .amplify-count { margin-left: var(--theme-space-8); font: var(--theme-weight-medium) var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); white-space: nowrap; }
 .amplify-note { margin: 0; font: var(--theme-size-label)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
 .amp-list { display: grid; margin: 0; padding: 0; list-style: none; }
