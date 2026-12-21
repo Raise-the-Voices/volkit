@@ -6,11 +6,11 @@ from django.test.utils import CaptureQueriesContext
 
 from conftest import EMBED
 from dashboard.models import Certificate, CertificateRequest
-from test_certificate_levels_request import ask, earn, issue, levelled
+from test_certificate_levels_request import ask, ask_level, earn, issue, levelled, undo_all
 
 MINE = "/api/me/certificates/"
 BASE_KEYS = {"id", "name", "state", "note", "earned_at", "progress", "target"}
-LEVEL_KEYS = BASE_KEYS | {"level", "level_label", "next_level", "history"}
+LEVEL_KEYS = BASE_KEYS | {"level", "level_label", "next_level", "history", "levels"}
 
 
 def mine(client, slug="storyteller"):
@@ -72,7 +72,8 @@ def test_the_next_level_is_a_new_ask_and_the_earlier_one_is_history(client, pers
     earn(person, 7)
     got = mine(client)
     assert (got["state"], got["level"], got["next_level"]) == ("ready", "gold", "platinum")
-    assert "issued_at" not in got and "link" not in got
+    # The row's own date and link are the highest issued level's: Silver's.
+    assert got["link"] == "https://certs.example/abc" and got["issued_at"]
     assert [(h["level"], h["level_label"], h["link"]) for h in got["history"]] == [
         ("silver", "Silver", "https://certs.example/abc")]
     assert set(got["history"][0]) == {"level", "level_label", "issued_at", "link"}
@@ -152,3 +153,142 @@ def test_more_levelled_certificates_do_not_add_queries(client, person):
     asks = [q for q in many if "dashboard_certificaterequest" in q["sql"]]
     sums = [q for q in many if "SUM" in q["sql"] and "dashboard_taskclaim" in q["sql"]]
     assert len(asks) == 1 and len(sums) == 1
+
+
+# --- Each level on its own. ---------------------------------------------------------
+
+def states(row):
+    return {e["level"]: e["state"] for e in row["levels"]}
+
+
+def test_levels_are_always_three_in_order_with_their_points(client, person):
+    levelled()
+    earn(person, 3)
+    client.force_login(person)
+    got = mine(client)
+    assert [(e["level"], e["level_label"], e["points"], e["state"]) for e in got["levels"]] == [
+        ("silver", "Silver", 5, "locked"), ("gold", "Gold", 12, "locked"), ("platinum", "Platinum", 30, "locked")]
+
+
+def test_reached_levels_are_ready_and_the_row_is_ready(client, person):
+    levelled()
+    earn(person, 12)
+    client.force_login(person)
+    got = mine(client)
+    assert states(got) == {"silver": "ready", "gold": "ready", "platinum": "locked"}
+    assert got["state"] == "ready" and "Gold" in got["note"]
+
+
+def test_asking_gold_leaves_silver_ready(client, person):
+    levelled()
+    earn(person, 12)
+    client.force_login(person)
+    row = ask_level(client, "gold").json()
+    assert states(row) == {"silver": "ready", "gold": "requested", "platinum": "locked"}
+    assert row["state"] == "ready"
+
+
+def test_row_state_is_requested_when_nothing_is_ready_and_something_is_asked(client, person):
+    levelled()
+    earn(person, 12)
+    client.force_login(person)
+    ask_level(client, "silver")
+    row = ask_level(client, "gold").json()
+    assert row["state"] == "requested"
+
+
+def test_issued_level_carries_its_own_date_and_link(client, person, editor):
+    levelled()
+    earn(person, 12)
+    client.force_login(person)
+    ask_level(client, "gold")
+    client.force_login(editor)
+    issue(client, CertificateRequest.objects.get().id)
+    client.force_login(person)
+    got = mine(client)
+    gold = got["levels"][1]
+    assert gold["state"] == "issued" and gold["link"] == "https://certs.example/abc" and gold["issued_at"]
+    assert "link" not in got["levels"][0]
+    assert got["link"] == gold["link"] and got["issued_at"] == gold["issued_at"]
+    assert got["state"] == "ready"
+
+
+def test_an_issued_level_never_goes_back(client, person, editor):
+    levelled()
+    earn(person, 12)
+    client.force_login(person)
+    ask_level(client, "gold")
+    client.force_login(editor)
+    issue(client, CertificateRequest.objects.get().id)
+    undo_all(person)
+    client.force_login(person)
+    got = mine(client)
+    assert got["level"] == "gold" and got["level_label"] == "Gold"
+    assert states(got) == {"silver": "locked", "gold": "issued", "platinum": "locked"}
+    assert got["levels"][1]["link"] == "https://certs.example/abc"
+    assert got["state"] == "issued" and got["next_level"] == "platinum"
+    assert CertificateRequest.objects.count() == 1
+
+
+def test_an_open_ask_follows_the_points(client, person):
+    levelled()
+    earn(person, 12)
+    client.force_login(person)
+    ask_level(client, "gold")
+    undo_all(person)
+    earn(person, 5)
+    got = mine(client)
+    assert got["level"] == "silver" and states(got)["gold"] == "locked"
+    assert CertificateRequest.objects.filter(level="gold").exists()
+    assert ask_level(client, "gold").status_code == 409
+    earn(person, 7)
+    got = mine(client)
+    assert states(got)["gold"] == "requested" and got["level"] == "gold"
+
+
+def test_an_open_ask_keeps_the_card_when_the_points_are_gone(client, person):
+    levelled()
+    earn(person, 12)
+    client.force_login(person)
+    ask_level(client, "gold")
+    undo_all(person)
+    got = mine(client)
+    assert got["level"] is None and got["progress"] == 0
+    assert states(got) == {"silver": "locked", "gold": "locked", "platinum": "locked"}
+
+
+def test_the_counter_looks_above_the_level_the_person_holds(client, person, editor):
+    """Gold issued and the points fallen: the next level is Platinum, never Silver."""
+    levelled()
+    earn(person, 12)
+    client.force_login(person)
+    ask_level(client, "gold")
+    client.force_login(editor)
+    issue(client, CertificateRequest.objects.get().id)
+    undo_all(person)
+    earn(person, 4)
+    client.force_login(person)
+    got = mine(client)
+    assert got["next_level"] == "platinum" and got["progress"] == 4 and got["target"] == 30
+
+
+def test_nothing_unlocked_counts_toward_silver_and_all_unlocked_toward_nothing(client, person):
+    levelled()
+    client.force_login(person)
+    earn(person, 2)
+    got = mine(client)
+    assert got["next_level"] == "silver" and got["target"] == 5
+    earn(person, 30)
+    got = mine(client)
+    assert got["next_level"] is None and got["target"] == 30
+
+
+def test_the_note_names_every_level_that_can_be_asked_for(client, person):
+    levelled()
+    client.force_login(person)
+    earn(person, 5)
+    assert mine(client)["note"] == "You can ask for Silver now."
+    earn(person, 7)
+    assert mine(client)["note"] == "You can ask for Silver and Gold now."
+    earn(person, 18)
+    assert mine(client)["note"] == "You can ask for Silver, Gold and Platinum now."
