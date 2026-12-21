@@ -1,7 +1,10 @@
 {% extends "dashboard/base.html" %}
 {% load static dashboard_tags %}
 {% block title %}{{ title }} · {{ site_name }}{% endblock %}
-{% block head %}<link rel="stylesheet" href="{% static 'embed/grid/grid.css' %}"><link rel="stylesheet" href="{% static 'embed/volkit.css' %}">{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'embed/grid/grid.css' %}"><link rel="stylesheet" href="{% static 'embed/volkit.css' %}">
+{% get_static_prefix as sp %}{# The grid loads its parts and GridStack one after another; say so early so they load side by side. The paths are the ones grid.js asks for, never the hashed names. #}
+<link rel="modulepreload" href="{{ sp }}embed/grid/element.js"><link rel="modulepreload" href="{{ sp }}embed/grid/dom.js"><link rel="modulepreload" href="{{ sp }}embed/grid/styles.js"><link rel="modulepreload" href="{{ sp }}embed/grid/state.js"><link rel="modulepreload" href="{{ sp }}embed/grid/api.js"><link rel="modulepreload" href="{{ sp }}embed/grid/toolbar.js"><link rel="modulepreload" href="{{ sp }}embed/grid/add-menu.js"><link rel="modulepreload" href="{{ sp }}embed/grid/tabs.js"><link rel="modulepreload" href="{{ sp }}embed/grid/card.js"><link rel="modulepreload" href="{{ sp }}embed/grid/watchers.js"><link rel="modulepreload" href="{{ sp }}embed/grid/frames.js"><link rel="modulepreload" href="{{ sp }}embed/grid/settle.js"><link rel="modulepreload" href="{{ sp }}embed/grid/entrance.js">
+<link rel="preload" as="style" href="{{ sp }}embed/vendor/gridstack.min.css"><link rel="preload" as="script" href="{{ sp }}embed/vendor/gridstack-all.js">{% endblock %}
 {% block content %}
 <div class="dash-cols">
   <div class="dash-head">
