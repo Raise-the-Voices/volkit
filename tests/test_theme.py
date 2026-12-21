@@ -131,7 +131,7 @@ def styled_files():
     for path in sorted(STATIC.rglob("*")):
         if not path.is_file():
             continue
-        if path == THEME or "vendor" in path.parts:
+        if path == THEME or "vendor" in path.parts or path.suffix == ".woff2":
             continue
         yield path
     for path in sorted(TEMPLATES.rglob("*")):
