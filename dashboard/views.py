@@ -290,6 +290,13 @@ def certificate_requests_page(request):
                   .select_related("task").order_by("completed_at")):
         in_all.setdefault(claim.user_id, []).append(
             f"{claim.task.title} ({claim.points} point{'' if claim.points == 1 else 's'})")
+    # Work from the board earns points toward a level too, so the staff read it beside the rest.
+    for claim in (BoardClaim.objects
+                  .filter(done_at__isnull=False, user__in={a.user_id for a in asked if a.level})
+                  .order_by("done_at")):
+        in_all.setdefault(claim.user_id, []).append(
+            f"Task board: {claim.title} [{claim.item.removeprefix('board:')}] "
+            f"({claim.points} point{'' if claim.points == 1 else 's'})")
     rows = [{"request": a, "who": name_of(a.user), "by": name_of(a.issued_by) if a.issued_by else "",
              "level": LEVEL_LABELS.get(a.level, ""),
              "tasks": in_all.get(a.user_id, []) if a.level else finished.get((a.user_id, a.certificate_id), [])}
