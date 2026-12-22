@@ -18,6 +18,7 @@ class LayoutView(APIView):
     permission_classes = [IsAuthenticated]
 
     MAX_BYTES = 32_000
+    MAX_ROWS = 20  # one per dashboard; the name comes from the URL, so it is bounded
 
     def get(self, request, dashboard):
         row = DashLayout.objects.filter(user=request.user, dashboard=dashboard).first()
@@ -27,6 +28,9 @@ class LayoutView(APIView):
         layout = request.data.get("layout") if isinstance(request.data, dict) else None
         if not isinstance(layout, dict) or len(json.dumps(layout)) > self.MAX_BYTES:
             return Response({"detail": "layout must be an object under 32 KB"}, status=400)
+        mine = DashLayout.objects.filter(user=request.user)
+        if mine.count() >= self.MAX_ROWS and not mine.filter(dashboard=dashboard).exists():
+            return Response({"detail": "too many dashboards"}, status=400)
         DashLayout.objects.update_or_create(user=request.user, dashboard=dashboard, defaults={"layout": layout})
         return Response({"layout": layout})
 

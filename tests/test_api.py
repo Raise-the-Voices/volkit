@@ -1,5 +1,7 @@
 """The JSON endpoints: the person's own layout, the nav places, and signing out."""
 
+import pytest
+
 from django.contrib.auth import get_user_model
 from django.test import Client
 
@@ -103,3 +105,14 @@ def test_the_staff_of_the_app_are_named_in_the_nav(client, person):
     got = client.get("/api/nav/").json()["me"]
     assert got["name"] == "Amina H."
     assert "since" not in got
+
+
+@pytest.mark.django_db
+def test_one_person_cannot_save_layouts_without_end(client, django_user_model):
+    client.force_login(django_user_model.objects.create_user("many"))
+
+    def save(name):
+        return client.put(f"/api/me/layouts/{name}/", {"layout": {}}, content_type="application/json").status_code
+
+    assert [save(f"d{n}") for n in range(20)] == [200] * 20
+    assert save("d20") == 400 and save("d0") == 200
