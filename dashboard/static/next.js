@@ -673,9 +673,12 @@
     // closed earns the points.
     finishBoard(task) {
       var host = this;
+      if (task.pending) return;
+      task.pending = true;
       this.say('Asking the board…');
       this.kit.request(this, 'POST', '/api/board-claims/' + task.claim.id + '/done/', {})
         .then(function (answer) {
+          task.pending = false;
           var data = answer && answer.data ? answer.data : {};
           task.claim.done = true;
           task.note = '';
@@ -685,6 +688,7 @@
           host.paint();
         })
         .catch(function (error) {
+          task.pending = false;
           if (error.status === 409) {
             task.note = 'The board still shows it open.';
             host.say('The board still shows it open.', true);
@@ -701,8 +705,11 @@
     // Let go of a task of the board that is not finished.
     releaseBoard(task) {
       var host = this;
+      if (task.pending) return;
+      task.pending = true;
       this.kit.request(this, 'DELETE', '/api/board-claims/' + task.claim.id + '/', {})
         .then(function () {
+          task.pending = false;
           task.claim = null;
           task.note = '';
           // A row made from the claim is not in the board's open list, so once it is
@@ -714,6 +721,7 @@
           host.paint();
         })
         .catch(function (error) {
+          task.pending = false;
           if (error.status === 409) {
             task.claim.done = true;
             host.say('The task is done and stays done.', true);
@@ -726,9 +734,12 @@
 
     complete(task) {
       var host = this;
+      if (task.pending) return;
+      task.pending = true;
       this.say('Marking the task as done…');
       this.kit.request(this, 'POST', '/api/tasks/' + pkOf(task) + '/complete/', {})
         .then(function () {
+          task.pending = false;
           task.completed = true;
           task.overdue = false;
           task.done_count = (task.done_count || 0) + 1;
@@ -736,14 +747,18 @@
           host.paint();
         })
         .catch(function (error) {
+          task.pending = false;
           host.say(error.status === 403 ? 'You cannot mark this task as done.' : 'The task was not marked as done.', true);
         });
     }
 
     undo(task) {
       var host = this;
+      if (task.pending) return;
+      task.pending = true;
       this.kit.request(this, 'DELETE', '/api/tasks/' + pkOf(task) + '/complete/', {})
         .then(function () {
+          task.pending = false;
           task.completed = false;
           task.completed_by = null;
           task.overdue = !!task.past_due;
@@ -752,20 +767,25 @@
           host.paint();
         })
         .catch(function (error) {
+          task.pending = false;
           host.say(error.status === 403 ? 'You cannot undo this.' : 'The task was not changed.', true);
         });
     }
 
     release(task) {
       var host = this;
+      if (task.pending) return;
+      task.pending = true;
       this.kit.request(this, 'DELETE', '/api/tasks/' + pkOf(task) + '/claim/', {})
         .then(function () {
+          task.pending = false;
           task.claimed = false;
           task.taken = Math.max(0, (task.taken || 0) - 1);
           host.say('The task is free again.');
           host.paint();
         })
         .catch(function (error) {
+          task.pending = false;
           if (error.status === 409) {
             host.say('The task is done and stays done.', true);
             host.paint();

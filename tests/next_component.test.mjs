@@ -1345,3 +1345,17 @@ test('a second press while a claim, a save or a delete is on its way writes noth
     'DELETE /api/tasks/7/', 'POST /api/board-claims/', 'POST /api/tasks/7/claim/', 'PUT /api/tasks/7/',
   ]);
 });
+
+test('a second press while done, undo, release, finish or let go is on its way writes nothing more', async () => {
+  const { host, kit } = await mount({
+    answer: { tasks: [], board_tasks: [] },
+    respond: () => new Promise(() => {}),
+  });
+  const held = () => aBoardTask({ claim: { id: 3, mine: true, done: false } });
+  for (const [method, task] of [['complete', aTask()], ['undo', aTask()], ['release', aTask()],
+    ['finishBoard', held()], ['releaseBoard', held()]]) {
+    host[method](task);
+    host[method](task);
+  }
+  assert.equal(kit.written.length, 5);
+});
