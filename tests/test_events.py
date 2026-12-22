@@ -96,7 +96,13 @@ def test_a_volunteer_reads_the_events_to_come(client, person):
     assert got["events"][0]["fundraiser_url"] == "https://fund.example/leyla"
 
 
-def test_an_event_that_has_begun_is_not_in_the_list(client, person):
+def test_an_event_stays_for_its_day_and_leaves_the_day_after(client, person):
+    midnight = timezone.localtime().replace(hour=0, minute=0, second=0, microsecond=0)
+    Event.objects.create(title="began today", starts_at=midnight)
+    Event.objects.create(title="yesterday", starts_at=midnight - timedelta(seconds=1))
+    client.force_login(person)
+    assert [e["title"] for e in client.get(LIST).json()["events"]] == ["began today"]
+    Event.objects.all().delete()
     make("past", days=-1)
     make("coming", days=1)
     client.force_login(person)
