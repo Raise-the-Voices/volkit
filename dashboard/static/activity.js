@@ -31,7 +31,8 @@
   var KIT = new URL('embed/kit.js', HERE).href;
   var SLUG = 'volkit-activity';
 
-  // The most entries one group holds. A long group stretches the page down.
+  // The most entries one group holds on a card. A long group stretches the page
+  // down. The whole feed's own page shows every one.
   var VISIBLE = 6;
 
   // The placeholder for an entry: the words of it, and the time on the right.
@@ -254,7 +255,7 @@
   // The list of entries, in its groups. The two lists draw their rows
   // differently: the news keeps the mock's dot and its time on the right, the
   // person's own list puts the date on the left and the badge on the right.
-  function paint(host, entries, drawRow) {
+  function paint(host, entries, drawRow, most) {
     var buckets = group(entries);
     var parts = [];
     Object.keys(GROUP_LABELS).forEach(function (name) {
@@ -268,7 +269,7 @@
       block.appendChild(heading);
       var list = document.createElement('ul');
       list.className = 'act-list';
-      items.slice(0, VISIBLE).forEach(function (entry) { list.appendChild(drawRow(entry)); });
+      items.slice(0, most).forEach(function (entry) { list.appendChild(drawRow(entry)); });
       block.appendChild(list);
       parts.push(block);
     });
@@ -324,6 +325,7 @@
         if (this.started) return;
         this.started = true;
         this.own = [];
+        this.whole = !!this.closest('.activity-all');
         this.others = mergeFrom ? mergedFrom(mergeFrom).slice() : [];
         if (mergeFrom) {
           LISTENERS[mergeFrom].push(function () {
@@ -338,7 +340,8 @@
           host.replaceChildren(kit.skeleton(host, kit.shapeOf(host, PLACEHOLDER)));
           kit.busy(host, true);
           showColumn(host);
-          return kit.getJSON(host, path).then(function (data) {
+          // The whole feed asks for all the server will give.
+          return kit.getJSON(host, host.whole ? path + '?limit=100' : path).then(function (data) {
             host.own = clean(data && data.entries).map(toEntry).filter(Boolean);
             host.paint();
           });
@@ -354,7 +357,7 @@
           emptyColumn(this);
           return;
         }
-        paint(this, entries, drawRow);
+        paint(this, entries, drawRow, this.whole ? entries.length : VISIBLE);
         if (this.kit) this.kit.busy(this, false);
         showColumn(this);
       }
