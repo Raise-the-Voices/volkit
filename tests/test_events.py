@@ -73,8 +73,9 @@ def test_a_link_that_is_not_https_is_refused_by_the_model(field, link):
 
 @pytest.mark.django_db
 def test_the_links_the_speaker_and_the_title_are_held_to_their_limits():
-    event = make(title="x" * (EVENT_TITLE_MAX + 1), speaker="y" * (EVENT_SPEAKER_MAX + 1),
-                 url="https://x.example/" + "z" * EVENT_URL_MAX)
+    # Not saved: Postgres refuses a row this long before the model's check is asked.
+    event = Event(title="x" * (EVENT_TITLE_MAX + 1), speaker="y" * (EVENT_SPEAKER_MAX + 1),
+                  starts_at=timezone.now(), url="https://x.example/" + "z" * EVENT_URL_MAX)
     with pytest.raises(ValidationError) as caught:
         event.full_clean()
     assert {"title", "speaker", "url"} <= set(caught.value.message_dict)
