@@ -284,3 +284,13 @@ def test_a_link_cannot_take_a_task_off_the_board(client, django_user_model):
     staff = django_user_model.objects.create_user("staff-get", is_staff=True)
     client.force_login(staff)
     assert client.get("/tasks/completions/1/delete/").status_code == 405
+
+
+@pytest.mark.django_db
+def test_an_archived_finish_cannot_be_undone(client, django_user_model):
+    user = django_user_model.objects.create_user("finisher")
+    task = Task.objects.create(title="Old", active=False)
+    TaskClaim.objects.create(user=user, task=task, completed_at=timezone.now(), points=1)
+    client.force_login(user)
+    assert client.delete(f"/api/tasks/{task.pk}/complete/").status_code == 409
+    assert TaskClaim.objects.get(task=task).points == 1

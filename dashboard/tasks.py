@@ -561,6 +561,10 @@ class TaskCompleteView(APIView):
         mine = TaskClaim.objects.filter(task=task, user=request.user).first()
         if mine is None:
             raise PermissionDenied("Only the person who holds the task can undo it.")
+        if not task.active:
+            # An archived task cannot be finished again, so the points would be gone for good.
+            raise Conflict({"detail": "This task was taken off the board; it stays done.",
+                            "id": task.id, "completed": True})
         if mine.completed_at:
             mine.completed_at = None
             mine.points = None
