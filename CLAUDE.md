@@ -17,18 +17,19 @@ another system owns is shown there and linked to by URL.
 | Path | What |
 |---|---|
 | `config/settings.py`, `config/settings_test.py` | Every value from the environment (django-environ); `.env` is read at startup, except under tests, where the values are fixed: SQLite in memory unless `DATABASE_URL` is set (CI also runs the suite on Postgres) |
-| `dashboard/models.py` | The only tables: `Identity`, `App`, `NavPlace`, `DashLayout`, `OnboardingState`, `Certificate`, `Task`, `TaskClaim`, `BoardClaim`, `PointsRule`, `ClaimRule`, `CertificateRequest`, `Event`, `ShareablePost`, `PostShare`, `CompanyAsk`, `CompanyAskDraft` |
+| `dashboard/models.py` | The only tables: `Identity`, `App`, `NavPlace`, `DashLayout`, `OnboardingState`, `Certificate`, `Task`, `TaskClaim`, `BoardClaim`, `PointsRule`, `ClaimRule`, `CertificateRequest`, `Event`, `ShareablePost`, `PostShare`, `CompanyAsk`, `CompanyAskDraft`, `CompanyAskShare` |
 | `dashboard/cards.py` | The rules for a card: what a dashboard file says, what shows, what is left out |
 | `dashboard/views.py`, `dashboard/templatetags/` | The pages: `/`, `/d/<dashboard>/` and `/amplify/<id>/`; `element_card` renders a custom element with its `data-*` attributes |
 | `dashboard/layouts.py`, `dashboard/nav.py`, `dashboard/onboarding.py`, `dashboard/tasks.py`, `dashboard/amplify.py` | The endpoints: `/api/me/layouts/<dashboard>/`, `/api/nav/`, `/api/logout/`, `/api/me/onboarding/`, `/api/tasks/`, `/api/tasks/<id>/`, `/api/tasks/<id>/claim/`, `/api/me/certificates/`, `/api/me/certificates/<slug>/request/`, `/api/certificates/requests/<id>/issue/`, `/api/amplify/`, `/api/amplify/<id>/`, `/api/amplify/<id>/share/` |
 | `dashboard/events.py`, `dashboard/event_steps.py` | `/api/events/` and the five task steps of an event |
 | `dashboard/cases.py`, `dashboard/team.py`, `dashboard/members.py`, `dashboard/certificates.py` | `/api/cases/`, the team card's read and write, and the certificates' endpoints |
 | `dashboard/views.py` (more pages) | `/onboarding/`, `/tasks/<id>/`, `/tasks/completions/`, `/certificates/requests/`, `/people/` |
-| `dashboard/asks.py` | The "Ask a company to help" endpoints: `/api/asks/`, `/api/asks/<id>/`, `/api/asks/<id>/draft/` |
+| `dashboard/asks.py` | The "Ask a company to help" endpoints: `/api/asks/`, `/api/asks/<id>/`, `/api/asks/<id>/draft/`, `/api/asks/<id>/share/` |
 | `dashboard/activity.py`, `dashboard/news.py` | The "What happened" endpoints: `/api/activity/mine/` (this app's own record of the person's doings) and `/api/news/` (this app's own site posts, from Ghost) |
 | `dashboard/linkedtrust.py` | Publishing one public claim on LinkedTrust when staff issue a certificate; off unless `VOLKIT_LINKEDTRUST_*` are set. The only place that writes to LinkedTrust |
 | `dashboard/people.py`, `/people/`, `manage.py add_people` | Adding people: one email makes an account here (`ensure_account`), an internal user in the CRM Elm reads (Odoo JSON-RPC) and a member of the one task board project (Taiga) named by `VOLKIT_TASK_BOARD_MEMBERS_PROJECT`, or the only project in `VOLKIT_TASK_BOARD_PROJECT` (with several and none named, not added to the board). Admins (`is_staff`) only; each place off when its settings are unset. The account is made here for the team card too (`dashboard/members.py`) |
 | `dashboard/board.py` | The task board's work, read from Taiga: the listed projects, tasks and user stories, the strict projection, the time budget and the cache, and `board_item()`, one fresh read of one item. The only place that talks to the board |
+| `dashboard/expiry.py` | How long an unfinished claim is held, and letting go of those that ran out |
 | `dashboard/boardclaims.py` | A volunteer's claim on a board item: `POST /api/board-claims/`, `POST /api/board-claims/<id>/done/`, `DELETE /api/board-claims/<id>/` |
 | `dashboard/navtools.py` | The places in the nav bar: the tools, each from a setting or from the onboarding guide's own URL |
 | `dashboard/footer.py` | The places in the page's footer: the nav places, each with an address a browser follows |
@@ -89,10 +90,14 @@ From baobab, as checks on a diff:
 - **A web component talks only to its own backend**, given as `data-up`. No hostname in the
   file.
 - **No shared code between pieces.** `embed/kit.js` is copied, not imported.
-- **Unset setting means off**, never an error.
+- **Unset setting means off**, never an error: the card stays and says it is not set up.
+- **Say which.** A card on an outside source tells apart nothing to show, not set up and
+  cannot be reached. A failed read is never drawn as an empty list. Anything that is left off
+  says why (an unverified email, a write that is not set up), so nobody is lost or misled.
 - **Sign-in** with `django-linkedtrust-auth`. No password path, no token where page JavaScript
   can read it. Link to an existing account by email only when verified and unique.
-- **A card with nothing to show stays.** It says so in one quiet line (`kit.empty`), and its
+- **No section leaves the page.** A card with nothing to show, or whose source is down,
+  stays. It says so in one quiet line (`kit.empty`), and its
   heading stays. No "Loading…", no "Sign in to see this", no sample
   data. No sensitive record in a component: the cases app keeps the records, VolKit shows
   counts.
@@ -119,7 +124,7 @@ Ghost holds the articles; VolKit reads them and copies nothing.
 - `ghost/client.py` is the only place that talks to Ghost. It stays out of the views.
 - Team posts: the Content API, the newest four, cached five minutes. Own posts: the Admin API,
   matched by email, never cached, and only when the sign-in said the email is verified.
-- Ghost unset, or Ghost down: `/api/articles/...` answers `404` and the card says there is nothing. A request
+- Ghost unset: `/api/articles/...` answers `404`. Ghost down: `503`, and the card says it cannot be loaded. A request
   to Ghost times out after five seconds, and a failed read of the Content API is kept for
   30 seconds (both reads share it), so a dead Ghost costs one wait, not one per page; the Admin key is `id:secret`, its token HS256, five
   minutes. The cases app has its own sign-in; its card is a link until VolKit knows its URL.
@@ -221,7 +226,9 @@ during it.
   change is that card's `template` becoming `app` and `tag`. Slots sit in the order a person
   reads them, and that order is a coordinator's call.
 - The link a card points at is the one the system that owns the record uses. Keep its shape.
-- A card that cannot be shown is left out and the reason logged. Never show it broken.
+- A card that cannot be shown keeps its place and says it is not set up, and the reason is
+  logged; only a nameless entry or a part inside a section is left out. Never show it broken.
+  Another app's card carries a line that shows if the component hides itself or never loads.
 
 ## The "Do this next" section
 
@@ -280,6 +287,9 @@ they finished it (see "Board claims" below). `dashboard/board.py` is the read:
   person gets 409 with the holder's name; the same person again is the same claim.
 - A claim is made only on an item the current `board_tasks()` read shows open. The board is never
   written to.
+- An item the board assigns to somebody else cannot be claimed (409, and the row carries
+  `assigned_elsewhere`, so it has no button). The board tells a name only, so it is compared
+  with the person's name, as the nav's "open for you" count is.
 - "I finished it": one fresh read of that item (`board_item()`: not cached, 5 s in all, no
   credentials, description never read or logged). Closed (`is_closed` true, or the status's
   `is_closed` true) sets `done_at` and `points` in one transaction. Still open: 409. Unreadable,
@@ -343,6 +353,13 @@ one can never be taken for the other.
 test holds to the model's own limits; the vendored Zod checks the form before it is sent,
 and the server checks it again.
 
+**A claim runs out.** A claim that is not finished is held for `PointsRule.claim_days` (1..365,
+default 5, the admin's), or for the task's own `Task.claim_days` (admin only) when it has one.
+Past that it is let go when the work is next listed or taken (`dashboard/expiry.py`), and the holder
+is told the day ("Yours until …"). A board claim is let go only while the board still lists its item
+as open: one that left the list may be closed, and its holder still has "I finished it". A finished
+claim is never let go.
+
 **Points.** `Task.points` (`POINTS_MIN`..`POINTS_MAX`, 1..100, default 1) is set by the editor where the
 capacity is set: the form, the API, the admin. Marking a task done writes `TaskClaim.points = task.points`
 in the same transaction as `completed_at`; undo clears both; a database check (`claim_points_iff_done`)
@@ -375,7 +392,8 @@ to anyone else. A finished claim is never lost, so points and progress never go 
 ## The certificates
 
 The onboarding certificate, "Volunteer, Raise the Voices", is complete when the person has
-ticked every step. It has no button: the team issues it in the volunteer Slack.
+ticked every step. It has no button and nothing is issued for it (the owner's call): the card
+congratulates the person, and no text promises a certificate.
 
 Every other certificate is a `Certificate` row an admin edits in the Django admin: its name,
 `tasks_required` (how many of its tasks a volunteer finishes) and whether it is offered. There
@@ -388,7 +406,10 @@ and writes one `CertificateRequest` per person and certificate. Staff (`is_staff
 `/certificates/requests/`: who asked, when, and the names of the tasks they finished. They
 paste a link to the certificate wherever it lives (http or https, at most `CERT_LINK_MAX`) and
 press Issue (the page asks first; `POST /api/certificates/requests/<id>/issue/`). Only the link, `issued_at` and
-`issued_by` are kept; nothing is uploaded and nobody is emailed. The row then reads `issued`
+`issued_by` are kept; staff may instead press Reject (`POST /api/certificates/requests/<id>/reject/`, a
+required reason the person reads): the row is kept with `rejected_at`, `rejected_by`, `reject_reason`, the
+card says "Not approved" beside the request button, nothing earned is taken away, and asking again opens the
+same row. Nothing is uploaded and nobody is emailed. The row then reads `issued`
 with the link. Issued is read from the request row, never worked out again, so a task that is
 archived or taken back later does not take it away. The row's states are `in_progress`,
 `ready`, `requested`, `issued`; the card says so when nothing is started and nothing is asked.
@@ -432,7 +453,7 @@ Staff also get a card in the sidebar under Getting started: "N certificate reque
 and a "Review requests" link to `/certificates/requests/`
 (`dashboard/templates/dashboard/cert_requests_waiting.html`). The server reads the count with
 `certificates.open_requests()` for `is_staff` only, so a volunteer's page makes no query for it
-and has no markup for it; at zero the card is not on the page. The nav's account menu reads the
+and has no markup for it; at zero the card stays and says none are waiting. The nav's account menu reads the
 same function.
 
 ## The Amplify section
@@ -450,17 +471,17 @@ hand". Ghost is read only and nothing of it is stored: a Ghost item is from "Rai
 Voices", its words are Ghost's excerpt cut to 300, its facts the day it was published and
 up to three tags, and its share link is Ghost's own address, never a page of this app (the
 `/amplify/<id>/` page is for hand posts only). Ghost unset or down leaves the hand posts. A
-post that is not offered is not on the board. With no post to share, the section is not
-there for a volunteer; an editor still sees it, to add one. Three posts are on show to
+post that is not offered is not on the board. With no post to share, the section stays and says so; an editor also has the button to add one. Three posts are on show to
 begin with; "Read more (N more)" opens the rest, as in "Do this next". `dashboard/static/amplify/schema.mjs` holds the rules of the form and exports
 `LIMITS`, which a test holds to the model's own limits; the vendored Zod checks the form
 before it is sent, and the server checks it again.
 
 Every post has a page of its own, `/amplify/<id>/`, and that is the link the share buttons
-(Share…, Bluesky, X, WhatsApp, Copy link) carry: a real page, with the facts on it and
+(Share…, Bluesky, X, LinkedIn, WhatsApp, Copy link) carry: a real page, with the facts on it and
 where the post points, and the Open Graph tags a link preview needs. The page is public,
 because a post is made to be shared; the address is built from the request, so it is right
-on whatever host this app is answered on. A share is written down per person (`PostShare`),
+on whatever host this app is answered on. Delete in the page only takes a post off the board; its link then says it is no longer
+offered (`amplify_gone.html`). A share is written down per person (`PostShare`),
 and the card says "Shared" beside a post this person has shared; nobody else sees it. A
 share of a Ghost post is the post's id (`ghost:<id>`) in `PostShare.ghost_id`, with no post
 key; exactly one of the two is set, and only an id in the current read of Ghost is accepted.
@@ -492,9 +513,14 @@ in, with Save and Cancel under it. No modal, no jump. `dashboard/static/ask/sche
 holds the rules of the form and exports `LIMITS`, which a test holds to the model's own
 limits.
 
+Optional `x_handle` and `bluesky_handle` are mentioned under the words in the X and Bluesky
+links, and the card says so. "Copy text" copies the words; "Back to the suggested words" deletes
+the person's draft on a second press. Posting or copying writes a `CompanyAskShare` (one per
+person and ask), and the person's activity lists it.
+
 The list is this app's own, and an editor (the staff of this app, `is_staff`) writes the
 asks in the admin — there is no button to add one on the page. An ask that is not offered
-is not on the board, and with no ask at all the card is not on the page.
+is not on the board, and with no ask at all the card stays and says so.
 
 ## The "Cases that need a voice" section
 
@@ -523,7 +549,11 @@ one page to the next; that is chosen over a list that holds the height of its ta
 which left an empty space under a short page. The page does not scroll on a
 turn. The page the person is on is kept in memory only: a reload starts at the first page,
 and no address, no storage and no link shape holds it. With six cases or fewer there is no
-pager. Only the rows of the page are on the page. With nothing to show the card stays and
+pager. Only the rows of the page are on the page.
+
+With more than six cases there is a search box above the list. It searches, in the browser, the
+cases already loaded, by what a row shows (name, status, place): no request, and the term is
+kept nowhere. With nothing to show the card stays and
 says so in one quiet line.
 **`<rtv-my-cases>` ("Cases you follow") shows an invitation instead:** with an empty list a calm
 line and `a.my-cases-find`; it still hides on error, `!ok` and no `data-up`.

@@ -84,7 +84,7 @@ function anAnswer(steps) {
     certificate: {
       ready: false,
       remaining: 1,
-      words: 'One task remains. Finish it to receive your certificate.',
+      words: 'One step remains.',
     },
     guide_url: 'https://help.raisethevoices.org/onboarding/',
   };
@@ -110,7 +110,7 @@ function aFinishedAnswer() {
   answer.certificate = {
     ready: true,
     remaining: 0,
-    words: "All done. Tell us in the volunteer Slack and we'll issue your certificate.",
+    words: "All steps are done. Well done!",
   };
   return answer;
 }
@@ -333,7 +333,7 @@ test('a finished list says the certificate comes from the team', async () => {
   const { host } = await mount({ answer: aFinishedAnswer() });
   const hint = host.querySelector('.gs-hint');
   assert.equal(hint.textContent,
-    "All done. Tell us in the volunteer Slack and we'll issue your certificate.");
+    "All steps are done. Well done!");
 });
 
 // --- the tick ---------------------------------------------------------------
@@ -545,7 +545,7 @@ test('the celebration says congratulations when the last step is done', async ()
     /Congratulations/);
 });
 
-test('the celebration says what the certificate is', async () => {
+test('the celebration promises no certificate', async () => {
   const answer = ONE_STEP;
   const { host } = await mount({
     answer,
@@ -553,11 +553,7 @@ test('the celebration says what the certificate is', async () => {
   });
   host.querySelector('.gs-box').tick();
   await settle();
-  const words = host.querySelector('.gs-celebration-cert').textContent;
-  assert.match(words, /volunteer Slack/,
-    'the celebration does not say who issues the certificate');
-  assert.match(words, /issued by the team/,
-    'the celebration does not say the certificate is the team\'s to give');
+  assert.doesNotMatch(host.querySelector('.gs-celebration').textContent, /certificate|Slack/i);
 });
 
 test('the celebration says where to go next', async () => {
@@ -766,4 +762,20 @@ test('a reference says where to start: the first step not done, with its link', 
 test('a person who has done every step gets no start line', async () => {
   const { host } = await mount({ answer: aFinishedAnswer(), mode: 'reference' });
   assert.equal(host.querySelectorAll('.gs-start').length, 0);
+});
+
+test('the celebration counts the steps the list has', async () => {
+  const answer = anAnswer([
+    aStep({ id: 'team-chat', done: true }),
+    aStep({ id: 'meet-team', done: true }),
+    aStep({ id: 'case-tools' }),
+  ]);
+  const { host } = await mount({
+    answer,
+    post: (body) => Promise.resolve(afterWrite(answer, body)),
+  });
+  host.querySelectorAll('.gs-box')[2].tick();
+  await settle();
+  assert.equal(host.querySelector('.gs-celebration-title').textContent,
+    'Congratulations. All 3 steps are done.');
 });

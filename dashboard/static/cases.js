@@ -131,6 +131,20 @@
     return days + ' days since last report';
   }
 
+  // A text as the search compares it: no case, and no marks over or under the
+  // letters, so a name is found however it was typed.
+  function plain(text) {
+    return String(text).normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase();
+  }
+
+  // Whether a case answers the search: every word typed is in what its row
+  // shows, the name, the status or the place. Nothing the row does not show is
+  // searched.
+  function matches(one, words) {
+    var text = plain([one.display_name].concat(whyParts(one)).filter(Boolean).join(' '));
+    return words.every(function (word) { return text.indexOf(word) !== -1; });
+  }
+
   customElements.define('volkit-cases', class extends HTMLElement {
     connectedCallback() {
       // The grid moves a card when it arranges the page, and a card that moves
@@ -140,6 +154,8 @@
       this.started = true;
       var host = this;
       this.cases = [];
+      // The cases the search leaves, all of them when nothing is typed.
+      this.found = [];
       // The page the person is on, counted from 0. It lives on the element and
       // nowhere else: a reload starts again at the first page.
       this.page = 0;
@@ -170,15 +186,16 @@
         }
         host.paint();
       }).catch(function () {
-        // The cases app is down, or the answer was not read. The card says there is
-        // nothing to show: it is not shown broken.
-        host.hide();
+        // The cases app is down, or the answer was not read: that is not the same
+        // as no cases, and the card says so.
+        host.hide('The cases can\u2019t be loaded right now. Try again later.');
       });
     }
 
     // What the server said: the cases there are, in the order it gave them.
     take(data) {
       this.cases = (data && Array.isArray(data.cases)) ? data.cases : [];
+      this.found = this.cases;
     }
 
     // The cases, one page of them under the other. Only the rows of the page
@@ -198,9 +215,14 @@
       this.list = list;
       var parts = [list];
       this.pager = null;
+      this.none = null;
+      // A list of more than a page gets the search and the pager.
       if (this.cases.length > PAGE) {
+        this.none = document.createElement('p');
+        this.none.className = 'cases-none';
+        this.none.setAttribute('aria-live', 'polite');
         this.pager = this.makePager();
-        parts.push(this.pager.root);
+        parts = [this.makeSearch(), this.none, list, this.pager.root];
       }
       this.fill();
       this.replaceChildren.apply(this, parts);
@@ -208,16 +230,40 @@
       this.show();
     }
 
+    // The box above the list. It searches the cases already here: typing asks
+    // nothing of any server. The box is made once, so it keeps the keyboard.
+    makeSearch() {
+      var host = this;
+      var input = document.createElement('input');
+      input.type = 'search';
+      input.className = 'field-input cases-search';
+      input.setAttribute('aria-label', 'Search the cases');
+      input.setAttribute('aria-controls', this.listId);
+      input.setAttribute('placeholder', 'Search by name, place or status');
+      input.addEventListener('input', function () { host.search(input.value); });
+      return input;
+    }
+
+    // Keep the cases that answer, and start again at their first page.
+    search(typed) {
+      var words = plain(typed || '').split(/\s+/).filter(Boolean);
+      this.found = words.length
+        ? this.cases.filter(function (one) { return matches(one, words); })
+        : this.cases;
+      this.page = 0;
+      this.fill();
+    }
+
     // The last page there is, counted from 0.
     lastPage() {
-      return Math.max(0, Math.ceil(this.cases.length / PAGE) - 1);
+      return Math.max(0, Math.ceil(this.found.length / PAGE) - 1);
     }
 
     // The rows of the current page, in the list. The pager is not touched.
     showRows() {
       var host = this;
       var first = this.page * PAGE;
-      var shown = this.cases.slice(first, first + PAGE);
+      var shown = this.found.slice(first, first + PAGE);
       this.list.replaceChildren.apply(this.list, shown.map(function (one) { return host.item(one); }));
       return shown;
     }
@@ -232,7 +278,10 @@
       var first = this.page * PAGE;
       var shown = this.showRows();
       if (!this.pager) return;
-      var total = this.cases.length;
+      var total = this.found.length;
+      this.none.textContent = total ? '' : 'No case matches your search.';
+      this.none.hidden = total > 0;
+      this.pager.root.hidden = total <= PAGE;
       // The range, with an en dash: "7\u201312 of 165".
       this.pager.range.textContent = (first + 1) + '\u2013' + (first + shown.length) + ' of ' + total;
       this.pager.prev.disabled = this.page === 0;
@@ -395,9 +444,9 @@
     }
 
     // Nothing to show: the card stays, and says so in one quiet line.
-    hide() {
+    hide(message) {
       if (this.kit) {
-        this.kit.empty(this, 'No cases need a voice right now.');
+        this.kit.empty(this, message || 'No cases need a voice right now.');
       } else {
         this.replaceChildren();
       }

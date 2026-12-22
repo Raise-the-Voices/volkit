@@ -1,0 +1,12 @@
+{% extends "dashboard/base.html" %}
+{% comment %}
+What a shared link shows once its post is off the board or removed. Nothing of
+the post is on it.
+{% endcomment %}
+{% block title %}No longer offered · {{ site_name }}{% endblock %}
+{% block content %}
+<article class="card amp-page">
+  <h1 class="amp-page-title">This post is no longer offered.</h1>
+  <p><a href="/">Go to {{ site_name }}</a></p>
+</article>
+{% endblock %}

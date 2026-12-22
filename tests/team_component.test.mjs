@@ -333,6 +333,17 @@ test('the card stays and says so when the task board cannot be read', async () =
   assert.equal(host.querySelectorAll('.team-row').length, 0);
 });
 
+test('an unverified email is said, not shown as having no team', async () => {
+  const { host } = await mount({ team: { team: null, unverified: true } });
+  assert.match(host.querySelector('.vk-empty').textContent, /not verified yet/);
+});
+
+test('an editor with adding closed is told why there is no button', async () => {
+  const { host } = await mount({ team: { team: null, can_edit: false, add_closed: true } });
+  const notes = host.querySelectorAll('.team-note').map((n) => n.textContent);
+  assert.deepEqual(notes, ['Adding members from this card is not set up on this site yet.']);
+});
+
 test('the person reading the card is marked "You"', async () => {
   const { host } = await mount({
     team: aTeam([aMember({ name: 'Golda', is_you: true })]),

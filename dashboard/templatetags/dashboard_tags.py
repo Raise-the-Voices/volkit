@@ -35,6 +35,7 @@ def admin_glance(context):
     from django.utils import timezone
 
     from .. import certificates, linkedtrust
+    from ..events import from_today
     from ..models import CertificateRequest, Event, Task
 
     user = context["request"].user
@@ -48,7 +49,7 @@ def admin_glance(context):
             "url": "/admin/dashboard/task/?active__exact=1"})
     if user.has_perm("dashboard.view_event"):
         lines.append({"label": "Events coming up", "count": Event.objects.filter(
-            active=True, starts_at__gte=timezone.now()).count(), "url": "/admin/dashboard/event/"})
+            active=True, starts_at__gte=from_today()).count(), "url": "/admin/dashboard/event/"})
     places = []
     if user.is_superuser:
         places = [

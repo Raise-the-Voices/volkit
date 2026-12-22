@@ -31,6 +31,9 @@
   // the page down; the rest is one click away.
   var VISIBLE = 4;
 
+  var UNVERIFIED = 'Your team is found by your email, and it is not verified yet. '
+    + 'Verify it with LinkedTrust, then sign out and in again.';
+
   // The list's own id, so the button that opens it can point at it.
   var COUNT = 0;
 
@@ -139,10 +142,10 @@
         return kit.getJSON(host, '/api/team/');
       }).then(function (data) {
         host.take(data);
-        if (!host.members.length && !host.canEdit) {
+        if (!host.members.length && !host.canEdit && !host.addClosed) {
           // Nobody on the team, and this person may not put anyone on it: the
-          // card has nothing to show, and says so.
-          host.hide();
+          // card has nothing to show, and says so, and why when there is a why.
+          host.hide(host.unverified ? UNVERIFIED : '');
           return;
         }
         // An editor whose team is empty still gets the card: the button to
@@ -161,6 +164,8 @@
       // Whether this person may put someone on the team. The server is the
       // gate; the button is a convenience.
       this.canEdit = !!(data && data.can_edit);
+      this.unverified = !!(data && data.unverified);
+      this.addClosed = !!(data && data.add_closed);
       if (!team) {
         this.members = [];
         this.name = '';
@@ -211,6 +216,9 @@
         list.appendChild(rest);
       }
       var parts = [list];
+      // What is missing and why, so nothing is gone without a word.
+      if (this.unverified) parts.push(this.note(UNVERIFIED));
+      if (this.addClosed) parts.push(this.note('Adding members from this card is not set up on this site yet.'));
       if (this.members.length > VISIBLE) parts.push(this.moreButton());
       if (this.call) parts.push(this.callChip());
       // The editor, when it is open: it stands where the list was, so the
@@ -234,6 +242,13 @@
       if (this.kit) this.kit.busy(this, false);
       this.heading();
       this.show();
+    }
+
+    note(text) {
+      var line = document.createElement('p');
+      line.className = 'team-note';
+      line.textContent = text;
+      return line;
     }
 
     // The button that opens the form for putting someone on the team. It is

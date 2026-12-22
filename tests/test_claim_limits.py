@@ -6,7 +6,7 @@ import pytest
 from django.utils import timezone
 
 from conftest import EMBED
-from dashboard.models import ClaimRule, Event, Task, TaskClaim
+from dashboard.models import ClaimRule, Event, Task, TaskClaim, PointsRule
 
 pytestmark = [pytest.mark.django_db, pytest.mark.claim_limits]
 
@@ -37,6 +37,8 @@ def test_one_a_day(client, person):
 
 
 def test_three_in_seven_days(client, person):
+    # Held longer than the week here, so no claim runs out during the test.
+    PointsRule.objects.update_or_create(pk=1, defaults={"claim_days": 30})
     a, b, c, d = tasks(4)
     client.force_login(person)
     for task, age in ((a, 6), (b, 3), (c, 1)):

@@ -255,7 +255,33 @@
   // The list of entries, in its groups. The two lists draw their rows
   // differently: the news keeps the mock's dot and its time on the right, the
   // person's own list puts the date on the left and the badge on the right.
+  // The rest of a group, and the button that opens and closes it. Which groups
+  // are open is kept on the host, so a list that is drawn again stays as it was.
+  function restOf(host, name, items, drawRow) {
+    var rest = document.createElement('div');
+    rest.className = 'vk-list-rest' + (host.open[name] ? ' vk-list-open' : '');
+    var list = document.createElement('ul');
+    list.className = 'act-list vk-list-rows';
+    items.forEach(function (entry) { list.appendChild(drawRow(entry)); });
+    rest.appendChild(list);
+    var button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'act-more';
+    function say() {
+      button.textContent = host.open[name] ? 'Show fewer' : 'Read more (' + items.length + ' more)';
+      button.setAttribute('aria-expanded', host.open[name] ? 'true' : 'false');
+    }
+    button.addEventListener('click', function () {
+      host.open[name] = !host.open[name];
+      rest.className = 'vk-list-rest' + (host.open[name] ? ' vk-list-open' : '');
+      say();
+    });
+    say();
+    return [rest, button];
+  }
+
   function paint(host, entries, drawRow, most) {
+    host.open = host.open || {};
     var buckets = group(entries);
     var parts = [];
     Object.keys(GROUP_LABELS).forEach(function (name) {
@@ -271,6 +297,9 @@
       list.className = 'act-list';
       items.slice(0, most).forEach(function (entry) { list.appendChild(drawRow(entry)); });
       block.appendChild(list);
+      if (items.length > most) {
+        restOf(host, name, items.slice(most), drawRow).forEach(function (el) { block.appendChild(el); });
+      }
       parts.push(block);
     });
     host.replaceChildren.apply(host, parts);
@@ -279,7 +308,7 @@
   // Nothing to show: the column this element is in stays, with its heading, and
   // says so in one quiet line.
   function emptyColumn(host) {
-    if (host.kit) host.kit.empty(host);
+    if (host.kit) host.kit.empty(host, host.problem);
     else host.replaceChildren();
   }
 
@@ -345,7 +374,11 @@
             host.own = clean(data && data.entries).map(toEntry).filter(Boolean);
             host.paint();
           });
-        }).catch(function () {
+        }).catch(function (error) {
+          // 404 is a source that is not set up; anything else could not be read.
+          host.problem = error && error.message === 'http 404'
+            ? 'This source is not set up yet.'
+            : 'This can\u2019t be loaded right now.';
           host.paint();
         });
       }
@@ -358,6 +391,13 @@
           return;
         }
         paint(this, entries, drawRow, this.whole ? entries.length : VISIBLE);
+        // Other apps' entries are here but this app's own could not be read.
+        if (this.problem) {
+          var note = document.createElement('p');
+          note.className = 'act-problem';
+          note.textContent = this.problem;
+          this.appendChild(note);
+        }
         if (this.kit) this.kit.busy(this, false);
         showColumn(this);
       }

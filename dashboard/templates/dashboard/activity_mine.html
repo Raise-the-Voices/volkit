@@ -6,10 +6,8 @@ Its own card of the grid, on the narrow side of its row, beside the news. The
 rows are this app's own record: the tasks they claimed, the posts they shared,
 the onboarding steps they ticked. Their own, and nobody else's.
 
-The card hides itself when there is nothing to show: a card with nothing to
-show is not on the page.
+The card is always on the page: with nothing to show it says so in one quiet line.
 {% endcomment %}
-{% if has_activity %}
 <section class="card activity-section activity-mine" data-card="{{ card.id }}" data-w="{{ card.w }}"{% if card.skeleton %} data-skeleton="{{ card.skeleton }}"{% endif %}{% if "x" in card %} data-x="{{ card.x }}" data-y="{{ card.y }}"{% endif %} aria-labelledby="activity-mine-heading">
   <div class="activity-head">
     <div class="activity-head-text">
@@ -23,4 +21,3 @@ show is not on the page.
     </div>
   </div>
 </section>
-{% endif %}

@@ -80,6 +80,7 @@
     return [
       { name: 'Bluesky', href: 'https://bsky.app/intent/compose?text=' + encodeURIComponent(link) },
       { name: 'X', href: 'https://x.com/intent/tweet?url=' + encodeURIComponent(link) },
+      { name: 'LinkedIn', href: 'https://www.linkedin.com/sharing/share-offsite/?url=' + encodeURIComponent(link) },
       { name: 'WhatsApp', href: 'https://api.whatsapp.com/send?text=' + encodeURIComponent(link) },
     ];
   }
@@ -308,6 +309,8 @@
         // The line takes the placeholder's place: the card is not still waiting.
         host.replaceChildren(host.status);
         host.removeAttribute('aria-busy');
+        if (host.kit) host.kit.busy(host, false);
+        host.count(0);  // nothing to count that can be seen
         host.say('The posts could not be loaded.', true);
       });
     }
@@ -621,7 +624,7 @@
     }
 
     askDelete() {
-      this.setTitle('Delete the post', 'This post goes off the board for good.');
+      this.setTitle('Delete the post', 'It goes off the board, and its link says it is no longer offered.');
       this.form.querySelector('.amplify-fields').hidden = true;
       this.form.querySelector('.amplify-dialog-actions').hidden = true;
       this.confirm.hidden = false;

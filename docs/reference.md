@@ -8,7 +8,7 @@ The Raise the Voices volunteer dashboard: one page, what is next for me.
 | Do this next | the task board's open tasks and user stories from the listed Taiga projects (narrowed by `VOLKIT_TASK_BOARD_TAG` when it is set), and this app's own tasks; the two lists are kept apart | the board's list is empty when `VOLKIT_TASK_BOARD_PROJECT` is unset, or when the listed projects hold nothing open (or nothing with the tag, when one is set) |
 | Cases that need a voice | the cases waiting for a report, from the cases app's attention endpoint, six at a time with Previous and Next; the name as the case publishes it, a disclosed location, the case's own page | `VOLKIT_CASES_URL` unset |
 | Certificate requests waiting | the count of open `CertificateRequest` rows, read for staff (`is_staff`) only, with a link to `/certificates/requests/`; a card of the sidebar under Getting started | zero waiting, or the person is not staff (the card is not in their page) |
-| Upcoming events | this app's own events table: the ones still to come, soonest first; the speaker's fundraiser link is shown, never collected. An editor makes an event's five steps (tasks that point at the event) with one press; the fifth, "Write about the speaker", links to Ghost's new-post page and is left out while `VOLKIT_GHOST_URL` is unset; each event in `/api/events/` carries `can_make_steps`, true while a step the event would offer has no row, and the editor's button shows only then; a volunteer finishes them with the task claim and complete | never (the card is not on the page when no event is to come; an editor keeps it, to add one) |
+| Upcoming events | this app's own events table: the ones of today and after (an event stays through its own day, by the server's date, UTC), soonest first, five on show and up to twenty behind "Read more"; where it is (an address, or an https link shown as "Join the event"); a new name or time moves the steps' titles and days; the speaker's fundraiser link is shown, never collected. An editor makes an event's five steps (tasks that point at the event) with one press; the fifth, "Write about the speaker", links to Ghost's new-post page and is left out while `VOLKIT_GHOST_URL` is unset; each event in `/api/events/` carries `can_make_steps`, true while a step the event would offer has no row, and the editor's button shows only then; a volunteer finishes them with the task claim and complete | never (with no event to come the card says so) |
 | Your articles | the person's own posts in Ghost (Admin API, matched by the verified sign-in email, never cached): title, state (Draft, Scheduled, Published), time of the last change, a link to Ghost's editor, and for a published post its public address. Drafts first, then scheduled, then published. Nothing is copied; editing happens in Ghost | `VOLKIT_GHOST_URL` or `VOLKIT_GHOST_ADMIN_KEY` unset, Ghost down, the email not verified, or no posts (the whole card leaves the page) |
 | Posts you can share | this app's own posts: who they are from, the facts they hold, where they point, and the page each one has of its own | never (the card is empty when there is no post to share) |
 
@@ -78,7 +78,7 @@ LinkedTrust sign-in cannot be published; the link is pasted.
 |---|---|
 | `/` | Signed out: sign in. Signed in: the `home` dashboard |
 | `/d/<dashboard>/` | Another dashboard |
-| `/onboarding/` | The four steps of getting started, on a page of their own |
+| `/onboarding/` | The steps of getting started, on a page of their own |
 | `/amplify/<id>/` | One post's own page: public, and the link a volunteer shares |
 | `/certificates/requests/` | The staff's list of certificate requests: who asked, for which level, the tasks they finished, and the link to issue with (staff only) |
 | `/auth/login/?next=` | Sign in; `next` may be a path here or a URL on an origin in `EMBED_ORIGINS` |
@@ -97,10 +97,12 @@ LinkedTrust sign-in cannot be published; the link is pasted.
 | `/api/members/` | POST a person onto the task board's team by email (an editor only) |
 | `/api/tasks/<id>/` | GET, PUT, DELETE one task (an editor writes; `points` is set here too). DELETE archives a task that has a claim (`200 {"archived": true}`) and deletes one nobody took (204); an archived task is read only by those who hold a claim on it |
 | `/api/tasks/<id>/claim/` | POST that this person took the task on (409 when every place is taken); DELETE that they let it go (409 once their claim is done) |
+| `/api/certificates/requests/<id>/reject/` | POST: staff turn an open request down, with a required reason |
 | `/api/me/certificates/` | GET the person's certificates: the onboarding one, then one row for each offered certificate (`in_progress`, `ready`, `requested`, `issued`). A certificate with levels adds `level` (the highest unlocked), `level_label`, `next_level`, `history` and `levels` to its row, and its `progress` and `target` are points counted toward `next_level`, the first level above the highest one held (never one below it). The card's badge beside the name is the highest level the team has issued, and nothing before. `levels` is always three entries in order, `{level, level_label, points, state}` with `state` `locked`, `ready`, `requested` or `issued` (an issued one adds `issued_at` and `link`); the row's `state` is `ready` if any level is ready (its `note` names every level that can be asked for), else `requested`, else `issued`, else `in_progress`. An issued level never goes away; an open ask follows the points The answer has one more top-level key, `linkedtrust` (bool): whether issuing here also publishes a claim on LinkedTrust |
 | `/api/me/certificates/<slug>/request/` | POST that the person asks for a certificate, no body; 409 below the number of tasks it takes or if they asked before. With levels each level is asked on its own: an optional body `{"level": "silver"\|"gold"\|"platinum"}` (400 for anything else; 409 if the points do not reach it or it was asked for). With no body the server picks the highest level the points reach: 409 below Silver or if that level was asked for |
 | `/api/certificates/requests/<id>/issue/` | POST the link to the certificate (http or https): the staff issue a request (staff only; 409 once issued). `link` is optional when LinkedTrust is set up: with none, one public claim is published there and its page is the link (502 and nothing issued when that fails). The answer adds `linkedtrust` (bool). A given link publishes nothing |
 | `/api/tasks/<id>/complete/` | POST that the holder marked their own claim as done (the task's points are credited to that claim); DELETE that they take it back (that holder only; the claim stays) |
+| `/api/asks/<id>/share/` | POST that this person put the ask to its company (pressed to post, or copied the words). Listed in their activity |
 | `/api/amplify/` | GET the posts to share: the hand-written ones and the site's latest from Ghost, newest first, ten at most, each with a `source` (`hand` or `ghost`); POST a new hand post (an editor only) |
 | `/api/amplify/<id>/` | GET, PUT, DELETE one post (an editor writes) |
 | `/api/amplify/<id>/share/` | POST that this person shared the post |
@@ -218,7 +220,7 @@ volunteer's: no post here is written for them to copy and paste. The footer says
 post."
 
 Each post has the share buttons a person wants: Share… (the phone's own share sheet, and
-the clipboard where there is none), Bluesky, X, WhatsApp and Copy link. The buttons carry
+the clipboard where there is none), Bluesky, X, LinkedIn, WhatsApp and Copy link. The buttons carry
 the post's own page — `/amplify/<id>/` — and not words. That page is public, and it is a
 real one: the facts, where the post points, and the Open Graph tags a link preview needs,
 so a post sent on WhatsApp or Bluesky arrives with a proper preview. The address is worked
@@ -239,7 +241,9 @@ copied: a post is shown while the five-minute read holds it. A Ghost post is fro
 the Voices"; its words are Ghost's own excerpt (cut to 300 characters), its facts the day
 it was published and up to three tags, and every share button carries Ghost's own address
 for it, not a page of this app. Ghost unset, down or slow: the hand posts still show. A
-post that is not offered is not on the board. The count beside the card's title says how many are
+post that is not offered is not on the board. Deleting a post in the page takes it off the board
+and keeps the row. A shared link to a post that is off (410) or removed (404) opens a page that
+says it is no longer offered and shows nothing of the post. The count beside the card's title says how many are
 waiting.
 
 The card brings its own section (`"section": "dashboard/amplify.html"` in the dashboard
@@ -268,7 +272,7 @@ survives a reload.
 
 The list is this app's own, and the editor (the staff of this app) writes the asks in the
 admin. A volunteer reads them. There is no button to add an ask on the page. An ask that
-is not offered is not on the board, and with no ask at all the card is not on the page.
+is not offered is not on the board, and with no ask at all the card stays and says so.
 
 ## Cases that need a voice
 
@@ -283,12 +287,15 @@ the name at the level the case publishes it (a case whose level is blank publish
 full name, as the public case page does), a disclosed location, no location where the case
 withholds one. VolKit copies nothing and masks nothing twice — the row is built key by key, so a field the cases
 app sends that is not one of the seven is dropped. The read is `GET /api/persons/attention/`
-on the cases app, named by `VOLKIT_CASES_URL`; unset, unreachable, slow or answering
-something unreadable, the list is empty and the card says so. A card with nothing to show stays on the page.
+on the cases app, named by `VOLKIT_CASES_URL`; unset, the card says it is not set up; unreachable, slow or answering something unreadable,
+`/api/cases/` answers 503 and the card says the cases cannot be loaded. It never reads as an empty list.
 
 The list shows six cases at a time, with "Previous", the range ("7–12 of 165") and "Next"
 under it, right under the last row; the pager moves a little when pages differ in height. The page the person is on is kept in
 memory only, so a reload starts at the first page. With six cases or fewer there is no pager.
+
+With more than six cases a search box stands above the list. It searches the loaded cases in the
+browser, by name, status and place; it sends no request and keeps the term nowhere.
 
 The staleness steps — 30 days without a report is stale, 90 is urgent — are the cases
 app's own, so the card and the app that holds the case say the same thing about it.
@@ -323,8 +330,7 @@ components. Each of those components reads its own backend and says what it foun
 event on the page; the browser puts the lists together. No app's backend calls another's:
 VolKit never asks the cases app what it has, and the cases app never asks VolKit.
 
-Ghost unset or down means no news: the column goes away, and the card with it if there is
-nothing else to show.
+Ghost unset (`/api/news/` 404) and Ghost down (503) each leave the column in place, saying which.
 
 The whole feed has a page of its own, `/d/activity/`, and "See everything →" points at it.
 
@@ -349,6 +355,19 @@ same email again changes nothing that is already right. Up to 50 addresses at a 
 Emails in `VOLKIT_ADMIN_EMAILS` are admins here from their first sign-in. From a shell on the
 server: `manage.py add_people a@example.org --admin`. The command also takes `--dry-run`
 (say what would happen, change nothing), `--no-crm` and `--no-board`.
+
+## Long news and activity lists
+
+Each group (Today, Yesterday, This week, Earlier) shows six, and "Read more" opens the rest.
+`/d/activity/` shows every entry, up to 100 a list.
+
+## Why something is missing
+
+Nothing goes without a word. `GET /api/team/` adds `unverified` (the team is found by email, and
+it is not verified, so it is not looked up) and `add_closed` (an editor, but adding is not set
+up); the card says each. The nav names no team on an unverified email. `/api/articles/mine/`
+answers 403 for an unverified email, and the card says to verify it. Case news says
+when the person is signed out of Cases, when it cannot be read, and when Cases is not set up.
 
 ## Add a member to the team (editors)
 
@@ -510,7 +529,7 @@ the card goes in the page's own column beside the grid, where it stays in view w
 page scrolls. `in_section`: the card sits inside a section, where the section's own heading
 is — it is not a card of the grid, it has no place on it, and the section renders it.
 `title_level`: `eyebrow` for a card whose title is the mock's small uppercase
-label instead of a heading. A card that cannot be shown is left out and the reason logged.
+label instead of a heading. A card that cannot be shown keeps its place and says it is not set up, and the reason is logged.
 Each person's arrangement is theirs.
 
 `band` groups cards under one name. The name of a band is said once, on the rail down

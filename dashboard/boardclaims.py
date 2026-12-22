@@ -26,6 +26,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from .board import board_item, board_tasks, item_allowed, item_id, projects
+from .expiry import release_expired
 from .claimlimits import check_limit
 from .models import BOARD_ITEM_MAX, BOARD_TITLE_MAX, BoardClaim, PointsRule
 from .session import name_of
@@ -65,6 +66,13 @@ def shown(claim, viewer):
             "holder": name_of(claim.user), "done": claim.done_at is not None, "points": claim.points}
 
 
+def assigned_elsewhere(row, user):
+    """Whether the board gives this item to somebody who is not this person. The board
+    tells a name and nothing else, so the names are compared, as the nav's count does."""
+    who = (row.get("assignee") or {}).get("name")
+    return bool(who) and who != name_of(user)
+
+
 def taken_by_other(claim):
     return Conflict({"detail": f"Taken by {name_of(claim.user) or 'another volunteer'}.",
                      "holder": name_of(claim.user), "item": claim.item})
@@ -81,14 +89,19 @@ class BoardClaimView(APIView):
         serializer = ItemSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         item = serializer.validated_data["id"]
+        rows = board_tasks()
+        release_expired([item_id(r) for r in rows])
         held = BoardClaim.objects.filter(item=item).select_related("user").first()
         if held is not None:
             return self.held(request, held)
         # Only what the board shows open now can be taken. The list holds open
         # items only; a closed, unknown or unlisted one is simply not there.
-        row = next((r for r in board_tasks() if item_id(r) == item), None)
+        row = next((r for r in rows if item_id(r) == item), None)
         if row is None:
             raise NotFound("The board does not show this as open.")
+        if assigned_elsewhere(row, request.user):
+            who = row["assignee"]["name"]
+            raise Conflict({"detail": f"Assigned to {who} on the board.", "holder": who, "item": item})
         try:
             with transaction.atomic():
                 check_limit(request.user)

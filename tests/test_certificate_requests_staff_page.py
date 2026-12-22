@@ -5,9 +5,10 @@ import subprocess
 from pathlib import Path
 
 import pytest
+from django.utils import timezone
 
 from dashboard import linkedtrust
-from dashboard.models import Certificate, CertificateRequest, Identity
+from dashboard.models import BoardClaim, Certificate, CertificateRequest, Identity
 from linkedtrust_fake import BASE, CLIENT_ID, CLIENT_SECRET
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -87,3 +88,16 @@ def test_the_page_never_holds_the_secret(client, editor, open_ask, settings):
     settings.VOLKIT_LINKEDTRUST_URL = BASE
     page = html(client, editor)
     assert CLIENT_SECRET not in page and CLIENT_ID not in page
+
+
+def test_the_staff_see_the_board_work_behind_a_level(client, editor, person):
+    certificate = Certificate.objects.create(name="Levelled", slug="levelled", silver_points=2,
+                                             gold_points=3, platinum_points=5)
+    CertificateRequest.objects.create(user=person, certificate=certificate, level="silver")
+    BoardClaim.objects.create(user=person, item="board:sudan:task:4", title="Confirm with Jihad",
+                              done_at=timezone.now(), points=2)
+    BoardClaim.objects.create(user=person, item="board:sudan:task:5", title="Still open")
+    page = html(client, editor)
+    assert "Task board: Confirm with Jihad [sudan:task:4] (2 points)" in page
+    assert "Still open" not in page
+    assert "No finished task is left on record." not in page

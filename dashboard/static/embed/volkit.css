@@ -13,6 +13,8 @@ volkit-team-articles li a:hover, volkit-my-articles li a:hover { text-decoration
 /* the time, the status: the same row, pushed to the right */
 volkit-team-articles li > :last-child, volkit-my-articles li > :last-child { margin-inline-start: auto; }
 volkit-team-articles li time, volkit-my-articles li time { flex: none; font-size: var(--theme-size-meta, 12px); color: var(--theme-muted, #6d6459); font-variant-numeric: tabular-nums; }
+volkit-my-articles .vk-all { margin: var(--theme-space-9, 9px) 0 0; }
+volkit-my-articles .vk-all a { color: var(--theme-accent-deep, #5b2d91); }
 volkit-my-articles li a.view { flex: none; font-size: var(--theme-size-meta, 12px); color: var(--theme-muted, #6d6459); }
 volkit-my-articles .badge { flex: none; font-size: var(--theme-size-badge, 11px); font-weight: var(--theme-weight-bold, 700); border-radius: var(--theme-radius-pill, 999px); padding: var(--theme-space-2, 2px) var(--theme-space-9, 9px); background: var(--theme-neutral-soft, #f2ede4); color: var(--theme-accent-deep, #5b2d91); white-space: nowrap; }
 
@@ -90,7 +92,6 @@ volkit-getting-started.gs-celebrating { padding: var(--theme-space-8, 8px) var(-
 volkit-getting-started .gs-celebration { display: block; }
 volkit-getting-started .gs-celebration-title { margin: 0 0 var(--theme-space-8, 8px); font-size: var(--theme-size-card-title, 16.5px); font-weight: var(--theme-weight-bold, 700); }
 volkit-getting-started .gs-celebration-said { margin: 0 0 var(--theme-space-8, 8px); }
-volkit-getting-started .gs-celebration-cert { margin: 0 0 var(--theme-space-12, 12px); color: var(--theme-muted, #6d6459); font-size: var(--theme-size-meta, 12px); }
 volkit-getting-started .gs-countdown { margin: 0 0 var(--theme-space-12, 12px); color: var(--theme-muted, #6d6459); font-size: var(--theme-size-meta, 12px); }
 volkit-getting-started .gs-celebration-go { font: var(--theme-weight-bold, 700) var(--theme-size-row, 13.5px)/1 var(--theme-font-body, system-ui, sans-serif); color: var(--theme-on-accent, #ffffff); background: var(--theme-accent, #6b3fa0); border: var(--theme-hairline, 1px) solid var(--theme-accent, #6b3fa0); border-radius: var(--theme-radius, 7px); padding: var(--theme-space-8, 8px) var(--theme-space-16, 16px); cursor: pointer; }
 volkit-getting-started .gs-celebration-go:hover { background: var(--theme-accent-deep, #5b2d91); border-color: var(--theme-accent-deep, #5b2d91); }

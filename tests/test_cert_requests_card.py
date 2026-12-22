@@ -55,11 +55,11 @@ def test_one_request_is_singular(client, editor):
     assert "1 certificate requests" not in page
 
 
-def test_nothing_waiting_is_no_card_and_an_issued_ask_is_not_waiting(client, editor):
+def test_with_nothing_waiting_the_card_says_so(client, editor):
     asks(0, issued_count=1)
     page = home(client, editor)
-    assert CARD not in page
-    assert "certificate request" not in page
+    assert CARD in page
+    assert "No certificate requests waiting" in page
 
 
 def test_a_volunteer_sees_no_card_and_no_query_is_made(client, started):

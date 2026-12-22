@@ -120,7 +120,6 @@ def test_one_at_a_time_names_each_card(open_as, settings, monkeypatch):
     settings.VOLKIT_CASES_URL = "https://cases.example"
     case = {"id": 1, "display_name": "A case", "status_label": "Open", "href": "",
             "days_since_last_report": 40}
-    monkeypatch.setattr("dashboard.views.stale_cases", lambda: [case])
     monkeypatch.setattr("dashboard.cases.stale_cases", lambda: [case])
     page = open_as("e", staff=True)
     page.get_by_role("button", name="One at a time").click()

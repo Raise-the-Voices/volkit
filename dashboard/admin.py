@@ -9,7 +9,7 @@ from django.utils.html import format_html
 from . import event_steps
 from .adminforms import ListField
 from .models import (App, BoardClaim, Certificate, CertificateRequest, ClaimRule, CompanyAsk,
-                     CompanyAskDraft, DashLayout, Event, Identity,
+                     CompanyAskDraft, CompanyAskShare, DashLayout, Event, Identity,
                      NavPlace, OnboardingState, PointsRule, PostShare, ShareablePost, Task,
                      TaskClaim, check_due_on)
 
@@ -207,13 +207,18 @@ class CompanyAskAdmin(admin.ModelAdmin):
     list_display = ("company", "active", "order", "facts_checked_on", "updated_at")
     list_editable = ("active", "order")
     search_fields = ("company", "quote")
-    fields = ("company", "region", "reason", "facts", "facts_checked_on", "link",
+    fields = ("company", "x_handle", "bluesky_handle", "region", "reason", "facts", "facts_checked_on", "link",
               "quote", "active", "order")
 
 
 @admin.register(CompanyAskDraft)
 class CompanyAskDraftAdmin(TechnicalAdmin):
     list_display = ("user", "ask", "updated_at")
+
+
+@admin.register(CompanyAskShare)
+class CompanyAskShareAdmin(TechnicalAdmin):
+    list_display = ("user", "ask", "created_at")
 
 
 @admin.register(Certificate)
@@ -239,12 +244,12 @@ class CertificateRequestAdmin(VolunteerRecordAdmin):
 
     @admin.display(description="State")
     def state(self, obj):
-        return "Issued" if obj.issued_at else "Waiting"
+        return "Issued" if obj.issued_at else "Rejected" if obj.rejected_at else "Waiting"
 
     @admin.display(description="Issue")
     def issue(self, obj):
         """Issuing is done on the staff page, which checks the link and publishes."""
-        if obj.issued_at:
+        if obj.issued_at or obj.rejected_at:
             return ""
         return format_html('<a href="/certificates/requests/">Review and issue</a>')
 
@@ -330,7 +335,7 @@ class ClaimRuleAdmin(admin.ModelAdmin):
 class PointsRuleAdmin(admin.ModelAdmin):
     """What a finished board task is worth. Change only: there is one row."""
 
-    list_display = ("__str__", "board_task_points")
+    list_display = ("__str__", "board_task_points", "claim_days")
 
     def has_add_permission(self, request):
         return False

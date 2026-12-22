@@ -233,7 +233,11 @@ class PostDetailView(PostsMixin, APIView):
         return Response(serializer.data)
 
     def delete(self, request, pk):
-        get_object_or_404(ShareablePost, pk=pk).delete()
+        # Off the board, not out of the table: its link is out in the world, and
+        # who shared it is their own history.
+        post = get_object_or_404(ShareablePost, pk=pk)
+        post.active = False
+        post.save(update_fields=["active"])
         return Response(status=204)
 
 

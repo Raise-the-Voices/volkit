@@ -357,7 +357,7 @@ test('the card stays and says so when the asks cannot be read', async () => {
 test('the three buttons are there', async () => {
   const { host } = await mount({ asks: { asks: [anAsk()] } });
   const names = host.querySelectorAll('.ask-btn').map((n) => n.textContent);
-  assert.deepEqual(names, ['Post to Bluesky', 'Post to X', 'Edit the draft']);
+  assert.deepEqual(names, ['Post to Bluesky', 'Post to X', 'Copy text', 'Edit the draft']);
 });
 
 test('the bluesky link carries the quote', async () => {
@@ -366,6 +366,22 @@ test('the bluesky link carries the quote', async () => {
   assert.ok(bluesky.href.startsWith('https://bsky.app/intent/compose?text='));
   assert.equal(decodeURIComponent(bluesky.href.split('?text=')[1]),
     'We are asking, politely and publicly, for your help.');
+});
+
+test('the way back to the suggested words is there only with words of your own', async () => {
+  const none = await mount({ asks: { asks: [anAsk()] } });
+  assert.equal(none.host.querySelectorAll('.ask-back').length, 0);
+  const mine = await mount({ asks: { asks: [anAsk({ draft: 'Mine.' })] } });
+  assert.equal(mine.host.querySelectorAll('.ask-back').length, 1);
+});
+
+test('a handle is mentioned under the words, once, and the card says so', async () => {
+  const ask = anAsk({ x_handle: 'acme', bluesky_handle: '@acme.com', quote: 'Hello @acme.com' });
+  const { host } = await mount({ asks: { asks: [ask] } });
+  const [bluesky, x] = links(host);
+  assert.equal(decodeURIComponent(bluesky.href.split('?text=')[1]), 'Hello @acme.com');
+  assert.equal(decodeURIComponent(x.href.split('?text=')[1]), 'Hello @acme.com\n\n@acme');
+  assert.match(host.querySelector('.ask-mentions').textContent, /@acme on X and @acme\.com on Bluesky/);
 });
 
 test('the x link carries the quote', async () => {

@@ -43,7 +43,9 @@ log = logging.getLogger(__name__)
 
 TIMEOUT = 5
 CACHE_SECONDS = 300  # a team changes rarely; a read now and then is enough
-FAILED_SECONDS = 30  # a dead board costs one wait, not one per page
+# A failed read is kept too: a dead board costs one wait, not one per page.
+FAILED = ":failed"
+FAILED_SECONDS = 30
 NO_TEAM = "none"  # what the cache holds for no team: None would read as a miss
 TEAM_PATH = "/api/v1/team"
 
@@ -245,7 +247,13 @@ def forget(email):
 
     A write to the board changed it, so the copy this app holds is the old
     one and is let go: the next read asks the board again."""
-    cache.delete(_cache_key(email))
+    cache.delete_many([_cache_key(email), _cache_key(email) + FAILED])
+
+
+def team_failed(email):
+    """Whether the last read for this address failed: "no team" and "the board
+    cannot be read" are not the same answer."""
+    return bool(cache.get(_cache_key(email) + FAILED))
 
 
 def team_for(email, now=None):
@@ -264,6 +272,8 @@ def team_for(email, now=None):
     if now is None:
         now = datetime.now(timezone.utc)
     key = _cache_key(email)
+    if cache.get(key + FAILED):
+        return None
     cached = cache.get(key)
     if cached is not None:
         return None if cached == NO_TEAM else _shown(cached, now)
@@ -279,6 +289,7 @@ def team_for(email, now=None):
     except (OSError, ValueError, KeyError) as error:
         log.warning("team read failed: %s", error)
         cache.set(key, NO_TEAM, FAILED_SECONDS)
+        cache.set(key + FAILED, True, FAILED_SECONDS)
         return None
     cache.set(key, NO_TEAM if rows is None else rows, CACHE_SECONDS)
     return _shown(rows, now)
@@ -291,12 +302,20 @@ class TeamView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
+        team = my_team(request)
+        if team is None and team_failed((request.user.email or "").strip()):
+            return Response({"detail": "The task board cannot be read."}, status=503)
         return Response({
-            "team": my_team(request),
+            "team": team,
             # Whether this person may put someone on the team. It is said here
             # and nowhere else: the server is the gate, and the button in the
             # card is a convenience.
             "can_edit": request.user.is_staff and write_open(),
+            # Why something is missing, so the card can say it: the team is not
+            # looked up without a verified email, and an editor has no way to
+            # add while the write is not set up.
+            "unverified": not email_verified(request),
+            "add_closed": request.user.is_staff and not write_open(),
         })
 
 

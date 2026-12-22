@@ -20,13 +20,15 @@ async function rows(section, path) {
   element('section', { classes: [section] }).appendChild(host);
   host.connectedCallback();
   for (let i = 0; i < 3; i += 1) await new Promise((resolve) => setTimeout(resolve, 0));
-  return host.querySelectorAll('.act-row').length;
+  const all = host.querySelectorAll('.act-row').length;
+  const rest = host.querySelector('.vk-list-rest');
+  return { all, shown: all - (rest ? rest.querySelectorAll('.act-row').length : 0) };
 }
 
 test('a card shows six of a group', async () => {
-  assert.equal(await rows('activity-mine', '/api/activity/mine/'), 6);
+  assert.deepEqual(await rows('activity-mine', '/api/activity/mine/'), { all: 9, shown: 6 });
 });
 
 test('the whole feed asks for more and shows every entry', async () => {
-  assert.equal(await rows('activity-all', '/api/activity/mine/?limit=100'), 9);
+  assert.deepEqual(await rows('activity-all', '/api/activity/mine/?limit=100'), { all: 9, shown: 9 });
 });

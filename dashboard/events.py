@@ -4,8 +4,8 @@ An event is this app's own record: what it is, when it starts, who speaks, and
 where to read more. The speaker's fundraiser is a link, shown beside the event
 and never collected here. Nobody who comes is recorded.
 
-The list is the events still to happen, soonest first. An event that has begun,
-or that is switched off, is not in it. A volunteer reads; an editor — the staff
+The list is the events of today and after, soonest first. An event stays through
+its own day; one from an earlier day, or switched off, is not in it. A volunteer reads; an editor — the staff
 of this app — adds, changes and takes away."""
 
 from django.shortcuts import get_object_or_404
@@ -20,9 +20,9 @@ from . import event_steps
 from .models import Event, Task, TaskClaim
 from .security import IsEditor
 
-# How many events the list holds: five unless the card asks for another number,
-# and never more than twenty.
-DEFAULT_LIMIT = 5
+# How many events the list holds: twenty unless the card asks for fewer, and
+# never more. The card shows five and opens the rest on request.
+DEFAULT_LIMIT = 20
 MAX_LIMIT = 20
 
 
@@ -34,15 +34,15 @@ def limit_of(request):
         return DEFAULT_LIMIT
 
 
+def from_today():
+    """The start of today, by the server's date: an event stays on the list for
+    the whole of its day, and leaves it the day after."""
+    return timezone.localtime().replace(hour=0, minute=0, second=0, microsecond=0)
+
+
 def upcoming(limit):
-    """The events still to happen, soonest first."""
-    return list(Event.objects.filter(active=True, starts_at__gte=timezone.now())[:limit])
-
-
-def waiting():
-    """How many events are to come. It is what decides whether a volunteer has
-    the card at all."""
-    return Event.objects.filter(active=True, starts_at__gte=timezone.now()).count()
+    """The events of today and after, soonest first."""
+    return list(Event.objects.filter(active=True, starts_at__gte=from_today())[:limit])
 
 
 class EventSerializer(serializers.ModelSerializer):
@@ -51,7 +51,7 @@ class EventSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Event
-        fields = ["id", "title", "starts_at", "url", "speaker", "fundraiser_url", "active"]
+        fields = ["id", "title", "starts_at", "url", "speaker", "place", "fundraiser_url", "active"]
         read_only_fields = ["id", "active"]
 
 

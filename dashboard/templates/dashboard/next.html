@@ -1,15 +1,11 @@
 {% comment %}
-The "Do this next" card: the tasks a volunteer can pick up, what each one takes, and
-what it earns. It is a card of the grid, in the middle column, beside Getting started.
-The editor's form is in here too, and the button that opens it sits in the card's
-heading row. Nothing is here when there is no task to show and nobody to add one.
-
 The card heads the band "Do this next" and carries the band's name in its own
 heading row, so the name and the editor's button are read together on one row,
 inside the card's own width. The band's row above it holds the rule and the
 mark on the rail.
+
+The card is always on the page: with nothing to show it says so in one quiet line.
 {% endcomment %}
-{% if has_tasks or can_edit_tasks %}
 <section class="card next-section" data-card="{{ card.id }}" data-w="{{ card.w }}"{% if card.skeleton %} data-skeleton="{{ card.skeleton }}"{% endif %}{% if "x" in card %} data-x="{{ card.x }}" data-y="{{ card.y }}"{% endif %} aria-labelledby="{% if card.band_title_in_card %}{{ card.band_title_id }}{% elif card.band_first %}{{ card.band_title_id }}{% else %}next-heading{% endif %}">
   <div class="next-head">
     <div class="next-head-text">
@@ -25,7 +21,12 @@ mark on the rail.
     <button type="button" class="btn next-add" data-next-add>+ Add a task</button>
     {% endif %}
   </div>
-  <volkit-do-this-next data-up="{{ app_origin }}"{% if card.skeleton %} data-skeleton="{{ card.skeleton }}"{% endif %}></volkit-do-this-next>
+  {% if board_off %}
+  <p class="source-note">The task board is not set up on this site yet.</p>
+  {% elif board_down %}
+  <p class="source-note source-down">The task board can’t be reached right now, so its tasks may be missing.</p>
+  {% endif %}
+  <volkit-do-this-next{% if board_down %} data-board="down"{% endif %} data-up="{{ app_origin }}"{% if card.skeleton %} data-skeleton="{{ card.skeleton }}"{% endif %}></volkit-do-this-next>
   {% if can_edit_tasks %}
   <dialog class="next-dialog" id="next-dialog" aria-labelledby="next-dialog-title">
     <form class="next-form" id="next-form" novalidate>
@@ -139,4 +140,3 @@ mark on the rail.
   </dialog>
   {% endif %}
 </section>
-{% endif %}

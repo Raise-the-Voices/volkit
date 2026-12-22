@@ -1,9 +1,12 @@
 """VolKit's own onboarding list: the steps, the person's ticks, and the certificate
 that depends on them. Only the person changes their own."""
 
+import json
+
 from django.test import Client
 
 from conftest import EMBED
+from dashboard import onboarding
 from dashboard.models import OnboardingState
 
 URL = "/api/me/onboarding/"
@@ -39,8 +42,7 @@ def test_the_words_change_when_the_list_is_finished(client, person):
     for step in client.get(URL).json()["steps"]:
         tick(client, step["id"])
     words = client.get(URL).json()["certificate"]["words"]
-    assert words == ("All done. Tell us in the volunteer Slack "
-                     "and we'll issue your certificate.")
+    assert words == "All steps are done. Well done!"
 
 
 def test_a_ticked_step_is_kept(client, person):
@@ -163,6 +165,17 @@ def test_the_steps_have_a_page_of_their_own(client, person):
     body = client.get("/onboarding/").content.decode()
     assert "<volkit-getting-started" in body
     assert 'data-mode="checklist"' in body
+
+
+def test_the_page_counts_the_steps_the_list_has(client, person, tmp_path, monkeypatch):
+    """A step added to the file changes the words on the page, and nothing else."""
+    listed = tmp_path / "onboarding.json"
+    listed.write_text(json.dumps({"steps": [{"id": f"s{n}", "label": f"Step {n}"} for n in range(5)]}))
+    monkeypatch.setattr(onboarding, "LIST_FILE", listed)
+    client.force_login(person)
+    body = client.get("/onboarding/").content.decode()
+    assert "5 steps to get you started." in body
+    assert "Your steps" in body
 
 
 def test_the_page_does_not_send_the_volunteer_away(client, started):

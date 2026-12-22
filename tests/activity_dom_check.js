@@ -35,6 +35,8 @@ class Node {
     if (this.children.length) return this.children.map((c) => c.textContent).join('');
     return this._text || '';
   }
+  addEventListener(type, handler) { (this.handlers = this.handlers || {})[type] = handler; }
+  click() { this.handlers.click(); }
   appendChild(child) {
     child.parentNode = this;
     this.children.push(child);
@@ -285,6 +287,20 @@ async function run() {
     await new Promise((r) => setTimeout(r, 30));
     check('the column stays', card.hidden === false);
     check('it says so, in one quiet line', element.read().trim() === 'Nothing here yet.');
+  }
+
+  console.log('a group with more than six');
+  {
+    const many = Array.from({ length: 9 }, (_, i) => (
+      { kind: 'post', id: 'm' + i, title: 'Post ' + i, detail: '', url: '', occurred_at: now(24 * 40 + i) }));
+    const { element } = mount('volkit-news', '/api/news/', many);
+    await new Promise((r) => setTimeout(r, 30));
+    const [, shown, rest, button] = element.children[0].children;
+    check('six are on show', shown.children.length === 6);
+    check('the rest are kept, not dropped', rest.children[0].children.length === 3);
+    check('the button says how many', button.textContent === 'Read more (3 more)', button.textContent);
+    button.click();
+    check('it opens', rest.className.includes('vk-list-open') && button.textContent === 'Show fewer');
   }
 
   console.log('the activity column');

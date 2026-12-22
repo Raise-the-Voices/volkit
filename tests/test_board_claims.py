@@ -5,12 +5,14 @@ import urllib.error
 from unittest import mock
 
 import pytest
+from django.core.cache import cache
 from django.test import override_settings
 from django.utils import timezone
 
 from conftest import EMBED
 from dashboard import points
 from dashboard.models import BoardClaim, PointsRule
+from dashboard.session import name_of
 from test_board import FakeResponse, a_task
 
 URL = "https://tasks.example"
@@ -365,3 +367,30 @@ def test_nobody_lets_go_of_someone_else_s_claim(client, person, other, board):
 def test_letting_go_of_nothing_is_404(client, person, board):
     client.force_login(person)
     assert release(client, 9999).status_code == 404
+
+
+def test_the_section_stays_for_a_claim_the_board_no_longer_lists(client, person, board):
+    """Nothing else to show: the holder still needs "I finished it"."""
+    client.force_login(person)
+    for step in client.get("/api/me/onboarding/").json()["steps"]:
+        client.post("/api/me/onboarding/", {"step": step["id"], "done": True}, **JSON)
+    claim(client)
+    board.open_rows = []
+    cache.clear()
+    assert "<volkit-do-this-next" in client.get("/").content.decode()
+
+
+def test_an_item_the_board_gives_to_somebody_else_cannot_be_claimed(client, person, board):
+    board.open_rows = [listed(assigned_to_extra_info={"full_name_display": "Somebody Else"})]
+    client.force_login(person)
+    got = claim(client)
+    assert got.status_code == 409
+    assert got.json()["holder"] == "Somebody Else"
+    assert not BoardClaim.objects.exists()
+    assert client.get("/api/tasks/").json()["board_tasks"][0]["assigned_elsewhere"] is True
+
+
+def test_the_board_s_own_assignee_can_claim_the_item(client, person, board):
+    board.open_rows = [listed(assigned_to_extra_info={"full_name_display": name_of(person)})]
+    client.force_login(person)
+    assert claim(client).status_code == 201

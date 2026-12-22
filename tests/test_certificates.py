@@ -86,17 +86,10 @@ def test_the_card_is_on_the_page(client, started):
     assert "<volkit-certificates" in page
 
 
-def test_the_card_is_not_on_the_page_when_there_is_nothing_to_show(client, started, monkeypatch):
-    """A card with nothing to show is not on the page: the server knows before
-    it writes the page, so the card never flashes a placeholder and then goes.
-
-    A person who has finished the list always has a certificate, so the page
-    is told there is none."""
-    monkeypatch.setattr(views, "certificates", lambda user: [])
+def test_the_card_stays_on_the_page_when_there_is_nothing_to_show(client, started):
     client.force_login(started)
     page = client.get("/").content.decode()
-    assert "Your certificates" not in page
-    assert "<volkit-certificates" not in page
+    assert "Your certificates" in page and "<volkit-certificates" in page
 
 
 def test_the_card_asks_this_app(client, started):
@@ -142,7 +135,7 @@ def test_the_note_says_how_many_steps_are_left(client, person):
     OnboardingState.objects.create(user=person, done=[steps[0]["id"]])
     row = _row(client, "volunteer")
     left = len(steps) - 1
-    assert row["note"] == f"{left} steps remain. Finish it to receive your certificate."
+    assert row["note"] == f"{left} steps remain."
 
 
 def test_one_step_left_says_one_step(client, person):
@@ -150,7 +143,7 @@ def test_one_step_left_says_one_step(client, person):
     OnboardingState.objects.create(user=person, done=[s["id"] for s in steps[:-1]])
     client.force_login(person)
     row = _row(client, "volunteer")
-    assert row["note"] == "One step remains. Finish it to receive your certificate."
+    assert row["note"] == "One step remains."
 
 
 def test_the_note_is_the_same_words_the_onboarding_list_uses(client, person):
@@ -170,8 +163,7 @@ def test_the_list_finished_says_the_certificate_comes_from_the_team(client, pers
     tick_all(client, person)
     client.force_login(person)
     row = _row(client, "volunteer")
-    assert row["note"] == ("All done. Tell us in the volunteer Slack "
-                           "and we'll issue your certificate.")
+    assert row["note"] == "All steps are done. Well done!"
 
 
 def test_the_list_finished_earns_the_certificate(client, person):

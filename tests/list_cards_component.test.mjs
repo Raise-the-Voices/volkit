@@ -91,12 +91,12 @@ for (const card of CARDS) {
   });
 
   test(card.tag + ': a card whose read failed says so, and stays so when it is connected again', async () => {
-    const { host, asked, connect } = await mount(card, new Error('404'));
+    const { host, asked, connect } = await mount(card, new Error('http 503'));
     connect();
     await settle();
     assert.equal(host.hidden, false);
     const line = host.children[0];
-    assert.equal(line.textContent, 'Nothing here yet.');
+    assert.equal(line.textContent, 'This list can\u2019t be loaded right now.');
     connect();
     await settle();
     assert.equal(host.children[0], line, 'the reconnect drew the card again');

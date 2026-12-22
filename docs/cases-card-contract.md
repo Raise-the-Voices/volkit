@@ -131,6 +131,12 @@ Nothing else: no id on the page, no internal field, no free text from the record
 **What it never does:** write; call anything but its own backend; show a case the cases app did not
 give it; show anything when the list is empty (the card hides, the way every VolKit card hides).
 
+**Signed out:** `<rtv-my-cases>` gets the same empty list signed out as with nothing followed, so
+VolKit's `static/cases-signin.js` asks `GET <data-up>/api/activity/` and, only on the refusal
+for a signed-out person, shows "Sign in to Cases to see the cases you follow" in its place. This
+leans on another app's endpoint: once the component says signed out itself, delete the file. The
+App row's `app_url` ends in `/testimonies/`, where the cases app's pages are.
+
 **The second element, `<rtv-my-cases>`:** the cases app's component for "Cases you follow", in
 `https://cases.raisethevoices.org/embed/my-cases.js`. Same attributes (`data-up`, `data-app`), same
 rule: it talks only to the cases app. It reads `GET <data-up>/api/persons/attention/?adopted=1` with

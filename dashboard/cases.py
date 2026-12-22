@@ -27,7 +27,8 @@ log = logging.getLogger(__name__)
 
 TIMEOUT = 5
 CACHE_SECONDS = 300  # the stale list changes rarely; a read now and then is enough
-FAILED_SECONDS = 30  # a dead cases app costs one wait, not one per page
+# A failed read is kept too: a dead cases app costs one wait, not one per page.
+FAILED_SECONDS = 30
 ATTENTION_PATH = "/api/persons/attention/"
 # The words the cases app uses for how stale a case is (cases/attention.py there).
 # The 30 and 90 day steps behind them are the cases app's; we pass the word on.
@@ -95,18 +96,16 @@ def _row(case):
 
 
 def stale_cases():
-    """The stale cases, as the dashboard may show them: [] when there are none.
-
-    An empty list is the answer for every failure of the cases app: unset,
-    unreachable, slow, or answering something we cannot read. The section
-    hides then; it never shows a broken card. A mistake in our own code is not
-    swallowed: it is raised, not hidden as a missing card."""
+    """The stale cases, as the dashboard may show them: [] when there are none or
+    the cases app is not set, None when it cannot be read (unreachable, slow, or
+    answering something we cannot read), so the card can say which. A mistake in
+    our own code is not swallowed: it is raised."""
     if not settings.VOLKIT_CASES_URL:
         return []
     key = f"volkit:cases:stale:{_base()}"
     rows = cache.get(key)
     if rows is not None:
-        return rows
+        return None if rows is False else rows
     try:
         data = _fetch()
         if not isinstance(data, dict):
@@ -117,8 +116,8 @@ def stale_cases():
         rows = [_row(case) for case in entries]
     except (OSError, ValueError, KeyError) as error:
         log.warning("cases read failed: %s", error)
-        cache.set(key, [], FAILED_SECONDS)
-        return []
+        cache.set(key, False, FAILED_SECONDS)
+        return None
     cache.set(key, rows, CACHE_SECONDS)
     return rows
 
@@ -133,6 +132,8 @@ class StaleCasesView(APIView):
 
     def get(self, request):
         rows = stale_cases()
+        if rows is None:
+            return Response({"detail": "The cases app cannot be read."}, status=503)
         return Response({"cases": rows, "total": len(rows)})
 
 

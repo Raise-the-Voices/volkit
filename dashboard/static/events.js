@@ -7,8 +7,8 @@
 //
 // A volunteer reads. An editor adds, changes and deletes, in a form that opens
 // over the card. The rules of the form live in events/schema.mjs; this file
-// shows what the server says. With no event to come the card is not on the page,
-// except for an editor, who needs it to add the first one.
+// shows what the server says. With no event to come the card stays and
+// says so.
 
 (function () {
   'use strict';
@@ -18,6 +18,7 @@
   var SCHEMA = new URL('events/schema.mjs', HERE).href;
   var SLUG = 'volkit-events';
   var COUNT = 0;    // the lists on the page, each with a name of its own
+  var VISIBLE = 5;  // the events on show to begin with
 
   // The placeholder for an event: what it is, and when. The page holds its
   // shape while the events are coming.
@@ -89,6 +90,7 @@
       title: text('title'),
       starts_at: toInstant(text('starts_at')),
       speaker: text('speaker'),
+      place: text('place'),
       url: text('url'),
       fundraiser_url: text('fundraiser_url'),
     };
@@ -105,6 +107,7 @@
       this.canEdit = false;
       this.editing = null;
       this.schemaPromise = null;
+      this.expanded = false;
       this.listId = SLUG + '-list-' + (++COUNT);
       this.status = document.createElement('p');
       this.status.className = 'events-status';
@@ -163,9 +166,38 @@
       var list = document.createElement('ul');
       list.className = 'events-list';
       list.id = this.listId;
-      this.events.forEach(function (event) { list.appendChild(host.item(event)); });
-      this.replaceChildren(list, this.status);
+      this.events.slice(0, VISIBLE).forEach(function (event) { list.appendChild(host.item(event)); });
+      var parts = [list];
+      // The ones after the first few are one press away, not out of reach.
+      if (this.events.length > VISIBLE) {
+        var rest = document.createElement('div');
+        rest.className = 'vk-list-rest';
+        if (this.expanded) rest.classList.add('vk-list-open');
+        var more = document.createElement('ul');
+        more.className = 'events-list vk-list-rows';
+        this.events.slice(VISIBLE).forEach(function (event) { more.appendChild(host.item(event)); });
+        rest.appendChild(more);
+        parts.push(rest, this.moreButton(rest));
+      }
+      parts.push(this.status);
+      this.replaceChildren.apply(this, parts);
       if (this.kit) this.kit.busy(this, false);
+    }
+
+    // Opens the rest of the list, and closes it again.
+    moreButton(rest) {
+      var host = this;
+      var hidden = this.events.length - VISIBLE;
+      var words = function () { return host.expanded ? 'Show fewer' : 'Read more (' + hidden + ' more)'; };
+      var button = this.quiet(words(), function () {
+        host.expanded = !host.expanded;
+        rest.classList.toggle('vk-list-open', host.expanded);
+        button.setAttribute('aria-expanded', host.expanded ? 'true' : 'false');
+        button.textContent = words();
+      });
+      button.className = 'events-alt events-more';
+      button.setAttribute('aria-expanded', this.expanded ? 'true' : 'false');
+      return button;
     }
 
     // One event: what it is, when it starts, who speaks, and where to go.
@@ -194,6 +226,15 @@
         speaker.className = 'events-speaker';
         speaker.textContent = event.speaker;
         li.appendChild(speaker);
+      }
+
+      // Where it is: a meeting's link is followed, anything else is read.
+      if (event.place) {
+        var place = document.createElement('p');
+        place.className = 'events-speaker events-place';
+        if (isWebLink(event.place)) place.appendChild(this.link('Join the event', event.place, event.title));
+        else place.textContent = event.place;
+        li.appendChild(place);
       }
 
       var links = document.createElement('div');
@@ -450,6 +491,7 @@
       set('title', event ? event.title : '');
       set('starts_at', event ? toLocalField(event.starts_at) : '');
       set('speaker', event ? event.speaker : '');
+      set('place', event ? (event.place || '') : '');
       set('url', event ? (event.url || '') : '');
       set('fundraiser_url', event ? (event.fundraiser_url || '') : '');
       this.dialog.showModal();

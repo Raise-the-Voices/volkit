@@ -65,10 +65,15 @@
   // "2027-01-14" as "14 Jan 2027". The date is read as written, so no clock
   // or time zone can move it a day.
   var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-  function dueLabel(iso) {
+  function dayLabel(iso) {
     var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || '');
     if (!m || !MONTHS[Number(m[2]) - 1]) return '';
-    return 'Due ' + Number(m[3]) + ' ' + MONTHS[Number(m[2]) - 1] + ' ' + m[1];
+    return Number(m[3]) + ' ' + MONTHS[Number(m[2]) - 1] + ' ' + m[1];
+  }
+
+  function dueLabel(iso) {
+    var day = dayLabel(iso);
+    return day ? 'Due ' + day : '';
   }
 
   // Today as the picker writes it. Only a hint for the date input; the server
@@ -236,7 +241,11 @@
       if (!this.boardTasks.length && !this.tasks.length) {
         var empty = document.createElement('p');
         empty.className = 'next-empty';
-        empty.textContent = this.canEdit ? 'There is no task yet. Add one.' : 'There is no task yet.';
+        empty.textContent = this.canEdit
+          ? 'There is no task yet. Add one.'
+          : this.dataset.board === 'down'
+            ? 'No task to show while the task board can\u2019t be reached.'
+            : 'There is no task yet.';
         this.replaceChildren(empty, this.status);
         if (this.kit) this.kit.busy(this, false);
         return;
@@ -404,6 +413,16 @@
         li.appendChild(due);
       }
 
+      // A claim of the reader's that is not finished is not held for ever.
+      var until = dayLabel(task.held_until);
+      if (until && (isBoard ? task.claim && task.claim.mine && !task.claim.done
+        : task.claimed && !task.completed)) {
+        var held = document.createElement('p');
+        held.className = 'next-note next-until';
+        held.textContent = 'Yours until ' + until + '. After that it is free for others.';
+        li.appendChild(held);
+      }
+
       li.appendChild(isBoard ? this.boardActions(task) : this.actions(task));
       return li;
     }
@@ -443,7 +462,9 @@
       var host = this;
       var row = document.createElement('div');
       row.className = 'next-actions';
-      if (task.claim === null) {
+      // Given to somebody else on the board: the "With" chip says who, and there is
+      // nothing to press.
+      if (task.claim === null && !task.assigned_elsewhere) {
         var claim = document.createElement('button');
         claim.type = 'button';
         claim.className = 'btn next-claim';

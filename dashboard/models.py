@@ -3,6 +3,7 @@ each person arranged each dashboard, and the tasks a volunteer can pick up. Noth
 lives here (CONTRACT.md section 8).
 Who may see what is decided by each app's own backend, never here."""
 
+import re
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator
@@ -23,6 +24,12 @@ CAPACITY_MIN = 1
 CAPACITY_MAX = 500
 POINTS_MIN = 1
 POINTS_MAX = 100
+# How many days an unfinished claim is held.
+CLAIM_DAYS_MIN = 1
+CLAIM_DAYS_MAX = 365
+CLAIM_DAYS_DEFAULT = 5
+# Why a certificate request was turned down.
+CERT_REASON_MAX = 300
 CERT_SLUG_MAX = 50
 
 # The limits a post has. They are written down once here, and the browser's form
@@ -53,6 +60,7 @@ DRAFT_MAX = 1200
 # two together.
 EVENT_TITLE_MAX = 120
 EVENT_SPEAKER_MAX = 80
+EVENT_PLACE_MAX = 200
 EVENT_URL_MAX = 200
 
 
@@ -93,6 +101,16 @@ def facts_are_small(value):
     for fact in value:
         if not isinstance(fact, str) or not fact.strip() or len(fact) > FACT_MAX:
             raise ValidationError(f"A fact is one to {FACT_MAX} characters.")
+
+
+def x_handle_is_valid(value):
+    if value and not re.fullmatch(r"@?[A-Za-z0-9_]{1,15}", value):
+        raise ValidationError("An X handle is up to 15 letters, digits or _.")
+
+
+def bluesky_handle_is_valid(value):
+    if value and not re.fullmatch(r"@?([A-Za-z0-9-]+\.)+[A-Za-z]{2,}", value):
+        raise ValidationError("A Bluesky handle looks like name.bsky.social or company.com.")
 
 
 def ask_facts_are_small(value):
@@ -183,6 +201,9 @@ class OnboardingState(models.Model):
     completed_at = models.DateTimeField(
         null=True, blank=True,
         help_text="When the person finished the list. It is set once and kept.")
+    ticked_at = models.JSONField(
+        default=dict, blank=True,
+        help_text="When each ticked step was ticked: step id to ISO time.")
     tour_seen_at = models.DateTimeField(
         null=True, blank=True,
         help_text="When the person finished or skipped the guided tour. Set once; the tour "
@@ -287,6 +308,11 @@ class Task(models.Model):
         default=1,
         validators=[MinValueValidator(POINTS_MIN), MaxValueValidator(POINTS_MAX)],
         help_text="What finishing it is worth. Each person who finishes it is credited this many.")
+    claim_days = models.PositiveSmallIntegerField(
+        null=True, blank=True,
+        validators=[MinValueValidator(CLAIM_DAYS_MIN), MaxValueValidator(CLAIM_DAYS_MAX)],
+        help_text="How many days a claim of this task is held before it is free again. "
+                  "Empty: the number in Points rule.")
     due_on = models.DateField(
         null=True, blank=True,
         help_text="The day it is due. Required when a task is written or changed; "
@@ -416,6 +442,11 @@ class PointsRule(models.Model):
         default=1,
         validators=[MinValueValidator(POINTS_MIN), MaxValueValidator(POINTS_MAX)],
         help_text="What finishing a task or story from the board is worth.")
+    claim_days = models.PositiveSmallIntegerField(
+        default=CLAIM_DAYS_DEFAULT,
+        validators=[MinValueValidator(CLAIM_DAYS_MIN), MaxValueValidator(CLAIM_DAYS_MAX)],
+        help_text="How many days a claimed task is held, if it is not finished, before it is "
+                  "free again. A task of this site may carry its own number.")
 
     class Meta:
         verbose_name = "points rule"
@@ -436,6 +467,12 @@ class PointsRule(models.Model):
         value, or the default when the row has not been made yet."""
         value = cls.objects.filter(pk=1).values_list("board_task_points", flat=True).first()
         return value if value is not None else cls._meta.get_field("board_task_points").default
+
+    @classmethod
+    def current_claim_days(cls):
+        """How long a claim is held now, read without writing."""
+        value = cls.objects.filter(pk=1).values_list("claim_days", flat=True).first()
+        return value if value is not None else cls._meta.get_field("claim_days").default
 
     @classmethod
     def load(cls):
@@ -526,6 +563,14 @@ class CertificateRequest(models.Model):
                                   related_name="certificates_issued")
     link = models.URLField(max_length=CERT_LINK_MAX, blank=True, validators=[web_link],
                            help_text="Where the certificate is. Set when it is issued.")
+    rejected_at = models.DateTimeField(
+        null=True, blank=True, default=None,
+        help_text="When the team turned the request down. Asking again clears it.")
+    rejected_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+                                    related_name="certificates_rejected")
+    reject_reason = models.CharField(
+        max_length=CERT_REASON_MAX, blank=True, default="",
+        help_text="Why it was turned down. The person who asked reads it.")
     level = models.CharField(
         max_length=len(max(LEVELS, key=len)), blank=True, default="",
         choices=[(name, LEVEL_LABELS[name]) for name in LEVELS],
@@ -544,6 +589,9 @@ class CertificateRequest(models.Model):
                 condition=(models.Q(issued_at__isnull=True, link="")
                            | (models.Q(issued_at__isnull=False) & ~models.Q(link=""))),
                 name="certificate_issued_iff_link"),
+            models.CheckConstraint(
+                condition=models.Q(issued_at__isnull=True) | models.Q(rejected_at__isnull=True),
+                name="certificate_not_issued_and_rejected"),
         ]
         ordering = ["-requested_at"]
 
@@ -652,6 +700,10 @@ class CompanyAsk(models.Model):
                            help_text="Where the facts came from. Optional.")
     region = models.CharField(max_length=REGION_MAX, blank=True,
                               help_text="Where the company operates, for example a city or a country.")
+    x_handle = models.CharField("X handle", max_length=16, blank=True, validators=[x_handle_is_valid],
+                                help_text="The company's account on X. A post to X mentions it. Optional.")
+    bluesky_handle = models.CharField(max_length=254, blank=True, validators=[bluesky_handle_is_valid],
+                                      help_text="The company's account on Bluesky. A post there mentions it. Optional.")
     reason = models.TextField(max_length=REASON_MAX, blank=True,
                               help_text="Why we ask this company, in your own plain words. It is "
                                         "context for the volunteer, never words to post.")
@@ -699,6 +751,25 @@ class CompanyAskDraft(models.Model):
         return f"{self.user} drafted {self.ask}"
 
 
+class CompanyAskShare(models.Model):
+    """That one person put an ask to its company: pressed to post it, or copied
+    the words. Their own history, and nobody else's business."""
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
+                             related_name="company_ask_shares")
+    ask = models.ForeignKey(CompanyAsk, on_delete=models.CASCADE, related_name="shares")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = "company ask sent"
+        verbose_name_plural = "Company asks sent"
+        constraints = [models.UniqueConstraint(fields=["user", "ask"], name="uniq_company_ask_share")]
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"{self.user} asked {self.ask}"
+
+
 class Event(models.Model):
     """An event volunteers can come to or share: what it is, when it starts, who
     speaks, and where to read more.
@@ -714,6 +785,8 @@ class Event(models.Model):
                           help_text="Where to read about the event. Optional.")
     speaker = models.CharField(max_length=EVENT_SPEAKER_MAX, blank=True,
                                help_text="Who speaks. Optional.")
+    place = models.CharField(max_length=EVENT_PLACE_MAX, blank=True,
+                             help_text="Where it is: an address, or the meeting's https link. Optional.")
     fundraiser_url = models.URLField(max_length=EVENT_URL_MAX, blank=True, validators=[https_only],
                                      help_text="The speaker's fundraiser or donation page. Optional.")
     active = models.BooleanField(default=True, help_text="Whether it is offered at all.")

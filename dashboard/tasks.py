@@ -33,9 +33,10 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from .board import board_tasks, item_id, parse_item
-from .boardclaims import board_is_on
+from .boardclaims import assigned_elsewhere, board_is_on
 from .claimlimits import check_limit
 from .event_steps import closed
+from .expiry import held_until, release_expired
 from django.core.exceptions import ValidationError
 
 from .models import (BoardClaim, PointsRule, CAPACITY_MAX, CAPACITY_MIN, MINUTES_MAX, MINUTES_MIN, POINTS_MAX, POINTS_MIN, TAG_MAX,
@@ -108,15 +109,16 @@ class TaskSerializer(serializers.ModelSerializer):
     overdue = serializers.SerializerMethodField()
     past_due = serializers.SerializerMethodField()
     page_url = serializers.SerializerMethodField()
+    held_until = serializers.SerializerMethodField()
 
     class Meta:
         model = Task
         fields = ["id", "source", "title", "description", "team", "tags", "minutes", "capacity", "points",
                   "due_on", "overdue", "past_due", "certificate", "certificate_name", "url", "order", "active", "claimed",
                   "claimed_by", "completed", "completed_by", "taken", "done_count", "full",
-                  "page_url"]
+                  "page_url", "held_until"]
         read_only_fields = ["id", "source", "certificate_name", "order", "active", "claimed", "claimed_by",
-                            "completed", "completed_by", "taken", "done_count", "full", "overdue", "past_due", "page_url"]
+                            "completed", "completed_by", "taken", "done_count", "full", "overdue", "past_due", "page_url", "held_until"]
 
     def validate_due_on(self, value):
         """A deadline is required and is not in the past: the model's own words."""
@@ -192,6 +194,16 @@ class TaskSerializer(serializers.ModelSerializer):
         """Whether every place is taken and this reader holds none of them."""
         return self.stand(task)["full"]
 
+    def get_held_until(self, task):
+        """When this reader's unfinished claim runs out, or nothing."""
+        mine = next((c for c in self.context.get("holders", {}).get(task.id, [])
+                     if self.viewer is not None and c.user_id == self.viewer.id
+                     and not c.completed_at), None)
+        if not mine:
+            return None
+        days = task.claim_days or self.context.get("claim_days") or PointsRule.current_claim_days()
+        return held_until(mine.created_at, days).date().isoformat()
+
     def get_page_url(self, task):
         """Where the task's own page is."""
         request = self.context.get("request")
@@ -232,6 +244,23 @@ class BoardTaskSerializer(serializers.Serializer):
     claim = serializers.SerializerMethodField()
     points = serializers.SerializerMethodField()
     not_listed = serializers.SerializerMethodField()
+    assigned_elsewhere = serializers.SerializerMethodField()
+    held_until = serializers.SerializerMethodField()
+
+    def get_held_until(self, task):
+        """When this reader's unfinished claim runs out. Nothing for an item the board no
+        longer lists: such a claim is not let go."""
+        held = self.context.get("board_claims", {}).get(item_id(task))
+        viewer = self.context.get("viewer")
+        if (held is None or viewer is None or held.user_id != viewer.id or held.done_at
+                or task.get("not_listed")):
+            return None
+        return held_until(held.claimed_at, self.context["claim_days"]).date().isoformat()
+
+    def get_assigned_elsewhere(self, task):
+        """True when the board gives the item to somebody else: it cannot be claimed here."""
+        viewer = self.context.get("viewer")
+        return viewer is not None and assigned_elsewhere(task, viewer)
 
     def get_not_listed(self, task):
         """True for a row made from the viewer's own claim, because the board no
@@ -373,6 +402,8 @@ class TaskListView(APIView):
         return super().get_permissions()
 
     def get(self, request):
+        rows = board_tasks()
+        claim_days = release_expired([item_id(row) for row in rows])
         tasks = list(Task.objects.filter(active=True).select_related("certificate", "event"))
         holders = holders_of(tasks)
         # A past event's step stays only for the people who took it.
@@ -389,8 +420,8 @@ class TaskListView(APIView):
         local = TaskSerializer(tasks, many=True, context={
             "request": request,
             "holders": holders,
+            "claim_days": claim_days,
         }).data
-        rows = board_tasks()
         # The board lists open items only. A claim of this viewer's whose item is no
         # longer listed (the holder closed it on the board) keeps a row, before the
         # listed ones (it waits for their press), so the finish can be proven; nobody else's claim ever does.
@@ -400,6 +431,7 @@ class TaskListView(APIView):
         board = BoardTaskSerializer(extra + rows, many=True, context={
             "viewer": request.user,
             "board_claims": {**claims, **{c.item: c for c in unlisted}},
+            "claim_days": claim_days,
             "board_points": PointsRule.current() if (rows or extra) else None,
         }).data
         return Response({
@@ -476,6 +508,7 @@ class TaskClaimView(APIView):
     permission_classes = [IsAuthenticated]
 
     def post(self, request, pk):
+        release_expired()
         with transaction.atomic():
             # The lock is on the task: whoever asks next waits for this count.
             # (A database without row locks, SQLite, ignores it; Postgres,

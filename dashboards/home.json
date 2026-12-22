@@ -5,7 +5,7 @@
     {"id": "cert-requests-waiting", "sidebar": true, "title": "Certificate requests", "section": "dashboard/cert_requests_waiting.html"},
     {"id": "do-this-next", "w": 7, "band": "next", "band_title": "Do this next", "band_sub": "and what it earns you", "band_title_in_card": true, "title": "Do this next", "section": "dashboard/next.html", "skeleton": "tasks"},
     {"id": "certificates", "w": 5, "band": "next", "title": "Your certificates", "section": "dashboard/certificates.html", "skeleton": "certificates"},
-    {"id": "cases", "w": 7, "band": "cases", "band_title": "Cases that need a voice", "band_sub": "from the cases database, and who works them with you", "title": "Cases that need a voice", "section": "dashboard/cases.html", "requires": "VOLKIT_CASES_URL", "skeleton": "cases"},
+    {"id": "cases", "w": 7, "band": "cases", "band_title": "Cases that need a voice", "band_sub": "from the cases database", "title": "Cases that need a voice", "section": "dashboard/cases.html", "requires": "VOLKIT_CASES_URL", "skeleton": "cases"},
     {"id": "team", "w": 5, "band": "cases", "title": "Your team", "section": "dashboard/team.html", "requires": "VOLKIT_TASK_BOARD_URL", "skeleton": "team"},
     {"id": "my-cases", "w": 12, "band": "cases", "title": "Cases you follow", "tag": "rtv-my-cases", "app": "cases", "script": "embed/my-cases.js"},
     {"id": "amplify-posts", "w": 7, "band": "amplify", "band_title": "Amplify", "band_sub": "the link and the facts — you write your own words", "title": "Posts you can share", "section": "dashboard/amplify_posts.html", "skeleton": "posts"},

@@ -704,6 +704,8 @@ volkit-cases { display: grid; gap: var(--theme-space-8); align-content: start; }
    range between them. The two buttons have the quiet look of the other text
    buttons, and a finger's height. A button that cannot be pressed is muted and
    does not answer the pointer. */
+.cases-none { margin: 0; color: var(--theme-muted); }
+.cases-none[hidden], .cases-pager[hidden] { display: none; }
 .cases-pager { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--theme-space-8) var(--theme-space-12); }
 .cases-range { flex: 1 1 auto; text-align: center; font: var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink-2); font-variant-numeric: tabular-nums; }
 .cases-page-btn { min-height: var(--theme-space-44); font: var(--theme-weight-bold) var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-accent-deep); background: transparent; border: var(--theme-hairline) solid var(--theme-border-strong); border-radius: var(--theme-radius); padding: var(--theme-space-8) var(--theme-space-16); cursor: pointer; }
@@ -896,6 +898,9 @@ volkit-team { display: grid; gap: var(--theme-space-12); }
 .act-group { display: grid; gap: var(--theme-space-8); }
 .act-group + .act-group { margin-top: var(--theme-space-16); }
 .act-group-heading { margin: 0; font: var(--theme-weight-bold) var(--theme-size-label)/var(--theme-leading-tight) var(--theme-font-body); color: var(--theme-muted); text-transform: uppercase; letter-spacing: var(--theme-track-eyebrow); }
+.act-more { justify-self: start; font: var(--theme-size-nav)/var(--theme-leading) var(--theme-font-body); color: var(--theme-accent-deep); background: none; border: 0; padding: 0; cursor: pointer; }
+.act-more:hover { text-decoration: underline; }
+.act-more:focus-visible { outline: var(--theme-focus-ring) solid var(--theme-accent); outline-offset: var(--theme-space-2); }
 .act-list { display: grid; margin: 0; padding: 0; list-style: none; gap: var(--theme-space-8); }
 /* One entry of the person's own list: the date on the left, what they did in
    the middle, and the kind of thing it was on the right. A grid, so the dates
@@ -1059,6 +1064,8 @@ a.act-title:hover { text-decoration: underline; }
 /* The "Upcoming events" card: a heading row, then the events to come, one under
    the other. Each is what it is, when it starts, who speaks, and where to go. */
 .events-inner { display: grid; gap: var(--theme-space-12); }
+.events-list + .vk-list-rest .events-item:first-child { margin-top: var(--theme-space-12); }
+.events-more { justify-self: start; }
 .events-list { display: grid; gap: var(--theme-space-12); margin: 0; padding: 0; list-style: none; }
 .events-item { display: grid; gap: var(--theme-space-4); padding: var(--theme-space-16); border: var(--theme-hairline) solid var(--theme-tan-hairline); border-radius: var(--theme-radius-card); min-width: 0; }
 .events-title { margin: 0; font: var(--theme-weight-bold) var(--theme-size-row)/var(--theme-leading-tight) var(--theme-font-body); overflow-wrap: break-word; }
@@ -1104,6 +1111,15 @@ a.act-title:hover { text-decoration: underline; }
 .projects-head { display: flex; align-items: baseline; gap: var(--theme-space-10); flex-wrap: wrap; }
 .projects-heading { margin: 0; font: var(--theme-weight-bold) var(--theme-size-section)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-tight); }
 .projects-sub { font: var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
+.source-note { margin: 0; font: var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
+.act-problem { margin: 0; font: var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
+.app-down { display: none; }
+[hidden] + .app-down, :not(:defined) + .app-down { display: block; }
+/* Signed out of the cases app: the line to sign in stands for the component. */
+.cases-signed-out rtv-my-cases { display: none; }
+.team-note { margin: var(--theme-space-8) 0 0; font: var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
+.source-down { color: var(--theme-cases-warn); }
+.projects-empty { margin: var(--theme-space-12) 0 0; color: var(--theme-muted); }
 .projects-list { list-style: none; margin: var(--theme-space-12) 0 0; padding: 0; display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--theme-space-12) var(--theme-space-24); }
 .projects-item { display: grid; gap: var(--theme-space-2); align-content: start; }
 .projects-link { font: var(--theme-weight-bold) var(--theme-size-body)/var(--theme-leading) var(--theme-font-body); color: var(--theme-accent-deep); text-decoration: none; justify-self: start; }

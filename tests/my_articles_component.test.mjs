@@ -82,10 +82,22 @@ test('with nothing to show the card and its heading stay, with one quiet line', 
 });
 
 test('when Ghost cannot be read the section stays and says so', async () => {
-  const { host, section } = await mount(new Error('404'));
+  const { host, section } = await mount(new Error('http 503'));
   assert.equal(host.hidden, false);
-  assert.equal(host.children[0].textContent, 'Nothing here yet.');
+  assert.equal(host.children[0].textContent, 'This list can\u2019t be loaded right now.');
   assert.equal(section.hidden, false);
+});
+
+test('no Ghost author and Ghost not set up are each said', async () => {
+  const none = await mount({ no_author: true });
+  assert.match(none.host.children[0].textContent, /No Ghost author uses your email/);
+  const unset = await mount(new Error('http 404'));
+  assert.equal(unset.host.children[0].textContent, 'Ghost is not set up on this site yet.');
+});
+
+test('a link under the list opens all the posts in Ghost', async () => {
+  const { host } = await mount(POSTS);
+  assert.equal(host.children[1].children[0].href, 'https://ghost.example/ghost/#/posts');
 });
 
 test('the file builds nothing from strings', () => {
