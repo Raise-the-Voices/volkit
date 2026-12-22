@@ -106,7 +106,9 @@ class AskDetailView(AsksMixin, APIView):
         return super().get_permissions()
 
     def get(self, request, pk):
-        ask = get_object_or_404(CompanyAsk, pk=pk)
+        # One not offered is the editors' alone.
+        shown = CompanyAsk.objects.all() if request.user.is_staff else CompanyAsk.objects.filter(active=True)
+        ask = get_object_or_404(shown, pk=pk)
         context = self.ask_context(request, [ask])
         return Response(CompanyAskSerializer(ask, context=context).data)
 
