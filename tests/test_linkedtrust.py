@@ -2,6 +2,8 @@
 back, and what is never sent. Nothing here reaches a network: tests/linkedtrust_fake.py
 stands in for LinkedTrust."""
 
+from types import SimpleNamespace
+
 import io
 import json
 import logging
@@ -240,3 +242,21 @@ def test_a_message_is_cut_to_200_characters(settings):
     settings.VOLKIT_LINKEDTRUST_CLIENT_SECRET = CLIENT_SECRET
     assert len(str(linkedtrust.LinkedTrustError("x" * 500))) == 200
     assert CLIENT_SECRET not in str(linkedtrust.LinkedTrustError(f"a {CLIENT_SECRET} b"))
+
+
+def test_a_claim_that_cannot_be_read_back_is_deleted(monkeypatch):
+    deleted = []
+    monkeypatch.setattr(linkedtrust, "on", lambda: True)
+    monkeypatch.setattr(linkedtrust, "_words", lambda asked: ("o", "s"))
+    monkeypatch.setattr(linkedtrust, "person_uri", lambda user: "https://lt.example/user/1")
+    monkeypatch.setattr(linkedtrust, "_call", lambda *a, **k: (201, {}))
+    monkeypatch.setattr(linkedtrust, "_created_id", lambda data: 7)
+    monkeypatch.setattr(linkedtrust, "_delete", deleted.append)
+
+    def unreadable(claim_id):
+        raise linkedtrust.LinkedTrustError("no")
+
+    monkeypatch.setattr(linkedtrust, "_has_proof", unreadable)
+    with pytest.raises(linkedtrust.LinkedTrustError):
+        linkedtrust.publish(SimpleNamespace(user=None), "https://here.example")
+    assert deleted == [7]
