@@ -8,15 +8,15 @@ unset or cannot be read.
 {% endcomment %}
 {% if active_projects %}
 <section class="card projects-section" data-card="{{ card.id }}" data-w="{{ card.w }}" aria-labelledby="projects-heading">
-  <div class="resources-head">
-    <h2 class="resources-heading" id="projects-heading">Active projects</h2>
-    <span class="resources-sub">where the open work is</span>
+  <div class="projects-head">
+    <h2 class="projects-heading" id="projects-heading">Active projects</h2>
+    <span class="projects-sub">where the open work is</span>
   </div>
-  <ul class="resources-list">
+  <ul class="projects-list">
     {% for p in active_projects %}
-    <li class="resources-item">
-      {% if board_url %}<a class="resources-link" href="{{ board_url }}" target="_blank" rel="noopener noreferrer">{{ p.name }}</a>{% else %}<span class="resources-link">{{ p.name }}</span>{% endif %}
-      <span class="resources-note">{{ p.open }} open item{{ p.open|pluralize }}</span>
+    <li class="projects-item">
+      {% if board_url %}<a class="projects-link" href="{{ board_url }}" target="_blank" rel="noopener noreferrer">{{ p.name }}</a>{% else %}<span class="projects-link">{{ p.name }}</span>{% endif %}
+      <span class="projects-note">{{ p.open }} open item{{ p.open|pluralize }}</span>
     </li>
     {% endfor %}
   </ul>
