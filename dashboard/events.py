@@ -20,9 +20,9 @@ from . import event_steps
 from .models import Event, Task, TaskClaim
 from .security import IsEditor
 
-# How many events the list holds: five unless the card asks for another number,
-# and never more than twenty.
-DEFAULT_LIMIT = 5
+# How many events the list holds: twenty unless the card asks for fewer, and
+# never more. The card shows five and opens the rest on request.
+DEFAULT_LIMIT = 20
 MAX_LIMIT = 20
 
 

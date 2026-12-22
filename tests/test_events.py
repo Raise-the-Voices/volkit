@@ -117,11 +117,11 @@ def test_the_list_is_soonest_first(client, person):
     assert [e["title"] for e in client.get(LIST).json()["events"]] == ["a", "b", "c"]
 
 
-def test_the_list_is_five_events_unless_asked_for_another_number(client, person):
+def test_the_list_holds_the_events_behind_read_more_unless_asked_for_fewer(client, person):
     for n in range(8):
         make(f"e{n}", days=n + 1)
     client.force_login(person)
-    assert len(client.get(LIST).json()["events"]) == 5
+    assert len(client.get(LIST).json()["events"]) == 8
     assert len(client.get(LIST + "?limit=2").json()["events"]) == 2
 
 
@@ -131,7 +131,7 @@ def test_the_list_is_never_more_than_twenty(client, person):
     client.force_login(person)
     assert len(client.get(LIST + "?limit=500").json()["events"]) == 20
     assert len(client.get(LIST + "?limit=0").json()["events"]) == 1
-    assert len(client.get(LIST + "?limit=many").json()["events"]) == 5
+    assert len(client.get(LIST + "?limit=many").json()["events"]) == 20
 
 
 def test_an_editor_is_told_they_may_edit(client, editor):

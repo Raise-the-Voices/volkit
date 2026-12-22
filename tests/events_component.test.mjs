@@ -380,3 +380,16 @@ test('an editor has no button when the server says no step can be made', async (
   const { host } = await mountWriting({ events: [{ ...EVENT, has_steps: true, can_make_steps: false, steps: STEPS }], can_edit: true });
   assert.equal(host.querySelectorAll('[data-events-steps-make]').length, 0);
 });
+
+test('five events show, and the rest open on one press', async () => {
+  const events = Array.from({ length: 7 }, (_, i) => ({ ...EVENT, id: i + 1 }));
+  const { host } = await mount({ events, can_edit: false });
+  assert.equal(host.querySelectorAll('.events-item').length, 7);
+  assert.equal(host.querySelector('.vk-list-rest').querySelectorAll('.events-item').length, 2);
+  assert.equal(host.querySelector('.events-more').textContent, 'Read more (2 more)');
+});
+
+test('five or fewer have no button', async () => {
+  const { host } = await mount({ events: [EVENT], can_edit: false });
+  assert.equal(host.querySelectorAll('.events-more').length, 0);
+});

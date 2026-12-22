@@ -1055,6 +1055,8 @@ a.act-title:hover { text-decoration: underline; }
 /* The "Upcoming events" card: a heading row, then the events to come, one under
    the other. Each is what it is, when it starts, who speaks, and where to go. */
 .events-inner { display: grid; gap: var(--theme-space-12); }
+.events-list + .vk-list-rest .events-item:first-child { margin-top: var(--theme-space-12); }
+.events-more { justify-self: start; }
 .events-list { display: grid; gap: var(--theme-space-12); margin: 0; padding: 0; list-style: none; }
 .events-item { display: grid; gap: var(--theme-space-4); padding: var(--theme-space-16); border: var(--theme-hairline) solid var(--theme-tan-hairline); border-radius: var(--theme-radius-card); min-width: 0; }
 .events-title { margin: 0; font: var(--theme-weight-bold) var(--theme-size-row)/var(--theme-leading-tight) var(--theme-font-body); overflow-wrap: break-word; }
