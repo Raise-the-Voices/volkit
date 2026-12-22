@@ -18,7 +18,7 @@ from .projects import active_projects
 from .cards import cards_for, load_dashboard
 from .cases import stale_cases
 from .certificates import certificate_progress, certificates, open_requests
-from .models import (CERT_LINK_MAX, LEVEL_LABELS, App, CertificateRequest, CompanyAsk,
+from .models import (BoardClaim, CERT_LINK_MAX, LEVEL_LABELS, App, CertificateRequest, CompanyAsk,
                      OnboardingState, PostShare, ShareablePost, Task, TaskClaim)
 from .net import url_host, url_origin
 from .onboarding import onboarding
@@ -107,7 +107,10 @@ def dashboard(request, dashboard="home"):
         # they can add one; a volunteer sees it only when there is something to do.
         # "Something to do" is either list: the board's tasks or this app's own.
         "can_edit_tasks": request.user.is_staff,
-        "has_tasks": Task.objects.filter(active=True).exists() or bool(task_views.board_tasks()),
+        "has_tasks": Task.objects.filter(active=True).exists() or bool(task_views.board_tasks())
+        # A claim waiting for "I finished it": the board may have closed its item.
+        or (task_views.board_is_on()
+            and BoardClaim.objects.filter(user=request.user, done_at__isnull=True).exists()),
         # The Amplify section: the same shape, with the posts there are to share.
         "can_edit_posts": request.user.is_staff,
         "post_count": amplify.waiting(),

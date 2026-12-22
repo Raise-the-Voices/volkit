@@ -5,6 +5,7 @@ import urllib.error
 from unittest import mock
 
 import pytest
+from django.core.cache import cache
 from django.test import override_settings
 from django.utils import timezone
 
@@ -365,3 +366,14 @@ def test_nobody_lets_go_of_someone_else_s_claim(client, person, other, board):
 def test_letting_go_of_nothing_is_404(client, person, board):
     client.force_login(person)
     assert release(client, 9999).status_code == 404
+
+
+def test_the_section_stays_for_a_claim_the_board_no_longer_lists(client, person, board):
+    """Nothing else to show: the holder still needs "I finished it"."""
+    client.force_login(person)
+    for step in client.get("/api/me/onboarding/").json()["steps"]:
+        client.post("/api/me/onboarding/", {"step": step["id"], "done": True}, **JSON)
+    claim(client)
+    board.open_rows = []
+    cache.clear()
+    assert "<volkit-do-this-next" in client.get("/").content.decode()
