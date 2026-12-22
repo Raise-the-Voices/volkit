@@ -95,6 +95,10 @@
         // 404 is nothing to list; any other failure is said as one.
         function fail(error) {
           if (error && error.message === 'http 404') return leave();
+          if (error && error.message === 'http 403') {
+            return kit.empty(host, 'These are found by your email, and it is not verified yet. '
+              + 'Verify it with LinkedTrust, then sign out and in again.');
+          }
           kit.empty(host, 'This list can\u2019t be loaded right now.');
         }
         kit.getJSON(host, '/api' + path).then(function (items) {

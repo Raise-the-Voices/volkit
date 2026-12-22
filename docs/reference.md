@@ -353,6 +353,13 @@ Emails in `VOLKIT_ADMIN_EMAILS` are admins here from their first sign-in. From a
 server: `manage.py add_people a@example.org --admin`. The command also takes `--dry-run`
 (say what would happen, change nothing), `--no-crm` and `--no-board`.
 
+## Why something is missing
+
+Nothing goes without a word. `GET /api/team/` adds `unverified` (the team is found by email, and
+it is not verified, so it is not looked up) and `add_closed` (an editor, but adding is not set
+up); the card says each. The nav names no team on an unverified email. `/api/articles/mine/`
+answers 403 for an unverified email, and the card says to verify it.
+
 ## Add a member to the team (editors)
 
 An editor on the **Your team** card presses **Add a member**, types an email address — and a

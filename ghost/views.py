@@ -5,6 +5,7 @@ import logging
 
 from django.http import Http404
 from django.urls import path
+from rest_framework.exceptions import PermissionDenied
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -59,7 +60,8 @@ class MyArticles(APIView):
     def get(self, request):
         if not email_verified(request):
             log.warning("articles/mine: %s refused, email not verified at sign-in", request.user.pk)
-            raise Http404
+            # 403, not 404: the card says why the list is missing.
+            raise PermissionDenied("Your email is not verified.")
         return answer(lambda: client.my_posts(request.user.email, limit_of(request, 5, 10)))
 
 

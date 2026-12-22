@@ -89,7 +89,8 @@ From baobab, as checks on a diff:
 - **No shared code between pieces.** `embed/kit.js` is copied, not imported.
 - **Unset setting means off**, never an error: the card stays and says it is not set up.
 - **Say which.** A card on an outside source tells apart nothing to show, not set up and
-  cannot be reached. A failed read is never drawn as an empty list.
+  cannot be reached. A failed read is never drawn as an empty list. Anything that is left off
+  says why (an unverified email, a write that is not set up), so nobody is lost or misled.
 - **Sign-in** with `django-linkedtrust-auth`. No password path, no token where page JavaScript
   can read it. Link to an existing account by email only when verified and unique.
 - **No section leaves the page.** A card with nothing to show, or whose source is down,

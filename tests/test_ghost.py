@@ -187,7 +187,7 @@ def test_my_articles_are_a_503_while_ghost_is_down(client, person):
 def test_my_articles_need_a_verified_email(client, person):
     with mock.patch("ghost.client._get") as get:
         client.force_login(person)
-        assert client.get("/api/articles/mine/").status_code == 404
+        assert client.get("/api/articles/mine/").status_code == 403
     get.assert_not_called()
 
 

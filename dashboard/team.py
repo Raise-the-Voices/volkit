@@ -309,6 +309,11 @@ class TeamView(APIView):
             # and nowhere else: the server is the gate, and the button in the
             # card is a convenience.
             "can_edit": request.user.is_staff and write_open(),
+            # Why something is missing, so the card can say it: the team is not
+            # looked up without a verified email, and an editor has no way to
+            # add while the write is not set up.
+            "unverified": not email_verified(request),
+            "add_closed": request.user.is_staff and not write_open(),
         })
 
 

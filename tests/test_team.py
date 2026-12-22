@@ -586,3 +586,20 @@ def test_a_board_that_cannot_be_read_is_a_503_not_an_empty_team(client, started,
         assert client.get("/api/team/").status_code == 503
         assert client.get("/api/team/").status_code == 503
     assert asked.call_count == 1
+
+
+def test_the_bar_names_no_team_on_an_unverified_email(client, person, settings):
+    settings.VOLKIT_TASK_BOARD_URL = "https://board.example"
+    client.force_login(person)
+    with mock.patch("dashboard.nav.team_for", return_value={"name": "Sudan", "members": []}) as asked:
+        assert "team" not in client.get("/api/nav/").json()["me"]
+    assert not asked.called
+
+
+def test_the_answer_says_why_something_is_missing(client, person, settings):
+    settings.VOLKIT_TASK_BOARD_URL = ""
+    person.is_staff = True
+    person.save()
+    client.force_login(person)
+    data = client.get("/api/team/").json()
+    assert data["unverified"] is True and data["add_closed"] is True
