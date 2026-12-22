@@ -12,9 +12,12 @@ import subprocess
 from pathlib import Path
 
 import pytest
+from unittest import mock
+from django.core.cache import cache
 from django.test import override_settings
 
 from dashboard import views
+from dashboard.cases import stale_cases
 
 ROOT = Path(__file__).resolve().parents[1]
 STATIC = ROOT / "dashboard" / "static"
@@ -405,3 +408,12 @@ def test_the_card_keeps_the_list_and_the_pager_together_at_the_top():
     css = (STATIC / "dashboard.css").read_text()
     card = [d for s, d in rules(css) if s == "volkit-cases"][0]
     assert "align-content: start" in card, "the list and the pager can spread apart"
+
+
+def test_a_dead_cases_app_is_asked_once_not_on_every_page(settings):
+    cache.clear()
+    settings.VOLKIT_CASES_URL = "https://cases.down.example"
+    with mock.patch("urllib.request.urlopen", side_effect=OSError("down")) as asked:
+        assert stale_cases() == []
+        assert stale_cases() == []
+    assert asked.call_count == 1
