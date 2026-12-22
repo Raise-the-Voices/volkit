@@ -257,7 +257,7 @@ def team_for(email, now=None):
     The clock is the server's, and it is asked for here, once the roster has
     come back from the cache: a date that was worked out before the roster was
     cached would go by while the roster was still held."""
-    if not settings.VOLKIT_TASK_BOARD_URL:
+    if not settings.VOLKIT_TASK_BOARD_URL or not email:
         return None
     if now is None:
         now = datetime.now(timezone.utc)
