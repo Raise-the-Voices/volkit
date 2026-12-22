@@ -1,0 +1,10 @@
+{% comment %}
+A card that is not set up on this site: its setting is unset, or its app is not under
+Apps. It keeps its place and its name, and says so. No component, no request.
+{% endcomment %}
+<section class="card off-card" data-card="{{ card.id }}"{% if card.w %} data-w="{{ card.w }}"{% endif %} aria-labelledby="{{ card.id }}-off-title">
+  <div class="card-header">
+    <h2 class="card-title" id="{{ card.id }}-off-title">{{ card.title }}</h2>
+  </div>
+  <p class="source-note">Not set up on this site yet.</p>
+</section>

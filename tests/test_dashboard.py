@@ -4,7 +4,10 @@ import json
 import re
 from pathlib import Path
 
+from unittest import mock
+
 import pytest
+from django.core.cache import cache
 
 from dashboard import cards, views
 from dashboard.models import App
@@ -277,7 +280,8 @@ def test_a_card_with_nothing_to_show_stays_on_the_page(client, started, settings
     for card in ("do-this-next", "certificates", "team", "amplify-posts", "events",
                  "activity-news", "activity-mine", "projects"):
         assert f'data-card="{card}"' in page, card
-    assert "No open work on the projects right now." in page
+    # A board with no project named is not set up, and says that, not "no work".
+    assert "The task board is not set up on this site yet." in page
 
 
 def test_a_card_with_something_to_show_is_on_the_page(client, started, monkeypatch, settings):
@@ -406,3 +410,14 @@ def test_the_superuser_password_has_rules():
 
 def test_hsts_is_off_unless_asked(settings):
     assert settings.SECURE_HSTS_SECONDS == 0
+
+
+def test_a_board_that_cannot_be_read_is_said_and_not_shown_as_empty(client, started, settings):
+    cache.clear()
+    settings.VOLKIT_TASK_BOARD_URL = "https://board.example"
+    settings.VOLKIT_TASK_BOARD_PROJECT = "1"
+    client.force_login(started)
+    with mock.patch("urllib.request.urlopen", side_effect=OSError("down")):
+        page = client.get("/").content.decode()
+    assert "so its tasks may be missing" in page and 'data-board="down"' in page
+    assert "No open work on the projects right now." not in page

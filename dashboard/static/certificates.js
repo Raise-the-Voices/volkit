@@ -117,8 +117,7 @@
         }
         host.paint();
       }).catch(function () {
-        // The answer was not read. The card says there is nothing to show: it is not shown broken.
-        host.hide();
+        host.hide('Your certificates can\u2019t be loaded right now.');
       });
     }
 
@@ -420,9 +419,9 @@
     }
 
     // Nothing to show: the card stays, and says so in one quiet line.
-    hide() {
+    hide(message) {
       if (this.kit) {
-        this.kit.empty(this, 'No certificates started yet.');
+        this.kit.empty(this, message || 'No certificates started yet.');
       } else {
         this.replaceChildren();
       }

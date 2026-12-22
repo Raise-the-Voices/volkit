@@ -31,21 +31,21 @@ def test_team_articles_for_anyone_signed_in(client, person):
 
 
 @override_settings(**GHOST)
-def test_ghost_down_hides_the_card(client, person):
+def test_ghost_down_is_a_503(client, person):
     from django.core.cache import cache
     cache.clear()
     with mock.patch("ghost.client._get", side_effect=OSError):
         client.force_login(person)
-        assert client.get("/api/articles/team/").status_code == 404
+        assert client.get("/api/articles/team/").status_code == 503
 
 
 @override_settings(**GHOST)
-def test_an_answer_we_cannot_read_hides_the_card(client, person):
+def test_an_answer_we_cannot_read_is_a_503(client, person):
     from django.core.cache import cache
     cache.clear()
     with mock.patch("ghost.client._get", side_effect=ValueError):
         client.force_login(person)
-        assert client.get("/api/articles/team/").status_code == 404
+        assert client.get("/api/articles/team/").status_code == 503
 
 
 @override_settings(**GHOST)
@@ -137,7 +137,7 @@ def test_the_answer_is_trimmed_to_the_limit_with_drafts_kept_first(client, perso
 
 @pytest.mark.parametrize("failing", [0, 1])
 @override_settings(**ADMIN)
-def test_either_post_read_failing_is_a_404_with_no_half_answer(client, person, failing):
+def test_either_post_read_failing_is_a_503_with_no_half_answer(client, person, failing):
     reads = []
 
     def answer(path, params, auth=None):
@@ -151,7 +151,7 @@ def test_either_post_read_failing_is_a_404_with_no_half_answer(client, person, f
         client.force_login(person)
         verified(client)
         r = client.get("/api/articles/mine/")
-    assert r.status_code == 404
+    assert r.status_code == 503
 
 
 @override_settings(**ADMIN)
@@ -176,11 +176,11 @@ def test_my_articles_are_a_404_while_ghost_is_unset(client, person):
 
 
 @override_settings(**ADMIN)
-def test_my_articles_are_a_404_while_ghost_is_down(client, person):
+def test_my_articles_are_a_503_while_ghost_is_down(client, person):
     with mock.patch("ghost.client._get", side_effect=OSError):
         client.force_login(person)
         verified(client)
-        assert client.get("/api/articles/mine/").status_code == 404
+        assert client.get("/api/articles/mine/").status_code == 503
 
 
 @override_settings(VOLKIT_GHOST_URL="https://ghost.example", VOLKIT_GHOST_ADMIN_KEY="abc:" + "00" * 32)
@@ -194,13 +194,13 @@ def test_my_articles_need_a_verified_email(client, person):
 def test_home_shows_volkit_cards_and_cases_only_when_set(client, started):
     client.force_login(started)
     page = client.get("/").content
-    assert b"Cases that need a voice" not in page
+    assert b"<volkit-cases" not in page  # no cases app set: the card says so
+    assert b'data-card="cases"' in page and b"Not set up on this site yet." in page
     assert b"embed/volkit" in page
     assert b"<volkit-team-articles" not in page  # the News column says the same
     assert b"<volkit-my-articles" not in page  # the card needs the Admin key
-    assert b"Your articles" not in page
     with override_settings(VOLKIT_CASES_URL="https://cases.example"):
-        assert b"Cases that need a voice" in client.get("/").content
+        assert b"<volkit-cases" in client.get("/").content
     with override_settings(**ADMIN):
         page = client.get("/").content
     assert b"<volkit-my-articles" in page and b"Your articles" in page

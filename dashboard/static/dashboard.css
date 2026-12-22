@@ -1100,6 +1100,9 @@ a.act-title:hover { text-decoration: underline; }
 .projects-head { display: flex; align-items: baseline; gap: var(--theme-space-10); flex-wrap: wrap; }
 .projects-heading { margin: 0; font: var(--theme-weight-bold) var(--theme-size-section)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-tight); }
 .projects-sub { font: var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
+.source-note { margin: 0; font: var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
+.act-problem { margin: 0; font: var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
+.source-down { color: var(--theme-cases-warn); }
 .projects-empty { margin: var(--theme-space-12) 0 0; color: var(--theme-muted); }
 .projects-list { list-style: none; margin: var(--theme-space-12) 0 0; padding: 0; display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--theme-space-12) var(--theme-space-24); }
 .projects-item { display: grid; gap: var(--theme-space-2); align-content: start; }

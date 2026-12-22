@@ -68,7 +68,7 @@ def entries_from_posts(posts):
 class NewsView(APIView):
     """The site's published posts, for anyone signed in.
 
-    Ghost unset, or down, answers 404 and the card hides. Nothing else is
+    Ghost unset answers 404 and Ghost down 503, so the card can say which. Nothing else is
     swallowed: a mistake in this app's own code is not a missing Ghost."""
 
     permission_classes = [IsAuthenticated]
@@ -79,8 +79,10 @@ class NewsView(APIView):
             posts = client.team_posts(limit)
         except (OSError, ValueError, KeyError):
             log.exception("news: the ghost read failed")
-            raise Http404
+            return Response({"detail": "Ghost cannot be read."}, status=503)
         if posts is None:
+            if client.content_down():
+                return Response({"detail": "Ghost cannot be read."}, status=503)
             raise Http404
         return Response({"entries": entries_from_posts(posts)})
 

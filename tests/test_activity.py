@@ -162,12 +162,14 @@ def test_a_post_without_a_time_is_left_out(client, person):
 
 
 @override_settings(**GHOST)
-def test_ghost_down_hides_the_news_card(client, person):
+def test_ghost_down_is_said_and_not_read_as_unset(client, person):
     from django.core.cache import cache
     cache.clear()
     with mock.patch("ghost.client._get", side_effect=OSError):
         client.force_login(person)
-        assert client.get(NEWS).status_code == 404
+        assert client.get(NEWS).status_code == 503
+        # Kept as failed for 30 seconds: still "down", not "not set up".
+        assert client.get(NEWS).status_code == 503
 
 
 @override_settings(**GHOST)

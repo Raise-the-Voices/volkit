@@ -12,6 +12,8 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 
 
+from ghost import client as ghost_client
+
 from . import amplify, linkedtrust
 from .projects import active_projects
 from .cards import cards_for, load_dashboard
@@ -23,7 +25,8 @@ from .expiry import held_until, release_expired
 from .onboarding import onboarding
 from .people import BATCH_LIMIT, EXACT_EMAIL, add_person, board_on, crm_on, handoff_message, parse_emails
 from .session import name_of
-from .tasks import board_url, past_due, standing
+from .board import board_down
+from .tasks import board_is_on, board_url, past_due, standing
 
 
 def home(request):
@@ -65,7 +68,12 @@ def dashboard(request, dashboard="home"):
     apps = {a.slug: a for a in App.objects.order_by("name")}
     allowed = {url_origin(a.embed_url) for a in apps.values() if a.embed_url}
     side, cards, app_cards, scripts = cards_for(spec, dashboard, apps, allowed)
+    # What the board and Ghost said on this request, so a card can tell "nothing"
+    # from "not set up" and from "cannot be reached". These two read first.
+    projects, posts = active_projects(), amplify.waiting()
     return render(request, "dashboard/dashboard.html", {
+        "board_off": not board_is_on(), "board_down": board_down(),
+        "ghost_down": ghost_client.content_down(),
         "dashboard": dashboard, "title": spec.get("title", dashboard),
         "cards": cards, "side_cards": side, "scripts": scripts,
         # The apps' own components that sit inside a section, each one found by
@@ -76,12 +84,12 @@ def dashboard(request, dashboard="home"):
         "can_edit_tasks": request.user.is_staff,
         # The Amplify section: the posts there are to share, for its count.
         "can_edit_posts": request.user.is_staff,
-        "post_count": amplify.waiting(),
+        "post_count": posts,
         # The "Upcoming events" card.
         "can_edit_events": request.user.is_staff,
         # The "Active projects" card: the board's projects with open work, from
         # the read "Do this next" already makes.
-        "active_projects": active_projects(),
+        "active_projects": projects,
         "board_url": board_url(),
         # What the staff have to do: the asks for a certificate nobody has issued.
         # Read for the staff only, so a volunteer's page makes no such query and

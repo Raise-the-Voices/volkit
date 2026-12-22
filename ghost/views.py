@@ -1,5 +1,5 @@
 """/api/articles/...: the Ghost site's posts, for anyone signed in.
-Unset keys or a Ghost error answer 404, and the card hides."""
+Unset keys answer 404 and a Ghost error 503, so the card can say which."""
 
 import logging
 
@@ -23,16 +23,21 @@ def limit_of(request, default, most):
         return default
 
 
-def answer(fetch):
-    """The posts, or 404: Ghost unset, down, or answering something we cannot read.
+def down():
+    return Response({"detail": "Ghost cannot be read."}, status=503)
 
-    Only those hide the card. A mistake in our own code is not swallowed."""
+
+def answer(fetch):
+    """The posts; 404 when Ghost is unset; 503 when it is down or answers
+    something we cannot read. A mistake in our own code is not swallowed."""
     try:
         posts = fetch()
     except (OSError, ValueError, KeyError):
         log.exception("ghost read failed")
-        raise Http404
+        return down()
     if posts is None:
+        if client.content_down():
+            return down()
         raise Http404
     return Response(posts)
 

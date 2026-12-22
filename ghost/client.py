@@ -48,6 +48,11 @@ def _content(params):
     return posts
 
 
+def content_down():
+    """Whether a read of the Content API failed in the last 30 seconds."""
+    return bool(cache.get(CONTENT_FAILED_KEY))
+
+
 def team_posts(limit):
     """The newest published posts: [{title, url, published_at}]."""
     if not (settings.VOLKIT_GHOST_URL and settings.VOLKIT_GHOST_CONTENT_KEY):

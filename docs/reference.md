@@ -284,8 +284,8 @@ the name at the level the case publishes it (a case whose level is blank publish
 full name, as the public case page does), a disclosed location, no location where the case
 withholds one. VolKit copies nothing and masks nothing twice — the row is built key by key, so a field the cases
 app sends that is not one of the seven is dropped. The read is `GET /api/persons/attention/`
-on the cases app, named by `VOLKIT_CASES_URL`; unset, unreachable, slow or answering
-something unreadable, the list is empty and the card says so. A card with nothing to show stays on the page.
+on the cases app, named by `VOLKIT_CASES_URL`; unset, the card says it is not set up; unreachable, slow or answering something unreadable,
+`/api/cases/` answers 503 and the card says the cases cannot be loaded. It never reads as an empty list.
 
 The list shows six cases at a time, with "Previous", the range ("7–12 of 165") and "Next"
 under it, right under the last row; the pager moves a little when pages differ in height. The page the person is on is kept in
@@ -327,7 +327,7 @@ components. Each of those components reads its own backend and says what it foun
 event on the page; the browser puts the lists together. No app's backend calls another's:
 VolKit never asks the cases app what it has, and the cases app never asks VolKit.
 
-Ghost unset or down means no news: the column stays and says so.
+Ghost unset (`/api/news/` 404) and Ghost down (503) each leave the column in place, saying which.
 
 The whole feed has a page of its own, `/d/activity/`, and "See everything →" points at it.
 

@@ -399,6 +399,6 @@ def test_a_dead_cases_app_is_asked_once_not_on_every_page(settings):
     cache.clear()
     settings.VOLKIT_CASES_URL = "https://cases.down.example"
     with mock.patch("urllib.request.urlopen", side_effect=OSError("down")) as asked:
-        assert stale_cases() == []
-        assert stale_cases() == []
+        assert stale_cases() is None
+        assert stale_cases() is None
     assert asked.call_count == 1

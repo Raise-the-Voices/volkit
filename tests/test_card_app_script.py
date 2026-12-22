@@ -80,9 +80,10 @@ def test_a_result_on_another_origin_leaves_the_card_out(client, started, tmp_pat
     assert "no component file under Apps" in caplog.text
 
 
-def test_an_app_that_is_not_added_leaves_the_card_out(client, started, tmp_path, monkeypatch, caplog, db):
+def test_an_app_that_is_not_added_leaves_the_card_saying_so(client, started, tmp_path, monkeypatch, caplog, db):
     body = _page(client, started, tmp_path, monkeypatch, _card("embed/my-cases.js")).content.decode()
-    assert 'data-card="mine"' not in body
+    assert 'data-card="mine"' in body and "Not set up on this site yet." in body
+    assert "<rtv-my-cases" not in body
     assert "no app 'cases'" in caplog.text
 
 

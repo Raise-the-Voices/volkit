@@ -186,9 +186,9 @@
         }
         host.paint();
       }).catch(function () {
-        // The cases app is down, or the answer was not read. The card says there is
-        // nothing to show: it is not shown broken.
-        host.hide();
+        // The cases app is down, or the answer was not read: that is not the same
+        // as no cases, and the card says so.
+        host.hide('The cases can\u2019t be loaded right now. Try again later.');
       });
     }
 
@@ -440,9 +440,9 @@
     }
 
     // Nothing to show: the card stays, and says so in one quiet line.
-    hide() {
+    hide(message) {
       if (this.kit) {
-        this.kit.empty(this, 'No cases need a voice right now.');
+        this.kit.empty(this, message || 'No cases need a voice right now.');
       } else {
         this.replaceChildren();
       }

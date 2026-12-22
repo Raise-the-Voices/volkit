@@ -194,22 +194,20 @@ def test_the_most_stale_comes_first(client, person):
 # --- the cases app is not there -------------------------------------------
 
 @override_settings(VOLKIT_CASES_URL=CASES)
-def test_the_cases_app_unreachable_answers_an_empty_list(client, person):
+def test_the_cases_app_unreachable_is_a_503(client, person):
     client.force_login(person)
     with mock.patch("dashboard.cases._fetch", side_effect=OSError):
         r = client.get(LIST)
-    assert r.status_code == 200
-    assert r.json() == {"cases": [], "total": 0}
+    assert r.status_code == 503
 
 
 @override_settings(VOLKIT_CASES_URL=CASES)
-def test_a_timeout_answers_an_empty_list(client, person):
+def test_a_timeout_is_a_503(client, person):
     """A timeout is what urlopen raises when the cases app is too slow."""
     client.force_login(person)
     with mock.patch("urllib.request.urlopen", side_effect=socket.timeout):
         r = client.get(LIST)
-    assert r.status_code == 200
-    assert r.json() == {"cases": [], "total": 0}
+    assert r.status_code == 503
 
 
 @override_settings(VOLKIT_CASES_URL=CASES)
@@ -222,16 +220,15 @@ def test_a_mistake_in_our_own_code_is_not_hidden_as_a_missing_section(client, pe
 
 
 @override_settings(VOLKIT_CASES_URL=CASES)
-def test_the_cases_app_answering_something_else_answers_an_empty_list(client, person):
+def test_the_cases_app_answering_something_else_is_a_503(client, person):
     client.force_login(person)
     with mock.patch("dashboard.cases._fetch", side_effect=ValueError):
         r = client.get(LIST)
-    assert r.status_code == 200
-    assert r.json() == {"cases": [], "total": 0}
+    assert r.status_code == 503
 
 
 @override_settings(VOLKIT_CASES_URL=CASES)
-def test_a_non_200_answers_an_empty_list(client, person):
+def test_a_non_200_is_a_503(client, person):
     """A 500 from the cases app is a response, not a crash."""
     client.force_login(person)
     with mock.patch("urllib.request.urlopen") as open_url:
@@ -239,17 +236,15 @@ def test_a_non_200_answers_an_empty_list(client, person):
             "https://cases.example/api/persons/attention/",
             500, "Server Error", {}, None)
         r = client.get(LIST)
-    assert r.status_code == 200
-    assert r.json() == {"cases": [], "total": 0}
+    assert r.status_code == 503
 
 
 @override_settings(VOLKIT_CASES_URL=CASES)
-def test_bad_json_answers_an_empty_list(client, person):
+def test_bad_json_is_a_503(client, person):
     client.force_login(person)
     with mock.patch("dashboard.cases.json.load", side_effect=ValueError):
         r = client.get(LIST)
-    assert r.status_code == 200
-    assert r.json() == {"cases": [], "total": 0}
+    assert r.status_code == 503
 
 
 @override_settings(VOLKIT_CASES_URL=CASES)
@@ -258,8 +253,7 @@ def test_a_bare_list_is_not_read(client, person):
     client.force_login(person)
     with mock.patch("dashboard.cases._fetch", return_value=[upstream()]):
         r = client.get(LIST)
-    assert r.status_code == 200
-    assert r.json() == {"cases": [], "total": 0}
+    assert r.status_code == 503
 
 
 @override_settings(VOLKIT_CASES_URL=CASES)
@@ -267,8 +261,7 @@ def test_an_answer_without_entries_is_not_read(client, person):
     client.force_login(person)
     with mock.patch("dashboard.cases._fetch", return_value={"cases": []}):
         r = client.get(LIST)
-    assert r.status_code == 200
-    assert r.json() == {"cases": [], "total": 0}
+    assert r.status_code == 503
 
 
 @override_settings(VOLKIT_CASES_URL=CASES)
@@ -276,8 +269,7 @@ def test_a_case_without_an_id_is_not_read(client, person):
     client.force_login(person)
     with mock.patch("dashboard.cases._fetch", return_value={"entries": [upstream(id=None)]}):
         r = client.get(LIST)
-    assert r.status_code == 200
-    assert r.json() == {"cases": [], "total": 0}
+    assert r.status_code == 503
 
 
 @override_settings(VOLKIT_CASES_URL=CASES)
@@ -286,8 +278,7 @@ def test_a_case_with_a_days_count_that_is_not_a_number_is_not_read(client, perso
     with mock.patch("dashboard.cases._fetch",
                     return_value={"entries": [upstream(days_since_last_report="many")]}):
         r = client.get(LIST)
-    assert r.status_code == 200
-    assert r.json() == {"cases": [], "total": 0}
+    assert r.status_code == 503
 
 
 def test_the_cases_app_unset_answers_an_empty_list(client, person):
@@ -310,7 +301,7 @@ def test_the_cases_app_is_not_asked_for_the_unmasked_list(client, person):
     assert open_url.call_count == 1
     asked = open_url.call_args[0][0].full_url
     assert asked == "https://cases.example/api/persons/attention/"
-    assert r.status_code == 200
+    assert r.status_code == 503  # "{}" is not a list of cases
 
 
 # --- who may read ---------------------------------------------------------

@@ -149,9 +149,9 @@
         // put the first person on it is what the card is for.
         host.paint();
       }).catch(function () {
-        // The task board is down, or the answer was not read. The card says there is
-        // nothing to show: it is not shown broken.
-        host.hide();
+        // The task board is down, or the answer was not read: that is not the
+        // same as no team, and the card says so.
+        host.hide('The team can\u2019t be loaded right now. Try again later.');
       });
     }
 
@@ -531,9 +531,9 @@
     }
 
     // Nothing to show: the card stays, and says so in one quiet line.
-    hide() {
+    hide(message) {
       if (this.kit) {
-        this.kit.empty(this, 'No team to show yet.');
+        this.kit.empty(this, message || 'No team to show yet.');
       } else {
         this.replaceChildren();
       }

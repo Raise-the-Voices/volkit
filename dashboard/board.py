@@ -511,6 +511,19 @@ def _complete_key(ids, tag):
     return f"volkit:board:tasks:{_base()}:{','.join(str(i) for i in sorted(set(ids)))}:{tag.lower()}"
 
 
+def board_down():
+    """Whether the last read of the board was not whole: down, slow or unreadable.
+    Asked after `board_tasks()`; it asks the board nothing."""
+    entries = projects()
+    if not settings.VOLKIT_TASK_BOARD_URL or not entries:
+        return False
+    return cache.get(_partial_key(entries, _tag())) is not None
+
+
+def _partial_key(entries, tag):
+    return f"volkit:board:partial:{_base()}:{','.join(sorted(set(entries)))}:{tag.lower()}"
+
+
 def board_tasks():
     """The board's tasks, as this app shows them. An empty list when there are
     none, or when the board cannot be read.
@@ -533,8 +546,7 @@ def board_tasks():
     tag = _tag()
     if not settings.VOLKIT_TASK_BOARD_URL or not entries:
         return []
-    partial_key = (f"volkit:board:partial:{_base()}:"
-                   f"{','.join(sorted(set(entries)))}:{tag.lower()}")
+    partial_key = _partial_key(entries, tag)
     known = _ids_without_asking(entries)
     if known is not None:
         cached = cache.get(_complete_key(known, tag))

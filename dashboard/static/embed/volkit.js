@@ -92,6 +92,11 @@
         function leave() {
           kit.empty(host);
         }
+        // 404 is nothing to list; any other failure is said as one.
+        function fail(error) {
+          if (error && error.message === 'http 404') return leave();
+          kit.empty(host, 'This list can\u2019t be loaded right now.');
+        }
         kit.getJSON(host, '/api' + path).then(function (items) {
           if (!Array.isArray(items)) return leave();
           var list = document.createElement('ul');
@@ -103,7 +108,7 @@
           host.replaceChildren(list);
           kit.busy(host, false);
           host.hidden = false;
-        }).catch(leave);
+        }).catch(fail);
       }
     });
   }
@@ -194,7 +199,7 @@
         kit.getJSON(host, '/api/me/onboarding/').then(function (data) {
           if (!data || !Array.isArray(data.steps) || !data.steps.length) return kit.empty(host);
           paintGettingStarted(host, data, kit);
-        }).catch(function () { kit.empty(host); });
+        }).catch(function () { kit.empty(host, 'Getting started can\u2019t be loaded right now.'); });
       }
 
       // The grid re-connects a card when it rearranges the page. A running

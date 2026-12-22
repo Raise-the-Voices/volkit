@@ -43,6 +43,9 @@ log = logging.getLogger(__name__)
 
 TIMEOUT = 5
 CACHE_SECONDS = 300  # a team changes rarely; a read now and then is enough
+# A failed read is kept for less time, so a board that is down costs one wait.
+FAILED = ":failed"
+FAILED_SECONDS = 15
 TEAM_PATH = "/api/v1/team"
 
 # The days of the week, as the schedule names them: three letters, the way a
@@ -243,7 +246,13 @@ def forget(email):
 
     A write to the board changed it, so the copy this app holds is the old
     one and is let go: the next read asks the board again."""
-    cache.delete(_cache_key(email))
+    cache.delete_many([_cache_key(email), _cache_key(email) + FAILED])
+
+
+def team_failed(email):
+    """Whether the last read for this address failed: "no team" and "the board
+    cannot be read" are not the same answer."""
+    return bool(cache.get(_cache_key(email) + FAILED))
 
 
 def team_for(email, now=None):
@@ -262,6 +271,8 @@ def team_for(email, now=None):
     if now is None:
         now = datetime.now(timezone.utc)
     key = _cache_key(email)
+    if cache.get(key + FAILED):
+        return None
     cached = cache.get(key)
     if cached is not None:
         return _shown(cached, now)
@@ -276,6 +287,7 @@ def team_for(email, now=None):
             rows = _team(team)
     except (OSError, ValueError, KeyError) as error:
         log.warning("team read failed: %s", error)
+        cache.set(key + FAILED, True, FAILED_SECONDS)
         return None
     cache.set(key, rows, CACHE_SECONDS)
     return _shown(rows, now)
@@ -288,8 +300,11 @@ class TeamView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
+        team = my_team(request)
+        if team is None and team_failed((request.user.email or "").strip()):
+            return Response({"detail": "The task board cannot be read."}, status=503)
         return Response({
-            "team": my_team(request),
+            "team": team,
             # Whether this person may put someone on the team. It is said here
             # and nowhere else: the server is the gate, and the button in the
             # card is a convenience.

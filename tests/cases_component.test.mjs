@@ -227,7 +227,7 @@ test('the card stays and says so when there is nothing to show', async () => {
 test('the card stays and says so when the cases app cannot be read', async () => {
   const { host, card } = await mount({ cases: new Error('down'), guide: GUIDE });
   assert.equal(card.hidden, false);
-  assert.ok(host.query('.vk-empty'));
+  assert.equal(host.query('.vk-empty').textContent, 'The cases can\u2019t be loaded right now. Try again later.');
   assert.equal(host.queryAll('.cases-row').length, 0);
 });
 

@@ -5,7 +5,8 @@ template in this dashboard app, or a custom element: this dashboard app's own, a
 or one from a library on an app's origin. A card of an app may name a second file of
 that app by a relative "script" path. A card may also bring its own section: the
 heading and the body it needs, when the card's shape is not the usual one. A card with
-"requires" shows only while that setting is set. A card marked "sidebar" sits in the
+"requires" whose setting is unset, or of an app that is not under Apps, stays and says
+it is not set up. A card marked "sidebar" sits in the
 page's own column, beside the grid, and stays in view while the page scrolls. A card
 that cannot be shown is left out and logged. How each person arranges it is theirs."""
 
@@ -177,6 +178,14 @@ def setting_is_on(card, dashboard):
     return bool(getattr(settings, name))
 
 
+def off(c):
+    """The card as it shows while it is not set up: the same place on the page,
+    its title and one line. No script and no component."""
+    kept = {key: c[key] for key in ("id", "title", "w", "x", "y", "band", "band_title",
+                                    "band_sub", "sidebar") if key in c}
+    return {**kept, "section": "dashboard/off_card.html"}
+
+
 def cards_for(spec, dashboard, apps, allowed):
     """The cards the page shows, and the scripts they need.
 
@@ -204,7 +213,15 @@ def cards_for(spec, dashboard, apps, allowed):
     bands = set()
     for c in spec.get("cards", []):
         if not setting_is_on(c, dashboard):
-            continue
+            # The setting is unset: the card stays and says it is not set up.
+            # A part inside a section, or a setting that does not exist, is left out.
+            if c.get("in_section") or not hasattr(settings, c["requires"]):
+                continue
+            c = off(c)
+        elif c.get("app") and c["app"] not in apps and not c.get("in_section"):
+            log.warning("dashboard %s: card %r is off: no app %r (add it under Apps in the admin)",
+                        dashboard, c.get("id"), c["app"])
+            c = off(c)
         card, problem = build_card(c, apps, allowed)
         if problem:
             log.warning("dashboard %s: card %r left out: %s", dashboard, c.get("id"), problem)

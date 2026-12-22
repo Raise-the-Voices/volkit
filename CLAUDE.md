@@ -87,11 +87,13 @@ From baobab, as checks on a diff:
 - **A web component talks only to its own backend**, given as `data-up`. No hostname in the
   file.
 - **No shared code between pieces.** `embed/kit.js` is copied, not imported.
-- **Unset setting means off**, never an error.
+- **Unset setting means off**, never an error: the card stays and says it is not set up.
+- **Say which.** A card on an outside source tells apart nothing to show, not set up and
+  cannot be reached. A failed read is never drawn as an empty list.
 - **Sign-in** with `django-linkedtrust-auth`. No password path, no token where page JavaScript
   can read it. Link to an existing account by email only when verified and unique.
 - **No section leaves the page.** A card with nothing to show, or whose source is down,
-  stays; only an unset setting turns it off. It says so in one quiet line (`kit.empty`), and its
+  stays. It says so in one quiet line (`kit.empty`), and its
   heading stays. No "Loading…", no "Sign in to see this", no sample
   data. No sensitive record in a component: the cases app keeps the records, VolKit shows
   counts.
@@ -118,7 +120,7 @@ Ghost holds the articles; VolKit reads them and copies nothing.
 - `ghost/client.py` is the only place that talks to Ghost. It stays out of the views.
 - Team posts: the Content API, the newest four, cached five minutes. Own posts: the Admin API,
   matched by email, never cached, and only when the sign-in said the email is verified.
-- Ghost unset, or Ghost down: `/api/articles/...` answers `404` and the card says there is nothing. A request
+- Ghost unset: `/api/articles/...` answers `404`. Ghost down: `503`, and the card says it cannot be loaded. A request
   to Ghost times out after five seconds, and a failed read of the Content API is kept for
   30 seconds (both reads share it), so a dead Ghost costs one wait, not one per page; the Admin key is `id:secret`, its token HS256, five
   minutes. The cases app has its own sign-in; its card is a link until VolKit knows its URL.

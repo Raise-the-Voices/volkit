@@ -278,7 +278,7 @@
   // Nothing to show: the column this element is in stays, with its heading, and
   // says so in one quiet line.
   function emptyColumn(host) {
-    if (host.kit) host.kit.empty(host);
+    if (host.kit) host.kit.empty(host, host.problem);
     else host.replaceChildren();
   }
 
@@ -342,7 +342,11 @@
             host.own = clean(data && data.entries).map(toEntry).filter(Boolean);
             host.paint();
           });
-        }).catch(function () {
+        }).catch(function (error) {
+          // 404 is a source that is not set up; anything else could not be read.
+          host.problem = error && error.message === 'http 404'
+            ? 'This source is not set up yet.'
+            : 'This can\u2019t be loaded right now.';
           host.paint();
         });
       }
@@ -355,6 +359,13 @@
           return;
         }
         paint(this, entries, drawRow);
+        // Other apps' entries are here but this app's own could not be read.
+        if (this.problem) {
+          var note = document.createElement('p');
+          note.className = 'act-problem';
+          note.textContent = this.problem;
+          this.appendChild(note);
+        }
         if (this.kit) this.kit.busy(this, false);
         showColumn(this);
       }

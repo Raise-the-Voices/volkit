@@ -81,7 +81,7 @@ def notes_for(user, team):
     places that already show them. A place with nothing waiting says nothing:
     there is no number to put on a place that has none."""
     open_tasks = open_for_me(user)
-    attention = len(stale_cases())
+    attention = len(stale_cases() or [])
     return {
         "board": f"{open_tasks} open for you" if open_tasks else "",
         "cases": f"{attention} need attention" if attention else "",

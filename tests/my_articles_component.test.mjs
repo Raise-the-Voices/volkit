@@ -82,9 +82,9 @@ test('with nothing to show the card and its heading stay, with one quiet line', 
 });
 
 test('when Ghost cannot be read the section stays and says so', async () => {
-  const { host, section } = await mount(new Error('404'));
+  const { host, section } = await mount(new Error('http 503'));
   assert.equal(host.hidden, false);
-  assert.equal(host.children[0].textContent, 'Nothing here yet.');
+  assert.equal(host.children[0].textContent, 'This list can\u2019t be loaded right now.');
   assert.equal(section.hidden, false);
 });
 

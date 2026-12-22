@@ -14,6 +14,7 @@ from pathlib import Path
 from unittest import mock
 
 import pytest
+from django.core.cache import cache
 from django.test import override_settings
 
 from dashboard import team, views
@@ -406,10 +407,12 @@ def test_the_page_brings_the_component(client, started):
 
 
 def test_the_section_is_off_when_the_task_board_is_not_set(client, started, settings):
-    """An unset setting means the card is off, not an error."""
+    """An unset setting means the card is off, not an error: it says so."""
     settings.VOLKIT_TASK_BOARD_URL = ""
     client.force_login(started)
-    assert 'data-card="team"' not in client.get("/").content.decode()
+    page = client.get("/").content.decode()
+    assert 'data-card="team"' in page and "Not set up on this site yet." in page
+    assert "<volkit-team" not in page
 
 
 @override_settings(VOLKIT_TASK_BOARD_URL="https://tasks.example")
@@ -572,3 +575,14 @@ def test_the_component_does_what_a_person_needs(component_tests):
     shows, the "You" beside the reader, the button that opens the rest of the
     list, and the card hiding when there is nothing to show."""
     assert component_tests is None
+
+
+def test_a_board_that_cannot_be_read_is_a_503_not_an_empty_team(client, started, settings, monkeypatch):
+    cache.clear()
+    settings.VOLKIT_TASK_BOARD_URL = "https://board.example"
+    monkeypatch.setattr("dashboard.team.email_verified", lambda request: True)
+    client.force_login(started)
+    with mock.patch("dashboard.team._fetch", side_effect=OSError("down")) as asked:
+        assert client.get("/api/team/").status_code == 503
+        assert client.get("/api/team/").status_code == 503
+    assert asked.call_count == 1

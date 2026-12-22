@@ -125,9 +125,8 @@
         host.take(data);
         host.paint();
       }).catch(function () {
-        // The events could not be read: the card says there are none, and it is
-        // not waiting for anything.
-        host.leave();
+        // The events could not be read: the card says that, not that there are none.
+        host.leave('The events can\u2019t be loaded right now.');
       });
     }
 
@@ -139,8 +138,8 @@
     }
 
     // No events to come, and nobody here to add one: the section stays, and says so.
-    leave() {
-      if (this.kit) this.kit.empty(this, 'No events coming up.');
+    leave(message) {
+      if (this.kit) this.kit.empty(this, message || 'No events coming up.');
       else this.replaceChildren();
     }
 

@@ -19,6 +19,10 @@ The card is always on the page: with nothing to show it says so in one quiet lin
     </li>
     {% endfor %}
   </ul>
+  {% elif board_down %}
+  <p class="source-note source-down">The task board can’t be reached right now.</p>
+  {% elif board_off %}
+  <p class="source-note">The task board is not set up on this site yet.</p>
   {% else %}
   <p class="projects-empty">No open work on the projects right now.</p>
   {% endif %}

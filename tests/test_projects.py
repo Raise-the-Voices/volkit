@@ -30,6 +30,7 @@ def test_no_rows_no_projects():
 
 def test_the_card_is_on_the_page_and_stays_when_none(client, person, monkeypatch, settings):
     settings.VOLKIT_TASK_BOARD_URL = "https://board.example"
+    settings.VOLKIT_TASK_BOARD_PROJECT = "1"
     client.force_login(person)
     monkeypatch.setattr("dashboard.views.active_projects", lambda: [{"slug": "a", "name": "Alpha", "open": 2}])
     page = client.get("/d/home/").content.decode()

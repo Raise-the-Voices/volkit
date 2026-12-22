@@ -208,7 +208,9 @@
         empty.className = 'next-empty';
         empty.textContent = this.canEdit
           ? 'There is no task yet. Add one.'
-          : 'There is no task for you right now.';
+          : this.dataset.board === 'down'
+            ? 'No task to show while the task board can\u2019t be reached.'
+            : 'There is no task for you right now.';
         this.replaceChildren(empty, this.status);
         if (this.kit) this.kit.busy(this, false);
         return;
