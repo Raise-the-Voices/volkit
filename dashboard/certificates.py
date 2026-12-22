@@ -47,8 +47,7 @@ def _onboarding_certificate(user):
     """The onboarding certificate: what it is, and whether it is earned.
 
     The date is the moment the person finished the list, from this app's own
-    row. It is when they earned it, not when it was issued: the issuing is a
-    step a human takes in the volunteer Slack.
+    row. Nothing is issued for it.
 
     The words are the ones the onboarding list itself uses, so the two cards
     that say this say the same thing."""

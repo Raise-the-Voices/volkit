@@ -42,8 +42,7 @@ def test_the_words_change_when_the_list_is_finished(client, person):
     for step in client.get(URL).json()["steps"]:
         tick(client, step["id"])
     words = client.get(URL).json()["certificate"]["words"]
-    assert words == ("All done. Tell us in the volunteer Slack "
-                     "and we'll issue your certificate.")
+    assert words == "All steps are done. Well done!"
 
 
 def test_a_ticked_step_is_kept(client, person):

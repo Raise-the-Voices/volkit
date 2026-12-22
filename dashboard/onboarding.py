@@ -1,9 +1,9 @@
 """VolKit's own onboarding list: the steps, and what the signed-in person has done
 of them. The list is `dashboard/onboarding.json`; the ticks are one row per person.
 
-The guide itself, and the certificate it promises, live at
-help.raisethevoices.org. The guide keeps its own checkboxes in the browser; this
-list is VolKit's own record of what the person says they have done."""
+The guide itself lives at help.raisethevoices.org. The guide keeps its own
+checkboxes in the browser; this list is VolKit's own record of what the person
+says they have done."""
 
 import json
 import logging
@@ -50,17 +50,17 @@ def ticks_of(user):
 
 
 def certificate_words(ready, remaining):
-    """What the certificate's state reads like, in words.
+    """What the list's state reads like, in words.
 
     The words live here, in the one place that knows what "done" means, so the
-    two cards that say it say the same thing. The certificate itself is issued
-    by the team in the volunteer Slack: nothing here says it has been issued.
+    two cards that say it say the same thing. Finishing is a mark for the person
+    themselves: nothing is issued for it, and nothing here says anything will be.
     """
     if ready:
-        return "All done. Tell us in the volunteer Slack and we'll issue your certificate."
+        return "All steps are done. Well done!"
     if remaining == 1:
-        return "One step remains. Finish it to receive your certificate."
-    return f"{remaining} steps remain. Finish it to receive your certificate."
+        return "One step remains."
+    return f"{remaining} steps remain."
 
 
 def onboarding(user):

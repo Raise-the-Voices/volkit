@@ -40,9 +40,8 @@ Not used: workers.vc, GovKit, proxies.
 5. **Getting started card.** VolKit's own onboarding list, `dashboard/onboarding.json`: the
    guide's steps, each a link into the guide at help.raisethevoices.org. The person's ticks
    are one row each (`OnboardingState`); the counts and the certificate's state follow from
-   them. The guide keeps its own checkboxes in the browser, and the team issues the
-   certificate after the volunteer says they are done in the volunteer Slack
-   (`finish/certificate.md`): the card says so, it does not promise an automatic issue.
+   them. The guide keeps its own checkboxes in the browser. Finishing is a mark of the person's
+   own progress: nothing is issued for it, and the card promises no certificate.
    A step that another system can report moves to that system's card when it has one.
 
 ## Waiting on others

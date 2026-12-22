@@ -420,8 +420,7 @@
     return tree;
   }
 
-  // The certificate row and what it says. The guide issues the certificate once
-  // the volunteer says they are done in the volunteer Slack.
+  // The closing row under the steps: a check mark, and where the list stands.
   function certificateBlock(data) {
     var cert = data.certificate || {};
     var block = document.createDocumentFragment();
@@ -431,7 +430,7 @@
     seal.className = cert.ready ? 'gs-seal gs-done' : 'gs-seal gs-sprout';
     var title = document.createElement('span');
     title.className = 'gs-cert-title';
-    title.textContent = 'Onboarding certificate';
+    title.textContent = 'Onboarding';
     row.appendChild(seal);
     row.appendChild(title);
     var hint = document.createElement('p');
@@ -455,11 +454,9 @@
   // sees the steps they just ticked and then the words: the tree's last leaf
   // opening is the moment.
   //
-  // It says four things and no more: that the steps are done, that they are
-  // ready to start on the project, where to go next, and that the certificate
-  // is issued by the team in the volunteer Slack. It does not say a
-  // certificate was issued and it shows no seal with a date on it: the
-  // certificate is the team's to give, not this page's to hand out.
+  // It says three things and no more: that the steps are done, that they are
+  // ready to start on the project, and where to go next. Nothing is issued for
+  // finishing, so it promises nothing.
   //
   // The dashboard comes by itself after a few seconds. The button is there from
   // the first moment, so nobody is held against their will.
@@ -486,12 +483,6 @@
     said.textContent =
       'You are ready to start on the project. The tasks waiting for you are on the dashboard, under “Do this next”.';
     block.appendChild(said);
-
-    var cert = document.createElement('p');
-    cert.className = 'gs-celebration-cert';
-    cert.textContent =
-      'Your onboarding certificate is issued by the team in the volunteer Slack. Tell them you are done.';
-    block.appendChild(cert);
 
     // The countdown is said, not shown as a bar: a bar would be a preview of
     // what is about to happen, and the flow asks for none.

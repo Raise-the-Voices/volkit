@@ -367,7 +367,8 @@ to anyone else. A finished claim is never lost, so points and progress never go 
 ## The certificates
 
 The onboarding certificate, "Volunteer, Raise the Voices", is complete when the person has
-ticked every step. It has no button: the team issues it in the volunteer Slack.
+ticked every step. It has no button and nothing is issued for it (the owner's call): the card
+congratulates the person, and no text promises a certificate.
 
 Every other certificate is a `Certificate` row an admin edits in the Django admin: its name,
 `tasks_required` (how many of its tasks a volunteer finishes) and whether it is offered. There

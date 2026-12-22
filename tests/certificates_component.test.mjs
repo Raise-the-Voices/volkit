@@ -44,7 +44,7 @@ function aCertificate(over) {
     id: 'volunteer',
     name: 'Volunteer, Raise the Voices',
     state: 'in_progress',
-    note: '3 tasks remain. Finish it to receive your certificate.',
+    note: '3 steps remain.',
     earned_at: null,
     progress: 1,
     target: 4,
@@ -62,7 +62,7 @@ test('the card shows the certificates it is given', async () => {
   const rows = host.querySelectorAll('.cert-item');
   assert.equal(rows.length, 1);
   assert.equal(host.querySelector('.cert-name').textContent, 'Volunteer, Raise the Voices');
-  assert.equal(host.querySelector('.cert-note').textContent, '3 tasks remain. Finish it to receive your certificate.');
+  assert.equal(host.querySelector('.cert-note').textContent, '3 steps remain.');
 });
 
 test('a certificate that is not earned has a hollow seal', async () => {

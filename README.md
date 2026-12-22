@@ -67,7 +67,7 @@ What you have earned and what is next.
 
 ![Your certificates](docs/images/5-certificates.png)
 
-- **Volunteer, Raise the Voices** is complete when you tick all the getting started steps. The team issues it in the volunteer Slack.
+- **Volunteer, Raise the Voices** is complete when you tick all the getting started steps. It is a mark of your own progress: nothing is issued for it.
 - **Case Advocate** is earned with points from finished tasks. It has three levels: Silver, Gold and Platinum.
 - At a level, press **Request certificate**. The team checks your tasks and issues it. The card then links to it.
 
