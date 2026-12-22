@@ -113,7 +113,7 @@ test('the card stays and says so when there is nothing to show', async () => {
 test('the card stays and says so when the answer cannot be read', async () => {
   const { host, card } = await mount({ answer: new Error('down') });
   assert.equal(card.hidden, false);
-  assert.ok(host.querySelector('.vk-empty'));
+  assert.equal(host.querySelector('.vk-empty').textContent, 'Your certificates could not be loaded.');
   assert.equal(host.querySelectorAll('.cert-item').length, 0);
 });
 
