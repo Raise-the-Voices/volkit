@@ -90,6 +90,7 @@
       title: text('title'),
       starts_at: toInstant(text('starts_at')),
       speaker: text('speaker'),
+      place: text('place'),
       url: text('url'),
       fundraiser_url: text('fundraiser_url'),
     };
@@ -224,6 +225,15 @@
         speaker.className = 'events-speaker';
         speaker.textContent = event.speaker;
         li.appendChild(speaker);
+      }
+
+      // Where it is: a meeting's link is followed, anything else is read.
+      if (event.place) {
+        var place = document.createElement('p');
+        place.className = 'events-speaker events-place';
+        if (isWebLink(event.place)) place.appendChild(this.link('Join the event', event.place, event.title));
+        else place.textContent = event.place;
+        li.appendChild(place);
       }
 
       var links = document.createElement('div');
@@ -480,6 +490,7 @@
       set('title', event ? event.title : '');
       set('starts_at', event ? toLocalField(event.starts_at) : '');
       set('speaker', event ? event.speaker : '');
+      set('place', event ? (event.place || '') : '');
       set('url', event ? (event.url || '') : '');
       set('fundraiser_url', event ? (event.fundraiser_url || '') : '');
       this.dialog.showModal();

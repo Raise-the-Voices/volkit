@@ -60,6 +60,7 @@ DRAFT_MAX = 1200
 # two together.
 EVENT_TITLE_MAX = 120
 EVENT_SPEAKER_MAX = 80
+EVENT_PLACE_MAX = 200
 EVENT_URL_MAX = 200
 
 
@@ -749,6 +750,8 @@ class Event(models.Model):
                           help_text="Where to read about the event. Optional.")
     speaker = models.CharField(max_length=EVENT_SPEAKER_MAX, blank=True,
                                help_text="Who speaks. Optional.")
+    place = models.CharField(max_length=EVENT_PLACE_MAX, blank=True,
+                             help_text="Where it is: an address, or the meeting's https link. Optional.")
     fundraiser_url = models.URLField(max_length=EVENT_URL_MAX, blank=True, validators=[https_only],
                                      help_text="The speaker's fundraiser or donation page. Optional.")
     active = models.BooleanField(default=True, help_text="Whether it is offered at all.")

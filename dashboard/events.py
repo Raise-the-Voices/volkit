@@ -45,7 +45,7 @@ class EventSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Event
-        fields = ["id", "title", "starts_at", "url", "speaker", "fundraiser_url", "active"]
+        fields = ["id", "title", "starts_at", "url", "speaker", "place", "fundraiser_url", "active"]
         read_only_fields = ["id", "active"]
 
 

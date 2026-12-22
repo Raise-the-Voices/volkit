@@ -393,3 +393,11 @@ test('five or fewer have no button', async () => {
   const { host } = await mount({ events: [EVENT], can_edit: false });
   assert.equal(host.querySelectorAll('.events-more').length, 0);
 });
+
+test('where it is shows as words, or as a link to join', async () => {
+  const events = [{ ...EVENT, id: 1, place: 'Room 2' }, { ...EVENT, id: 2, place: 'https://meet.example/x' }];
+  const { host } = await mount({ events, can_edit: false });
+  const places = host.querySelectorAll('.events-place');
+  assert.equal(places[0].textContent, 'Room 2');
+  assert.equal(places[1].querySelector('.events-link').textContent, 'Join the event');
+});

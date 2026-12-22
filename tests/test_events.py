@@ -11,7 +11,7 @@ from django.core.exceptions import ValidationError
 from django.utils import timezone
 
 from conftest import EMBED
-from dashboard.models import EVENT_SPEAKER_MAX, EVENT_TITLE_MAX, EVENT_URL_MAX, Event
+from dashboard.models import EVENT_PLACE_MAX, EVENT_SPEAKER_MAX, EVENT_TITLE_MAX, EVENT_URL_MAX, Event
 
 LIST = "/api/events/"
 ROOT = Path(__file__).resolve().parents[1]
@@ -223,6 +223,7 @@ def test_the_forms_limits_are_the_models():
     assert found == {
         "titleMax": EVENT_TITLE_MAX,
         "speakerMax": EVENT_SPEAKER_MAX,
+        "placeMax": EVENT_PLACE_MAX,
         "urlMax": EVENT_URL_MAX,
     }
 
