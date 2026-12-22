@@ -51,8 +51,6 @@
       body: 'News from Raise the Voices, and a record of what you have done here.' },
     { card: 'projects', title: 'Active projects',
       body: 'The projects that have open work right now, and how many items each has.' },
-    { card: 'resources', title: 'Helpful resources',
-      body: 'Guides to read when you are not sure what to do or where to find something.' },
   ];
 
   function loadKit() {

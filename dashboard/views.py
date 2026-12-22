@@ -15,7 +15,6 @@ from ghost import client as ghost_client
 
 from . import amplify, events, linkedtrust
 from .projects import active_projects
-from .resources import resources
 from .cards import cards_for, load_dashboard
 from .cases import stale_cases
 from .certificates import certificate_progress, certificates, open_requests
@@ -115,7 +114,6 @@ def dashboard(request, dashboard="home"):
         # The "Upcoming events" card: the same shape, with the events to come.
         "can_edit_events": request.user.is_staff,
         "event_count": events.waiting(),
-        "resources": resources(),
         # The "Active projects" card: the board's projects with open work, from
         # the read "Do this next" already makes. Unset or down: none, card hides.
         "active_projects": active_projects(),
