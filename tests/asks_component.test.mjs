@@ -699,3 +699,27 @@ test('the new fields are written as text, never as markup', async () => {
   assert.equal(host.querySelector('.ask-region').textContent, '<b>x</b>');
   assert.equal(host.querySelector('.ask-reason').children.length, 0);
 });
+
+test('the editor opens in the place of the pressed ask, and only one is open', async () => {
+  const { host } = await mount({
+    asks: { asks: [anAsk(), anAsk({ id: 2, quote: 'The second quote.' })] },
+  });
+  const edits = () => host.querySelectorAll('.ask-edit');
+  edits()[1].click();
+  let items = host.querySelectorAll('.ask-item');
+  assert.equal(items[0].querySelector('.ask-editor'), null);
+  assert.equal(items[1].querySelector('.ask-editor-field').value, 'The second quote.');
+
+  // Nothing written yet: the other ask's editor takes over, and the quote is back.
+  edits()[0].click();
+  items = host.querySelectorAll('.ask-item');
+  assert.equal(host.querySelectorAll('.ask-editor').length, 1);
+  assert.ok(items[0].querySelector('.ask-editor'));
+  assert.equal(items[1].querySelector('.ask-quote').textContent, 'The second quote.');
+
+  // Words not saved are kept, and no second editor opens.
+  items[0].querySelector('.ask-editor-field').value = 'My own words.';
+  edits()[1].click();
+  assert.equal(host.querySelectorAll('.ask-editor').length, 1);
+  assert.equal(host.querySelector('.ask-editor-field').value, 'My own words.');
+});

@@ -245,6 +245,17 @@
     // where the quote was, with Save and Cancel under it. No modal, no jump.
     openEditor(ask, text) {
       var host = this;
+      // One editor at a time. Words not yet saved are not thrown away: the
+      // person is sent back to them.
+      if (this.editor) {
+        var open = this.editor.querySelector('[name="text"]');
+        if (this.editing === ask || open.value !== this.editingText) {
+          if (this.editing !== ask) this.say('Save or cancel the draft you are writing first.', true);
+          open.focus();
+          return;
+        }
+        this.closeEditor();
+      }
       this.editing = ask;
       // The words the quote had when the editor opened. Cancel puts them back,
       // so the quote is as it was.
@@ -321,7 +332,8 @@
       box.appendChild(row);
 
       // The editor takes the quote's place: the box is where the quote was.
-      var quote = this.querySelector('.ask-quote');
+      var item = this.querySelector('[data-ask="' + ask.id + '"]');
+      var quote = item && item.querySelector('.ask-quote');
       if (quote) quote.replaceWith(box);
       else this.appendChild(box);
       this.editor = box;
