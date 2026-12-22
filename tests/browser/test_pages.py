@@ -1,7 +1,10 @@
 """The dashboard in a real browser: what the DOM shim cannot say.
 
 Run with `pytest -m browser` after `pip install -r requirements-dev.txt` and
-`playwright install chromium`. VOLKIT_BROWSER_PATH names a Chromium already installed."""
+`playwright install chromium`. VOLKIT_BROWSER_PATH names a Chromium already installed.
+
+The live server's threads share one connection on in-memory SQLite, and two requests at once break
+it, so these tests need Postgres: set DATABASE_URL."""
 
 import os
 from datetime import timedelta

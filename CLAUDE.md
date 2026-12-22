@@ -773,7 +773,7 @@ Before a task or a PR is called done:
    them with `find`, not with a list, so a new component is checked the day it lands.
 3. `node --test tests/*.test.mjs` — the component tests pass.
    CI also runs the suite on Postgres (`DATABASE_URL=postgres://… pytest`, then `pytest -m concurrency`)
-   and in a browser (`pytest -m browser`, after `pip install -r requirements-dev.txt` and
+   and in a browser (`DATABASE_URL=postgres://… pytest -m browser`: the browser tests need Postgres; after `pip install -r requirements-dev.txt` and
    `playwright install chromium`).
 4. `git status` — clean: no stray files, no half-done edits. If `.github/workflows/` holds a
    workflow, it passes on the branch.
