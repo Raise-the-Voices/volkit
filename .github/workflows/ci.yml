@@ -15,6 +15,16 @@ on:
 jobs:
   checks:
     runs-on: ubuntu-latest
+    # The database production runs on: SQLite takes what Postgres refuses, and has no row locks.
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
       - uses: actions/checkout@v4
 
@@ -27,10 +37,24 @@ jobs:
           node-version: '22'
 
       - name: Install
-        run: pip install -r requirements.txt
+        run: pip install -r requirements-dev.txt
 
       - name: Tests
         run: python -m pytest
+
+      - name: Tests on Postgres
+        env:
+          DATABASE_URL: postgres://postgres:ci@127.0.0.1:5432/volkit
+        run: |
+          set -euo pipefail
+          python -m pytest
+          python -m pytest -m concurrency
+
+      - name: Tests in a browser
+        run: |
+          set -euo pipefail
+          playwright install --with-deps chromium
+          python -m pytest -m browser
 
       - name: Components parse
         run: |
