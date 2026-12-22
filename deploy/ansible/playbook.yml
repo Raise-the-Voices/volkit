@@ -53,6 +53,8 @@
     volkit_linkedtrust_client_id: ""
     volkit_linkedtrust_client_secret: ""
     volkit_linkedtrust_url: ""
+    # HSTS, in seconds. Empty = off; set it once the whole site answers over HTTPS.
+    volkit_hsts_seconds: ""
     # First-deploy data (apps, nav). Existing rows are never changed.
     # Empty = deploy/seed.json in the repo. Set it in vars.yml to override.
     volkit_seed: {}
