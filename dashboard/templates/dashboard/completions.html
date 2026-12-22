@@ -1,11 +1,12 @@
 {% extends "dashboard/base.html" %}
+{% load static %}
 {% comment %}
 What the staff can see: the tasks that have been done, and who did them.
 
 The staff of this app read this and act on it: a task that is done and no longer
 needed is taken off the board, from here: it is archived, and what was finished
-stays on record. The form is a plain post — the page needs
-no script, and the browser's own protection is on it.
+stays on record. The form is a plain post, with the browser's own protection on it;
+completions.js only asks before it is sent.
 {% endcomment %}
 {% block title %}What has been done · {{ site_name }}{% endblock %}
 {% block content %}
@@ -36,4 +37,7 @@ no script, and the browser's own protection is on it.
   <p class="dones-empty">No task has been marked as done yet.</p>
   {% endif %}
 </section>
+{% endblock %}
+{% block scripts %}
+<script src="{% static 'completions.js' %}" defer></script>
 {% endblock %}

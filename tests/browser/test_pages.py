@@ -12,7 +12,7 @@ from django.test import Client
 from django.utils import timezone
 
 from conftest import finished_list
-from dashboard.models import CompanyAsk, OnboardingState, Task
+from dashboard.models import CompanyAsk, OnboardingState, Task, TaskClaim
 
 sync_api = pytest.importorskip("playwright.sync_api")
 expect = sync_api.expect
@@ -127,3 +127,17 @@ def test_one_at_a_time_names_each_card(open_as, settings, monkeypatch):
     titles = tabs.all_inner_texts()
     assert not ids.intersection(titles)
     assert "Add a post" not in titles
+
+
+def test_taking_a_task_off_the_board_is_asked_about(open_as):
+    volunteer = finished_list(get_user_model().objects.create_user("w"))
+    task = Task.objects.create(title="Old work", description="d")
+    TaskClaim.objects.create(task=task, user=volunteer, completed_at=timezone.now(), points=1)
+    page = open_as("e", staff=True)
+    page.goto(page.url.rstrip("/") + "/tasks/completions/")
+    page.once("dialog", lambda dialog: dialog.dismiss())
+    page.get_by_role("button", name="Take this task off the board").click()
+    assert Task.objects.get().active
+    page.once("dialog", lambda dialog: dialog.accept())
+    page.get_by_role("button", name="Take this task off the board").click()
+    expect(page.get_by_text("Off the board", exact=True)).to_be_visible()
