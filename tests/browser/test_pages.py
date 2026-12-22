@@ -228,3 +228,10 @@ def test_the_keyboard_stays_on_the_row_after_an_action(open_as):
     expect(row.get_by_role("button", name="release it")).to_be_focused()
     row.get_by_role("button", name="Mark as done").press("Enter")
     expect(row.get_by_role("button", name="undo done")).to_be_focused()
+
+
+def test_a_failed_sign_out_says_so(open_as):
+    page = open_as("v", before=lambda page: page.route("**/api/logout/", lambda route: route.abort()))
+    page.locator("site-nav .bn-me").click()
+    page.get_by_role("button", name="Sign out").click()
+    expect(page.get_by_role("alert").filter(has_text="Sign out did not work")).to_be_visible()
