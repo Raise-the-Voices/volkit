@@ -108,6 +108,26 @@ def create_event_steps(event):
     return list(Task.objects.filter(event=event).order_by("order", "id")), made
 
 
+def follow_event(event, before):
+    """Bring the steps after a change of the event: a new name gives them new
+    titles, a new time gives them new days. `before` is (title, starts_at) as
+    they were; what did not change is left as it is on the step."""
+    title, starts_at = before
+    for task in event.steps.all():
+        step = step_for(task)
+        if not step:
+            continue
+        fields = []
+        if event.title != title:
+            task.title = step_title(step["title"], event.title)
+            fields.append("title")
+        if event.starts_at != starts_at:
+            task.due_on = due_on(event, step["due"])
+            fields.append("due_on")
+        if fields:
+            task.save(update_fields=fields)
+
+
 def sync_step_activity(event):
     """The steps are offered only while the event is."""
     event.steps.exclude(active=event.active).update(active=event.active)

@@ -276,7 +276,10 @@ class EventAdmin(admin.ModelAdmin):
         self.message_user(request, f"{made} steps made.")
 
     def save_model(self, request, obj, form, change):
+        before = Event.objects.filter(pk=obj.pk).values_list("title", "starts_at").first() if change else None
         super().save_model(request, obj, form, change)
+        if before:
+            event_steps.follow_event(obj, before)
         event_steps.sync_step_activity(obj)
 
     def delete_model(self, request, obj):

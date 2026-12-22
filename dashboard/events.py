@@ -141,9 +141,11 @@ class EventDetailView(APIView):
         return Response(EventSerializer(get_object_or_404(Event, pk=pk, active=True)).data)
 
     def put(self, request, pk):
-        serializer = EventSerializer(get_object_or_404(Event, pk=pk), data=request.data)
+        event = get_object_or_404(Event, pk=pk)
+        before = (event.title, event.starts_at)
+        serializer = EventSerializer(event, data=request.data)
         serializer.is_valid(raise_exception=True)
-        serializer.save()
+        event_steps.follow_event(serializer.save(), before)
         return Response(serializer.data)
 
     def delete(self, request, pk):

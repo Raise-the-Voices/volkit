@@ -255,3 +255,15 @@ def test_a_volunteer_is_not_given_the_form(client, started):
     html = client.get("/").content.decode()
     assert "events-dialog" not in html
     assert "data-events-add" not in html
+
+
+def test_the_steps_follow_a_new_name_and_a_new_day(client, editor):
+    event = make(url="https://x.example/e")
+    client.force_login(editor)
+    send(client, "post", f"{LIST}{event.id}/steps/", {})
+    later = soon(10)
+    assert send(client, "put", f"{LIST}{event.id}/",
+                body(title="New name", starts_at=later.isoformat())).status_code == 200
+    step = event.steps.get(order=1)
+    assert step.title == "Share the event: New name"
+    assert step.due_on == timezone.localtime(later).date() - timedelta(days=1)
