@@ -168,6 +168,9 @@
         host.take(data);
         host.paint();
       }).catch(function () {
+        // The line takes the placeholder's place: the card is not still waiting.
+        host.replaceChildren(host.status);
+        host.removeAttribute('aria-busy');
         host.say('The tasks could not be loaded.', true);
       });
     }

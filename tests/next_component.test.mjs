@@ -1318,3 +1318,9 @@ test('the row the board no longer lists is the first board row, shown without Re
   assert.ok(buttonNamed(mine, 'I finished it'));
   assert.ok(buttonNamed(host, 'Read more (1 more)'));
 });
+
+test('a first read that failed says so and is not still busy', async () => {
+  const { host } = await mount({ answer: new Error('down') });
+  assert.equal(host.querySelector('.next-status').textContent, 'The tasks could not be loaded.');
+  assert.equal(host.getAttribute('aria-busy'), null);
+});
