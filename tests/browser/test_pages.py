@@ -110,3 +110,20 @@ def test_a_second_task_in_a_day_says_why_not(open_as):
     expect(claim).to_have_count(1)
     claim.click()
     expect(page.locator("volkit-do-this-next")).to_contain_text("Come back tomorrow.")
+
+
+def test_one_at_a_time_names_each_card(open_as, settings, monkeypatch):
+    settings.VOLKIT_CASES_URL = "https://cases.example"
+    case = {"id": 1, "display_name": "A case", "status_label": "Open", "href": "",
+            "days_since_last_report": 40}
+    monkeypatch.setattr("dashboard.views.stale_cases", lambda: [case])
+    monkeypatch.setattr("dashboard.cases.stale_cases", lambda: [case])
+    page = open_as("e", staff=True)
+    page.get_by_role("button", name="One at a time").click()
+    tabs = page.get_by_role("tab")
+    expect(tabs.filter(has_text="Posts you can share")).to_have_count(1)
+    expect(tabs.filter(has_text="Cases that need a voice")).to_have_count(1)
+    ids = set(page.locator("[data-card]").evaluate_all("nodes => nodes.map(n => n.dataset.card)"))
+    titles = tabs.all_inner_texts()
+    assert not ids.intersection(titles)
+    assert "Add a post" not in titles
