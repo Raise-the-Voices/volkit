@@ -239,12 +239,12 @@ class CertificateRequestAdmin(VolunteerRecordAdmin):
 
     @admin.display(description="State")
     def state(self, obj):
-        return "Issued" if obj.issued_at else "Waiting"
+        return "Issued" if obj.issued_at else "Rejected" if obj.rejected_at else "Waiting"
 
     @admin.display(description="Issue")
     def issue(self, obj):
         """Issuing is done on the staff page, which checks the link and publishes."""
-        if obj.issued_at:
+        if obj.issued_at or obj.rejected_at:
             return ""
         return format_html('<a href="/certificates/requests/">Review and issue</a>')
 

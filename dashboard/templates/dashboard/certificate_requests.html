@@ -33,6 +33,10 @@ reloads when it is issued, so the row moves to the issued list.
                maxlength="{{ link_max }}" autocomplete="off" placeholder="https://"
                aria-describedby="{% if linkedtrust %}creq-hint {% endif %}creq-error-{{ row.request.id }}">
         <button type="submit" class="btn creq-submit">{% if linkedtrust %}Issue and publish{% else %}Issue{% endif %}</button>
+        <label class="creq-label" for="creq-reason-{{ row.request.id }}">Reason for rejecting (optional, they read it)</label>
+        <input class="field-input creq-link" id="creq-reason-{{ row.request.id }}" name="reason" type="text"
+               maxlength="{{ reason_max }}" autocomplete="off">
+        <button type="button" class="btn creq-reject">Reject</button>
         <p class="field-error creq-error" id="creq-error-{{ row.request.id }}" role="alert" hidden></p>
       </form>
     </li>
@@ -40,6 +44,20 @@ reloads when it is issued, so the row moves to the issued list.
   </ul>
   {% else %}
   <p class="dones-empty">No request is waiting.</p>
+  {% endif %}
+
+  {% if rejected %}
+  <h2 class="creq-subtitle">Rejected</h2>
+  <ul class="dones-list">
+    {% for row in rejected %}
+    <li class="dones-row">
+      <span class="dones-who">{{ row.who }}</span>
+      <span class="creq-cert">{{ row.request.certificate.name }}{% if row.level %} <span class="creq-level">{{ row.level }}</span>{% endif %}</span>
+      <time class="dones-when" datetime="{{ row.request.rejected_at|date:'c' }}">{{ row.request.rejected_at|date:'j M Y' }}</time>
+      {% if row.request.reject_reason %}<span class="dones-team">{{ row.request.reject_reason }}</span>{% endif %}
+    </li>
+    {% endfor %}
+  </ul>
   {% endif %}
 
   {% if issued %}

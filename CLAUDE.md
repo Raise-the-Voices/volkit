@@ -392,7 +392,10 @@ and writes one `CertificateRequest` per person and certificate. Staff (`is_staff
 `/certificates/requests/`: who asked, when, and the names of the tasks they finished. They
 paste a link to the certificate wherever it lives (http or https, at most `CERT_LINK_MAX`) and
 press Issue (`POST /api/certificates/requests/<id>/issue/`). Only the link, `issued_at` and
-`issued_by` are kept; nothing is uploaded and nobody is emailed. The row then reads `issued`
+`issued_by` are kept; staff may instead press Reject (`POST /api/certificates/requests/<id>/reject/`, an
+optional reason the person reads): the row is kept with `rejected_at`, `rejected_by`, `reject_reason`, the
+card says "Not approved" beside the request button, nothing earned is taken away, and asking again opens the
+same row. Nothing is uploaded and nobody is emailed. The row then reads `issued`
 with the link. Issued is read from the request row, never worked out again, so a task that is
 archived or taken back later does not take it away. The row's states are `in_progress`,
 `ready`, `requested`, `issued`; the card says so when nothing is started and nothing is asked.

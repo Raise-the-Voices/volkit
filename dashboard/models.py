@@ -27,6 +27,8 @@ POINTS_MAX = 100
 CLAIM_DAYS_MIN = 1
 CLAIM_DAYS_MAX = 365
 CLAIM_DAYS_DEFAULT = 5
+# Why a certificate request was turned down.
+CERT_REASON_MAX = 300
 CERT_SLUG_MAX = 50
 
 # The limits a post has. They are written down once here, and the browser's form
@@ -514,6 +516,14 @@ class CertificateRequest(models.Model):
                                   related_name="certificates_issued")
     link = models.URLField(max_length=CERT_LINK_MAX, blank=True, validators=[web_link],
                            help_text="Where the certificate is. Set when it is issued.")
+    rejected_at = models.DateTimeField(
+        null=True, blank=True, default=None,
+        help_text="When the team turned the request down. Asking again clears it.")
+    rejected_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+                                    related_name="certificates_rejected")
+    reject_reason = models.CharField(
+        max_length=CERT_REASON_MAX, blank=True, default="",
+        help_text="Why it was turned down. The person who asked reads it.")
     level = models.CharField(
         max_length=len(max(LEVELS, key=len)), blank=True, default="",
         choices=[(name, LEVEL_LABELS[name]) for name in LEVELS],
@@ -532,6 +542,9 @@ class CertificateRequest(models.Model):
                 condition=(models.Q(issued_at__isnull=True, link="")
                            | (models.Q(issued_at__isnull=False) & ~models.Q(link=""))),
                 name="certificate_issued_iff_link"),
+            models.CheckConstraint(
+                condition=models.Q(issued_at__isnull=True) | models.Q(rejected_at__isnull=True),
+                name="certificate_not_issued_and_rejected"),
         ]
         ordering = ["-requested_at"]
 

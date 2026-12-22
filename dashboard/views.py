@@ -18,7 +18,7 @@ from .projects import active_projects
 from .cards import cards_for, load_dashboard
 from .cases import stale_cases
 from .certificates import certificate_progress, certificates, open_requests
-from .models import (BoardClaim, CERT_LINK_MAX, LEVEL_LABELS, App, CertificateRequest, CompanyAsk,
+from .models import (BoardClaim, CERT_LINK_MAX, CERT_REASON_MAX, LEVEL_LABELS, App, CertificateRequest, CompanyAsk,
                      OnboardingState, PostShare, ShareablePost, Task, TaskClaim)
 from .net import url_host, url_origin
 from .expiry import held_until, release_expired
@@ -302,7 +302,10 @@ def certificate_requests_page(request):
              "tasks": in_all.get(a.user_id, []) if a.level else finished.get((a.user_id, a.certificate_id), [])}
             for a in asked]
     return render(request, "dashboard/certificate_requests.html", {
-        "open": [r for r in rows if not r["request"].issued_at],
+        "open": [r for r in rows if not r["request"].issued_at and not r["request"].rejected_at],
+        "rejected": sorted((r for r in rows if r["request"].rejected_at),
+                           key=lambda r: r["request"].rejected_at, reverse=True),
+        "reason_max": CERT_REASON_MAX,
         "issued": sorted((r for r in rows if r["request"].issued_at),
                          key=lambda r: r["request"].issued_at, reverse=True),
         "link_max": CERT_LINK_MAX,

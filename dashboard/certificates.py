@@ -33,7 +33,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from . import linkedtrust, points
-from .models import (CERT_LINK_MAX, LEVEL_LABELS, LEVELS, Certificate,
+from .models import (CERT_LINK_MAX, CERT_REASON_MAX, LEVEL_LABELS, LEVELS, Certificate,
                      CertificateRequest, OnboardingState, TaskClaim)
 from .net import app_origin
 from .onboarding import onboarding
@@ -103,6 +103,9 @@ def _words(state, certificate):
 
 def _task_certificate(certificate, done, request):
     """One task certificate: how far along it is, and where the ask stands."""
+    turned_down = request if request is not None and request.rejected_at else None
+    if turned_down:
+        request = None
     if request is not None:
         state = "issued" if request.issued_at else "requested"
     elif done >= certificate.tasks_required:
@@ -118,6 +121,8 @@ def _task_certificate(certificate, done, request):
         "progress": min(done, certificate.tasks_required),
         "target": certificate.tasks_required,
     }
+    if turned_down:
+        row["rejected"] = {"reason": turned_down.reject_reason}
     if state == "issued":
         row["issued_at"] = request.issued_at.isoformat()
         row["link"] = request.link
@@ -148,6 +153,8 @@ def _level_state(asked, name, needed, total):
     request = asked.get(name)
     if request is not None and request.issued_at:
         return "issued"
+    if request is not None and request.rejected_at:
+        request = None
     if total < needed:
         return "locked"
     return "ready" if request is None else "requested"
@@ -169,6 +176,8 @@ def _level_certificate(certificate, total, asked):
         if entry["state"] == "issued":
             entry["issued_at"] = asked[name].issued_at.isoformat()
             entry["link"] = asked[name].link
+        elif name in asked and asked[name].rejected_at:
+            entry["rejected"] = {"reason": asked[name].reject_reason}
         levels.append(entry)
     unlocked = [e["level"] for e in levels if total >= e["points"] or e["state"] == "issued"]
     level = unlocked[-1] if unlocked else None
@@ -238,6 +247,8 @@ def certificates(user):
         else:
             rows.append(_task_certificate(
                 certificate, counts.get(certificate.id, 0), requests.get(certificate.id)))
+            if certificate.id in requests:
+                kept.add(certificate.slug)
     if all(row["progress"] == 0 and row["state"] not in ("requested", "issued")
            and row["id"] not in kept for row in rows):
         return []
@@ -249,7 +260,7 @@ def open_requests() -> int:
 
     The one definition of the number: the nav bar's account menu and the staff's
     card on the dashboard both say it, so they cannot disagree."""
-    return CertificateRequest.objects.filter(issued_at__isnull=True).count()
+    return CertificateRequest.objects.filter(issued_at__isnull=True, rejected_at__isnull=True).count()
 
 
 class CertificatesView(APIView):
@@ -290,7 +301,8 @@ class CertificateRequestView(APIView):
                 if not isinstance(level, str) or level not in LEVELS:
                     return Response({"level": "Use silver, gold or platinum."}, status=400)
                 if CertificateRequest.objects.filter(
-                        user=request.user, certificate=certificate, level=level).exists():
+                        user=request.user, certificate=certificate, level=level,
+                        rejected_at__isnull=True).exists():
                     return Response({"detail": "You have already asked for this certificate."}, status=409)
                 if points.total(request.user) < dict(certificate.thresholds)[level]:
                     return Response(
@@ -300,13 +312,20 @@ class CertificateRequestView(APIView):
                 level = current_level(certificate, points.total(request.user))
                 if level is None:
                     return Response({"detail": "Earn the points for Silver before you ask for it."}, status=409)
-        if CertificateRequest.objects.filter(user=request.user, certificate=certificate, level=level).exists():
+        if CertificateRequest.objects.filter(user=request.user, certificate=certificate, level=level,
+                                             rejected_at__isnull=True).exists():
             return Response({"detail": "You have already asked for this certificate."}, status=409)
         if not level and certificate_progress(request.user, certificate)["done"] < certificate.tasks_required:
             return Response({"detail": "Finish the tasks it takes before you ask for it."}, status=409)
         try:
             with transaction.atomic():
-                CertificateRequest.objects.create(user=request.user, certificate=certificate, level=level)
+                # Turned down before: the same row is open again, asked now.
+                reopened = CertificateRequest.objects.filter(
+                    user=request.user, certificate_id=certificate.pk, level=level,
+                    rejected_at__isnull=False).update(
+                    rejected_at=None, rejected_by=None, reject_reason="", requested_at=timezone.now())
+                if not reopened:
+                    CertificateRequest.objects.create(user=request.user, certificate=certificate, level=level)
         except IntegrityError:
             # Two presses at the same time: the other one made the row.
             return Response({"detail": "You have already asked for this certificate."}, status=409)
@@ -351,6 +370,8 @@ class CertificateIssueView(APIView):
                 return Response({"link": error.messages[0]}, status=400)
         if asked.issued_at:
             return Response({"detail": "This certificate was already issued."}, status=409)
+        if asked.rejected_at:
+            return Response({"detail": "This request was turned down."}, status=409)
         if publishing:
             # The call to LinkedTrust is made outside any lock. Two presses at once publish
             # the same claim (LinkedTrust names the first one again), and one of them wins below.
@@ -361,7 +382,8 @@ class CertificateIssueView(APIView):
                 return Response({"detail": str(error)}, status=502)
         # One statement decides who issued it: only an open row is changed. If it changes
         # nothing, someone else issued it; a published claim is left alone, as theirs may be it.
-        issued = CertificateRequest.objects.filter(pk=asked.pk, issued_at__isnull=True).update(
+        issued = CertificateRequest.objects.filter(
+            pk=asked.pk, issued_at__isnull=True, rejected_at__isnull=True).update(
             issued_at=timezone.now(), issued_by=request.user, link=link, linkedtrust_claim_id=claim_id)
         if not issued:
             return Response({"detail": "This certificate was already issued."}, status=409)
@@ -370,8 +392,31 @@ class CertificateIssueView(APIView):
                          "linkedtrust": bool(claim_id)})
 
 
+class CertificateRejectView(APIView):
+    """POST to turn an open request down, with a reason the person reads, or none.
+
+    Nothing they earned is taken away, and they may ask again."""
+
+    permission_classes = [IsAuthenticated, IsEditor]
+
+    def post(self, request, pk):
+        asked = get_object_or_404(CertificateRequest, pk=pk)
+        body = request.data if isinstance(request.data, dict) else {}
+        reason = body.get("reason", "")
+        if not isinstance(reason, str) or len(reason.strip()) > CERT_REASON_MAX:
+            return Response({"detail": f"Write at most {CERT_REASON_MAX} characters."}, status=400)
+        # One statement decides it: only an open row is changed.
+        done = CertificateRequest.objects.filter(
+            pk=asked.pk, issued_at__isnull=True, rejected_at__isnull=True).update(
+            rejected_at=timezone.now(), rejected_by=request.user, reject_reason=reason.strip())
+        if not done:
+            return Response({"detail": "This request is not open."}, status=409)
+        return Response({"id": asked.pk, "rejected": True})
+
+
 urls = [
     path("me/certificates/", CertificatesView.as_view()),
     path("me/certificates/<slug:slug>/request/", CertificateRequestView.as_view()),
     path("certificates/requests/<int:pk>/issue/", CertificateIssueView.as_view()),
+    path("certificates/requests/<int:pk>/reject/", CertificateRejectView.as_view()),
 ]

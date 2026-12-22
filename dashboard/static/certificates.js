@@ -239,16 +239,22 @@
         return open;
       }
       if (one.state !== 'ready') return null;
-      return this.requestControl(one, li, '', levelName(one.level_label));
+      return this.requestControl(one, li, '', levelName(one.level_label), one.rejected);
     }
 
     // The button that asks for a certificate, with the line that says what is published
     // and the place a refusal is written. `level` is the slug of the level it asks for, or
     // '' for a certificate with no levels of its own (then the server picks).
-    requestControl(one, li, level, label) {
+    requestControl(one, li, level, label, rejected) {
       var host = this;
       var wrap = document.createElement('div');
       wrap.className = 'cert-action';
+      if (rejected) {
+        var turned = document.createElement('span');
+        turned.className = 'cert-status cert-rejected';
+        turned.textContent = 'Not approved' + (rejected.reason ? ': ' + rejected.reason : '.');
+        wrap.appendChild(turned);
+      }
       var button = document.createElement('button');
       button.type = 'button';
       button.className = 'btn cert-request';
@@ -307,7 +313,7 @@
         item.className = 'cert-levels-item';
         item.setAttribute('data-level', entry.level);
         if (entry.state === 'ready') {
-          item.appendChild(host.requestControl(one, li, entry.level, entry.level_label));
+          item.appendChild(host.requestControl(one, li, entry.level, entry.level_label, entry.rejected));
         } else if (entry.state === 'requested') {
           var waiting = document.createElement('span');
           waiting.className = 'cert-status';
