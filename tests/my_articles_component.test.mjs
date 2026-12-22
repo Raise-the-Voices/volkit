@@ -88,6 +88,13 @@ test('when Ghost cannot be read the section stays and says so', async () => {
   assert.equal(section.hidden, false);
 });
 
+test('no Ghost author and Ghost not set up are each said', async () => {
+  const none = await mount({ no_author: true });
+  assert.match(none.host.children[0].textContent, /No Ghost author uses your email/);
+  const unset = await mount(new Error('http 404'));
+  assert.equal(unset.host.children[0].textContent, 'Ghost is not set up on this site yet.');
+});
+
 test('the file builds nothing from strings', () => {
   assert.equal(/innerHTML|insertAdjacentHTML|document\.write/.test(SOURCE), false);
 });

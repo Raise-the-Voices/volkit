@@ -165,7 +165,7 @@ def test_a_post_in_any_other_state_is_dropped(client, person):
 @override_settings(**ADMIN)
 def test_a_person_with_no_ghost_account_has_no_articles(client, person):
     r, _ = mine(client, person, [], users=())
-    assert r.json() == []
+    assert r.json() == {"no_author": True}
 
 
 @override_settings(VOLKIT_GHOST_URL="", VOLKIT_GHOST_ADMIN_KEY="")
@@ -393,3 +393,11 @@ def test_the_team_read_shares_the_failure_the_amplify_read_kept():
             client.team_posts(4)
         assert client.team_posts(4) is None and client.public_posts(10) is None
     assert get.call_count == 1
+
+
+@override_settings(**ADMIN)
+def test_an_email_with_a_quote_stays_inside_the_ghost_filter(client, person):
+    person.email = "o'neil@example.com"
+    person.save()
+    _, get = mine(client, person, [])
+    assert get.call_args_list[0][0][1]["filter"] == r"email:'o\'neil@example.com'"

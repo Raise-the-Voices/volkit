@@ -92,9 +92,11 @@
         function leave() {
           kit.empty(host);
         }
-        // 404 is nothing to list; any other failure is said as one.
+        // 404 is a Ghost that is not set up; any other failure is said as one.
         function fail(error) {
-          if (error && error.message === 'http 404') return leave();
+          if (error && error.message === 'http 404') {
+            return kit.empty(host, 'Ghost is not set up on this site yet.');
+          }
           if (error && error.message === 'http 403') {
             return kit.empty(host, 'These are found by your email, and it is not verified yet. '
               + 'Verify it with LinkedTrust, then sign out and in again.');
@@ -102,6 +104,9 @@
           kit.empty(host, 'This list can\u2019t be loaded right now.');
         }
         kit.getJSON(host, '/api' + path).then(function (items) {
+          if (items && items.no_author) {
+            return kit.empty(host, 'No Ghost author uses your email, so there are no articles to show.');
+          }
           if (!Array.isArray(items)) return leave();
           var list = document.createElement('ul');
           items.forEach(function (item) {
