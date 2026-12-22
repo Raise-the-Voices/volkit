@@ -365,7 +365,7 @@ no date says nothing of one.
 A task that has been marked as done counts toward the certificate the editor chose for it
 (`Task.certificate`, empty: none): the certificate is for work that was finished, not for
 work that was taken on. The staff see what has been done on `/tasks/completions/`, and can
-take a task off the board from there: that archives it (`active=False`), it does not delete it.
+take a task off the board from there (the page asks first): that archives it (`active=False`), it does not delete it.
 A task that has a claim, finished or not, is never deleted (`TaskClaim.task` is `PROTECT`; the
 editor's `DELETE /api/tasks/<id>/` answers `200 {"archived": true}` for it, and a task nobody
 took is still deleted). An archived task is off the list and cannot be claimed or finished; its
@@ -387,7 +387,7 @@ At the number the row is `ready` and the card shows "Request certificate". The s
 and writes one `CertificateRequest` per person and certificate. Staff (`is_staff`) read
 `/certificates/requests/`: who asked, when, and the names of the tasks they finished. They
 paste a link to the certificate wherever it lives (http or https, at most `CERT_LINK_MAX`) and
-press Issue (`POST /api/certificates/requests/<id>/issue/`). Only the link, `issued_at` and
+press Issue (the page asks first; `POST /api/certificates/requests/<id>/issue/`). Only the link, `issued_at` and
 `issued_by` are kept; nothing is uploaded and nobody is emailed. The row then reads `issued`
 with the link. Issued is read from the request row, never worked out again, so a task that is
 archived or taken back later does not take it away. The row's states are `in_progress`,
@@ -633,6 +633,8 @@ A part that does two jobs is two parts. The door's comment lists them and is kep
 `grid/grid.css` sits beside the parts; the page links it. `styles.js` keeps a copy of the
 layout rules for a page that loads only the script; a test holds the copy to the stylesheet.
 The grid reads a person's arrangement and saves what the person did. It never rewrites it.
+Each card's heading also has a move button: its arrow keys move the card, saved the same way a drag is.
+A band card with no heading of its own gives its name in `data-title`.
 
 ## The page coming in
 
