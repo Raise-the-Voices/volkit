@@ -21,6 +21,9 @@ another system owns is shown there and linked to by URL.
 | `dashboard/cards.py` | The rules for a card: what a dashboard file says, what shows, what is left out |
 | `dashboard/views.py`, `dashboard/templatetags/` | The pages: `/`, `/d/<dashboard>/` and `/amplify/<id>/`; `element_card` renders a custom element with its `data-*` attributes |
 | `dashboard/layouts.py`, `dashboard/nav.py`, `dashboard/onboarding.py`, `dashboard/tasks.py`, `dashboard/amplify.py` | The endpoints: `/api/me/layouts/<dashboard>/`, `/api/nav/`, `/api/logout/`, `/api/me/onboarding/`, `/api/tasks/`, `/api/tasks/<id>/`, `/api/tasks/<id>/claim/`, `/api/me/certificates/`, `/api/me/certificates/<slug>/request/`, `/api/certificates/requests/<id>/issue/`, `/api/amplify/`, `/api/amplify/<id>/`, `/api/amplify/<id>/share/` |
+| `dashboard/events.py`, `dashboard/event_steps.py` | `/api/events/` and the five task steps of an event |
+| `dashboard/cases.py`, `dashboard/team.py`, `dashboard/members.py`, `dashboard/certificates.py` | `/api/cases/`, the team card's read and write, and the certificates' endpoints |
+| `dashboard/views.py` (more pages) | `/onboarding/`, `/tasks/<id>/`, `/tasks/completions/`, `/certificates/requests/`, `/people/` |
 | `dashboard/asks.py` | The "Ask a company to help" endpoints: `/api/asks/`, `/api/asks/<id>/`, `/api/asks/<id>/draft/` |
 | `dashboard/activity.py`, `dashboard/news.py` | The "What happened" endpoints: `/api/activity/mine/` (this app's own record of the person's doings) and `/api/news/` (this app's own site posts, from Ghost) |
 | `dashboard/linkedtrust.py` | Publishing one public claim on LinkedTrust when staff issue a certificate; off unless `VOLKIT_LINKEDTRUST_*` are set. The only place that writes to LinkedTrust |
@@ -460,10 +463,8 @@ key; exactly one of the two is set, and only an id in the current read of Ghost 
 
 ## The "Ask a company to help" card
 
-A card inside the Amplify section, under the posts: the asks a volunteer can put to a
-company. It is not a card of the grid and not a row in the dashboard file — it is a block of
-markup in `dashboard/templates/dashboard/amplify.html`, because every row of the dashboard
-file has to fill twelve columns.
+A card of the grid, beside the posts in the Amplify band (`ask` in the dashboard file): the
+asks a volunteer can put to a company. Its section is `dashboard/templates/dashboard/ask.html`.
 
 An ask holds the company, the facts and a quote that is a **starting point**. This is the
 one place in this app where the editor writes words for the volunteer: the volunteer is
@@ -492,7 +493,7 @@ is not on the board, and with no ask at all the card is not on the page.
 
 ## The "Cases that need a voice" section
 
-A card of the grid, in the top row beside "Do this next": the cases that are
+A card of the grid, on the band under "Do this next", beside "Your team": the cases that are
 waiting for a report, and what a volunteer can do about each one. It brings its own
 section (`"section"` in the dashboard file), so it has a heading of its own, a short
 line under it, and a note under the list. The rows come from the cases app, which
@@ -530,10 +531,9 @@ the same thing about it.
 
 ## The "What happened" section
 
-A card of the grid, under both columns: what is new, and what the signed-in person has
-done. It brings its own section (`"section"` in the dashboard file), so it has a heading of
-its own. Two columns in it: **News** and **Your activity**. Each stays when it has
-nothing to show, with its heading and one quiet line. The section is always there.
+Two cards of the grid on one band, "What happened": **News** and **Your activity**, what is
+new and what the signed-in person has done. Each brings its own section and stays when it
+has nothing to show, with its heading and one quiet line.
 
 The two lists are kept apart on purpose:
 

@@ -24,8 +24,9 @@ Two rules put the dark half in place:
 - `@media (prefers-color-scheme: dark)` with `:root:not([data-theme="light"])` — the reader's
   own system asks for the dark page and the person has not said otherwise.
 
-So the dark page follows the reader's system until the person chooses, and a choice is kept
-whatever the system asks for afterwards. The choice is held in the browser's own storage and
+A page of this app loads `theme.js`, which shows the light page until the person chooses;
+only a page without it follows the reader's system. A choice is kept whatever the system asks
+for afterwards. The choice is held in the browser's own storage and
 read before the page is painted, so there is no flash of the light page on the way to the
 dark one.
 
