@@ -1,6 +1,7 @@
 """The sign-in: linking an account by a verified email, and where it sends you."""
 
 import pytest
+from django.core.cache import cache
 from django.test import override_settings
 
 from dashboard import team
@@ -60,3 +61,20 @@ def test_no_email_asks_the_board_for_no_team(settings, monkeypatch):
     settings.VOLKIT_TASK_BOARD_URL = "https://board.example"
     monkeypatch.setattr(team, "_fetch", lambda email: pytest.fail("the board was asked"))
     assert team.team_for("") is None
+
+
+@pytest.mark.parametrize("answer", [{"team": None}, OSError("down")])
+def test_no_team_and_a_failed_read_are_kept(settings, monkeypatch, answer):
+    cache.clear()
+    settings.VOLKIT_TASK_BOARD_URL = "https://board.example"
+    calls = []
+
+    def fetch(email):
+        calls.append(email)
+        if isinstance(answer, Exception):
+            raise answer
+        return answer
+
+    monkeypatch.setattr(team, "_fetch", fetch)
+    assert team.team_for("kept@example.com") is None and team.team_for("kept@example.com") is None
+    assert len(calls) == 1
