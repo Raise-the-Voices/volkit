@@ -156,3 +156,16 @@ def test_escape_closes_the_menus(open_as):
     page.keyboard.press("Escape")
     expect(page.locator(".bg-add ul")).to_be_hidden()
     expect(add).to_be_focused()
+
+
+def test_the_arrows_move_between_the_tabs(open_as):
+    page = open_as("v")
+    page.get_by_role("button", name="One at a time").click()
+    tabs = page.get_by_role("tab")
+    tabs.first.focus()
+    page.keyboard.press("ArrowRight")
+    expect(tabs.nth(1)).to_be_focused()
+    expect(tabs.nth(1)).to_have_attribute("aria-selected", "true")
+    page.keyboard.press("ArrowLeft")
+    page.keyboard.press("ArrowLeft")
+    expect(tabs.last).to_be_focused()
