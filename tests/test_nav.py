@@ -11,6 +11,7 @@ import pytest
 from django.test import override_settings
 
 from dashboard import nav
+from dashboard.session import EMAIL_VERIFIED
 
 PLACES_ON = {
     "VOLKIT_TASK_BOARD_URL": "https://tasks.example/",
@@ -35,6 +36,9 @@ def person_signed_in(client, person):
     person.last_name = "Almadhon"
     person.save()
     client.force_login(person)
+    session = client.session
+    session[EMAIL_VERIFIED] = True
+    session.save()
     return client
 
 
