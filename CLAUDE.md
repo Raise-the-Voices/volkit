@@ -17,11 +17,11 @@ another system owns is shown there and linked to by URL.
 | Path | What |
 |---|---|
 | `config/settings.py`, `config/settings_test.py` | Every value from the environment (django-environ); `.env` is read at startup, except under tests, where the values are fixed: SQLite in memory, no Postgres |
-| `dashboard/models.py` | The only tables: `Identity`, `App`, `NavPlace`, `DashLayout`, `OnboardingState`, `Certificate`, `Task`, `TaskClaim`, `BoardClaim`, `PointsRule`, `CertificateRequest`, `Event`, `ShareablePost`, `PostShare`, `CompanyAsk`, `CompanyAskDraft` |
+| `dashboard/models.py` | The only tables: `Identity`, `App`, `NavPlace`, `DashLayout`, `OnboardingState`, `Certificate`, `Task`, `TaskClaim`, `BoardClaim`, `PointsRule`, `CertificateRequest`, `Event`, `ShareablePost`, `PostShare`, `CompanyAsk`, `CompanyAskDraft`, `CompanyAskShare` |
 | `dashboard/cards.py` | The rules for a card: what a dashboard file says, what shows, what is left out |
 | `dashboard/views.py`, `dashboard/templatetags/` | The pages: `/`, `/d/<dashboard>/` and `/amplify/<id>/`; `element_card` renders a custom element with its `data-*` attributes |
 | `dashboard/layouts.py`, `dashboard/nav.py`, `dashboard/onboarding.py`, `dashboard/tasks.py`, `dashboard/amplify.py` | The endpoints: `/api/me/layouts/<dashboard>/`, `/api/nav/`, `/api/logout/`, `/api/me/onboarding/`, `/api/tasks/`, `/api/tasks/<id>/`, `/api/tasks/<id>/claim/`, `/api/me/certificates/`, `/api/me/certificates/<slug>/request/`, `/api/certificates/requests/<id>/issue/`, `/api/amplify/`, `/api/amplify/<id>/`, `/api/amplify/<id>/share/` |
-| `dashboard/asks.py` | The "Ask a company to help" endpoints: `/api/asks/`, `/api/asks/<id>/`, `/api/asks/<id>/draft/` |
+| `dashboard/asks.py` | The "Ask a company to help" endpoints: `/api/asks/`, `/api/asks/<id>/`, `/api/asks/<id>/draft/`, `/api/asks/<id>/share/` |
 | `dashboard/activity.py`, `dashboard/news.py` | The "What happened" endpoints: `/api/activity/mine/` (this app's own record of the person's doings) and `/api/news/` (this app's own site posts, from Ghost) |
 | `dashboard/linkedtrust.py` | Publishing one public claim on LinkedTrust when staff issue a certificate; off unless `VOLKIT_LINKEDTRUST_*` are set. The only place that writes to LinkedTrust |
 | `dashboard/people.py`, `/people/`, `manage.py add_people` | Adding people: one email makes an account here (`ensure_account`), an internal user in the CRM Elm reads (Odoo JSON-RPC) and a member of the one task board project (Taiga) named by `VOLKIT_TASK_BOARD_MEMBERS_PROJECT`, or the only project in `VOLKIT_TASK_BOARD_PROJECT` (with several and none named, not added to the board). Admins (`is_staff`) only; each place off when its settings are unset. The account is made here for the team card too (`dashboard/members.py`) |
@@ -506,6 +506,11 @@ volunteer's own words once they have written some, and the editor's quote otherw
 in, with Save and Cancel under it. No modal, no jump. `dashboard/static/ask/schema.mjs`
 holds the rules of the form and exports `LIMITS`, which a test holds to the model's own
 limits.
+
+Optional `x_handle` and `bluesky_handle` are mentioned under the words in the X and Bluesky
+links, and the card says so. "Copy text" copies the words; "Back to the suggested words" deletes
+the person's draft on a second press. Posting or copying writes a `CompanyAskShare` (one per
+person and ask), and the person's activity lists it.
 
 The list is this app's own, and an editor (the staff of this app, `is_staff`) writes the
 asks in the admin — there is no button to add one on the page. An ask that is not offered

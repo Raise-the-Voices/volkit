@@ -9,7 +9,7 @@ from django.utils.html import format_html
 from . import event_steps
 from .adminforms import ListField
 from .models import (App, BoardClaim, Certificate, CertificateRequest, CompanyAsk,
-                     CompanyAskDraft, DashLayout, Event, Identity,
+                     CompanyAskDraft, CompanyAskShare, DashLayout, Event, Identity,
                      NavPlace, OnboardingState, PointsRule, PostShare, ShareablePost, Task,
                      TaskClaim, check_due_on)
 
@@ -214,6 +214,11 @@ class CompanyAskAdmin(admin.ModelAdmin):
 @admin.register(CompanyAskDraft)
 class CompanyAskDraftAdmin(TechnicalAdmin):
     list_display = ("user", "ask", "updated_at")
+
+
+@admin.register(CompanyAskShare)
+class CompanyAskShareAdmin(TechnicalAdmin):
+    list_display = ("user", "ask", "created_at")
 
 
 @admin.register(Certificate)

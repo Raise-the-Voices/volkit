@@ -17,7 +17,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from .models import (ASK_FACT_MAX, ASK_FACTS_MAX, DRAFT_MAX, CompanyAsk,
-                     CompanyAskDraft)
+                     CompanyAskDraft, CompanyAskShare)
 from .net import login_url
 from .security import IsEditor
 
@@ -31,12 +31,13 @@ class CompanyAskSerializer(serializers.ModelSerializer):
         required=False,
     )
     draft = serializers.SerializerMethodField()
+    asked = serializers.SerializerMethodField()
 
     class Meta:
         model = CompanyAsk
         fields = ["id", "company", "region", "reason", "facts", "facts_checked_on",
-                  "quote", "link", "x_handle", "bluesky_handle", "active", "order", "created_at", "updated_at", "draft"]
-        read_only_fields = ["id", "active", "order", "created_at", "updated_at", "draft"]
+                  "quote", "link", "x_handle", "bluesky_handle", "active", "order", "created_at", "updated_at", "draft", "asked"]
+        read_only_fields = ["id", "active", "order", "created_at", "updated_at", "draft", "asked"]
 
     def get_draft(self, ask):
         """The words this person wrote for this ask, if any.
@@ -46,6 +47,10 @@ class CompanyAskSerializer(serializers.ModelSerializer):
         starting point is what is shown."""
         drafts = self.context.get("drafts") or {}
         return drafts.get(ask.id, "")
+
+    def get_asked(self, ask):
+        """Whether this person put this ask to its company."""
+        return ask.id in (self.context.get("asked") or set())
 
 
 class DraftSerializer(serializers.Serializer):
@@ -59,13 +64,15 @@ class AsksMixin:
     """What the asks need to be said: the request, and this person's own drafts."""
 
     def ask_context(self, request, asks):
-        drafts = {}
+        drafts, asked = {}, set()
         if request.user.is_authenticated:
             rows = (CompanyAskDraft.objects
                     .filter(user=request.user, ask__in=asks)
                     .values_list("ask_id", "text"))
             drafts = dict(rows)
-        return {"request": request, "drafts": drafts}
+            asked = set(CompanyAskShare.objects.filter(user=request.user, ask__in=asks)
+                        .values_list("ask_id", flat=True))
+        return {"request": request, "drafts": drafts, "asked": asked}
 
 
 class AskListView(AsksMixin, APIView):
@@ -154,8 +161,20 @@ class AskDraftView(APIView):
         return Response(status=204)
 
 
+class AskShareView(APIView):
+    """POST that this person put the ask to its company."""
+
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, pk):
+        ask = get_object_or_404(CompanyAsk, pk=pk, active=True)
+        CompanyAskShare.objects.get_or_create(user=request.user, ask=ask)
+        return Response({"id": ask.id, "asked": True})
+
+
 urls = [
     path("asks/", AskListView.as_view()),
     path("asks/<int:pk>/", AskDetailView.as_view()),
     path("asks/<int:pk>/draft/", AskDraftView.as_view()),
+    path("asks/<int:pk>/share/", AskShareView.as_view()),
 ]

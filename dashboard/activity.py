@@ -34,7 +34,7 @@ from rest_framework.views import APIView
 from ghost import client
 
 from .amplify import GHOST_AUTHOR, GHOST_PREFIX, GHOST_UNTITLED, LIST_MAX
-from .models import BoardClaim, OnboardingState, PostShare, ShareablePost, TaskClaim
+from .models import BoardClaim, CompanyAskShare, OnboardingState, PostShare, ShareablePost, TaskClaim
 from .onboarding import onboarding_list
 
 # The kinds of thing that can be in the feed. The kind says what the entry is,
@@ -43,6 +43,7 @@ KIND_CLAIMED = "claimed"
 KIND_SHARED = "shared"
 KIND_ONBOARDING = "onboarding"
 KIND_BOARD_DONE = "board-done"
+KIND_ASKED = "asked"
 
 # What each kind is, in words. The card's badge says this, so the card needs no
 # vocabulary of its own. Another app's entries bring their own words.
@@ -51,6 +52,7 @@ KIND_LABELS = {
     KIND_SHARED: "Shared a post",
     KIND_ONBOARDING: "Completed a step",
     KIND_BOARD_DONE: "Finished a board task",
+    KIND_ASKED: "Asked a company",
 }
 
 # The most entries one list holds. A long list is not a page.
@@ -120,6 +122,11 @@ def entries_of(user, limit):
     for done in (BoardClaim.objects.filter(user=user, done_at__isnull=False).order_by("-done_at")[:limit]):
         entries.append(entry(KIND_BOARD_DONE, f"board-claim-{done.id}", done.title, "", "",
                              done.done_at.isoformat()))
+
+    for asked in (CompanyAskShare.objects.filter(user=user)
+                  .select_related("ask").order_by("-created_at")[:limit]):
+        entries.append(entry(KIND_ASKED, f"ask-{asked.id}", asked.ask.company, "", asked.ask.link,
+                             asked.created_at.isoformat()))
 
     entries.extend(onboarding_entries(user, limit))
 

@@ -37,6 +37,8 @@
     x: 'https://x.com/intent/post?text=',
   };
 
+  var ASKED = 'You asked this company.';
+
   function loadKit() {
     return new Promise(function (resolve, reject) {
       if (window.embedKits && window.embedKits[KIT]) return resolve(window.embedKits[KIT](SLUG));
@@ -247,6 +249,7 @@
       if (mentions.length) li.appendChild(line('ask-note ask-mentions', 'Your post will mention ' + mentions.join(' and ') + '.'));
 
       li.appendChild(this.actions(ask, text));
+      if (ask.asked) li.appendChild(line('ask-note ask-asked', ASKED));
       return li;
     }
 
@@ -264,6 +267,7 @@
       bluesky.target = '_blank';
       bluesky.rel = 'noopener noreferrer';
       bluesky.textContent = 'Post to Bluesky';
+      bluesky.addEventListener('click', function () { host.record(ask); });
       row.appendChild(bluesky);
 
       var x = document.createElement('a');
@@ -272,6 +276,7 @@
       x.target = '_blank';
       x.rel = 'noopener noreferrer';
       x.textContent = 'Post to X';
+      x.addEventListener('click', function () { host.record(ask); });
       row.appendChild(x);
 
       var copy = document.createElement('button');
@@ -280,7 +285,10 @@
       copy.textContent = 'Copy text';
       copy.addEventListener('click', function () {
         writeClipboard(text)
-          .then(function () { host.say('The text is copied.'); })
+          .then(function () {
+            host.say('The text is copied.');
+            host.record(ask);
+          })
           .catch(function () { host.say('The text could not be copied.', true); });
       });
       row.appendChild(copy);
@@ -314,6 +322,22 @@
       }
 
       return row;
+    }
+
+    // That this person put the ask to the company. The note is added where it
+    // stands: painting again would close an editor that is open.
+    record(ask) {
+      var host = this;
+      this.kit.request(this, 'POST', '/api/asks/' + ask.id + '/share/', {})
+        .then(function () {
+          ask.asked = true;
+          var li = host.querySelector('[data-ask="' + ask.id + '"]');
+          if (li && !li.querySelector('.ask-asked')) li.appendChild(line('ask-note ask-asked', ASKED));
+        })
+        .catch(function () {
+          // The words are on their way; a note that was not written is not
+          // worth interrupting for.
+        });
     }
 
     // The editor, in place of the quote: the person writes their own words

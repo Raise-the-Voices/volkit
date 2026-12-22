@@ -715,6 +715,25 @@ class CompanyAskDraft(models.Model):
         return f"{self.user} drafted {self.ask}"
 
 
+class CompanyAskShare(models.Model):
+    """That one person put an ask to its company: pressed to post it, or copied
+    the words. Their own history, and nobody else's business."""
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
+                             related_name="company_ask_shares")
+    ask = models.ForeignKey(CompanyAsk, on_delete=models.CASCADE, related_name="shares")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = "company ask sent"
+        verbose_name_plural = "Company asks sent"
+        constraints = [models.UniqueConstraint(fields=["user", "ask"], name="uniq_company_ask_share")]
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"{self.user} asked {self.ask}"
+
+
 class Event(models.Model):
     """An event volunteers can come to or share: what it is, when it starts, who
     speaks, and where to read more.

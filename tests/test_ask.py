@@ -536,3 +536,22 @@ def test_the_new_rules_write_no_literal_size_or_colour():
     assert len(rules) >= 4
     for rule in rules:
         assert not re.search(r"\d*\.?\d+(px|rem|em)\b|#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\(", rule), rule
+
+
+def test_an_ask_put_to_a_company_is_written_down_once_and_shows_in_activity(client, person):
+    ask = CompanyAsk.objects.create(company="Acme", quote="Please help.", x_handle="@acme")
+    client.force_login(person)
+    for _ in range(2):
+        assert client.post(f"/api/asks/{ask.id}/share/", {}, content_type="application/json",
+                           HTTP_X_EMBED="1", HTTP_ORIGIN="http://testserver").status_code == 200
+    got = client.get("/api/asks/").json()["asks"][0]
+    assert got["asked"] is True and got["x_handle"] == "@acme"
+    mine = client.get("/api/activity/mine/").json()["entries"]
+    assert [(e["label"], e["title"]) for e in mine] == [("Asked a company", "Acme")]
+
+
+@pytest.mark.parametrize("field, value", [("x_handle", "acme corp"), ("bluesky_handle", "acme")])
+def test_a_handle_that_is_not_one_is_refused(field, value):
+    ask = CompanyAsk(company="Acme", quote="Please help.", **{field: value})
+    with pytest.raises(ValidationError):
+        ask.full_clean()
