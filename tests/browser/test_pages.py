@@ -199,3 +199,12 @@ def test_a_touch_screen_shows_the_hide_control(open_as):
     page = open_as("v", touch=True)
     hide = page.locator("[data-card='certificates'] .bg-hide")
     expect(hide).to_have_css("opacity", "1")
+
+
+def test_quiet_controls_are_a_taps_height_on_touch(open_as):
+    Task.objects.create(title="t", description="d")
+    page = open_as("v", width=390, touch=True)
+    link = page.locator("volkit-do-this-next a.next-alt").first
+    expect(link).to_be_visible()
+    assert link.bounding_box()["height"] >= 36
+    assert page.get_by_role("button", name="One at a time").bounding_box()["height"] >= 36

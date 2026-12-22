@@ -1178,3 +1178,8 @@ site-nav { display: block; min-height: var(--theme-height-bar); }
 @media (forced-colors: active) {
   .card { border: var(--theme-hairline) solid CanvasText; }
 }
+/* A finger needs more room than a pointer: the quiet text controls take a tap's height. */
+@media (pointer: coarse) {
+  .next-alt, .amp-alt, .events-alt, .cases-act, .activity-see-all, .amp-share-btn, .tour-open { min-height: var(--theme-control-tap); }
+  a.next-alt, a.amp-alt, a.events-alt, a.cases-act, a.activity-see-all, a.amp-share-btn { display: inline-flex; align-items: center; }
+}

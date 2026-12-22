@@ -31,6 +31,7 @@ dashboard-grid.bg-static .bg-hide { display: none; }
 dashboard-grid.bg-static .bg-move { display: none; }
 /* a touch screen has no hover to bring the hide control out */
 @media (hover: none) { dashboard-grid .bg-hide { opacity: 1; } }
+@media (pointer: coarse) { .bg-tools button, dashboard-grid .bg-tabs button, dashboard-grid .bg-hide { min-width: var(--theme-control-tap, 36px); min-height: var(--theme-control-tap, 36px); } }
 dashboard-grid .bg-out { display: none; }
 /* The placeholder that holds the place of a card that is missing: it takes up
    the room so the rows below it stay where they are, and it is never seen. */
