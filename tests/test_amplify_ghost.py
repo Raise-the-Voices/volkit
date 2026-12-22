@@ -258,16 +258,16 @@ def test_the_count_is_the_list_not_the_sum_of_two(client, started):
 
 
 @override_settings(**GHOST)
-def test_a_volunteer_has_no_section_with_nothing_to_share(client, started):
+def test_a_volunteer_keeps_the_section_with_nothing_to_share(client, started):
     with ghost():
-        assert "<volkit-amplify" not in page(client, started)
+        assert "<volkit-amplify" in page(client, started)
 
 
 @override_settings(**GHOST)
 def test_an_editor_still_sees_the_section_to_add_one(client, editor):
     with down():
         html = page(client, editor)
-    assert "<volkit-amplify" in html and "waiting" not in html
+    assert "<volkit-amplify" in html and "data-amplify-count" not in html
 
 
 @override_settings(**GHOST)

@@ -7,10 +7,8 @@ app's own site posts and from the other apps' own components — each of those
 reads its own backend and says what it found, on an event on the page; the
 browser merges the lists. No app's backend calls another's.
 
-The card hides itself when there is nothing to show: a card with nothing to
-show is not on the page.
+The card is always on the page: with nothing to show it says so in one quiet line.
 {% endcomment %}
-{% if has_news %}
 <section class="card activity-section activity-news" data-card="{{ card.id }}" data-w="{{ card.w }}"{% if card.skeleton %} data-skeleton="{{ card.skeleton }}"{% endif %}{% if "x" in card %} data-x="{{ card.x }}" data-y="{{ card.y }}"{% endif %} aria-labelledby="activity-news-heading">
   <div class="activity-head">
     <div class="activity-head-text">
@@ -26,4 +24,3 @@ show is not on the page.
     </div>
   </div>
 </section>
-{% endif %}

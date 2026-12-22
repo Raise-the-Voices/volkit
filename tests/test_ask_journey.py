@@ -89,18 +89,18 @@ def test_the_card_is_on_the_page_when_there_is_an_ask(client, editor, volunteer)
     assert "asks.js" in page
 
 
-def test_the_card_is_not_on_the_page_when_there_is_no_ask(client, volunteer):
+def test_the_card_stays_on_the_page_when_there_is_no_ask(client, volunteer):
     client.force_login(volunteer)
-    assert "<volkit-company-ask" not in client.get(ROOT_PAGE).content.decode()
+    assert "<volkit-company-ask" in client.get(ROOT_PAGE).content.decode()
 
 
-def test_the_card_goes_when_the_ask_is_taken_off_the_board(client, editor, volunteer):
+def test_the_card_stays_when_the_ask_is_taken_off_the_board(client, editor, volunteer):
     one = write_an_ask_in_the_admin(client, editor, "A company", "A quote.")
     client.force_login(volunteer)
     assert "<volkit-company-ask" in client.get(ROOT_PAGE).content.decode()
     one.active = False
     one.save()
-    assert "<volkit-company-ask" not in client.get(ROOT_PAGE).content.decode()
+    assert "<volkit-company-ask" in client.get(ROOT_PAGE).content.decode()
 
 
 def test_the_volunteer_reads_the_ask_and_changes_it_in_their_own_words(client, editor,

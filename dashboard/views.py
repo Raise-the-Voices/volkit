@@ -11,47 +11,19 @@ from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 
-from ghost import client as ghost_client
 
-from . import amplify, events, linkedtrust
+from . import amplify, linkedtrust
 from .projects import active_projects
 from .cards import cards_for, load_dashboard
-from .cases import stale_cases
-from .certificates import certificate_progress, certificates, open_requests
-from .models import (BoardClaim, CERT_LINK_MAX, CERT_REASON_MAX, LEVEL_LABELS, App, CertificateRequest, CompanyAsk,
-                     OnboardingState, PostShare, ShareablePost, Task, TaskClaim)
+from .certificates import certificate_progress, open_requests
+from .models import (BoardClaim, CERT_LINK_MAX, CERT_REASON_MAX, LEVEL_LABELS, App, CertificateRequest,
+                     PostShare, ShareablePost, Task, TaskClaim)
 from .net import url_host, url_origin
 from .expiry import held_until, release_expired
 from .onboarding import onboarding
 from .people import BATCH_LIMIT, EXACT_EMAIL, add_person, board_on, crm_on, handoff_message, parse_emails
 from .session import name_of
-from .team import my_team
-from . import tasks as task_views
 from .tasks import board_url, past_due, standing
-
-
-def site_has_posts():
-    """Whether the site's own posts are there to read.
-
-    Ghost unset, or down, means there are none: the section then shows only
-    what this person has done. A Ghost that cannot be reached is not an error
-    on the page."""
-    try:
-        return bool(ghost_client.team_posts(4))
-    except (OSError, ValueError, KeyError):
-        return False
-
-
-def has_news_source(app_cards):
-    """Whether there is any news to show at all.
-
-    Two sources: this app's own site posts, and the other apps' own
-    components. The other apps' components decide for themselves what they
-    have — this app does not ask them, and does not call their backends — so
-    the column is mounted when one of them is there, and it hides itself if
-    nothing comes. A card of this app's own that sits in a section (one with a
-    script of its own and no app) is not another app's news."""
-    return site_has_posts() or any(card.get("app") for card in app_cards.values())
 
 
 def home(request):
@@ -93,10 +65,6 @@ def dashboard(request, dashboard="home"):
     apps = {a.slug: a for a in App.objects.order_by("name")}
     allowed = {url_origin(a.embed_url) for a in apps.values() if a.embed_url}
     side, cards, app_cards, scripts = cards_for(spec, dashboard, apps, allowed)
-    # The whole feed is a page of its own: it shows the news column whether or
-    # not there is anything in it yet. On the dashboard, the news column is one
-    # card among many, so it is there only when there is a source to read.
-    feed = dashboard == "activity"
     return render(request, "dashboard/dashboard.html", {
         "dashboard": dashboard, "title": spec.get("title", dashboard),
         "cards": cards, "side_cards": side, "scripts": scripts,
@@ -104,49 +72,21 @@ def dashboard(request, dashboard="home"):
         # its id: the section renders them, with the app's own backend and page
         # on them.
         "app_cards": app_cards,
-        # The "Do this next" section: an editor sees it even with no tasks yet, so
-        # they can add one; a volunteer sees it only when there is something to do.
-        # "Something to do" is either list: the board's tasks or this app's own.
+        # No section leaves the page: one with nothing to show says so itself.
         "can_edit_tasks": request.user.is_staff,
-        "has_tasks": Task.objects.filter(active=True).exists() or bool(task_views.board_tasks())
-        # A claim waiting for "I finished it": the board may have closed its item.
-        or (task_views.board_is_on()
-            and BoardClaim.objects.filter(user=request.user, done_at__isnull=True).exists()),
-        # The Amplify section: the same shape, with the posts there are to share.
+        # The Amplify section: the posts there are to share, for its count.
         "can_edit_posts": request.user.is_staff,
         "post_count": amplify.waiting(),
-        # The "Upcoming events" card: the same shape, with the events to come.
+        # The "Upcoming events" card.
         "can_edit_events": request.user.is_staff,
-        "event_count": events.waiting(),
         # The "Active projects" card: the board's projects with open work, from
-        # the read "Do this next" already makes. Unset or down: none, card hides.
+        # the read "Do this next" already makes.
         "active_projects": active_projects(),
         "board_url": board_url(),
-        # The "Ask a company to help" card inside the Amplify section: it is
-        # there only when there is an ask to put to a company.
-        "ask_count": CompanyAsk.objects.filter(active=True).count(),
-        # The cards that say what is waiting: the certificates this person has
-        # earned or is working toward, the cases that need a voice, and the
-        # team they are on. The server says which of them have something to
-        # show, so a card with nothing never flashes a placeholder and then
-        # goes.
-        "has_certificates": bool(certificates(request.user)),
         # What the staff have to do: the asks for a certificate nobody has issued.
         # Read for the staff only, so a volunteer's page makes no such query and
         # the card is not in their HTML at all.
         "cert_requests_waiting": open_requests() if request.user.is_staff else 0,
-        "has_cases": bool(stale_cases()),
-        # An editor keeps the team card with an empty team: the card is where
-        # the first member is put on it.
-        "has_team": bool(my_team(request)) or request.user.is_staff,
-        # The "What happened" section: it is there when there is something to
-        # read — the site's own posts, the other apps' own components, or
-        # something this person has done.
-        "has_news": feed or has_news_source(app_cards),
-        "has_activity": feed
-        or TaskClaim.objects.filter(user=request.user).exists()
-        or PostShare.objects.filter(user=request.user).exists()
-        or OnboardingState.objects.filter(user=request.user).exists(),
     })
 
 

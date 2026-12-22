@@ -3,15 +3,14 @@ The "Active projects" card: the board's projects that have open work, and how
 many open items each has. The board owns the projects, so this card reads what
 the "Do this next" read already holds, and links to the board for the rest.
 
-The card is not on the page when no project has open work, or the board is
-unset or cannot be read.
+The card is always on the page: with nothing to show it says so in one quiet line.
 {% endcomment %}
-{% if active_projects %}
 <section class="card projects-section" data-card="{{ card.id }}" data-w="{{ card.w }}" aria-labelledby="projects-heading">
   <div class="projects-head">
     <h2 class="projects-heading" id="projects-heading">Active projects</h2>
     <span class="projects-sub">where the open work is</span>
   </div>
+  {% if active_projects %}
   <ul class="projects-list">
     {% for p in active_projects %}
     <li class="projects-item">
@@ -20,5 +19,7 @@ unset or cannot be read.
     </li>
     {% endfor %}
   </ul>
+  {% else %}
+  <p class="projects-empty">No open work on the projects right now.</p>
+  {% endif %}
 </section>
-{% endif %}

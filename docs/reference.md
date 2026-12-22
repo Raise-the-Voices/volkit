@@ -269,7 +269,7 @@ survives a reload.
 
 The list is this app's own, and the editor (the staff of this app) writes the asks in the
 admin. A volunteer reads them. There is no button to add an ask on the page. An ask that
-is not offered is not on the board, and with no ask at all the card is not on the page.
+is not offered is not on the board, and with no ask at all the card stays and says so.
 
 ## Cases that need a voice
 
@@ -324,8 +324,7 @@ components. Each of those components reads its own backend and says what it foun
 event on the page; the browser puts the lists together. No app's backend calls another's:
 VolKit never asks the cases app what it has, and the cases app never asks VolKit.
 
-Ghost unset or down means no news: the column goes away, and the card with it if there is
-nothing else to show.
+Ghost unset or down means no news: the column stays and says so.
 
 The whole feed has a page of its own, `/d/activity/`, and "See everything →" points at it.
 

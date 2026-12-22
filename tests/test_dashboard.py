@@ -13,19 +13,6 @@ LIB = "https://demos.linkedtrust.us/baobab/components/"
 STATIC = Path(__file__).resolve().parents[1] / "dashboard" / "static"
 
 
-@pytest.fixture
-def the_cards_are_there(monkeypatch):
-    """The cases and the team are there, so their cards are on the page.
-
-    The server reads them before it writes the page, so that a card with
-    nothing to show is never on the page. The reads are stubbed here, so the
-    test does not need the other apps to be up."""
-    monkeypatch.setattr(views, "stale_cases",
-                        lambda: [{"id": 1, "display_name": "A case"}])
-    monkeypatch.setattr(views, "my_team",
-                        lambda request: {"name": "Sudan", "members": [], "next_call": None})
-
-
 def _rules(css):
     """The rules of a stylesheet: (selector, declarations), the first of each."""
     css = re.sub(r"/\*.*?\*/", "", css, flags=re.S)
@@ -226,7 +213,7 @@ def test_a_bands_name_is_said_once(client, editor, settings):
         assert page.count(band) == 1, f"{band}: the name is said more than once"
 
 
-def test_the_card_that_heads_a_band_is_marked(client, editor, settings, the_cards_are_there):
+def test_the_card_that_heads_a_band_is_marked(client, editor, settings):
     """The card that heads the band knows it, so its template can leave the
     band's name to the rail. The rail's heading is what those cards are
     labelled by."""
@@ -253,8 +240,7 @@ def test_a_band_whose_name_the_card_carries_is_marked(client, editor, settings):
     assert 'data-card="band-cases" data-w="12" data-band-heading>' in page
 
 
-def test_a_card_names_the_shape_it_holds_while_it_waits(client, editor, settings, db,
-                                                         the_cards_are_there):
+def test_a_card_names_the_shape_it_holds_while_it_waits(client, editor, settings, db):
     """The shape a card holds while its body is on its way is named on the
     element, so the card holds the shape of the rows that are coming."""
     from dashboard.models import CompanyAsk
@@ -284,47 +270,24 @@ def test_a_card_names_the_shape_it_holds_while_it_waits(client, editor, settings
 
 # --- the server says which cards will be empty ------------------------------
 
-def test_a_card_with_nothing_to_show_is_never_on_the_page(client, started, monkeypatch):
-    """The server reads the cases, the team and the certificates before it
-    writes the page, so a card with nothing to show is not on the page at all:
-    it never flashes a placeholder and then goes."""
-    monkeypatch.setattr(views, "stale_cases", lambda: [])
-    monkeypatch.setattr(views, "my_team", lambda request: None)
-    monkeypatch.setattr(views, "certificates", lambda user: [])
+def test_a_card_with_nothing_to_show_stays_on_the_page(client, started, settings):
+    settings.VOLKIT_TASK_BOARD_URL = "https://board.example"
     client.force_login(started)
     page = client.get("/").content.decode()
-    assert 'data-card="cases"' not in page
-    assert 'data-card="team"' not in page
-    assert 'data-card="certificates"' not in page
+    for card in ("do-this-next", "certificates", "team", "amplify-posts", "events",
+                 "activity-news", "activity-mine", "projects"):
+        assert f'data-card="{card}"' in page, card
+    assert "No open work on the projects right now." in page
 
 
 def test_a_card_with_something_to_show_is_on_the_page(client, started, monkeypatch, settings):
     """The other way round: the cards that have something are on the page."""
     settings.VOLKIT_CASES_URL = "https://cases.example"
     settings.VOLKIT_TASK_BOARD_URL = "https://tasks.example"
-    monkeypatch.setattr(views, "stale_cases",
-                        lambda: [{"id": 1, "display_name": "A case"}])
-    monkeypatch.setattr(views, "my_team",
-                        lambda request: {"name": "Sudan", "members": [], "next_call": None})
     client.force_login(started)
     page = client.get("/").content.decode()
     assert 'data-card="cases"' in page
     assert 'data-card="team"' in page
-
-
-def test_the_server_reads_the_cards_once(client, started, monkeypatch):
-    """The read the server does to write the page is the read the card's own
-    endpoint does: the two cannot disagree about the cases that are there."""
-    reads = []
-
-    def read():
-        reads.append("cases")
-        return [{"id": 1, "display_name": "A case"}]
-
-    monkeypatch.setattr(views, "stale_cases", read)
-    client.force_login(started)
-    client.get("/")
-    assert reads, "the server did not read the cases"
 
 
 def test_the_page_still_says_when_a_card_goes(client, person, monkeypatch):

@@ -39,12 +39,6 @@ def upcoming(limit):
     return list(Event.objects.filter(active=True, starts_at__gte=timezone.now())[:limit])
 
 
-def waiting():
-    """How many events are to come. It is what decides whether a volunteer has
-    the card at all."""
-    return Event.objects.filter(active=True, starts_at__gte=timezone.now()).count()
-
-
 class EventSerializer(serializers.ModelSerializer):
     """An event, as it goes over the wire. The limits and the https rule are the
     model's."""

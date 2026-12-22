@@ -236,10 +236,10 @@ def test_the_page_has_the_card_when_an_event_is_to_come(client, started):
     assert "<volkit-events" in html
 
 
-def test_the_page_has_no_card_for_a_volunteer_when_nothing_is_to_come(client, started):
+def test_the_card_stays_for_a_volunteer_when_nothing_is_to_come(client, started):
     make("past", days=-2)
     client.force_login(started)
-    assert "<volkit-events" not in client.get("/").content.decode()
+    assert "<volkit-events" in client.get("/").content.decode()
 
 
 def test_an_editor_has_the_card_with_nothing_to_come_so_the_first_event_can_be_added(client, editor):

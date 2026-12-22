@@ -33,17 +33,6 @@ def verified(client):
     session.save()
 
 
-@pytest.fixture
-def a_team_there(monkeypatch):
-    """The task board says the person is on a team.
-
-    The server reads the team before it writes the page, so that a card with
-    nothing to show is never on the page. The read is stubbed here, so the test
-    does not need the task board to be up."""
-    monkeypatch.setattr(views, "my_team",
-                        lambda request: {"name": "Sudan", "members": [], "next_call": None})
-
-
 @pytest.fixture(scope="module")
 def component_tests():
     """The Node test of the component, run once."""
@@ -377,7 +366,7 @@ def test_an_editor_is_not_offered_the_add_when_the_write_is_closed(client, db, s
 # --- the section is on the page --------------------------------------------
 
 @override_settings(VOLKIT_TASK_BOARD_URL="https://tasks.example")
-def test_the_section_is_a_card_of_the_grid(client, started, a_team_there):
+def test_the_section_is_a_card_of_the_grid(client, started):
     """It brings its own heading and body, so it is a card of its own."""
     client.force_login(started)
     body = client.get("/").content.decode()
@@ -386,14 +375,11 @@ def test_the_section_is_a_card_of_the_grid(client, started, a_team_there):
 
 
 @override_settings(VOLKIT_TASK_BOARD_URL="https://tasks.example")
-def test_the_section_is_not_on_the_page_when_there_is_no_team(client, started):
-    """The server reads the team before it writes the page, so a card with
-    nothing to show is never on the page: it does not flash a placeholder and
-    then go."""
+def test_the_section_stays_on_the_page_when_there_is_no_team(client, started, settings):
+    settings.VOLKIT_TASK_BOARD_URL = "https://board.example"
     client.force_login(started)
     body = client.get("/").content.decode()
-    assert 'data-card="team"' not in body
-    assert "<volkit-team " not in body and "<volkit-team>" not in body
+    assert 'data-card="team"' in body and "<volkit-team" in body
 
 
 @override_settings(VOLKIT_TASK_BOARD_URL="https://tasks.example")
@@ -407,7 +393,7 @@ def test_an_editor_keeps_the_card_with_an_empty_team(client, editor):
 
 
 @override_settings(VOLKIT_TASK_BOARD_URL="https://tasks.example")
-def test_the_element_asks_this_app_for_the_team(client, started, a_team_there):
+def test_the_element_asks_this_app_for_the_team(client, started):
     client.force_login(started)
     body = client.get("/").content.decode()
     assert '<volkit-team data-up="http://testserver" data-skeleton="team"></volkit-team>' in body
@@ -427,7 +413,7 @@ def test_the_section_is_off_when_the_task_board_is_not_set(client, started, sett
 
 
 @override_settings(VOLKIT_TASK_BOARD_URL="https://tasks.example")
-def test_the_section_is_on_when_the_task_board_is_set(client, started, a_team_there):
+def test_the_section_is_on_when_the_task_board_is_set(client, started):
     client.force_login(started)
     assert 'data-card="team"' in client.get("/").content.decode()
 

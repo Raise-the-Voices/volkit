@@ -90,7 +90,8 @@ From baobab, as checks on a diff:
 - **Unset setting means off**, never an error.
 - **Sign-in** with `django-linkedtrust-auth`. No password path, no token where page JavaScript
   can read it. Link to an existing account by email only when verified and unique.
-- **A card with nothing to show stays.** It says so in one quiet line (`kit.empty`), and its
+- **No section leaves the page.** A card with nothing to show, or whose source is down,
+  stays; only an unset setting turns it off. It says so in one quiet line (`kit.empty`), and its
   heading stays. No "Loading…", no "Sign in to see this", no sample
   data. No sensitive record in a component: the cases app keeps the records, VolKit shows
   counts.
@@ -439,7 +440,7 @@ Staff also get a card in the sidebar under Getting started: "N certificate reque
 and a "Review requests" link to `/certificates/requests/`
 (`dashboard/templates/dashboard/cert_requests_waiting.html`). The server reads the count with
 `certificates.open_requests()` for `is_staff` only, so a volunteer's page makes no query for it
-and has no markup for it; at zero the card is not on the page. The nav's account menu reads the
+and has no markup for it; at zero the card stays and says none are waiting. The nav's account menu reads the
 same function.
 
 ## The Amplify section
@@ -457,8 +458,7 @@ hand". Ghost is read only and nothing of it is stored: a Ghost item is from "Rai
 Voices", its words are Ghost's excerpt cut to 300, its facts the day it was published and
 up to three tags, and its share link is Ghost's own address, never a page of this app (the
 `/amplify/<id>/` page is for hand posts only). Ghost unset or down leaves the hand posts. A
-post that is not offered is not on the board. With no post to share, the section is not
-there for a volunteer; an editor still sees it, to add one. Three posts are on show to
+post that is not offered is not on the board. With no post to share, the section stays and says so; an editor also has the button to add one. Three posts are on show to
 begin with; "Read more (N more)" opens the rest, as in "Do this next". `dashboard/static/amplify/schema.mjs` holds the rules of the form and exports
 `LIMITS`, which a test holds to the model's own limits; the vendored Zod checks the form
 before it is sent, and the server checks it again.
@@ -503,7 +503,7 @@ limits.
 
 The list is this app's own, and an editor (the staff of this app, `is_staff`) writes the
 asks in the admin — there is no button to add one on the page. An ask that is not offered
-is not on the board, and with no ask at all the card is not on the page.
+is not on the board, and with no ask at all the card stays and says so.
 
 ## The "Cases that need a voice" section
 

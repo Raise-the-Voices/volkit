@@ -85,17 +85,10 @@ def test_the_card_is_on_the_page(client, started):
     assert "<volkit-certificates" in page
 
 
-def test_the_card_is_not_on_the_page_when_there_is_nothing_to_show(client, started, monkeypatch):
-    """A card with nothing to show is not on the page: the server knows before
-    it writes the page, so the card never flashes a placeholder and then goes.
-
-    A person who has finished the list always has a certificate, so the page
-    is told there is none."""
-    monkeypatch.setattr(views, "certificates", lambda user: [])
+def test_the_card_stays_on_the_page_when_there_is_nothing_to_show(client, started):
     client.force_login(started)
     page = client.get("/").content.decode()
-    assert "Your certificates" not in page
-    assert "<volkit-certificates" not in page
+    assert "Your certificates" in page and "<volkit-certificates" in page
 
 
 def test_the_card_asks_this_app(client, started):

@@ -720,13 +720,13 @@ def test_the_section_is_there_for_untagged_board_rows_when_no_tag_is_set(client,
     assert "<volkit-do-this-next" in page
 
 
-def test_the_section_is_not_there_when_the_board_has_nothing_and_we_have_nothing(client, started):
+def test_the_section_stays_when_the_board_has_nothing_and_we_have_nothing(client, started):
     client.force_login(started)
     from unittest import mock
 
     from dashboard import tasks as tasks_module
     with mock.patch.object(tasks_module, "board_tasks", return_value=[]):
-        assert "<volkit-do-this-next" not in client.get("/").content.decode()
+        assert "<volkit-do-this-next" in client.get("/").content.decode()
 
 
 def test_the_add_button_is_for_the_editor_only(client, started, editor):
