@@ -207,7 +207,7 @@ class CompanyAskAdmin(admin.ModelAdmin):
     list_display = ("company", "active", "order", "facts_checked_on", "updated_at")
     list_editable = ("active", "order")
     search_fields = ("company", "quote")
-    fields = ("company", "region", "reason", "facts", "facts_checked_on", "link",
+    fields = ("company", "x_handle", "bluesky_handle", "region", "reason", "facts", "facts_checked_on", "link",
               "quote", "active", "order")
 
 

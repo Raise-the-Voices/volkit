@@ -322,7 +322,8 @@ def test_the_buttons_carry_the_person_s_own_words():
 def test_the_text_is_escaped_into_the_link():
     """A quote with a & or a # in it cannot break the query string."""
     js = (STATIC / "asks.js").read_text()
-    assert "encodeURIComponent(text)" in js
+    assert "encodeURIComponent(mentioning(text, ask.x_handle))" in js
+    assert "encodeURIComponent(mentioning(text, ask.bluesky_handle))" in js
 
 
 def test_the_draft_is_written_to_the_server():

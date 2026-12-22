@@ -70,6 +70,21 @@
     });
   }
 
+  // "@name" for a handle written with or without the @; "" for none.
+  function at(handle) {
+    return handle ? '@' + String(handle).replace(/^@/, '') : '';
+  }
+
+  // The words with the company mentioned under them, unless they already are.
+  function mentioning(text, handle) {
+    var name = at(handle);
+    if (!name) return text;
+    // The whole handle only: "@acme" is not in "@acme.com" or "@acmecorp".
+    var there = new RegExp(name.replace(/[.]/g, '\\.') + '(?![A-Za-z0-9_-]|\\.[A-Za-z0-9])', 'i');
+    if (there.test(text)) return text;
+    return text + '\n\n' + name;
+  }
+
   function line(cls, text) {
     var p = document.createElement('p');
     p.className = cls;
@@ -225,6 +240,12 @@
         : 'A starting point. Change it in your own words.';
       li.appendChild(note);
 
+      // Which account each post will mention, so nothing is added unseen.
+      var mentions = [];
+      if (ask.x_handle) mentions.push(at(ask.x_handle) + ' on X');
+      if (ask.bluesky_handle) mentions.push(at(ask.bluesky_handle) + ' on Bluesky');
+      if (mentions.length) li.appendChild(line('ask-note ask-mentions', 'Your post will mention ' + mentions.join(' and ') + '.'));
+
       li.appendChild(this.actions(ask, text));
       return li;
     }
@@ -239,7 +260,7 @@
 
       var bluesky = document.createElement('a');
       bluesky.className = 'ask-btn ask-primary';
-      bluesky.href = POSTS.bluesky + encodeURIComponent(text);
+      bluesky.href = POSTS.bluesky + encodeURIComponent(mentioning(text, ask.bluesky_handle));
       bluesky.target = '_blank';
       bluesky.rel = 'noopener noreferrer';
       bluesky.textContent = 'Post to Bluesky';
@@ -247,7 +268,7 @@
 
       var x = document.createElement('a');
       x.className = 'ask-btn';
-      x.href = POSTS.x + encodeURIComponent(text);
+      x.href = POSTS.x + encodeURIComponent(mentioning(text, ask.x_handle));
       x.target = '_blank';
       x.rel = 'noopener noreferrer';
       x.textContent = 'Post to X';

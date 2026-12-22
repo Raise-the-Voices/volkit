@@ -35,7 +35,7 @@ class CompanyAskSerializer(serializers.ModelSerializer):
     class Meta:
         model = CompanyAsk
         fields = ["id", "company", "region", "reason", "facts", "facts_checked_on",
-                  "quote", "link", "active", "order", "created_at", "updated_at", "draft"]
+                  "quote", "link", "x_handle", "bluesky_handle", "active", "order", "created_at", "updated_at", "draft"]
         read_only_fields = ["id", "active", "order", "created_at", "updated_at", "draft"]
 
     def get_draft(self, ask):

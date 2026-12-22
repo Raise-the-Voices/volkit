@@ -3,6 +3,7 @@ each person arranged each dashboard, and the tasks a volunteer can pick up. Noth
 lives here (CONTRACT.md section 8).
 Who may see what is decided by each app's own backend, never here."""
 
+import re
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator
@@ -99,6 +100,16 @@ def facts_are_small(value):
     for fact in value:
         if not isinstance(fact, str) or not fact.strip() or len(fact) > FACT_MAX:
             raise ValidationError(f"A fact is one to {FACT_MAX} characters.")
+
+
+def x_handle_is_valid(value):
+    if value and not re.fullmatch(r"@?[A-Za-z0-9_]{1,15}", value):
+        raise ValidationError("An X handle is up to 15 letters, digits or _.")
+
+
+def bluesky_handle_is_valid(value):
+    if value and not re.fullmatch(r"@?([A-Za-z0-9-]+\.)+[A-Za-z]{2,}", value):
+        raise ValidationError("A Bluesky handle looks like name.bsky.social or company.com.")
 
 
 def ask_facts_are_small(value):
@@ -653,6 +664,10 @@ class CompanyAsk(models.Model):
                            help_text="Where the facts came from. Optional.")
     region = models.CharField(max_length=REGION_MAX, blank=True,
                               help_text="Where the company operates, for example a city or a country.")
+    x_handle = models.CharField("X handle", max_length=16, blank=True, validators=[x_handle_is_valid],
+                                help_text="The company's account on X. A post to X mentions it. Optional.")
+    bluesky_handle = models.CharField(max_length=254, blank=True, validators=[bluesky_handle_is_valid],
+                                      help_text="The company's account on Bluesky. A post there mentions it. Optional.")
     reason = models.TextField(max_length=REASON_MAX, blank=True,
                               help_text="Why we ask this company, in your own plain words. It is "
                                         "context for the volunteer, never words to post.")
