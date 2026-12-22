@@ -368,6 +368,13 @@ test('the bluesky link carries the quote', async () => {
     'We are asking, politely and publicly, for your help.');
 });
 
+test('the way back to the suggested words is there only with words of your own', async () => {
+  const none = await mount({ asks: { asks: [anAsk()] } });
+  assert.equal(none.host.querySelectorAll('.ask-back').length, 0);
+  const mine = await mount({ asks: { asks: [anAsk({ draft: 'Mine.' })] } });
+  assert.equal(mine.host.querySelectorAll('.ask-back').length, 1);
+});
+
 test('the x link carries the quote', async () => {
   const { host } = await mount({ asks: { asks: [anAsk()] } });
   const x = links(host)[1];

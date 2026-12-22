@@ -6,8 +6,8 @@
 // words, and what they write is theirs alone — nobody else sees it, and it
 // never changes the ask other volunteers read.
 //
-// The card is inside the Amplify section. It is there only when there is an ask
-// to put to a company: with nothing to show, it leaves the page.
+// The card is inside the Amplify section. It stays with nothing to show, and
+// says so.
 //
 // It talks to this app's own backend, given as data-up. The two places an ask
 // can be posted to are links a person follows, not a backend this app reads.
@@ -237,6 +237,27 @@
       edit.textContent = 'Edit the draft';
       edit.addEventListener('click', function () { host.openEditor(ask, text); });
       row.appendChild(edit);
+
+      // With words of their own, the way back to the editor's starting point.
+      // Their words are deleted, so it takes a second press.
+      if (ask.draft) {
+        var back = document.createElement('button');
+        back.type = 'button';
+        back.className = 'ask-btn ask-back';
+        back.textContent = 'Back to the suggested words';
+        var sure = false;
+        back.addEventListener('click', function () {
+          if (!sure) {
+            sure = true;
+            back.textContent = 'Yes, remove my words';
+            return;
+          }
+          host.kit.request(host, 'DELETE', '/api/asks/' + ask.id + '/draft/')
+            .then(function () { return host.reload(); })
+            .catch(function () { host.say('Your words were not removed.', true); });
+        });
+        row.appendChild(back);
+      }
 
       return row;
     }
