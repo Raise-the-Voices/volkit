@@ -121,11 +121,11 @@ test('with no event to come the card stays and says so', async () => {
   assert.equal(host.children[0].textContent, 'No events coming up.');
 });
 
-test('a read that failed leaves the section and says there are no events', async () => {
+test('a read that failed leaves the section and says it could not be loaded', async () => {
   const { host, section } = await mount(new Error('404'));
   assert.equal(host.hidden, false);
   assert.equal(section.hidden, false);
-  assert.equal(host.children[0].textContent, 'No events coming up.');
+  assert.equal(host.children[0].textContent, 'The events could not be loaded.');
 });
 
 test('an editor keeps the card with no event to come, to add the first one', async () => {

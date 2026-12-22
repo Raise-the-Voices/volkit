@@ -108,7 +108,7 @@
         }
         host.paint();
       }).catch(function () {
-        host.hide();
+        host.hide('The asks could not be loaded.');
       });
     }
 
@@ -443,9 +443,9 @@
     }
 
     // Nothing to show: the card stays, and says so in one quiet line.
-    hide() {
+    hide(message) {
       if (this.kit) {
-        this.kit.empty(this, 'No companies to ask right now.');
+        this.kit.empty(this, message || 'No companies to ask right now.');
       } else {
         this.replaceChildren();
       }

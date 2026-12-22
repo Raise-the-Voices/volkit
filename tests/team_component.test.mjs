@@ -329,7 +329,7 @@ test('the card stays and says so when there is no team', async () => {
 test('the card stays and says so when the task board cannot be read', async () => {
   const { host, card } = await mount({ team: new Error('down') });
   assert.equal(card.hidden, false);
-  assert.ok(host.querySelector('.vk-empty'));
+  assert.equal(host.querySelector('.vk-empty').textContent, 'Your team could not be loaded.');
   assert.equal(host.querySelectorAll('.team-row').length, 0);
 });
 

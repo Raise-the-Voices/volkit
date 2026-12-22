@@ -350,7 +350,7 @@ test('the card stays and says so when there is no ask', async () => {
 test('the card stays and says so when the asks cannot be read', async () => {
   const { host, card } = await mount({ asks: new Error('down') });
   assert.equal(card.hidden, false);
-  assert.ok(host.querySelector('.vk-empty'));
+  assert.equal(host.querySelector('.vk-empty').textContent, 'The asks could not be loaded.');
   assert.equal(host.querySelectorAll('.ask-item').length, 0);
 });
 
