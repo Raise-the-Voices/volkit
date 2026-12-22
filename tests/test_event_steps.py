@@ -472,3 +472,12 @@ def test_a_step_closes_after_the_events_day_but_its_holder_may_finish(client, pe
     client.force_login(person)
     assert rows() == [f"local:{task.id}"]
     assert client.post(f"/api/tasks/{task.id}/complete/", **EMBED).status_code < 300
+
+
+@pytest.mark.django_db
+def test_the_task_page_says_when_it_was_added_taken_and_finished(client, person):
+    task = Task.objects.create(title="t", description="d")
+    TaskClaim.objects.create(user=person, task=task, completed_at=timezone.now(), points=1)
+    client.force_login(person)
+    page = client.get(f"/tasks/{task.id}/").content.decode()
+    assert task.created_at and all(label in page for label in ("Added", "You took it", "You finished it"))

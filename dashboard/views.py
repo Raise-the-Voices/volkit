@@ -227,6 +227,8 @@ def task_page(request, pk):
         "is_done": stand["completed"],
         "archived": not task.active,
         "over": over,
+        # The reader's own claim: when they took it and when they finished.
+        "mine": next((c for c in claims if c.user_id == request.user.id), None),
         "status": ("This task is archived. " if not task.active else "") + (
             "This event is over; the task is closed." if over else
             group_status(is_holder, stand["completed"], stand["full"]) if group

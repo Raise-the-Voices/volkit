@@ -300,7 +300,14 @@ class Task(models.Model):
     url = models.URLField(blank=True, validators=[https_only], help_text="Where the work is done.")
     order = models.PositiveSmallIntegerField(default=0, help_text="The order the tasks are offered in.")
     active = models.BooleanField(default=True, help_text="Whether it is offered at all.")
+    # Empty for a task written before this was kept: the day is not made up.
+    created_at = models.DateTimeField(null=True, blank=True, editable=False, help_text="When it was added.")
     updated_at = models.DateTimeField(auto_now=True)
+
+    def save(self, *args, **kwargs):
+        if self._state.adding and self.created_at is None:
+            self.created_at = timezone.now()
+        super().save(*args, **kwargs)
 
     class Meta:
         verbose_name = "task"
