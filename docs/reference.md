@@ -366,7 +366,8 @@ Each group (Today, Yesterday, This week, Earlier) shows six, and "Read more" ope
 Nothing goes without a word. `GET /api/team/` adds `unverified` (the team is found by email, and
 it is not verified, so it is not looked up) and `add_closed` (an editor, but adding is not set
 up); the card says each. The nav names no team on an unverified email. `/api/articles/mine/`
-answers 403 for an unverified email, and the card says to verify it.
+answers 403 for an unverified email, and the card says to verify it. Case news says
+when the person is signed out of Cases, when it cannot be read, and when Cases is not set up.
 
 ## Add a member to the team (editors)
 
