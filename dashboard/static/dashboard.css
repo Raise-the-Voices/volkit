@@ -698,6 +698,8 @@ volkit-cases { display: grid; gap: var(--theme-space-8); align-content: start; }
    range between them. The two buttons have the quiet look of the other text
    buttons, and a finger's height. A button that cannot be pressed is muted and
    does not answer the pointer. */
+.cases-none { margin: 0; color: var(--theme-muted); }
+.cases-none[hidden], .cases-pager[hidden] { display: none; }
 .cases-pager { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--theme-space-8) var(--theme-space-12); }
 .cases-range { flex: 1 1 auto; text-align: center; font: var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink-2); font-variant-numeric: tabular-nums; }
 .cases-page-btn { min-height: var(--theme-space-44); font: var(--theme-weight-bold) var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-accent-deep); background: transparent; border: var(--theme-hairline) solid var(--theme-border-strong); border-radius: var(--theme-radius); padding: var(--theme-space-8) var(--theme-space-16); cursor: pointer; }

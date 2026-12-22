@@ -532,7 +532,11 @@ one page to the next; that is chosen over a list that holds the height of its ta
 which left an empty space under a short page. The page does not scroll on a
 turn. The page the person is on is kept in memory only: a reload starts at the first page,
 and no address, no storage and no link shape holds it. With six cases or fewer there is no
-pager. Only the rows of the page are on the page. With nothing to show the card stays and
+pager. Only the rows of the page are on the page.
+
+With more than six cases there is a search box above the list. It searches, in the browser, the
+cases already loaded, by what a row shows (name, status, place): no request, and the term is
+kept nowhere. With nothing to show the card stays and
 says so in one quiet line.
 **`<rtv-my-cases>` ("Cases you follow") shows an invitation instead:** with an empty list a calm
 line and `a.my-cases-find`; it still hides on error, `!ok` and no `data-up`.
