@@ -219,7 +219,9 @@ class PostDetailView(PostsMixin, APIView):
         return super().get_permissions()
 
     def get(self, request, pk):
-        post = get_object_or_404(ShareablePost, pk=pk)
+        # One not offered is the editors' alone.
+        shown = ShareablePost.objects.all() if request.user.is_staff else ShareablePost.objects.filter(active=True)
+        post = get_object_or_404(shown, pk=pk)
         context = self.post_context(request, [post])
         return Response(PostSerializer(post, context=context).data)
 

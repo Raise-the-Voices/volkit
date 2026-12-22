@@ -121,6 +121,16 @@ else:
         }
     }
 
+# Django's default prints nothing when DEBUG is off, so a 500 left no trace. To the console,
+# which the service's journal keeps.
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "handlers": {"console": {"class": "logging.StreamHandler"}},
+    "root": {"handlers": ["console"], "level": "WARNING"},
+    "loggers": {"django": {"handlers": ["console"], "level": "WARNING", "propagate": False}},
+}
+
 # Sessions: host-only, HttpOnly, Lax (CONTRACT.md section 5).
 SESSION_COOKIE_SECURE = not DEBUG
 CSRF_COOKIE_SECURE = not DEBUG

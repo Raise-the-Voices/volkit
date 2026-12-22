@@ -350,7 +350,7 @@ test('the card stays and says so when there is no ask', async () => {
 test('the card stays and says so when the asks cannot be read', async () => {
   const { host, card } = await mount({ asks: new Error('down') });
   assert.equal(card.hidden, false);
-  assert.ok(host.querySelector('.vk-empty'));
+  assert.equal(host.querySelector('.vk-empty').textContent, 'The asks could not be loaded.');
   assert.equal(host.querySelectorAll('.ask-item').length, 0);
 });
 
@@ -698,4 +698,37 @@ test('the new fields are written as text, never as markup', async () => {
   const { host } = await mount({ asks: { asks: [ask] } });
   assert.equal(host.querySelector('.ask-region').textContent, '<b>x</b>');
   assert.equal(host.querySelector('.ask-reason').children.length, 0);
+});
+
+test('the editor opens in the place of the pressed ask, and only one is open', async () => {
+  const { host } = await mount({
+    asks: { asks: [anAsk(), anAsk({ id: 2, quote: 'The second quote.' })] },
+  });
+  const edits = () => host.querySelectorAll('.ask-edit');
+  edits()[1].click();
+  let items = host.querySelectorAll('.ask-item');
+  assert.equal(items[0].querySelector('.ask-editor'), null);
+  assert.equal(items[1].querySelector('.ask-editor-field').value, 'The second quote.');
+
+  // Nothing written yet: the other ask's editor takes over, and the quote is back.
+  edits()[0].click();
+  items = host.querySelectorAll('.ask-item');
+  assert.equal(host.querySelectorAll('.ask-editor').length, 1);
+  assert.ok(items[0].querySelector('.ask-editor'));
+  assert.equal(items[1].querySelector('.ask-quote').textContent, 'The second quote.');
+
+  // Words not saved are kept, and no second editor opens.
+  items[0].querySelector('.ask-editor-field').value = 'My own words.';
+  edits()[1].click();
+  assert.equal(host.querySelectorAll('.ask-editor').length, 1);
+  assert.equal(host.querySelector('.ask-editor-field').value, 'My own words.');
+});
+
+test('a second press on Save while the first is on its way writes nothing more', async () => {
+  const { host, kit } = await mount({ asks: { asks: [anAsk()] } });
+  host.querySelector('.ask-edit').click();
+  host.querySelector('.ask-save').click();
+  host.querySelector('.ask-save').click();
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.equal(kit.written.length, 1);
 });

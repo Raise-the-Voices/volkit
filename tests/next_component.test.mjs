@@ -1318,3 +1318,58 @@ test('the row the board no longer lists is the first board row, shown without Re
   assert.ok(buttonNamed(mine, 'I finished it'));
   assert.ok(buttonNamed(host, 'Read more (1 more)'));
 });
+
+test('a first read that failed says so and is not still busy', async () => {
+  const { host } = await mount({ answer: new Error('down') });
+  assert.equal(host.querySelector('.next-status').textContent, 'The tasks could not be loaded.');
+  assert.equal(host.getAttribute('aria-busy'), null);
+});
+
+test('a second press while a claim, a save or a delete is on its way writes nothing more', async () => {
+  const never = () => new Promise(() => {});
+  const { host, kit } = await mount({
+    answer: { tasks: [aTask()], board_tasks: [aBoardTask({ claim: null })], can_edit: true },
+    respond: never,
+  });
+  const claims = host.querySelectorAll('.next-claim');
+  for (const claim of claims) { claim.click(); claim.click(); }
+  host.editing = aTask();
+  host.remove();
+  host.remove();
+  host.schemaPromise = Promise.resolve({ taskSchema: { safeParse: (data) => ({ success: true, data }) } });
+  host.save();
+  host.save();
+  await settle();
+  assert.equal(claims.length, 2);
+  assert.deepEqual(kit.written.map((w) => w.method + ' ' + w.path).sort(), [
+    'DELETE /api/tasks/7/', 'POST /api/board-claims/', 'POST /api/tasks/7/claim/', 'PUT /api/tasks/7/',
+  ]);
+});
+
+test('a second press while done, undo, release, finish or let go is on its way writes nothing more', async () => {
+  const { host, kit } = await mount({
+    answer: { tasks: [], board_tasks: [] },
+    respond: () => new Promise(() => {}),
+  });
+  const held = () => aBoardTask({ claim: { id: 3, mine: true, done: false } });
+  for (const [method, task] of [['complete', aTask()], ['undo', aTask()], ['release', aTask()],
+    ['finishBoard', held()], ['releaseBoard', held()]]) {
+    host[method](task);
+    host[method](task);
+  }
+  assert.equal(kit.written.length, 5);
+});
+
+test('only an editor is told to add a task to an empty list', async () => {
+  for (const [canEdit, words] of [[false, 'There is no task yet.'], [true, 'There is no task yet. Add one.']]) {
+    const { host } = await mount({ answer: { tasks: [], board_tasks: [], can_edit: canEdit }, canEdit });
+    assert.equal(host.querySelector('.next-empty').textContent, words);
+  }
+});
+
+test('the edit and delete buttons say which task they are for', async () => {
+  const tasks = [{ id: 'local:1', title: 'Check the sources', minutes: 5, capacity: 1 }];
+  const { host } = await mount({ answer: { tasks, board_tasks: [], can_edit: true }, canEdit: true });
+  const labels = host.querySelectorAll('button').map((b) => b.getAttribute('aria-label')).filter(Boolean);
+  assert.deepEqual(labels, ['Edit this task: Check the sources', 'Delete this task: Check the sources']);
+});

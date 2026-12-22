@@ -386,6 +386,8 @@ test('a save that fails puts the mark back where it was', async () => {
   assert.equal(box.checked, false, 'the tick stayed on after the server said no');
   assert.equal(slot.classList.contains('gs-tree-slot-done'), false,
     'the tree kept the leaf after the server said no');
+  assert.equal(host.querySelector('[role="alert"]').textContent,
+    'That tick was not saved. Try again.');
 });
 
 test('a second tick unticks the step', async () => {

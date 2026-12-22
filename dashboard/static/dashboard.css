@@ -406,7 +406,8 @@ volkit-do-this-next { display: grid; gap: var(--theme-space-8); }
 /* The card's own title row: the name of what is in the card, and the editor's
    button at the other end. The band heading is on the rail above, so the title
    here is the card's own. */
-.amplify-inner-head { display: flex; align-items: center; justify-content: space-between; gap: var(--theme-space-16); flex-wrap: wrap; }
+.amplify-inner-head { display: flex; align-items: center; gap: var(--theme-space-16); flex-wrap: wrap; }
+.amplify-inner-head .amplify-add { margin-inline-start: auto; }
 .amplify-card-title, .events-heading { margin: 0; font: var(--theme-weight-bold) var(--theme-size-card-title)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-tight); }
 .amplify-count { margin-inline-start: var(--theme-space-8); font: var(--theme-weight-medium) var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); white-space: nowrap; }
 .amplify-note { margin: 0; font: var(--theme-size-label)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
@@ -450,6 +451,8 @@ volkit-do-this-next { display: grid; gap: var(--theme-space-8); }
 .btn.amp-share-btn { font: var(--theme-weight-bold) var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-on-accent); background: var(--theme-accent-deep); border-color: var(--theme-accent-deep); border-radius: var(--theme-radius-pill); padding: var(--theme-space-8) var(--theme-space-16); }
 .btn.amp-share-btn:hover { background: var(--theme-accent); border-color: var(--theme-accent); }
 .amp-copied { font: var(--theme-weight-bold) var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ok); }
+/* Empty, it takes no room in the row and stays where a screen reader can hear it fill. */
+.amp-copied:empty { position: absolute; }
 /* The editor's own controls, at the other end of the row: they are not what a
    volunteer comes here for. */
 .amp-post-edit { display: flex; align-items: baseline; gap: var(--theme-space-20); margin-inline-start: auto; }
@@ -632,6 +635,9 @@ volkit-certificates { display: grid; gap: var(--theme-space-8); }
 /* The card's own rhythm of margins is replaced by the section's gap. */
 .card.cases-section > * + * { margin-top: 0; }
 /* The heading row: the section's name, and the line under it. */
+/* The row a card with no heading of its own gives the grid's controls. */
+.cases-grip { display: flex; justify-content: flex-end; min-height: var(--theme-space-16); }
+.cases-grip:empty, dashboard-grid.bg-static .cases-grip { display: none; }
 .cases-head { display: flex; align-items: baseline; gap: var(--theme-space-10); flex-wrap: wrap; }
 .cases-head-text { display: flex; align-items: baseline; gap: var(--theme-space-10); flex-wrap: wrap; }
 .cases-heading { margin: 0; font: var(--theme-weight-bold) var(--theme-size-section)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-tight); }
@@ -1173,4 +1179,9 @@ site-nav { display: block; min-height: var(--theme-height-bar); }
 
 @media (forced-colors: active) {
   .card { border: var(--theme-hairline) solid CanvasText; }
+}
+/* A finger needs more room than a pointer: the quiet text controls take a tap's height. */
+@media (pointer: coarse) {
+  .next-alt, .amp-alt, .events-alt, .cases-act, .activity-see-all, .amp-share-btn, .tour-open { min-height: var(--theme-control-tap); }
+  a.next-alt, a.amp-alt, a.events-alt, a.cases-act, a.activity-see-all, a.amp-share-btn { display: inline-flex; align-items: center; }
 }

@@ -485,9 +485,23 @@
       var out = document.createElement('button');
       out.type = 'button';
       out.textContent = 'Sign out';
-      out.addEventListener('click', function () {
+      var failed = null;
+      out.addEventListener('click', function (e) {
+        // The menu stays open, so a failure is said where the press was.
+        e.stopPropagation();
+        if (failed) { failed.remove(); failed = null; }
         fetch(up + '/api/logout/', { method: 'POST', credentials: 'include', headers: { 'X-Embed': '1' } })
-          .then(function () { location.assign(home); });
+          .then(function (r) {
+            if (!r.ok) throw new Error(r.status);
+            location.assign(home);
+          })
+          .catch(function () {
+            failed = document.createElement('div');
+            failed.className = 'bn-menu-head';
+            failed.setAttribute('role', 'alert');
+            failed.textContent = 'Sign out did not work. Try again.';
+            menu.appendChild(failed);
+          });
       });
       menu.appendChild(out);
       toggle.addEventListener('click', function (e) {
@@ -499,6 +513,12 @@
       document.addEventListener('click', function () {
         menu.hidden = true;
         toggle.setAttribute('aria-expanded', 'false');
+      }, { signal: this.abort.signal });
+      document.addEventListener('keydown', function (e) {
+        if (e.key !== 'Escape' || menu.hidden) return;
+        menu.hidden = true;
+        toggle.setAttribute('aria-expanded', 'false');
+        toggle.focus();
       }, { signal: this.abort.signal });
       wrap.append(toggle, menu);
       return wrap;

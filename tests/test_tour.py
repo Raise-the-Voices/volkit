@@ -3,6 +3,8 @@
 import pytest
 from rest_framework.test import APIClient
 
+from conftest import EMBED
+
 from dashboard.models import OnboardingState
 
 URL = "/api/me/tour/"
@@ -47,3 +49,12 @@ def test_it_does_not_touch_the_onboarding_ticks(started):
 @pytest.mark.parametrize("method", ["get", "post"])
 def test_it_needs_a_sign_in(db, method):
     assert getattr(APIClient(), method)(URL).status_code in (401, 403)
+
+
+def test_seeing_the_tour_does_not_redate_the_ticked_steps(client, person):
+    row = OnboardingState.objects.create(user=person, done=["a"])
+    client.force_login(person)
+    assert client.post("/api/me/tour/", **EMBED).status_code == 200
+    ticked = row.updated_at
+    row.refresh_from_db()
+    assert row.tour_seen_at and row.updated_at == ticked

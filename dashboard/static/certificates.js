@@ -117,8 +117,9 @@
         }
         host.paint();
       }).catch(function () {
-        // The answer was not read. The card says there is nothing to show: it is not shown broken.
-        host.hide();
+        // The answer was not read. The card says so: it is not shown broken, and
+        // not as if the person had started nothing.
+        host.hide('Your certificates could not be loaded.');
       });
     }
 
@@ -414,9 +415,9 @@
     }
 
     // Nothing to show: the card stays, and says so in one quiet line.
-    hide() {
+    hide(message) {
       if (this.kit) {
-        this.kit.empty(this, 'No certificates started yet.');
+        this.kit.empty(this, message || 'No certificates started yet.');
       } else {
         this.replaceChildren();
       }

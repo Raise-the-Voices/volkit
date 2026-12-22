@@ -164,8 +164,15 @@
       copy.type = 'button';
       copy.className = 'amp-share-btn amp-copy';
       copy.textContent = 'Copy link';
-      copy.addEventListener('click', function () { host.copy(copy, link); });
+      copy.addEventListener('click', function () { host.copy(link); });
       this.appendChild(copy);
+
+      // On the page before anything is copied: a screen reader reads a change to
+      // a status it already knows, and may miss one that arrives with its words.
+      this.copied = document.createElement('span');
+      this.copied.className = 'amp-copied';
+      this.copied.setAttribute('role', 'status');
+      this.appendChild(this.copied);
     }
 
     // The share button: the phone's own share sheet where there is one, and
@@ -186,14 +193,11 @@
     }
 
     // The copy button: the link, and a word that says it worked.
-    copy(button, link) {
+    copy(link) {
       var host = this;
       writeClipboard(link).then(function () {
-        var note = document.createElement('span');
-        note.className = 'amp-copied';
-        note.textContent = 'Copied ✓';
-        button.after(note);
-        setTimeout(function () { note.remove(); }, 1600);
+        host.copied.textContent = 'Copied ✓';
+        setTimeout(function () { host.copied.textContent = ''; }, 1600);
         host.record();
       }).catch(function () {
         host.say('The link could not be copied.', true);
@@ -301,6 +305,9 @@
         host.take(data);
         host.paint();
       }).catch(function () {
+        // The line takes the placeholder's place: the card is not still waiting.
+        host.replaceChildren(host.status);
+        host.removeAttribute('aria-busy');
         host.say('The posts could not be loaded.', true);
       });
     }
@@ -647,6 +654,9 @@
 
     save() {
       var host = this;
+      if (this.saving) return;
+      this.saving = true;
+      var done = function () { host.saving = false; };
       var values = readForm(this.form);
       this.schema().then(function (schema) {
         var parsed = schema.postSchema.safeParse(values);
@@ -657,7 +667,7 @@
         host.clearErrors();
         var editing = host.editing;
         var path = editing ? '/api/amplify/' + editing.id + '/' : '/api/amplify/';
-        host.kit.request(host, editing ? 'PUT' : 'POST', path, parsed.data)
+        return host.kit.request(host, editing ? 'PUT' : 'POST', path, parsed.data)
           .then(function (answer) {
             host.closeForm();
             host.say(editing ? 'The post was changed.' : 'The post was added.');
@@ -668,7 +678,7 @@
             host.say('The post was not saved.', true);
             if (error.status === 400 && error.data) host.showErrors(error.data);
           });
-      });
+      }).then(done, done);
     }
 
     // The rules of the form, fetched the first time an editor needs them.

@@ -1,0 +1,240 @@
+"""The dashboard in a real browser: what the DOM shim cannot say.
+
+Run with `pytest -m browser` after `pip install -r requirements-dev.txt` and
+`playwright install chromium`. VOLKIT_BROWSER_PATH names a Chromium already installed.
+
+The live server's threads share one connection on in-memory SQLite, and two requests at once break
+it, so these tests need Postgres: set DATABASE_URL."""
+
+import os
+from datetime import timedelta
+
+import pytest
+from django.contrib.auth import get_user_model
+from django.test import Client
+from django.utils import timezone
+
+from conftest import finished_list
+from dashboard.models import CompanyAsk, OnboardingState, ShareablePost, Task, TaskClaim
+
+sync_api = pytest.importorskip("playwright.sync_api")
+expect = sync_api.expect
+pytestmark = [pytest.mark.browser, pytest.mark.django_db(transaction=True)]
+
+
+@pytest.fixture(scope="module")
+def browser():
+    # Playwright keeps an event loop on this thread; the tests' queries are still made in turn.
+    with pytest.MonkeyPatch.context() as env, sync_api.sync_playwright() as playwright:
+        env.setenv("DJANGO_ALLOW_ASYNC_UNSAFE", "1")
+        chromium = playwright.chromium.launch(executable_path=os.environ.get("VOLKIT_BROWSER_PATH"))
+        yield chromium
+        chromium.close()
+
+
+@pytest.fixture
+def open_as(browser, live_server):
+    """A page of the dashboard, signed in as a new person; errors in it fail the test."""
+    contexts, errors = [], []
+
+    def _open(name, staff=False, width=1280, before=None, touch=False):
+        user = finished_list(get_user_model().objects.create_user(name, is_staff=staff))
+        OnboardingState.objects.filter(user=user).update(tour_seen_at=timezone.now())
+        client = Client()
+        client.force_login(user)
+        context = browser.new_context(viewport={"width": width, "height": 900},
+                                      has_touch=touch, is_mobile=touch)
+        contexts.append(context)
+        context.add_cookies([{"name": "volkit_session", "url": live_server.url,
+                              "value": client.cookies["volkit_session"].value}])
+        page = context.new_page()
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        if before:
+            before(page)
+        page.goto(live_server.url + "/")
+        expect(page.locator("dashboard-grid")).to_have_attribute("data-state", "ready")
+        return page
+
+    yield _open
+    for context in contexts:
+        context.close()
+    assert errors == []
+
+
+@pytest.mark.parametrize("width", [1280, 390])
+def test_the_dashboard_opens_without_a_sideways_scroll(open_as, width):
+    Task.objects.create(title="Translate a report", description="d")
+    page = open_as("v", width=width)
+    expect(page.get_by_text("Translate a report")).to_be_visible()
+    assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+
+
+def test_an_editor_adds_a_task_and_a_volunteer_finishes_it(open_as):
+    editor = open_as("e", staff=True)
+    editor.locator("[data-next-add]").click()
+    editor.locator("#next-field-title").fill("Check the sources")
+    editor.locator("#next-field-description").fill("Read and note them.")
+    editor.locator("#next-field-due").fill((timezone.localdate() + timedelta(days=3)).isoformat())
+    editor.locator("[data-next-save]").dblclick()
+    expect(editor.locator("volkit-do-this-next").get_by_text("Check the sources")).to_be_visible()
+    assert Task.objects.count() == 1
+
+    volunteer = open_as("v")
+    volunteer.get_by_role("button", name="Claim this task").click()
+    volunteer.get_by_role("button", name="Mark as done").click()
+    expect(volunteer.locator("volkit-do-this-next")).to_contain_text("The task is done.")
+    assert Task.objects.get().claims.get().completed_at
+
+
+def test_the_draft_opens_on_the_ask_that_was_pressed(open_as):
+    for order, company in enumerate(("Acme", "Globex")):
+        CompanyAsk.objects.create(company=company, facts=["f"], quote=f"Dear {company}", order=order)
+    page = open_as("v")
+    second = page.locator(".ask-item").nth(1)
+    second.get_by_role("button", name="Edit the draft").click()
+    expect(second.locator(".ask-editor textarea")).to_have_value("Dear Globex")
+    expect(page.locator(".ask-item").first.locator(".ask-editor")).to_have_count(0)
+
+
+def test_tasks_that_cannot_load_say_so(open_as):
+    Task.objects.create(title="t", description="d")
+    page = open_as("v", before=lambda page: page.route("**/api/tasks/", lambda route: route.abort()))
+    expect(page.locator("volkit-do-this-next")).to_contain_text("The tasks could not be loaded.")
+    expect(page.locator("volkit-do-this-next[aria-busy='true']")).to_have_count(0)
+
+
+@pytest.mark.claim_limits
+def test_a_second_task_in_a_day_says_why_not(open_as):
+    for title in ("First", "Second"):
+        Task.objects.create(title=title, description="d")
+    page = open_as("v")
+    page.get_by_role("button", name="Read more (1 more)").first.click()
+    claim = page.get_by_role("button", name="Claim this task")
+    claim.first.click()
+    expect(claim).to_have_count(1)
+    claim.click()
+    expect(page.locator("volkit-do-this-next")).to_contain_text("Come back tomorrow.")
+
+
+def test_one_at_a_time_names_each_card(open_as, settings, monkeypatch):
+    settings.VOLKIT_CASES_URL = "https://cases.example"
+    case = {"id": 1, "display_name": "A case", "status_label": "Open", "href": "",
+            "days_since_last_report": 40}
+    monkeypatch.setattr("dashboard.views.stale_cases", lambda: [case])
+    monkeypatch.setattr("dashboard.cases.stale_cases", lambda: [case])
+    page = open_as("e", staff=True)
+    page.get_by_role("button", name="One at a time").click()
+    tabs = page.get_by_role("tab")
+    expect(tabs.filter(has_text="Posts you can share")).to_have_count(1)
+    expect(tabs.filter(has_text="Cases that need a voice")).to_have_count(1)
+    ids = set(page.locator("[data-card]").evaluate_all("nodes => nodes.map(n => n.dataset.card)"))
+    titles = tabs.all_inner_texts()
+    assert not ids.intersection(titles)
+    assert "Add a post" not in titles
+
+
+def test_taking_a_task_off_the_board_is_asked_about(open_as):
+    volunteer = finished_list(get_user_model().objects.create_user("w"))
+    task = Task.objects.create(title="Old work", description="d")
+    TaskClaim.objects.create(task=task, user=volunteer, completed_at=timezone.now(), points=1)
+    page = open_as("e", staff=True)
+    page.goto(page.url.rstrip("/") + "/tasks/completions/")
+    page.once("dialog", lambda dialog: dialog.dismiss())
+    page.get_by_role("button", name="Take this task off the board").click()
+    assert Task.objects.get().active
+    page.once("dialog", lambda dialog: dialog.accept())
+    page.get_by_role("button", name="Take this task off the board").click()
+    expect(page.get_by_text("Off the board", exact=True)).to_be_visible()
+
+
+def test_escape_closes_the_menus(open_as):
+    page = open_as("v")
+    account = page.locator("site-nav .bn-me")
+    account.click()
+    page.keyboard.press("Escape")
+    expect(page.locator("site-nav .bn-menu")).to_be_hidden()
+    expect(account).to_be_focused()
+    page.locator("[data-card='certificates'] .bg-hide").click(force=True)
+    add = page.get_by_role("button", name="Add a card")
+    add.click()
+    page.keyboard.press("Escape")
+    expect(page.locator(".bg-add ul")).to_be_hidden()
+    expect(add).to_be_focused()
+
+
+def test_the_arrows_move_between_the_tabs(open_as):
+    page = open_as("v")
+    page.get_by_role("button", name="One at a time").click()
+    tabs = page.get_by_role("tab")
+    tabs.first.focus()
+    page.keyboard.press("ArrowRight")
+    expect(tabs.nth(1)).to_be_focused()
+    expect(tabs.nth(1)).to_have_attribute("aria-selected", "true")
+    page.keyboard.press("ArrowLeft")
+    page.keyboard.press("ArrowLeft")
+    expect(tabs.last).to_be_focused()
+
+
+AFTER_ITS_NEIGHBOUR = """() => {
+  const left = id => document.querySelector(`[data-card='${id}']`).getBoundingClientRect().x;
+  return left('do-this-next') > left('certificates');
+}"""
+
+
+def test_a_card_moves_with_the_arrow_keys(open_as):
+    Task.objects.create(title="t", description="d")
+    page = open_as("v")
+    card = page.locator("[data-card='do-this-next']")
+    beside = page.locator("[data-card='certificates']")
+    assert card.bounding_box()["x"] < beside.bounding_box()["x"]
+    move = card.locator(".bg-move")
+    move.focus()
+    with page.expect_response(lambda r: r.request.method == "PUT" and "/layouts/" in r.url):
+        page.keyboard.press("ArrowRight")
+    expect(move).to_be_focused()
+    page.wait_for_function(AFTER_ITS_NEIGHBOUR)  # the cards glide to their places
+    page.reload()
+    expect(page.locator("dashboard-grid")).to_have_attribute("data-state", "ready")
+    page.wait_for_function(AFTER_ITS_NEIGHBOUR)  # the cards glide to their places
+
+
+def test_a_touch_screen_shows_the_hide_control(open_as):
+    page = open_as("v", touch=True)
+    hide = page.locator("[data-card='certificates'] .bg-hide")
+    expect(hide).to_have_css("opacity", "1")
+
+
+def test_quiet_controls_are_a_taps_height_on_touch(open_as):
+    Task.objects.create(title="t", description="d")
+    page = open_as("v", width=390, touch=True)
+    link = page.locator("volkit-do-this-next a.next-alt").first
+    expect(link).to_be_visible()
+    assert link.bounding_box()["height"] >= 36
+    assert page.get_by_role("button", name="One at a time").bounding_box()["height"] >= 36
+
+
+def test_copying_a_link_is_said_in_a_status(open_as):
+    ShareablePost.objects.create(author="Raise the Voices", summary="A fact", facts=[])
+    page = open_as("v")
+    page.context.grant_permissions(["clipboard-read", "clipboard-write"])
+    said = page.locator("volkit-share .amp-copied")
+    expect(said).to_have_attribute("role", "status")
+    page.get_by_role("button", name="Copy link").click()
+    expect(said).to_have_text("Copied ✓")
+
+
+def test_the_keyboard_stays_on_the_row_after_an_action(open_as):
+    Task.objects.create(title="Keep me", description="d")
+    page = open_as("v")
+    row = page.locator("volkit-do-this-next .next-item")
+    row.get_by_role("button", name="Claim this task").press("Enter")
+    expect(row.get_by_role("button", name="release it")).to_be_focused()
+    row.get_by_role("button", name="Mark as done").press("Enter")
+    expect(row.get_by_role("button", name="undo done")).to_be_focused()
+
+
+def test_a_failed_sign_out_says_so(open_as):
+    page = open_as("v", before=lambda page: page.route("**/api/logout/", lambda route: route.abort()))
+    page.locator("site-nav .bn-me").click()
+    page.get_by_role("button", name="Sign out").click()
+    expect(page.get_by_role("alert").filter(has_text="Sign out did not work")).to_be_visible()

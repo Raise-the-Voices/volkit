@@ -8,7 +8,7 @@ from django.utils.html import format_html
 
 from . import event_steps
 from .adminforms import ListField
-from .models import (App, BoardClaim, Certificate, CertificateRequest, CompanyAsk,
+from .models import (App, BoardClaim, Certificate, CertificateRequest, ClaimRule, CompanyAsk,
                      CompanyAskDraft, DashLayout, Event, Identity,
                      NavPlace, OnboardingState, PointsRule, PostShare, ShareablePost, Task,
                      TaskClaim, check_due_on)
@@ -273,6 +273,7 @@ class EventAdmin(admin.ModelAdmin):
     def save_model(self, request, obj, form, change):
         super().save_model(request, obj, form, change)
         event_steps.sync_step_activity(obj)
+        event_steps.follow_event(obj, "title" in form.changed_data, "starts_at" in form.changed_data)
 
     def delete_model(self, request, obj):
         event_steps.deactivate_steps(obj)
@@ -306,6 +307,23 @@ class BoardClaimAdmin(VolunteerRecordAdmin):
         if obj is not None and obj.done_at is not None:
             return False
         return super().has_delete_permission(request, obj)
+
+
+@admin.register(ClaimRule)
+class ClaimRuleAdmin(admin.ModelAdmin):
+    """How many tasks one person may take. Change only: there is one row."""
+
+    list_display = ("__str__", "per_day", "per_week")
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+    def changelist_view(self, request, extra_context=None):
+        ClaimRule.load()
+        return super().changelist_view(request, extra_context)
 
 
 @admin.register(PointsRule)

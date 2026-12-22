@@ -14,7 +14,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SOURCE = readFileSync(join(ROOT, 'dashboard/static/certificate_requests.js'), 'utf8');
 
 // A form with the parts the script reads. `publish`: the form carries data-publish.
-function page({ publish, label, answer }) {
+function page({ publish, label, answer, agree = true }) {
   const listeners = {};
   const sent = [];
   const input = {
@@ -38,7 +38,10 @@ function page({ publish, label, answer }) {
   };
   const context = {
     document: { querySelectorAll: () => [form] },
-    window: { location: { reload() { context.reloaded = true; } } },
+    window: {
+      location: { reload() { context.reloaded = true; } },
+      confirm(words) { context.asked = words; return agree; },
+    },
     reloaded: false,
     JSON,
     encodeURIComponent,
@@ -97,6 +100,17 @@ for (const [status, body, words] of [
     assert.equal(p.context.reloaded, false);
   });
 }
+
+test('Issue asks first, and No sends nothing', async () => {
+  const p = page({ publish: true, label: 'Issue and publish', agree: false, answer: { status: 200, body: {} } });
+  p.listeners.submit({ preventDefault() {} });
+  await settle();
+  assert.match(p.context.asked, /publish it on LinkedTrust/);
+  assert.equal(p.sent.length, 0);
+  p.input.value = 'https://certs.example/a';
+  p.listeners.submit({ preventDefault() {} });
+  assert.equal(p.context.asked, 'Issue this certificate?');
+});
 
 test('the answer is written as text, never as markup', () => {
   assert.equal(/innerHTML|insertAdjacentHTML|outerHTML/.test(SOURCE), false);

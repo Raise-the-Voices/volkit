@@ -16,11 +16,14 @@ another system owns is shown there and linked to by URL.
 
 | Path | What |
 |---|---|
-| `config/settings.py`, `config/settings_test.py` | Every value from the environment (django-environ); `.env` is read at startup, except under tests, where the values are fixed: SQLite in memory, no Postgres |
-| `dashboard/models.py` | The only tables: `Identity`, `App`, `NavPlace`, `DashLayout`, `OnboardingState`, `Certificate`, `Task`, `TaskClaim`, `BoardClaim`, `PointsRule`, `CertificateRequest`, `Event`, `ShareablePost`, `PostShare`, `CompanyAsk`, `CompanyAskDraft` |
+| `config/settings.py`, `config/settings_test.py` | Every value from the environment (django-environ); `.env` is read at startup, except under tests, where the values are fixed: SQLite in memory unless `DATABASE_URL` is set (CI also runs the suite on Postgres) |
+| `dashboard/models.py` | The only tables: `Identity`, `App`, `NavPlace`, `DashLayout`, `OnboardingState`, `Certificate`, `Task`, `TaskClaim`, `BoardClaim`, `PointsRule`, `ClaimRule`, `CertificateRequest`, `Event`, `ShareablePost`, `PostShare`, `CompanyAsk`, `CompanyAskDraft` |
 | `dashboard/cards.py` | The rules for a card: what a dashboard file says, what shows, what is left out |
 | `dashboard/views.py`, `dashboard/templatetags/` | The pages: `/`, `/d/<dashboard>/` and `/amplify/<id>/`; `element_card` renders a custom element with its `data-*` attributes |
 | `dashboard/layouts.py`, `dashboard/nav.py`, `dashboard/onboarding.py`, `dashboard/tasks.py`, `dashboard/amplify.py` | The endpoints: `/api/me/layouts/<dashboard>/`, `/api/nav/`, `/api/logout/`, `/api/me/onboarding/`, `/api/tasks/`, `/api/tasks/<id>/`, `/api/tasks/<id>/claim/`, `/api/me/certificates/`, `/api/me/certificates/<slug>/request/`, `/api/certificates/requests/<id>/issue/`, `/api/amplify/`, `/api/amplify/<id>/`, `/api/amplify/<id>/share/` |
+| `dashboard/events.py`, `dashboard/event_steps.py` | `/api/events/` and the five task steps of an event |
+| `dashboard/cases.py`, `dashboard/team.py`, `dashboard/members.py`, `dashboard/certificates.py` | `/api/cases/`, the team card's read and write, and the certificates' endpoints |
+| `dashboard/views.py` (more pages) | `/onboarding/`, `/tasks/<id>/`, `/tasks/completions/`, `/certificates/requests/`, `/people/` |
 | `dashboard/asks.py` | The "Ask a company to help" endpoints: `/api/asks/`, `/api/asks/<id>/`, `/api/asks/<id>/draft/` |
 | `dashboard/activity.py`, `dashboard/news.py` | The "What happened" endpoints: `/api/activity/mine/` (this app's own record of the person's doings) and `/api/news/` (this app's own site posts, from Ghost) |
 | `dashboard/linkedtrust.py` | Publishing one public claim on LinkedTrust when staff issue a certificate; off unless `VOLKIT_LINKEDTRUST_*` are set. The only place that writes to LinkedTrust |
@@ -29,7 +32,7 @@ another system owns is shown there and linked to by URL.
 | `dashboard/boardclaims.py` | A volunteer's claim on a board item: `POST /api/board-claims/`, `POST /api/board-claims/<id>/done/`, `DELETE /api/board-claims/<id>/` |
 | `dashboard/navtools.py` | The places in the nav bar: the tools, each from a setting or from the onboarding guide's own URL |
 | `dashboard/footer.py` | The places in the page's footer: the nav places, each with an address a browser follows |
-| `dashboard/auth.py`, `dashboard/session.py`, `dashboard/security.py` | LinkedTrust sign-in, linking an account only by a verified, unique email; what the sign-in leaves in the session; `EmbedSessionAuthentication` (X-Embed, Origin), `ScriptPolicyMiddleware` (CSP) |
+| `dashboard/auth.py`, `dashboard/session.py`, `dashboard/security.py` | LinkedTrust sign-in, linking an account only by a verified, unique email (an unverified one is never stored); what the sign-in leaves in the session; `EmbedSessionAuthentication` (X-Embed, Origin), `ScriptPolicyMiddleware` (CSP) |
 | `dashboard/context.py`, `dashboard/net.py` | The page's own facts (its name, its own origin, the cases URL); the origins, written once |
 | `dashboard/static/fonts.css`, `dashboard/static/fonts/` | The two typefaces, Inter and Newsreader (variable woff2, latin and latin-ext), served from this app. `base.html` preloads the two latin files and links `fonts.css` before `theme.css`; no request leaves the page for a font |
 | `dashboard/static/embed/` | `kit.js` (the shared kit), `nav.js` (`<site-nav>`), `grid.js` (the `<dashboard-grid>` door), `volkit.js` and `volkit.css` (the cards, and their own styles), `theme.css` (`--theme-*`); `grid/` (the grid's parts, ES modules, and `grid.css` beside them, see The grid); `vendor/` (GridStack, third party. Do not edit) |
@@ -300,6 +303,11 @@ they finished it (see "Board claims" below). `dashboard/board.py` is the read:
 - The closed shape of a board item has not been seen on the real board; the code accepts both
   `is_closed` and `status_extra_info.is_closed`, and nothing else counts as closed.
 
+**Claim limits** (`dashboard/claimlimits.py`, singleton `ClaimRule`, set in the admin): one person takes
+`per_day` tasks in a day (default 1) and `per_week` in 7 days, today included (default 3), by the server's
+date; 0 is no limit. Local and board claims are counted together; an event's steps are not. A claim let go
+no longer counts. A refusal is 429 with the reason, which the row shows.
+
 **"Added here"** holds this app's own list: the extra, urgent task the board does not
 carry. An editor (the staff of this app, `is_staff`) writes it; a volunteer reads it,
 claims a task, marks it done and lets it go until it is done. A task has a capacity
@@ -357,7 +365,7 @@ no date says nothing of one.
 A task that has been marked as done counts toward the certificate the editor chose for it
 (`Task.certificate`, empty: none): the certificate is for work that was finished, not for
 work that was taken on. The staff see what has been done on `/tasks/completions/`, and can
-take a task off the board from there: that archives it (`active=False`), it does not delete it.
+take a task off the board from there (the page asks first): that archives it (`active=False`), it does not delete it.
 A task that has a claim, finished or not, is never deleted (`TaskClaim.task` is `PROTECT`; the
 editor's `DELETE /api/tasks/<id>/` answers `200 {"archived": true}` for it, and a task nobody
 took is still deleted). An archived task is off the list and cannot be claimed or finished; its
@@ -379,7 +387,7 @@ At the number the row is `ready` and the card shows "Request certificate". The s
 and writes one `CertificateRequest` per person and certificate. Staff (`is_staff`) read
 `/certificates/requests/`: who asked, when, and the names of the tasks they finished. They
 paste a link to the certificate wherever it lives (http or https, at most `CERT_LINK_MAX`) and
-press Issue (`POST /api/certificates/requests/<id>/issue/`). Only the link, `issued_at` and
+press Issue (the page asks first; `POST /api/certificates/requests/<id>/issue/`). Only the link, `issued_at` and
 `issued_by` are kept; nothing is uploaded and nobody is emailed. The row then reads `issued`
 with the link. Issued is read from the request row, never worked out again, so a task that is
 archived or taken back later does not take it away. The row's states are `in_progress`,
@@ -460,10 +468,8 @@ key; exactly one of the two is set, and only an id in the current read of Ghost 
 
 ## The "Ask a company to help" card
 
-A card inside the Amplify section, under the posts: the asks a volunteer can put to a
-company. It is not a card of the grid and not a row in the dashboard file — it is a block of
-markup in `dashboard/templates/dashboard/amplify.html`, because every row of the dashboard
-file has to fill twelve columns.
+A card of the grid, beside the posts in the Amplify band (`ask` in the dashboard file): the
+asks a volunteer can put to a company. Its section is `dashboard/templates/dashboard/ask.html`.
 
 An ask holds the company, the facts and a quote that is a **starting point**. This is the
 one place in this app where the editor writes words for the volunteer: the volunteer is
@@ -492,7 +498,7 @@ is not on the board, and with no ask at all the card is not on the page.
 
 ## The "Cases that need a voice" section
 
-A card of the grid, in the top row beside "Do this next": the cases that are
+A card of the grid, on the band under "Do this next", beside "Your team": the cases that are
 waiting for a report, and what a volunteer can do about each one. It brings its own
 section (`"section"` in the dashboard file), so it has a heading of its own, a short
 line under it, and a note under the list. The rows come from the cases app, which
@@ -530,10 +536,9 @@ the same thing about it.
 
 ## The "What happened" section
 
-A card of the grid, under both columns: what is new, and what the signed-in person has
-done. It brings its own section (`"section"` in the dashboard file), so it has a heading of
-its own. Two columns in it: **News** and **Your activity**. Each stays when it has
-nothing to show, with its heading and one quiet line. The section is always there.
+Two cards of the grid on one band, "What happened": **News** and **Your activity**, what is
+new and what the signed-in person has done. Each brings its own section and stays when it
+has nothing to show, with its heading and one quiet line.
 
 The two lists are kept apart on purpose:
 
@@ -628,6 +633,8 @@ A part that does two jobs is two parts. The door's comment lists them and is kep
 `grid/grid.css` sits beside the parts; the page links it. `styles.js` keeps a copy of the
 layout rules for a page that loads only the script; a test holds the copy to the stylesheet.
 The grid reads a person's arrangement and saves what the person did. It never rewrites it.
+Each card's heading also has a move button: its arrow keys move the card, saved the same way a drag is.
+A band card with no heading of its own gives its name in `data-title`.
 
 ## The page coming in
 
@@ -765,6 +772,9 @@ Before a task or a PR is called done:
    forms' schemas) with `node --check --input-type=module`. The CI workflow finds
    them with `find`, not with a list, so a new component is checked the day it lands.
 3. `node --test tests/*.test.mjs` — the component tests pass.
+   CI also runs the suite on Postgres (`DATABASE_URL=postgres://… pytest`, then `pytest -m concurrency`)
+   and in a browser (`DATABASE_URL=postgres://… pytest -m browser`: the browser tests need Postgres; after `pip install -r requirements-dev.txt` and
+   `playwright install chromium`).
 4. `git status` — clean: no stray files, no half-done edits. If `.github/workflows/` holds a
    workflow, it passes on the branch.
 

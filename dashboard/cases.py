@@ -27,6 +27,7 @@ log = logging.getLogger(__name__)
 
 TIMEOUT = 5
 CACHE_SECONDS = 300  # the stale list changes rarely; a read now and then is enough
+FAILED_SECONDS = 30  # a dead cases app costs one wait, not one per page
 ATTENTION_PATH = "/api/persons/attention/"
 # The words the cases app uses for how stale a case is (cases/attention.py there).
 # The 30 and 90 day steps behind them are the cases app's; we pass the word on.
@@ -116,6 +117,7 @@ def stale_cases():
         rows = [_row(case) for case in entries]
     except (OSError, ValueError, KeyError) as error:
         log.warning("cases read failed: %s", error)
+        cache.set(key, [], FAILED_SECONDS)
         return []
     cache.set(key, rows, CACHE_SECONDS)
     return rows

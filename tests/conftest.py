@@ -73,3 +73,11 @@ def counted_by_tasks(db):
     from dashboard.models import Certificate
     Certificate.objects.filter(slug="case-advocate").update(
         silver_points=None, gold_points=None, platinum_points=None)
+
+
+@pytest.fixture(autouse=True)
+def no_claim_limits(request, monkeypatch):
+    """Most tests take several tasks for one person and are about something else.
+    A test of the limits themselves is marked `claim_limits` and has the real ones."""
+    if not request.node.get_closest_marker("claim_limits"):
+        monkeypatch.setattr("dashboard.claimlimits.limits", lambda: (0, 0))

@@ -7,13 +7,14 @@ from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.contrib.auth.views import redirect_to_login
 from django.core.exceptions import PermissionDenied
-from django.http import Http404
+from django.http import Http404, HttpResponseNotAllowed
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 
 from ghost import client as ghost_client
 
 from . import amplify, events, linkedtrust
+from .event_steps import closed
 from .projects import active_projects
 from .cards import cards_for, load_dashboard
 from .cases import stale_cases
@@ -204,6 +205,7 @@ def task_page(request, pk):
     if not task.active and not any(c.user_id == request.user.id for c in claims):
         raise Http404
     stand = standing(task, claims, request.user)
+    over = closed(task) and not stand["claimed"]
     group = task.capacity > 1
     # A task of one place says who holds it. A task of several says no name.
     claim = None if group else (claims[0] if claims else None)
@@ -224,7 +226,11 @@ def task_page(request, pk):
         "is_held": claim is not None,
         "is_done": stand["completed"],
         "archived": not task.active,
+        "over": over,
+        # The reader's own claim: when they took it and when they finished.
+        "mine": next((c for c in claims if c.user_id == request.user.id), None),
         "status": ("This task is archived. " if not task.active else "") + (
+            "This event is over; the task is closed." if over else
             group_status(is_holder, stand["completed"], stand["full"]) if group
             else task_status(claim, holder_name, is_holder)),
         "board_host": url_host(task.url),
@@ -307,6 +313,8 @@ def completion_delete(request, pk):
         return redirect_to_login(request.get_full_path(), "/auth/login/")
     if not request.user.is_staff:
         raise PermissionDenied
+    if request.method != "POST":
+        return HttpResponseNotAllowed(["POST"])
     claim = get_object_or_404(TaskClaim, pk=pk)
     Task.objects.filter(pk=claim.task_id).update(active=False)
     return redirect("task-completions")

@@ -337,6 +337,7 @@
     // The box is held still while the write is on its way, so a second click
     // cannot write twice. It is let go again as soon as the server has said.
     one.box.disabled = true;
+    if (parts.failed) parts.failed.remove();
     kit.post(host, '/api/me/onboarding/', { step: one.id, done: done })
       .then(function (fresh) {
         one.box.disabled = false;
@@ -370,6 +371,13 @@
         one.count.textContent = done ? '0/1' : '1/1';
         one.box.disabled = false;
         countIn(host, countDone(parts), parts.steps.length);
+        if (!parts.failed) {
+          parts.failed = document.createElement('p');
+          parts.failed.className = 'gs-hint';
+          parts.failed.setAttribute('role', 'alert');
+          parts.failed.textContent = 'That tick was not saved. Try again.';
+        }
+        host.appendChild(parts.failed);
       });
   }
 
