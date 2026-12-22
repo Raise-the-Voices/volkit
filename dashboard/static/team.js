@@ -308,7 +308,7 @@
           label.className = 'team-editor-label';
           label.textContent = one[1];
           var field = document.createElement('input');
-          field.type = 'text';
+          field.type = one[0] === 'email' ? 'email' : 'text';
           field.className = 'team-editor-field';
           field.name = one[0];
           field.setAttribute('data-field', one[0]);

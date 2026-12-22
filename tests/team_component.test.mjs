@@ -634,6 +634,13 @@ test('a wrong address is refused before anything is sent', async () => {
   assert.equal(error.textContent, 'That is not an email address.');
 });
 
+test('the address is typed in an email field, the name in a text field', async () => {
+  const { host } = await mount({ team: aTeam([], true) });
+  host.querySelector('.team-add').click();
+  assert.equal(host.fields.email.type, 'email');
+  assert.equal(host.fields.name.type, 'text');
+});
+
 test('a good address is written, with the name and no role', async () => {
   const { host, written } = await mount({
     team: aTeam([], true),
