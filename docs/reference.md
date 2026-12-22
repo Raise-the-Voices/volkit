@@ -78,7 +78,7 @@ LinkedTrust sign-in cannot be published; the link is pasted.
 |---|---|
 | `/` | Signed out: sign in. Signed in: the `home` dashboard |
 | `/d/<dashboard>/` | Another dashboard |
-| `/onboarding/` | The four steps of getting started, on a page of their own |
+| `/onboarding/` | The steps of getting started, on a page of their own |
 | `/amplify/<id>/` | One post's own page: public, and the link a volunteer shares |
 | `/certificates/requests/` | The staff's list of certificate requests: who asked, for which level, the tasks they finished, and the link to issue with (staff only) |
 | `/auth/login/?next=` | Sign in; `next` may be a path here or a URL on an origin in `EMBED_ORIGINS` |

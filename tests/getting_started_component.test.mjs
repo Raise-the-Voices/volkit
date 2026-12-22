@@ -765,3 +765,19 @@ test('a person who has done every step gets no start line', async () => {
   const { host } = await mount({ answer: aFinishedAnswer(), mode: 'reference' });
   assert.equal(host.querySelectorAll('.gs-start').length, 0);
 });
+
+test('the celebration counts the steps the list has', async () => {
+  const answer = anAnswer([
+    aStep({ id: 'team-chat', done: true }),
+    aStep({ id: 'meet-team', done: true }),
+    aStep({ id: 'case-tools' }),
+  ]);
+  const { host } = await mount({
+    answer,
+    post: (body) => Promise.resolve(afterWrite(answer, body)),
+  });
+  host.querySelectorAll('.gs-box')[2].tick();
+  await settle();
+  assert.equal(host.querySelector('.gs-celebration-title').textContent,
+    'Congratulations. All 3 steps are done.');
+});

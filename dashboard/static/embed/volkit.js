@@ -207,7 +207,7 @@
     });
   }
 
-  // Which of the two renderings this is. The same four steps are a checklist to
+  // Which of the two renderings this is. The same steps are a checklist to
   // work through on the onboarding page, and a list to read on the dashboard.
   // A page that says neither keeps the checklist, so a page already loading
   // this file sees no change.
@@ -475,7 +475,10 @@
 
     var title = document.createElement('h2');
     title.className = 'gs-celebration-title';
-    title.textContent = 'Congratulations. The four steps are done.';
+    var total = parts.steps.length;
+    title.textContent = total === 1
+      ? 'Congratulations. The step is done.'
+      : 'Congratulations. All ' + total + ' steps are done.';
     block.appendChild(title);
 
     var said = document.createElement('p');
