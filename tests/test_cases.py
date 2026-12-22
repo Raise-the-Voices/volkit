@@ -405,3 +405,21 @@ def test_the_card_keeps_the_list_and_the_pager_together_at_the_top():
     css = (STATIC / "dashboard.css").read_text()
     card = [d for s, d in rules(css) if s == "volkit-cases"][0]
     assert "align-content: start" in card, "the list and the pager can spread apart"
+
+
+def test_a_failed_read_is_not_asked_again_at_once(settings, monkeypatch):
+    from django.core.cache import cache
+
+    from dashboard import cases
+
+    cache.clear()
+    settings.VOLKIT_CASES_URL = "https://cases-down.example"
+    calls = []
+
+    def down():
+        calls.append(1)
+        raise OSError("down")
+
+    monkeypatch.setattr(cases, "_fetch", down)
+    assert cases.stale_cases() == [] and cases.stale_cases() == []
+    assert len(calls) == 1
