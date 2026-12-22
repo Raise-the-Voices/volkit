@@ -469,7 +469,7 @@ begin with; "Read more (N more)" opens the rest, as in "Do this next". `dashboar
 before it is sent, and the server checks it again.
 
 Every post has a page of its own, `/amplify/<id>/`, and that is the link the share buttons
-(Share…, Bluesky, X, WhatsApp, Copy link) carry: a real page, with the facts on it and
+(Share…, Bluesky, X, LinkedIn, WhatsApp, Copy link) carry: a real page, with the facts on it and
 where the post points, and the Open Graph tags a link preview needs. The page is public,
 because a post is made to be shared; the address is built from the request, so it is right
 on whatever host this app is answered on. A share is written down per person (`PostShare`),

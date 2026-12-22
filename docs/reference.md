@@ -219,7 +219,7 @@ volunteer's: no post here is written for them to copy and paste. The footer says
 post."
 
 Each post has the share buttons a person wants: Share… (the phone's own share sheet, and
-the clipboard where there is none), Bluesky, X, WhatsApp and Copy link. The buttons carry
+the clipboard where there is none), Bluesky, X, LinkedIn, WhatsApp and Copy link. The buttons carry
 the post's own page — `/amplify/<id>/` — and not words. That page is public, and it is a
 real one: the facts, where the post points, and the Open Graph tags a link preview needs,
 so a post sent on WhatsApp or Bluesky arrives with a proper preview. The address is worked

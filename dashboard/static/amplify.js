@@ -80,6 +80,7 @@
     return [
       { name: 'Bluesky', href: 'https://bsky.app/intent/compose?text=' + encodeURIComponent(link) },
       { name: 'X', href: 'https://x.com/intent/tweet?url=' + encodeURIComponent(link) },
+      { name: 'LinkedIn', href: 'https://www.linkedin.com/sharing/share-offsite/?url=' + encodeURIComponent(link) },
       { name: 'WhatsApp', href: 'https://api.whatsapp.com/send?text=' + encodeURIComponent(link) },
     ];
   }
