@@ -26,6 +26,7 @@ another system owns is shown there and linked to by URL.
 | `dashboard/linkedtrust.py` | Publishing one public claim on LinkedTrust when staff issue a certificate; off unless `VOLKIT_LINKEDTRUST_*` are set. The only place that writes to LinkedTrust |
 | `dashboard/people.py`, `/people/`, `manage.py add_people` | Adding people: one email makes an account here (`ensure_account`), an internal user in the CRM Elm reads (Odoo JSON-RPC) and a member of the one task board project (Taiga) named by `VOLKIT_TASK_BOARD_MEMBERS_PROJECT`, or the only project in `VOLKIT_TASK_BOARD_PROJECT` (with several and none named, not added to the board). Admins (`is_staff`) only; each place off when its settings are unset. The account is made here for the team card too (`dashboard/members.py`) |
 | `dashboard/board.py` | The task board's work, read from Taiga: the listed projects, tasks and user stories, the strict projection, the time budget and the cache, and `board_item()`, one fresh read of one item. The only place that talks to the board |
+| `dashboard/expiry.py` | How long an unfinished claim is held, and letting go of those that ran out |
 | `dashboard/boardclaims.py` | A volunteer's claim on a board item: `POST /api/board-claims/`, `POST /api/board-claims/<id>/done/`, `DELETE /api/board-claims/<id>/` |
 | `dashboard/navtools.py` | The places in the nav bar: the tools, each from a setting or from the onboarding guide's own URL |
 | `dashboard/footer.py` | The places in the page's footer: the nav places, each with an address a browser follows |
@@ -337,6 +338,13 @@ one can never be taken for the other.
 `dashboard/static/next/schema.mjs` holds the rules of the form and exports `LIMITS`, which a
 test holds to the model's own limits; the vendored Zod checks the form before it is sent,
 and the server checks it again.
+
+**A claim runs out.** A claim that is not finished is held for `PointsRule.claim_days` (1..365,
+default 5, the admin's), or for the task's own `Task.claim_days` (admin only) when it has one.
+Past that it is let go when the work is next listed or taken (`dashboard/expiry.py`), and the holder
+is told the day ("Yours until …"). A board claim is let go only while the board still lists its item
+as open: one that left the list may be closed, and its holder still has "I finished it". A finished
+claim is never let go.
 
 **Points.** `Task.points` (`POINTS_MIN`..`POINTS_MAX`, 1..100, default 1) is set by the editor where the
 capacity is set: the form, the API, the admin. Marking a task done writes `TaskClaim.points = task.points`

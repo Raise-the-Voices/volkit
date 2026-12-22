@@ -46,6 +46,9 @@ it done.
   </dl>
 
   <p class="task-status">{{ status }}</p>
+  {% if held_until %}
+  <p class="task-status">Yours until {{ held_until|date:"j M Y" }}. After that it is free for others.</p>
+  {% endif %}
 
   {% if not archived %}
   <volkit-task-actions

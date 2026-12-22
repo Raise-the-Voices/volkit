@@ -312,7 +312,7 @@ class BoardClaimAdmin(VolunteerRecordAdmin):
 class PointsRuleAdmin(admin.ModelAdmin):
     """What a finished board task is worth. Change only: there is one row."""
 
-    list_display = ("__str__", "board_task_points")
+    list_display = ("__str__", "board_task_points", "claim_days")
 
     def has_add_permission(self, request):
         return False

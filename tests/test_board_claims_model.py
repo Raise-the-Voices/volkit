@@ -165,7 +165,7 @@ def test_the_rule_admin_has_no_add_and_no_delete(admin_client):
 
 def test_the_rule_can_be_changed_in_the_admin(admin_client):
     PointsRule.load()
-    admin_client.post("/admin/dashboard/pointsrule/1/change/", {"board_task_points": 6})
+    admin_client.post("/admin/dashboard/pointsrule/1/change/", {"board_task_points": 6, "claim_days": 5})
     assert PointsRule.load().board_task_points == 6
 
 

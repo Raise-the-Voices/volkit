@@ -21,6 +21,7 @@ from .certificates import certificate_progress, certificates, open_requests
 from .models import (BoardClaim, CERT_LINK_MAX, LEVEL_LABELS, App, CertificateRequest, CompanyAsk,
                      OnboardingState, PostShare, ShareablePost, Task, TaskClaim)
 from .net import url_host, url_origin
+from .expiry import held_until, release_expired
 from .onboarding import onboarding
 from .people import BATCH_LIMIT, EXACT_EMAIL, add_person, board_on, crm_on, handoff_message, parse_emails
 from .session import name_of
@@ -200,6 +201,7 @@ def task_page(request, pk):
     if not request.user.is_authenticated:
         return redirect_to_login(request.get_full_path(), "/auth/login/")
     task = get_object_or_404(Task, pk=pk)
+    claim_days = release_expired()
     claims = list(TaskClaim.objects.filter(task=task).select_related("user"))
     # An archived task is not offered any more. It opens only for someone who
     # holds a claim on it, so they can still read what they did; for anyone
@@ -226,6 +228,8 @@ def task_page(request, pk):
         "is_holder": is_holder,
         "is_held": claim is not None,
         "is_done": stand["completed"],
+        "held_until": next((held_until(c.created_at, task.claim_days or claim_days) for c in claims
+                            if c.user_id == request.user.id and not c.completed_at), None),
         "archived": not task.active,
         "status": ("This task is archived. " if not task.active else "") + (
             group_status(is_holder, stand["completed"], stand["full"]) if group

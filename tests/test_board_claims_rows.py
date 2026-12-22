@@ -102,15 +102,16 @@ def test_the_claims_of_a_long_list_cost_the_queries_of_a_short_one(client, perso
     assert count(client, big) == count(client, small)
 
 
-def test_a_list_of_no_board_rows_costs_one_query_more_than_with_the_board_off(client, person):
+def test_a_list_of_no_board_rows_costs_a_fixed_number_of_queries(client, person):
+    """The two of them that let go of claims that ran out: the days, and the waiting claims."""
     client.force_login(person)
-    assert count(client, []) == 4
+    assert count(client, []) == 6
 
 
 def test_a_list_of_board_rows_costs_one_query_more_than_none(client, person):
-    """The points rule is read once when there are rows; the claims are one query either way."""
+    """With rows: the points rule is read once, and the board claims that ran out are let go."""
     client.force_login(person)
-    assert count(client, [listed()]) == count(client, []) + 1
+    assert count(client, [listed()]) == count(client, []) + 2
 
 
 # --- What happened. ----------------------------------------------------------

@@ -23,6 +23,10 @@ CAPACITY_MIN = 1
 CAPACITY_MAX = 500
 POINTS_MIN = 1
 POINTS_MAX = 100
+# How many days an unfinished claim is held.
+CLAIM_DAYS_MIN = 1
+CLAIM_DAYS_MAX = 365
+CLAIM_DAYS_DEFAULT = 5
 CERT_SLUG_MAX = 50
 
 # The limits a post has. They are written down once here, and the browser's form
@@ -287,6 +291,11 @@ class Task(models.Model):
         default=1,
         validators=[MinValueValidator(POINTS_MIN), MaxValueValidator(POINTS_MAX)],
         help_text="What finishing it is worth. Each person who finishes it is credited this many.")
+    claim_days = models.PositiveSmallIntegerField(
+        null=True, blank=True,
+        validators=[MinValueValidator(CLAIM_DAYS_MIN), MaxValueValidator(CLAIM_DAYS_MAX)],
+        help_text="How many days a claim of this task is held before it is free again. "
+                  "Empty: the number in Points rule.")
     due_on = models.DateField(
         null=True, blank=True,
         help_text="The day it is due. Required when a task is written or changed; "
@@ -409,6 +418,11 @@ class PointsRule(models.Model):
         default=1,
         validators=[MinValueValidator(POINTS_MIN), MaxValueValidator(POINTS_MAX)],
         help_text="What finishing a task or story from the board is worth.")
+    claim_days = models.PositiveSmallIntegerField(
+        default=CLAIM_DAYS_DEFAULT,
+        validators=[MinValueValidator(CLAIM_DAYS_MIN), MaxValueValidator(CLAIM_DAYS_MAX)],
+        help_text="How many days a claimed task is held, if it is not finished, before it is "
+                  "free again. A task of this site may carry its own number.")
 
     class Meta:
         verbose_name = "points rule"
@@ -429,6 +443,12 @@ class PointsRule(models.Model):
         value, or the default when the row has not been made yet."""
         value = cls.objects.filter(pk=1).values_list("board_task_points", flat=True).first()
         return value if value is not None else cls._meta.get_field("board_task_points").default
+
+    @classmethod
+    def current_claim_days(cls):
+        """How long a claim is held now, read without writing."""
+        value = cls.objects.filter(pk=1).values_list("claim_days", flat=True).first()
+        return value if value is not None else cls._meta.get_field("claim_days").default
 
     @classmethod
     def load(cls):
