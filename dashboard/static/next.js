@@ -567,12 +567,15 @@
       if (this.canEdit) {
         var edit = document.createElement('span');
         edit.className = 'next-item-edit';
-        edit.appendChild(quietButton('Edit this task', function () { host.openForm(task); }));
+        var change = quietButton('Edit this task', function () { host.openForm(task); });
+        change.setAttribute('aria-label', 'Edit this task: ' + task.title);
+        edit.appendChild(change);
         var remove = quietButton('Delete this task', function () {
           host.openForm(task);
           host.askDelete();
         });
         remove.classList.add('next-remove');
+        remove.setAttribute('aria-label', 'Delete this task: ' + task.title);
         edit.appendChild(remove);
         row.appendChild(edit);
       }

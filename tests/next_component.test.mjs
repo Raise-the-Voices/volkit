@@ -1366,3 +1366,10 @@ test('only an editor is told to add a task to an empty list', async () => {
     assert.equal(host.querySelector('.next-empty').textContent, words);
   }
 });
+
+test('the edit and delete buttons say which task they are for', async () => {
+  const tasks = [{ id: 'local:1', title: 'Check the sources', minutes: 5, capacity: 1 }];
+  const { host } = await mount({ answer: { tasks, board_tasks: [], can_edit: true }, canEdit: true });
+  const labels = host.querySelectorAll('button').map((b) => b.getAttribute('aria-label')).filter(Boolean);
+  assert.deepEqual(labels, ['Edit this task: Check the sources', 'Delete this task: Check the sources']);
+});
