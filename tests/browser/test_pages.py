@@ -34,12 +34,13 @@ def open_as(browser, live_server):
     """A page of the dashboard, signed in as a new person; errors in it fail the test."""
     contexts, errors = [], []
 
-    def _open(name, staff=False, width=1280, before=None):
+    def _open(name, staff=False, width=1280, before=None, touch=False):
         user = finished_list(get_user_model().objects.create_user(name, is_staff=staff))
         OnboardingState.objects.filter(user=user).update(tour_seen_at=timezone.now())
         client = Client()
         client.force_login(user)
-        context = browser.new_context(viewport={"width": width, "height": 900})
+        context = browser.new_context(viewport={"width": width, "height": 900},
+                                      has_touch=touch, is_mobile=touch)
         contexts.append(context)
         context.add_cookies([{"name": "volkit_session", "url": live_server.url,
                               "value": client.cookies["volkit_session"].value}])
@@ -192,3 +193,9 @@ def test_a_card_moves_with_the_arrow_keys(open_as):
     page.reload()
     expect(page.locator("dashboard-grid")).to_have_attribute("data-state", "ready")
     page.wait_for_function(AFTER_ITS_NEIGHBOUR)  # the cards glide to their places
+
+
+def test_a_touch_screen_shows_the_hide_control(open_as):
+    page = open_as("v", touch=True)
+    hide = page.locator("[data-card='certificates'] .bg-hide")
+    expect(hide).to_have_css("opacity", "1")

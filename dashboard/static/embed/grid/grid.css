@@ -29,6 +29,8 @@ dashboard-grid .grid-stack-item:hover .bg-hide, dashboard-grid .bg-hide:focus-vi
 dashboard-grid .grid-stack-item:hover .bg-move, dashboard-grid .bg-move:focus-visible { opacity: 1; }
 dashboard-grid.bg-static .bg-hide { display: none; }
 dashboard-grid.bg-static .bg-move { display: none; }
+/* a touch screen has no hover to bring the hide control out */
+@media (hover: none) { dashboard-grid .bg-hide { opacity: 1; } }
 dashboard-grid .bg-out { display: none; }
 /* The placeholder that holds the place of a card that is missing: it takes up
    the room so the rows below it stay where they are, and it is never seen. */
