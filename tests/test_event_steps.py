@@ -437,3 +437,18 @@ def test_a_missing_step_that_would_not_be_offered_does_not_count(client, person)
     event.steps.filter(order=4).delete()
     client.force_login(person)
     assert can_make(client, event.id) is False
+
+
+@pytest.mark.django_db
+def test_the_steps_follow_the_event_when_it_is_renamed_or_moved(client, editor):
+    event = make(days=5)
+    event_steps.create_event_steps(event)
+    client.force_login(editor)
+    later = event.starts_at + timedelta(days=7)
+    got = client.put(f"/api/events/{event.id}/", {"title": "Moved", "starts_at": later.isoformat()},
+                     content_type="application/json", **EMBED)
+    assert got.status_code == 200
+    day = timezone.localtime(later).date()
+    first, _, third = list(event.steps.order_by("order"))[:3]
+    assert first.title == "Share the event: Moved"
+    assert (first.due_on, third.due_on) == (day - timedelta(days=1), day)

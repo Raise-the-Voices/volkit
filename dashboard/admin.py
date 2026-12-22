@@ -273,6 +273,7 @@ class EventAdmin(admin.ModelAdmin):
     def save_model(self, request, obj, form, change):
         super().save_model(request, obj, form, change)
         event_steps.sync_step_activity(obj)
+        event_steps.follow_event(obj, "title" in form.changed_data, "starts_at" in form.changed_data)
 
     def delete_model(self, request, obj):
         event_steps.deactivate_steps(obj)
