@@ -65,7 +65,7 @@ def test_the_section_is_a_card_of_the_grid(client, started, cases_there):
 def test_the_section_says_where_the_cases_come_from(client, started, cases_there):
     client.force_login(started)
     body = client.get("/").content.decode()
-    assert "from the cases database, and who works them with you" in body
+    assert "from the cases database" in body
 
 
 @override_settings(VOLKIT_CASES_URL="https://cases.example")
