@@ -1102,6 +1102,8 @@ a.act-title:hover { text-decoration: underline; }
 .projects-sub { font: var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
 .source-note { margin: 0; font: var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
 .act-problem { margin: 0; font: var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
+.app-down { display: none; }
+[hidden] + .app-down, :not(:defined) + .app-down { display: block; }
 .source-down { color: var(--theme-cases-warn); }
 .projects-empty { margin: var(--theme-space-12) 0 0; color: var(--theme-muted); }
 .projects-list { list-style: none; margin: var(--theme-space-12) 0 0; padding: 0; display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--theme-space-12) var(--theme-space-24); }

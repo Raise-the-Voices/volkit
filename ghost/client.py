@@ -48,6 +48,11 @@ def _content(params):
     return posts
 
 
+def content_on():
+    """Whether the Content API is set: the site's published posts."""
+    return bool(settings.VOLKIT_GHOST_URL and settings.VOLKIT_GHOST_CONTENT_KEY)
+
+
 def content_down():
     """Whether a read of the Content API failed in the last 30 seconds."""
     return bool(cache.get(CONTENT_FAILED_KEY))
@@ -55,7 +60,7 @@ def content_down():
 
 def team_posts(limit):
     """The newest published posts: [{title, url, published_at}]."""
-    if not (settings.VOLKIT_GHOST_URL and settings.VOLKIT_GHOST_CONTENT_KEY):
+    if not content_on():
         return None
     key = f"volkit:ghost:team:{limit}"
     posts = cache.get(key)
@@ -75,7 +80,7 @@ def public_posts(limit):
     own (custom_excerpt) when there is one, else Ghost's; `tags` are names.
     None when the Content API is off, and for 30 seconds after a read failed
     (the failure itself is raised once, to the caller that asked)."""
-    if not (settings.VOLKIT_GHOST_URL and settings.VOLKIT_GHOST_CONTENT_KEY):
+    if not content_on():
         return None
     key = f"volkit:ghost:public:{limit}"
     posts = cache.get(key)

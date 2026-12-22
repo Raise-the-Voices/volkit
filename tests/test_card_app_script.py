@@ -8,6 +8,7 @@ that cannot be used is left out and the reason is logged.
 import json
 
 import pytest
+from django.conf import settings
 
 from dashboard import cards
 from dashboard.models import App
@@ -62,21 +63,21 @@ def test_an_app_with_no_script_still_loads_its_embed_url(client, started, tmp_pa
     "embed/my-cases.js#x",
     "",
 ])
-def test_a_script_that_is_not_a_relative_path_leaves_the_card_out(
+def test_a_script_that_is_not_a_relative_path_leaves_the_card_off(
         client, started, tmp_path, monkeypatch, cases_app, caplog, script):
     body = _page(client, started, tmp_path, monkeypatch, _card(script)).content.decode()
-    assert 'data-card="mine"' not in body
-    assert "evil" not in body and "my-cases.js" not in body
-    assert "card 'mine' left out" in caplog.text
+    assert 'data-card="mine"' in body and "Not set up on this site yet." in body
+    assert "evil" not in body and "my-cases.js" not in body and "<rtv-my-cases" not in body
+    assert "card 'mine' is off" in caplog.text
 
 
-def test_a_result_on_another_origin_leaves_the_card_out(client, started, tmp_path, monkeypatch, caplog, db):
+def test_a_result_on_another_origin_leaves_the_card_off(client, started, tmp_path, monkeypatch, caplog, db):
     # An app row whose address is not the origin of its component file: the
     # page's script policy would not allow the result.
     App.objects.create(slug="cases", name="Cases", app_url=ORIGIN + "/", api_url=ORIGIN + "/",
                        embed_url="https://other.example/embed/activity.js")
     body = _page(client, started, tmp_path, monkeypatch, _card("embed/my-cases.js")).content.decode()
-    assert 'data-card="mine"' not in body
+    assert 'data-card="mine"' in body
     assert "no component file under Apps" in caplog.text
 
 
@@ -107,3 +108,10 @@ def test_the_home_dashboard_leaves_the_card_out_without_the_cases_app(client, st
     client.force_login(started)
     body = client.get("/").content.decode()
     assert "rtv-my-cases" not in body
+
+
+def test_another_apps_card_carries_the_line_for_when_it_hides(client, started, tmp_path, monkeypatch, cases_app):
+    body = _page(client, started, tmp_path, monkeypatch, _card("embed/my-cases.js")).content.decode()
+    assert "</rtv-my-cases>" in body and 'class="source-note source-down app-down"' in body
+    css = (settings.BASE_DIR / "dashboard" / "static" / "dashboard.css").read_text()
+    assert "[hidden] + .app-down, :not(:defined) + .app-down { display: block; }" in css

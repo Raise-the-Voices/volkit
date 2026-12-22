@@ -275,3 +275,8 @@ def test_ghost_down_leaves_the_count_of_the_hand_posts(client, started):
     hand("h", 1)
     with down():
         assert "1 waiting" in page(client, started)
+
+
+def test_ghost_not_set_is_said_on_the_card(client, started, settings):
+    settings.VOLKIT_GHOST_URL = ""
+    assert "Posts from the site are not set up yet." in page(client, started)

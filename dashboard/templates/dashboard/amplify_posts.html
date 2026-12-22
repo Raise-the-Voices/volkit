@@ -27,7 +27,9 @@ the title, the button and the dialog inside it.
       <button type="button" class="btn amplify-add" data-amplify-add>+ Add a post</button>
       {% endif %}
     </div>
-    {% if ghost_down %}
+    {% if ghost_off %}
+    <p class="source-note">Posts from the site are not set up yet.</p>
+    {% elif ghost_down %}
     <p class="source-note source-down">Posts from the site can’t be loaded right now.</p>
     {% endif %}
     <volkit-amplify data-up="{{ app_origin }}"{% if card.skeleton %} data-skeleton="{{ card.skeleton }}"{% endif %}></volkit-amplify>

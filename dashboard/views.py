@@ -74,6 +74,7 @@ def dashboard(request, dashboard="home"):
     return render(request, "dashboard/dashboard.html", {
         "board_off": not board_is_on(), "board_down": board_down(),
         "ghost_down": ghost_client.content_down(),
+        "ghost_off": not ghost_client.content_on(),
         "dashboard": dashboard, "title": spec.get("title", dashboard),
         "cards": cards, "side_cards": side, "scripts": scripts,
         # The apps' own components that sit inside a section, each one found by

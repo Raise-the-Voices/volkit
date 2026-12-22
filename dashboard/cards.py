@@ -224,8 +224,14 @@ def cards_for(spec, dashboard, apps, allowed):
             c = off(c)
         card, problem = build_card(c, apps, allowed)
         if problem:
-            log.warning("dashboard %s: card %r left out: %s", dashboard, c.get("id"), problem)
-            continue
+            # A card with a mistake in it keeps its place too, when it has a name
+            # to show. A part inside a section, or a nameless entry, is left out.
+            keeps = c.get("id") and c.get("title") and not c.get("in_section")
+            log.warning("dashboard %s: card %r %s: %s", dashboard, c.get("id"),
+                        "is off" if keeps else "left out", problem)
+            if not keeps:
+                continue
+            card, _ = build_card(off(c), apps, allowed)
         if card.get("script") and card["script"] not in scripts:
             scripts.append(card["script"])
         if card.get("in_section"):

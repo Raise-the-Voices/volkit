@@ -513,7 +513,7 @@ the card goes in the page's own column beside the grid, where it stays in view w
 page scrolls. `in_section`: the card sits inside a section, where the section's own heading
 is — it is not a card of the grid, it has no place on it, and the section renders it.
 `title_level`: `eyebrow` for a card whose title is the mock's small uppercase
-label instead of a heading. A card that cannot be shown is left out and the reason logged.
+label instead of a heading. A card that cannot be shown keeps its place and says it is not set up, and the reason is logged.
 Each person's arrangement is theirs.
 
 `band` groups cards under one name. The name of a band is said once, on the rail down

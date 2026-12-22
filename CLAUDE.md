@@ -222,7 +222,9 @@ during it.
   change is that card's `template` becoming `app` and `tag`. Slots sit in the order a person
   reads them, and that order is a coordinator's call.
 - The link a card points at is the one the system that owns the record uses. Keep its shape.
-- A card that cannot be shown is left out and the reason logged. Never show it broken.
+- A card that cannot be shown keeps its place and says it is not set up, and the reason is
+  logged; only a nameless entry or a part inside a section is left out. Never show it broken.
+  Another app's card carries a line that shows if the component hides itself or never loads.
 
 ## The "Do this next" section
 
