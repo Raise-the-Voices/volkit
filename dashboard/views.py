@@ -105,7 +105,11 @@ def amplify_post(request, pk):
     It is public, because a post is made to be shared: the link has to work for
     whoever it is sent to, signed in or not. What it holds is the post's own
     facts and where the post points, and nothing of anybody else."""
-    post = get_object_or_404(ShareablePost, pk=pk, active=True)
+    # A link that was shared never turns into a bare error: a post that is off
+    # the board, or removed, says so and shows nothing of what it held.
+    post = ShareablePost.objects.filter(pk=pk).first()
+    if post is None or not post.active:
+        return render(request, "dashboard/amplify_gone.html", status=410 if post else 404)
     page_url = request.build_absolute_uri(reverse("amplify-post", args=[post.id]))
     return render(request, "dashboard/amplify_post.html", {
         "post": post,

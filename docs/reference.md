@@ -240,7 +240,9 @@ copied: a post is shown while the five-minute read holds it. A Ghost post is fro
 the Voices"; its words are Ghost's own excerpt (cut to 300 characters), its facts the day
 it was published and up to three tags, and every share button carries Ghost's own address
 for it, not a page of this app. Ghost unset, down or slow: the hand posts still show. A
-post that is not offered is not on the board. The count beside the card's title says how many are
+post that is not offered is not on the board. Deleting a post in the page takes it off the board
+and keeps the row. A shared link to a post that is off (410) or removed (404) opens a page that
+says it is no longer offered and shows nothing of the post. The count beside the card's title says how many are
 waiting.
 
 The card brings its own section (`"section": "dashboard/amplify.html"` in the dashboard

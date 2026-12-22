@@ -619,7 +619,7 @@
     }
 
     askDelete() {
-      this.setTitle('Delete the post', 'This post goes off the board for good.');
+      this.setTitle('Delete the post', 'It goes off the board, and its link says it is no longer offered.');
       this.form.querySelector('.amplify-fields').hidden = true;
       this.form.querySelector('.amplify-dialog-actions').hidden = true;
       this.confirm.hidden = false;
