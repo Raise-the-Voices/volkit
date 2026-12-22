@@ -141,3 +141,18 @@ def test_taking_a_task_off_the_board_is_asked_about(open_as):
     page.once("dialog", lambda dialog: dialog.accept())
     page.get_by_role("button", name="Take this task off the board").click()
     expect(page.get_by_text("Off the board", exact=True)).to_be_visible()
+
+
+def test_escape_closes_the_menus(open_as):
+    page = open_as("v")
+    account = page.locator("site-nav .bn-me")
+    account.click()
+    page.keyboard.press("Escape")
+    expect(page.locator("site-nav .bn-menu")).to_be_hidden()
+    expect(account).to_be_focused()
+    page.locator("[data-card='certificates'] .bg-hide").click(force=True)
+    add = page.get_by_role("button", name="Add a card")
+    add.click()
+    page.keyboard.press("Escape")
+    expect(page.locator(".bg-add ul")).to_be_hidden()
+    expect(add).to_be_focused()

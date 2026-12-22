@@ -18,6 +18,11 @@ export class AddMenu {
     this.button.setAttribute('aria-haspopup', 'true');
     this.button.setAttribute('aria-expanded', 'false');
     document.addEventListener('click', function () { self.close(); });
+    document.addEventListener('keydown', function (e) {
+      if (e.key !== 'Escape' || self.list.hidden) return;
+      self.close();
+      self.button.focus();
+    });
   }
 
   toggle() {

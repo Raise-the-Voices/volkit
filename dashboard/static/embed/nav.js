@@ -500,6 +500,12 @@
         menu.hidden = true;
         toggle.setAttribute('aria-expanded', 'false');
       }, { signal: this.abort.signal });
+      document.addEventListener('keydown', function (e) {
+        if (e.key !== 'Escape' || menu.hidden) return;
+        menu.hidden = true;
+        toggle.setAttribute('aria-expanded', 'false');
+        toggle.focus();
+      }, { signal: this.abort.signal });
       wrap.append(toggle, menu);
       return wrap;
     }
