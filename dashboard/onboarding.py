@@ -105,13 +105,20 @@ class OnboardingView(APIView):
         if done:
             ticked.append(step)
         state.done = ticked
+        # A step keeps the time it was first ticked; unticking forgets it.
+        times = dict(state.ticked_at) if isinstance(state.ticked_at, dict) else {}
+        if done:
+            times.setdefault(step, timezone.now().isoformat())
+        else:
+            times.pop(step, None)
+        state.ticked_at = times
         # The moment the list is finished is written down once and kept. A later
         # tick or untick does not move it, and an untick does not take it away:
         # the person did finish, and that happened when it happened.
         finished = bool(steps) and {s["id"] for s in steps} == set(ticked)
         if finished and state.completed_at is None:
             state.completed_at = timezone.now()
-        state.save(update_fields=["done", "completed_at", "updated_at"])
+        state.save(update_fields=["done", "ticked_at", "completed_at", "updated_at"])
         return Response(onboarding(request.user))
 
 

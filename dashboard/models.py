@@ -201,6 +201,9 @@ class OnboardingState(models.Model):
     completed_at = models.DateTimeField(
         null=True, blank=True,
         help_text="When the person finished the list. It is set once and kept.")
+    ticked_at = models.JSONField(
+        default=dict, blank=True,
+        help_text="When each ticked step was ticked: step id to ISO time.")
     tour_seen_at = models.DateTimeField(
         null=True, blank=True,
         help_text="When the person finished or skipped the guided tour. Set once; the tour "

@@ -9,6 +9,7 @@ from unittest import mock
 import pytest
 from django.test import override_settings
 
+from dashboard.onboarding import onboarding_list
 from dashboard.models import OnboardingState, PostShare, ShareablePost, Task, TaskClaim
 
 MINE = "/api/activity/mine/"
@@ -181,3 +182,14 @@ def test_a_mistake_in_our_own_code_is_not_hidden_as_missing_news(client, person)
         client.force_login(person)
         with pytest.raises(TypeError):
             client.get(NEWS)
+
+
+def test_a_step_keeps_the_time_it_was_ticked(client, person):
+    client.force_login(person)
+    step = onboarding_list()[0][0]["id"]
+    body = {"step": step, "done": True}
+    client.post("/api/me/onboarding/", body, content_type="application/json")
+    first = client.get(MINE).json()["entries"][0]["occurred_at"]
+    client.post("/api/me/tour/")
+    client.post("/api/me/onboarding/", body, content_type="application/json")
+    assert client.get(MINE).json()["entries"][0]["occurred_at"] == first

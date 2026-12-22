@@ -135,27 +135,18 @@ def entries_of(user, limit):
 
 
 def onboarding_entries(user, limit):
-    """The onboarding steps this person ticked, newest first.
-
-    The steps are ticked one at a time and the row holds no time of its own
-    beyond the last change, so every step shares the row's timestamp. The
-    person's last change is when the list they show was true."""
+    """The onboarding steps this person ticked, newest first, each dated by when
+    it was ticked. A step with no time of its own takes the row's."""
     state = OnboardingState.objects.filter(user=user).first()
     if not state or not isinstance(state.done, list):
         return []
     labels = {s["id"]: s["label"] for s in onboarding_list()[0]}
-    ticked = [s for s in state.done if isinstance(s, str)]
-    if not ticked:
-        return []
-    when = state.updated_at.isoformat()
-    return [entry(
-        KIND_ONBOARDING,
-        f"onboarding-{step}",
-        labels.get(step, step),
-        "",
-        "",
-        when,
-    ) for step in ticked[:limit]]
+    times = state.ticked_at if isinstance(state.ticked_at, dict) else {}
+    older = (state.completed_at or state.updated_at).isoformat()
+    entries = [entry(KIND_ONBOARDING, f"onboarding-{step}", labels.get(step, step), "", "",
+                     times.get(step) or older)
+               for step in state.done if isinstance(step, str)]
+    return sorted(entries, key=lambda e: e["occurred_at"], reverse=True)[:limit]
 
 
 class MyActivityView(APIView):
