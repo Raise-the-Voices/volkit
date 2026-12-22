@@ -617,7 +617,9 @@
         })
         .catch(function (error) {
           task.pending = false;
-          if (error.status === 409 && task.capacity > 1) {
+          if (error.status === 429 && error.data) {
+            host.say(error.data.detail, true);
+          } else if (error.status === 409 && task.capacity > 1) {
             // The last place went while the page was open: only counts are told.
             task.full = true;
             if (error.data && typeof error.data.taken === 'number') task.taken = error.data.taken;
@@ -654,7 +656,9 @@
         })
         .catch(function (error) {
           task.pending = false;
-          if (error.status === 409) {
+          if (error.status === 429 && error.data) {
+            host.say(error.data.detail, true);
+          } else if (error.status === 409) {
             var who = error.data && error.data.holder ? error.data.holder : '';
             task.claim = { id: null, holder: who, mine: false, done: false };
             task.note = '';

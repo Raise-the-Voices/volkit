@@ -34,6 +34,7 @@ from rest_framework.views import APIView
 
 from .board import board_tasks, item_id, parse_item
 from .boardclaims import board_is_on
+from .claimlimits import check_limit
 from .event_steps import closed
 from django.core.exceptions import ValidationError
 
@@ -494,6 +495,8 @@ class TaskClaimView(APIView):
             if len(claims) >= task.capacity:
                 # Plain JSON, so the counts reach the page as numbers.
                 return Response(full_answer(task, claims, request.user), status=409)
+            if not task.event_id:
+                check_limit(request.user)
             claim = TaskClaim.objects.create(user=request.user, task=task)
         return Response({"id": task.id, "claimed": True, "taken": len(claims) + 1,
                          "claimed_by": holder_of(claim, request.user)

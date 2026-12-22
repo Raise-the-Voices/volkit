@@ -443,6 +443,31 @@ class PointsRule(models.Model):
         return cls.objects.get_or_create(pk=1)[0]
 
 
+class ClaimRule(models.Model):
+    """How many tasks one person may take on. One row, pk=1, edited in the admin only.
+
+    Counted over this app's tasks and the board's together. A step of an event is not
+    counted: it is a small share anyone may do, and it holds no place from anyone."""
+
+    per_day = models.PositiveSmallIntegerField(
+        default=1, help_text="Tasks one person may take in a day. 0: no limit.")
+    per_week = models.PositiveSmallIntegerField(
+        default=3, help_text="Tasks one person may take in 7 days, today included. 0: no limit.")
+
+    class Meta:
+        verbose_name = "claim limit"
+        verbose_name_plural = "Claim limits"
+        constraints = [models.CheckConstraint(condition=models.Q(pk=1), name="claim_rule_single_row")]
+
+    def __str__(self):
+        return "Claim limits"
+
+    @classmethod
+    def load(cls):
+        """The one row, made with its defaults the first time it is asked for."""
+        return cls.objects.get_or_create(pk=1)[0]
+
+
 class BoardClaim(models.Model):
     """That one person took a task or story of the task board on, and whether it is done.
 

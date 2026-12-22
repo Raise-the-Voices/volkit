@@ -97,3 +97,16 @@ def test_tasks_that_cannot_load_say_so(open_as):
     page = open_as("v", before=lambda page: page.route("**/api/tasks/", lambda route: route.abort()))
     expect(page.locator("volkit-do-this-next")).to_contain_text("The tasks could not be loaded.")
     expect(page.locator("volkit-do-this-next[aria-busy='true']")).to_have_count(0)
+
+
+@pytest.mark.claim_limits
+def test_a_second_task_in_a_day_says_why_not(open_as):
+    for title in ("First", "Second"):
+        Task.objects.create(title=title, description="d")
+    page = open_as("v")
+    page.get_by_role("button", name="Read more (1 more)").first.click()
+    claim = page.get_by_role("button", name="Claim this task")
+    claim.first.click()
+    expect(claim).to_have_count(1)
+    claim.click()
+    expect(page.locator("volkit-do-this-next")).to_contain_text("Come back tomorrow.")

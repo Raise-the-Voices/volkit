@@ -8,7 +8,7 @@ from django.utils.html import format_html
 
 from . import event_steps
 from .adminforms import ListField
-from .models import (App, BoardClaim, Certificate, CertificateRequest, CompanyAsk,
+from .models import (App, BoardClaim, Certificate, CertificateRequest, ClaimRule, CompanyAsk,
                      CompanyAskDraft, DashLayout, Event, Identity,
                      NavPlace, OnboardingState, PointsRule, PostShare, ShareablePost, Task,
                      TaskClaim, check_due_on)
@@ -307,6 +307,23 @@ class BoardClaimAdmin(VolunteerRecordAdmin):
         if obj is not None and obj.done_at is not None:
             return False
         return super().has_delete_permission(request, obj)
+
+
+@admin.register(ClaimRule)
+class ClaimRuleAdmin(admin.ModelAdmin):
+    """How many tasks one person may take. Change only: there is one row."""
+
+    list_display = ("__str__", "per_day", "per_week")
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+    def changelist_view(self, request, extra_context=None):
+        ClaimRule.load()
+        return super().changelist_view(request, extra_context)
 
 
 @admin.register(PointsRule)

@@ -24,8 +24,8 @@ pytestmark = [
 PEOPLE = 8
 
 
-def at_once(users, url):
-    """Each person posts to the url at the same moment; the statuses, sorted."""
+def at_once(users, *urls):
+    """Each person posts at the same moment, to the urls in turn; the statuses, sorted."""
     clients = []
     for user in users:
         client = Client()
@@ -33,7 +33,7 @@ def at_once(users, url):
         clients.append(client)
     ready = Barrier(len(clients))
 
-    def press(client):
+    def press(client, url):
         try:
             ready.wait(timeout=10)
             return client.post(url, **EMBED).status_code
@@ -41,7 +41,7 @@ def at_once(users, url):
             connections.close_all()
 
     with ThreadPoolExecutor(len(clients)) as pool:
-        return sorted(pool.map(press, clients))
+        return sorted(pool.map(press, clients, [urls[i % len(urls)] for i in range(len(clients))]))
 
 
 def people(n, **fields):
@@ -62,3 +62,10 @@ def test_two_editors_make_an_events_steps_once():
     got = at_once(people(4, is_staff=True), f"/api/events/{event.id}/steps/")
     assert got == [200, 200, 200, 201]
     assert Task.objects.filter(event=event).count() == 5
+
+
+@pytest.mark.claim_limits
+def test_one_person_pressing_two_tasks_at_once_takes_one():
+    urls = [f"/api/tasks/{Task.objects.create(title=t, description='d').id}/claim/" for t in ("a", "b")]
+    person = people(1)[0]
+    assert at_once([person, person], *urls) == [200, 429]

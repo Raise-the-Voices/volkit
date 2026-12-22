@@ -26,6 +26,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from .board import board_item, board_tasks, item_allowed, item_id, projects
+from .claimlimits import check_limit
 from .models import BOARD_ITEM_MAX, BOARD_TITLE_MAX, BoardClaim, PointsRule
 from .session import name_of
 
@@ -90,6 +91,7 @@ class BoardClaimView(APIView):
             raise NotFound("The board does not show this as open.")
         try:
             with transaction.atomic():
+                check_limit(request.user)
                 claim = BoardClaim.objects.create(user=request.user, item=item,
                                                   title=(row.get("title") or "")[:BOARD_TITLE_MAX])
         except IntegrityError:
