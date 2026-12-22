@@ -487,7 +487,7 @@ class CertificateRequest(models.Model):
     issued row is a recorded fact: it is read, never worked out again."""
 
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="certificate_requests")
-    certificate = models.ForeignKey(Certificate, on_delete=models.CASCADE, related_name="requests")
+    certificate = models.ForeignKey(Certificate, on_delete=models.PROTECT, related_name="requests")
     requested_at = models.DateTimeField(auto_now_add=True)
     issued_at = models.DateTimeField(null=True, blank=True, default=None)
     issued_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
