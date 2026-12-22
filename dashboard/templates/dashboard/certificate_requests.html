@@ -33,7 +33,7 @@ reloads when it is issued, so the row moves to the issued list.
                maxlength="{{ link_max }}" autocomplete="off" placeholder="https://"
                aria-describedby="{% if linkedtrust %}creq-hint {% endif %}creq-error-{{ row.request.id }}">
         <button type="submit" class="btn creq-submit">{% if linkedtrust %}Issue and publish{% else %}Issue{% endif %}</button>
-        <label class="creq-label" for="creq-reason-{{ row.request.id }}">Reason for rejecting (optional, they read it)</label>
+        <label class="creq-label" for="creq-reason-{{ row.request.id }}">Reason for rejecting (they read it)</label>
         <input class="field-input creq-link" id="creq-reason-{{ row.request.id }}" name="reason" type="text"
                maxlength="{{ reason_max }}" autocomplete="off">
         <button type="button" class="btn creq-reject">Reject</button>

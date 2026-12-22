@@ -393,7 +393,7 @@ class CertificateIssueView(APIView):
 
 
 class CertificateRejectView(APIView):
-    """POST to turn an open request down, with a reason the person reads, or none.
+    """POST to turn an open request down, with the reason the person reads.
 
     Nothing they earned is taken away, and they may ask again."""
 
@@ -403,7 +403,9 @@ class CertificateRejectView(APIView):
         asked = get_object_or_404(CertificateRequest, pk=pk)
         body = request.data if isinstance(request.data, dict) else {}
         reason = body.get("reason", "")
-        if not isinstance(reason, str) or len(reason.strip()) > CERT_REASON_MAX:
+        if not isinstance(reason, str) or not reason.strip():
+            return Response({"detail": "Write why it is rejected."}, status=400)
+        if len(reason.strip()) > CERT_REASON_MAX:
             return Response({"detail": f"Write at most {CERT_REASON_MAX} characters."}, status=400)
         # One statement decides it: only an open row is changed.
         done = CertificateRequest.objects.filter(

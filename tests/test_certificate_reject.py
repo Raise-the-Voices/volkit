@@ -18,7 +18,7 @@ def ask(person):
     return CertificateRequest.objects.create(user=person, certificate=certificate)
 
 
-def reject(client, ask, reason=""):
+def reject(client, ask, reason="Not done yet."):
     return client.post(f"/api/certificates/requests/{ask.pk}/reject/", {"reason": reason}, **JSON)
 
 
@@ -57,3 +57,29 @@ def test_an_issued_one_is_not_rejected(client, editor, ask):
     client.force_login(editor)
     client.post(f"/api/certificates/requests/{ask.pk}/issue/", {"link": "https://x.org/c"}, **JSON)
     assert reject(client, ask).status_code == 409
+
+
+def test_a_reason_is_required(client, editor, ask):
+    client.force_login(editor)
+    assert reject(client, ask, "  ").status_code == 400
+    assert open_requests() == 1
+
+
+def test_reject_ask_again_reject_again_then_issue(client, person, editor, ask):
+    def ask_again():
+        client.force_login(person)
+        assert client.post("/api/me/certificates/one/request/", {}, **JSON).status_code == 201
+        client.force_login(editor)
+
+    client.force_login(editor)
+    reject(client, ask, "First reason.")
+    ask_again()
+    assert reject(client, ask, "Second reason.").status_code == 200
+    client.force_login(person)
+    assert row(client)["rejected"] == {"reason": "Second reason."}
+    ask_again()
+    got = client.post(f"/api/certificates/requests/{ask.pk}/issue/", {"link": "https://x.org/c"}, **JSON)
+    assert got.status_code == 200
+    client.force_login(person)
+    assert row(client)["link"] == "https://x.org/c"
+    assert CertificateRequest.objects.count() == 1

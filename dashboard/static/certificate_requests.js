@@ -61,6 +61,11 @@
     var button = form.querySelector('.creq-reject');
     var why = form.querySelector('input[name="reason"]');
     say(form, '');
+    if (!why.value.trim()) {
+      say(form, 'Write why it is rejected.');
+      why.focus();
+      return;
+    }
     button.disabled = true;
     fetch('/api/certificates/requests/' + encodeURIComponent(form.getAttribute('data-issue')) + '/reject/', {
       method: 'POST',
