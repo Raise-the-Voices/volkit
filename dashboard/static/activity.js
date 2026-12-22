@@ -254,7 +254,33 @@
   // The list of entries, in its groups. The two lists draw their rows
   // differently: the news keeps the mock's dot and its time on the right, the
   // person's own list puts the date on the left and the badge on the right.
+  // The rest of a group, and the button that opens and closes it. Which groups
+  // are open is kept on the host, so a list that is drawn again stays as it was.
+  function restOf(host, name, items, drawRow) {
+    var rest = document.createElement('div');
+    rest.className = 'vk-list-rest' + (host.open[name] ? ' vk-list-open' : '');
+    var list = document.createElement('ul');
+    list.className = 'act-list vk-list-rows';
+    items.forEach(function (entry) { list.appendChild(drawRow(entry)); });
+    rest.appendChild(list);
+    var button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'act-more';
+    function say() {
+      button.textContent = host.open[name] ? 'Show fewer' : 'Read more (' + items.length + ' more)';
+      button.setAttribute('aria-expanded', host.open[name] ? 'true' : 'false');
+    }
+    button.addEventListener('click', function () {
+      host.open[name] = !host.open[name];
+      rest.className = 'vk-list-rest' + (host.open[name] ? ' vk-list-open' : '');
+      say();
+    });
+    say();
+    return [rest, button];
+  }
+
   function paint(host, entries, drawRow) {
+    host.open = host.open || {};
     var buckets = group(entries);
     var parts = [];
     Object.keys(GROUP_LABELS).forEach(function (name) {
@@ -270,6 +296,9 @@
       list.className = 'act-list';
       items.slice(0, VISIBLE).forEach(function (entry) { list.appendChild(drawRow(entry)); });
       block.appendChild(list);
+      if (items.length > VISIBLE) {
+        restOf(host, name, items.slice(VISIBLE), drawRow).forEach(function (el) { block.appendChild(el); });
+      }
       parts.push(block);
     });
     host.replaceChildren.apply(host, parts);
@@ -338,7 +367,9 @@
           host.replaceChildren(kit.skeleton(host, kit.shapeOf(host, PLACEHOLDER)));
           kit.busy(host, true);
           showColumn(host);
-          return kit.getJSON(host, path).then(function (data) {
+          // The page of the whole feed asks for more than the card does.
+          var limit = host.dataset.limit ? '?limit=' + encodeURIComponent(host.dataset.limit) : '';
+          return kit.getJSON(host, path + limit).then(function (data) {
             host.own = clean(data && data.entries).map(toEntry).filter(Boolean);
             host.paint();
           });

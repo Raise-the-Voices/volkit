@@ -356,6 +356,11 @@ Emails in `VOLKIT_ADMIN_EMAILS` are admins here from their first sign-in. From a
 server: `manage.py add_people a@example.org --admin`. The command also takes `--dry-run`
 (say what would happen, change nothing), `--no-crm` and `--no-board`.
 
+## Long news and activity lists
+
+Each group (Today, Yesterday, This week, Earlier) shows six, and "Read more" opens the rest.
+`/d/activity/` asks for up to 50 posts and 100 of the person's own entries (`data-limit`).
+
 ## Why something is missing
 
 Nothing goes without a word. `GET /api/team/` adds `unverified` (the team is found by email, and

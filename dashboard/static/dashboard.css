@@ -892,6 +892,9 @@ volkit-team { display: grid; gap: var(--theme-space-12); }
 .act-group { display: grid; gap: var(--theme-space-8); }
 .act-group + .act-group { margin-top: var(--theme-space-16); }
 .act-group-heading { margin: 0; font: var(--theme-weight-bold) var(--theme-size-label)/var(--theme-leading-tight) var(--theme-font-body); color: var(--theme-muted); text-transform: uppercase; letter-spacing: var(--theme-track-eyebrow); }
+.act-more { justify-self: start; font: var(--theme-size-nav)/var(--theme-leading) var(--theme-font-body); color: var(--theme-accent-deep); background: none; border: 0; padding: 0; cursor: pointer; }
+.act-more:hover { text-decoration: underline; }
+.act-more:focus-visible { outline: var(--theme-focus-ring) solid var(--theme-accent); outline-offset: var(--theme-space-2); }
 .act-list { display: grid; margin: 0; padding: 0; list-style: none; gap: var(--theme-space-8); }
 /* One entry of the person's own list: the date on the left, what they did in
    the middle, and the kind of thing it was on the right. A grid, so the dates
