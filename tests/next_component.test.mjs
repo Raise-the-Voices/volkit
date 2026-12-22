@@ -1359,3 +1359,10 @@ test('a second press while done, undo, release, finish or let go is on its way w
   }
   assert.equal(kit.written.length, 5);
 });
+
+test('only an editor is told to add a task to an empty list', async () => {
+  for (const [canEdit, words] of [[false, 'There is no task yet.'], [true, 'There is no task yet. Add one.']]) {
+    const { host } = await mount({ answer: { tasks: [], board_tasks: [], can_edit: canEdit }, canEdit });
+    assert.equal(host.querySelector('.next-empty').textContent, words);
+  }
+});

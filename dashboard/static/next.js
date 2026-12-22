@@ -204,7 +204,7 @@
       if (!this.boardTasks.length && !this.tasks.length) {
         var empty = document.createElement('p');
         empty.className = 'next-empty';
-        empty.textContent = 'There is no task yet. Add one.';
+        empty.textContent = this.canEdit ? 'There is no task yet. Add one.' : 'There is no task yet.';
         this.replaceChildren(empty, this.status);
         if (this.kit) this.kit.busy(this, false);
         return;
