@@ -301,6 +301,10 @@
         host.take(data);
         host.paint();
       }).catch(function () {
+        // The placeholder goes, and the line that says why takes its place.
+        host.replaceChildren(host.status);
+        if (host.kit) host.kit.busy(host, false);
+        host.count(0);  // nothing to count that can be seen
         host.say('The posts could not be loaded.', true);
       });
     }
