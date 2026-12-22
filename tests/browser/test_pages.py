@@ -1,0 +1,99 @@
+"""The dashboard in a real browser: what the DOM shim cannot say.
+
+Run with `pytest -m browser` after `pip install -r requirements-dev.txt` and
+`playwright install chromium`. VOLKIT_BROWSER_PATH names a Chromium already installed."""
+
+import os
+from datetime import timedelta
+
+import pytest
+from django.contrib.auth import get_user_model
+from django.test import Client
+from django.utils import timezone
+
+from conftest import finished_list
+from dashboard.models import CompanyAsk, OnboardingState, Task
+
+sync_api = pytest.importorskip("playwright.sync_api")
+expect = sync_api.expect
+pytestmark = [pytest.mark.browser, pytest.mark.django_db(transaction=True)]
+
+
+@pytest.fixture(scope="module")
+def browser():
+    # Playwright keeps an event loop on this thread; the tests' queries are still made in turn.
+    with pytest.MonkeyPatch.context() as env, sync_api.sync_playwright() as playwright:
+        env.setenv("DJANGO_ALLOW_ASYNC_UNSAFE", "1")
+        chromium = playwright.chromium.launch(executable_path=os.environ.get("VOLKIT_BROWSER_PATH"))
+        yield chromium
+        chromium.close()
+
+
+@pytest.fixture
+def open_as(browser, live_server):
+    """A page of the dashboard, signed in as a new person; errors in it fail the test."""
+    contexts, errors = [], []
+
+    def _open(name, staff=False, width=1280, before=None):
+        user = finished_list(get_user_model().objects.create_user(name, is_staff=staff))
+        OnboardingState.objects.filter(user=user).update(tour_seen_at=timezone.now())
+        client = Client()
+        client.force_login(user)
+        context = browser.new_context(viewport={"width": width, "height": 900})
+        contexts.append(context)
+        context.add_cookies([{"name": "volkit_session", "url": live_server.url,
+                              "value": client.cookies["volkit_session"].value}])
+        page = context.new_page()
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        if before:
+            before(page)
+        page.goto(live_server.url + "/")
+        expect(page.locator("dashboard-grid")).to_have_attribute("data-state", "ready")
+        return page
+
+    yield _open
+    for context in contexts:
+        context.close()
+    assert errors == []
+
+
+@pytest.mark.parametrize("width", [1280, 390])
+def test_the_dashboard_opens_without_a_sideways_scroll(open_as, width):
+    Task.objects.create(title="Translate a report", description="d")
+    page = open_as("v", width=width)
+    expect(page.get_by_text("Translate a report")).to_be_visible()
+    assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+
+
+def test_an_editor_adds_a_task_and_a_volunteer_finishes_it(open_as):
+    editor = open_as("e", staff=True)
+    editor.locator("[data-next-add]").click()
+    editor.locator("#next-field-title").fill("Check the sources")
+    editor.locator("#next-field-description").fill("Read and note them.")
+    editor.locator("#next-field-due").fill((timezone.localdate() + timedelta(days=3)).isoformat())
+    editor.locator("[data-next-save]").dblclick()
+    expect(editor.locator("volkit-do-this-next").get_by_text("Check the sources")).to_be_visible()
+    assert Task.objects.count() == 1
+
+    volunteer = open_as("v")
+    volunteer.get_by_role("button", name="Claim this task").click()
+    volunteer.get_by_role("button", name="Mark as done").click()
+    expect(volunteer.locator("volkit-do-this-next")).to_contain_text("The task is done.")
+    assert Task.objects.get().claims.get().completed_at
+
+
+def test_the_draft_opens_on_the_ask_that_was_pressed(open_as):
+    for order, company in enumerate(("Acme", "Globex")):
+        CompanyAsk.objects.create(company=company, facts=["f"], quote=f"Dear {company}", order=order)
+    page = open_as("v")
+    second = page.locator(".ask-item").nth(1)
+    second.get_by_role("button", name="Edit the draft").click()
+    expect(second.locator(".ask-editor textarea")).to_have_value("Dear Globex")
+    expect(page.locator(".ask-item").first.locator(".ask-editor")).to_have_count(0)
+
+
+def test_tasks_that_cannot_load_say_so(open_as):
+    Task.objects.create(title="t", description="d")
+    page = open_as("v", before=lambda page: page.route("**/api/tasks/", lambda route: route.abort()))
+    expect(page.locator("volkit-do-this-next")).to_contain_text("The tasks could not be loaded.")
+    expect(page.locator("volkit-do-this-next[aria-busy='true']")).to_have_count(0)
