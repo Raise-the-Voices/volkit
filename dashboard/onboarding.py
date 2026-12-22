@@ -130,7 +130,8 @@ class TourView(APIView):
         state, _ = OnboardingState.objects.get_or_create(user=request.user)
         if state.tour_seen_at is None:
             state.tour_seen_at = timezone.now()
-            state.save(update_fields=["tour_seen_at", "updated_at"])
+            # Not updated_at: the activity list dates the ticked steps by it.
+            state.save(update_fields=["tour_seen_at"])
         return Response({"seen": True})
 
 
