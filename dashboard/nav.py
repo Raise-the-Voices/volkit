@@ -17,7 +17,7 @@ from .certificates import open_requests
 from .models import NavPlace
 from .navtools import row
 from .net import login_url
-from .session import name_of
+from .session import email_verified, name_of
 from .team import team_for
 
 
@@ -107,7 +107,8 @@ class NavView(APIView):
         tools = row() if signed_in else []
         me = me_of(u) if signed_in else None
         if signed_in:
-            team = team_for(u.email)
+            # The roster is found by email, so only a verified one, as the team card does.
+            team = team_for(u.email) if email_verified(request) else None
             notes = notes_for(u, team)
             for tool in tools:
                 note = notes.get(tool.get("kind", ""), "")
