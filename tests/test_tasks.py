@@ -978,7 +978,7 @@ def _size(declaration):
 
 
 BUTTON_RULES = (".btn", ".btn:hover", ".next-add",
-                ".next-head .next-add:hover", ".next-head .next-add:active")
+                ".btn.next-add:hover", ".btn.next-add:active")
 
 
 def _on_the_button(css, state):
@@ -1239,3 +1239,13 @@ def test_the_order_the_editor_gives_comes_first(client, person):
     got = client.get(LIST).json()
     assert [t["title"] for t in got["tasks"]] == ["Sooner", "Later"]
 
+
+
+@pytest.mark.parametrize("name", ["next-add", "amplify-add", "events-add"])
+def test_the_add_button_keeps_its_hover_wherever_it_stands(name):
+    """The hover must not depend on the row the button is in: in a row of
+    another class, .btn:hover paints the fill the colour of the text."""
+    css = (STATIC / "dashboard.css").read_text()
+    selectors = {selector for selector, _ in _rules(css)}
+
+    assert {f".btn.{name}:hover", f".btn.{name}:active"} <= selectors
