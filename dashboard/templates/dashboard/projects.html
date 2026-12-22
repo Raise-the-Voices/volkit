@@ -19,6 +19,7 @@ The card is always on the page: with nothing to show it says so in one quiet lin
     </li>
     {% endfor %}
   </ul>
+  {% if board_down %}<p class="source-note source-down">Some projects can’t be read right now, so this list may be incomplete.</p>{% endif %}
   {% elif board_down %}
   <p class="source-note source-down">The task board can’t be reached right now.</p>
   {% elif board_off %}
