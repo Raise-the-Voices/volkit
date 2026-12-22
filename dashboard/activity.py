@@ -44,6 +44,7 @@ KIND_SHARED = "shared"
 KIND_ONBOARDING = "onboarding"
 KIND_BOARD_DONE = "board-done"
 KIND_ASKED = "asked"
+KIND_DONE = "done"
 
 # What each kind is, in words. The card's badge says this, so the card needs no
 # vocabulary of its own. Another app's entries bring their own words.
@@ -53,6 +54,7 @@ KIND_LABELS = {
     KIND_ONBOARDING: "Completed a step",
     KIND_BOARD_DONE: "Finished a board task",
     KIND_ASKED: "Asked a company",
+    KIND_DONE: "Finished a task",
 }
 
 # The most entries one list holds. A long list is not a page.
@@ -84,7 +86,7 @@ def limit_of(request, default=DEFAULT_LIMIT, most=MAX_LIMIT):
         return default
 
 
-def entries_of(user, limit):
+def entries_of(user, limit, address=lambda path: path):
     """What this person has done, newest first.
 
     Only this app's own tables are read: a claim, a share, a ticked onboarding
@@ -99,9 +101,15 @@ def entries_of(user, limit):
             f"claim-{claim.id}",
             claim.task.title,
             claim.task.team,
-            claim.task.url,
+            claim.task.url or address(f"/tasks/{claim.task_id}/"),
             claim.created_at.isoformat(),
         ))
+
+    for claim in (TaskClaim.objects.filter(user=user, completed_at__isnull=False)
+                  .select_related("task").order_by("-completed_at")[:limit]):
+        entries.append(entry(
+            KIND_DONE, f"done-{claim.id}", claim.task.title, claim.task.team,
+            claim.task.url or address(f"/tasks/{claim.task_id}/"), claim.completed_at.isoformat()))
 
     # A Ghost post's title is not kept here: it comes from the cached read of
     # Ghost while the post is still in it, and is a generic line after that.
@@ -156,7 +164,7 @@ class MyActivityView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
-        return Response({"entries": entries_of(request.user, limit_of(request))})
+        return Response({"entries": entries_of(request.user, limit_of(request), request.build_absolute_uri)})
 
 
 urls = [

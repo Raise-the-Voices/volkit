@@ -9,6 +9,7 @@ from unittest import mock
 import pytest
 from django.test import override_settings
 
+from django.utils import timezone
 from dashboard.onboarding import onboarding_list
 from dashboard.models import OnboardingState, PostShare, ShareablePost, Task, TaskClaim
 
@@ -193,3 +194,13 @@ def test_a_step_keeps_the_time_it_was_ticked(client, person):
     client.post("/api/me/tour/")
     client.post("/api/me/onboarding/", body, content_type="application/json")
     assert client.get(MINE).json()["entries"][0]["occurred_at"] == first
+
+
+def test_a_finished_task_is_in_the_list_and_links_to_its_page(client, person):
+    task = Task.objects.create(title="Call", description="Short.")
+    claim = TaskClaim.objects.create(user=person, task=task)
+    TaskClaim.objects.filter(pk=claim.pk).update(completed_at=timezone.now(), points=1)
+    client.force_login(person)
+    entries = client.get(MINE).json()["entries"]
+    assert [e["kind"] for e in entries] == ["done", "claimed"]
+    assert {e["url"] for e in entries} == {f"http://testserver/tasks/{task.id}/"}
