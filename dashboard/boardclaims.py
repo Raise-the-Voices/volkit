@@ -64,6 +64,13 @@ def shown(claim, viewer):
             "holder": name_of(claim.user), "done": claim.done_at is not None, "points": claim.points}
 
 
+def assigned_elsewhere(row, user):
+    """Whether the board gives this item to somebody who is not this person. The board
+    tells a name and nothing else, so the names are compared, as the nav's count does."""
+    who = (row.get("assignee") or {}).get("name")
+    return bool(who) and who != name_of(user)
+
+
 def taken_by_other(claim):
     return Conflict({"detail": f"Taken by {name_of(claim.user) or 'another volunteer'}.",
                      "holder": name_of(claim.user), "item": claim.item})
@@ -88,6 +95,9 @@ class BoardClaimView(APIView):
         row = next((r for r in board_tasks() if item_id(r) == item), None)
         if row is None:
             raise NotFound("The board does not show this as open.")
+        if assigned_elsewhere(row, request.user):
+            who = row["assignee"]["name"]
+            raise Conflict({"detail": f"Assigned to {who} on the board.", "holder": who, "item": item})
         try:
             with transaction.atomic():
                 claim = BoardClaim.objects.create(user=request.user, item=item,

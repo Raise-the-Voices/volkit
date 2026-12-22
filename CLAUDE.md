@@ -277,6 +277,9 @@ they finished it (see "Board claims" below). `dashboard/board.py` is the read:
   person gets 409 with the holder's name; the same person again is the same claim.
 - A claim is made only on an item the current `board_tasks()` read shows open. The board is never
   written to.
+- An item the board assigns to somebody else cannot be claimed (409, and the row carries
+  `assigned_elsewhere`, so it has no button). The board tells a name only, so it is compared
+  with the person's name, as the nav's "open for you" count is.
 - "I finished it": one fresh read of that item (`board_item()`: not cached, 5 s in all, no
   credentials, description never read or logged). Closed (`is_closed` true, or the status's
   `is_closed` true) sets `done_at` and `points` in one transaction. Still open: 409. Unreadable,

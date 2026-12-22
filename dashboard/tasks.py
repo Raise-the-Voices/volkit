@@ -33,7 +33,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from .board import board_tasks, item_id, parse_item
-from .boardclaims import board_is_on
+from .boardclaims import assigned_elsewhere, board_is_on
 from django.core.exceptions import ValidationError
 
 from .models import (BoardClaim, PointsRule, CAPACITY_MAX, CAPACITY_MIN, MINUTES_MAX, MINUTES_MIN, POINTS_MAX, POINTS_MIN, TAG_MAX,
@@ -230,6 +230,12 @@ class BoardTaskSerializer(serializers.Serializer):
     claim = serializers.SerializerMethodField()
     points = serializers.SerializerMethodField()
     not_listed = serializers.SerializerMethodField()
+    assigned_elsewhere = serializers.SerializerMethodField()
+
+    def get_assigned_elsewhere(self, task):
+        """True when the board gives the item to somebody else: it cannot be claimed here."""
+        viewer = self.context.get("viewer")
+        return viewer is not None and assigned_elsewhere(task, viewer)
 
     def get_not_listed(self, task):
         """True for a row made from the viewer's own claim, because the board no

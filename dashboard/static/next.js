@@ -408,7 +408,9 @@
       var host = this;
       var row = document.createElement('div');
       row.className = 'next-actions';
-      if (task.claim === null) {
+      // Given to somebody else on the board: the "With" chip says who, and there is
+      // nothing to press.
+      if (task.claim === null && !task.assigned_elsewhere) {
         var claim = document.createElement('button');
         claim.type = 'button';
         claim.className = 'btn next-claim';
