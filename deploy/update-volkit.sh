@@ -29,6 +29,10 @@ cd "$SRC"
 # branch and the fetch by name is only needed for a commit on no branch.
 git fetch -q origin --tags --prune
 git fetch -q origin "$VERSION" 2>/dev/null || true
+# A branch name means the remote's branch: the checkout's own "main" never moves.
+if git rev-parse -q --verify "origin/$VERSION^{commit}" >/dev/null; then
+  VERSION=$(git rev-parse "origin/$VERSION")
+fi
 if ! git cat-file -e "$VERSION^{commit}" 2>/dev/null; then
   echo "the commit is not on the remote: $VERSION" >&2
   exit 1

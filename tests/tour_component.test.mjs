@@ -107,3 +107,12 @@ test('a first visit opens with a welcome, and "Not now" counts as seen', async (
   assert.equal(body.children.length, 0);
   assert.equal(posted.length, 1);
 });
+
+test('a step scrolls without motion when less of it is asked for', async () => {
+  const { host, nodes, page } = await mount({ seen: true, cards: ['getting-started'] });
+  const asked = [];
+  nodes['getting-started'].scrollIntoView = (how) => asked.push(how.behavior);
+  page.window.matchMedia = () => ({ matches: true });
+  host.children[0].click();
+  assert.deepEqual(asked, ['auto']);
+});

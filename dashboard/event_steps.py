@@ -60,13 +60,16 @@ def step_title(fixed, event_title):
     return f"{fixed}: {name}"
 
 
+def day_of(event, rule):
+    """The event's day, or the day before it."""
+    day = timezone.localtime(event.starts_at).date()
+    return day - timedelta(days=1) if rule == DAY_BEFORE else day
+
+
 def due_on(event, rule):
     """The day a step is due, as a date the task accepts: the event's day, or
     the day before it, and never a day that has already gone."""
-    day = timezone.localtime(event.starts_at).date()
-    if rule == DAY_BEFORE:
-        day -= timedelta(days=1)
-    return max(day, timezone.localdate())
+    return max(day_of(event, rule), timezone.localdate())
 
 
 def _make_step(event, step):
@@ -108,24 +111,27 @@ def create_event_steps(event):
     return list(Task.objects.filter(event=event).order_by("order", "id")), made
 
 
-def follow_event(event, before):
-    """Bring the steps after a change of the event: a new name gives them new
-    titles, a new time gives them new days. `before` is (title, starts_at) as
-    they were; what did not change is left as it is on the step."""
-    title, starts_at = before
+def follow_event(event, renamed, moved):
+    """Bring the steps' titles and days up to the event's, after it was changed.
+
+    A step's day is stored as it is, gone or not: it is the event's. Finished claims
+    keep their points and times."""
     for task in event.steps.all():
         step = step_for(task)
-        if not step:
+        if step is None:
             continue
-        fields = []
-        if event.title != title:
+        if renamed:
             task.title = step_title(step["title"], event.title)
-            fields.append("title")
-        if event.starts_at != starts_at:
-            task.due_on = due_on(event, step["due"])
-            fields.append("due_on")
-        if fields:
-            task.save(update_fields=fields)
+        if moved:
+            task.due_on = day_of(event, step["due"])
+        if renamed or moved:
+            task.save(update_fields=["title", "due_on", "updated_at"])
+
+
+def closed(task):
+    """Whether this is a step of an event whose day has gone. Nobody new takes it;
+    a person who already holds it may still finish it, so no work done is lost."""
+    return bool(task.event_id) and timezone.localtime(task.event.starts_at).date() < timezone.localdate()
 
 
 def sync_step_activity(event):

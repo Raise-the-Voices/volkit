@@ -12,10 +12,11 @@ from pathlib import Path
 
 import pytest
 from django.contrib.auth import get_user_model
+from django.db.models import ProtectedError
 from django.utils import timezone
 
 from dashboard import certificates, views
-from dashboard.models import Certificate, OnboardingState, Task, TaskClaim
+from dashboard.models import Certificate, CertificateRequest, OnboardingState, Task, TaskClaim
 from dashboard.onboarding import onboarding_list
 
 pytestmark = pytest.mark.usefixtures("counted_by_tasks")
@@ -322,3 +323,11 @@ def test_the_component_writes_no_markup():
     js = CERTS_JS.read_text()
     assert "innerHTML" not in js
     assert "insertAdjacentHTML" not in js
+
+
+@pytest.mark.django_db
+def test_a_certificate_somebody_asked_for_cannot_be_deleted(django_user_model):
+    certificate = Certificate.objects.create(name="Kept", slug="kept", tasks_required=1)
+    CertificateRequest.objects.create(user=django_user_model.objects.create_user("asker"), certificate=certificate)
+    with pytest.raises(ProtectedError):
+        certificate.delete()

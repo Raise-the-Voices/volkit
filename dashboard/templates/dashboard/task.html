@@ -37,6 +37,24 @@ it done.
       <dt class="task-fact-label">Points</dt>
       <dd class="task-fact-value">Worth {{ task.points }} point{% if task.points != 1 %}s{% endif %}</dd>
     </div>
+    {% if task.created_at %}
+    <div class="task-fact">
+      <dt class="task-fact-label">Added</dt>
+      <dd class="task-fact-value">{{ task.created_at|date:"j M Y" }}</dd>
+    </div>
+    {% endif %}
+    {% if mine %}
+    <div class="task-fact">
+      <dt class="task-fact-label">You took it</dt>
+      <dd class="task-fact-value">{{ mine.created_at|date:"j M Y, H:i" }}</dd>
+    </div>
+    {% endif %}
+    {% if mine.completed_at %}
+    <div class="task-fact">
+      <dt class="task-fact-label">You finished it</dt>
+      <dd class="task-fact-value">{{ mine.completed_at|date:"j M Y, H:i" }}</dd>
+    </div>
+    {% endif %}
     {% if certificate %}
     <div class="task-fact">
       <dt class="task-fact-label">Certificate</dt>
@@ -50,7 +68,7 @@ it done.
   <p class="task-status">Yours until {{ held_until|date:"j M Y" }}. After that it is free for others.</p>
   {% endif %}
 
-  {% if not archived %}
+  {% if not archived and not over %}
   <volkit-task-actions
     data-up="{{ app_origin }}"
     data-task-id="{{ task.id }}"

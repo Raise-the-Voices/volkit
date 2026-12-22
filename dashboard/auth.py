@@ -55,17 +55,28 @@ def person_for(userinfo):
        exactly one account has it, and that account has no id from this provider yet.
        Anything looser lets whoever controls a matching email take over an account.
     3. Else a new account.
+
+    An email the provider has not verified is never stored: adding a person by email
+    (dashboard.people) trusts the address on an account, and would make whoever typed
+    someone else's address an admin. It is stored at a later sign-in that verifies it,
+    unless another account has it by then.
     """
     User = get_user_model()
     sub = str(userinfo.get("sub") or "")
     email = (userinfo.get("email") or "").strip().lower()
+    if userinfo.get("email_verified") is not True:
+        email = ""
     if not sub:
         raise ValueError("sign-in answer has no subject")
     found = Identity.objects.select_related("user").filter(issuer=settings.OIDC_ISSUER, sub=sub).first()
     if found:
-        return found.user
+        user = found.user
+        if email and not user.email and not User.objects.filter(email__iexact=email).exists():
+            user.email = email
+            user.save(update_fields=["email"])
+        return user
     user = None
-    if email and userinfo.get("email_verified") is True:
+    if email:
         matches = list(User.objects.filter(email__iexact=email)[:2])
         if len(matches) == 1 and not matches[0].identities.filter(issuer=settings.OIDC_ISSUER).exists():
             user = matches[0]

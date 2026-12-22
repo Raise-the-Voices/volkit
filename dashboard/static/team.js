@@ -152,9 +152,9 @@
         // put the first person on it is what the card is for.
         host.paint();
       }).catch(function () {
-        // The task board is down, or the answer was not read: that is not the
-        // same as no team, and the card says so.
-        host.hide('The team can\u2019t be loaded right now. Try again later.');
+        // The task board is down, or the answer was not read. The card says
+        // so: it is not shown broken, and not as if there were no team.
+        host.hide('Your team could not be loaded.');
       });
     }
 
@@ -323,7 +323,7 @@
           label.className = 'team-editor-label';
           label.textContent = one[1];
           var field = document.createElement('input');
-          field.type = 'text';
+          field.type = one[0] === 'email' ? 'email' : 'text';
           field.className = 'team-editor-field';
           field.name = one[0];
           field.setAttribute('data-field', one[0]);
@@ -418,7 +418,9 @@
     // the board is asked to write the membership.
     save() {
       var host = this;
-      if (!this.fields) return;
+      if (!this.fields || this.saving) return;
+      this.saving = true;
+      var done = function () { host.saving = false; };
       var values = {
         email: this.fields.email ? this.fields.email.value : '',
         name: this.fields.name ? this.fields.name.value : '',
@@ -432,7 +434,7 @@
           return;
         }
         host.say('');
-        host.kit.post(host, '/api/members/', parsed.data)
+        return host.kit.post(host, '/api/members/', parsed.data)
           .then(function (answer) {
             // The roster that came back is the roster now: the card is painted
             // from it, so the person is on the list at once.
@@ -468,7 +470,7 @@
             }
             host.say('They were not added. Try again in a moment.', true);
           });
-      });
+      }).then(done, done);
     }
 
     // The button that opens the rest of the list, and closes it again. It says

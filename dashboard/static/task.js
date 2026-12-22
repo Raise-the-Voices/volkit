@@ -197,7 +197,9 @@
         })
         .catch(function (error) {
           // Somebody else got there first: the server says who holds it.
-          if (error.status === 409 && host.capacity > 1) {
+          if (error.status === 429 && error.data) {
+            host.say(error.data.detail, true);
+          } else if (error.status === 409 && host.capacity > 1) {
             host.full = true;
             if (error.data && typeof error.data.taken === 'number') host.taken = error.data.taken;
             host.say('This task is full.', true);

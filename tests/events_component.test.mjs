@@ -121,11 +121,11 @@ test('with no event to come the card stays and says so', async () => {
   assert.equal(host.children[0].textContent, 'No events coming up.');
 });
 
-test('a read that failed leaves the section and says it could not load', async () => {
-  const { host, section } = await mount(new Error('http 503'));
+test('a read that failed leaves the section and says it could not be loaded', async () => {
+  const { host, section } = await mount(new Error('404'));
   assert.equal(host.hidden, false);
   assert.equal(section.hidden, false);
-  assert.equal(host.children[0].textContent, 'The events can\u2019t be loaded right now.');
+  assert.equal(host.children[0].textContent, 'The events could not be loaded.');
 });
 
 test('an editor keeps the card with no event to come, to add the first one', async () => {
@@ -400,4 +400,19 @@ test('where it is shows as words, or as a link to join', async () => {
   const places = host.querySelectorAll('.events-place');
   assert.equal(places[0].textContent, 'Room 2');
   assert.equal(places[1].querySelector('.events-link').textContent, 'Join the event');
+});
+
+test('a second Save or Delete while the first is on its way writes nothing more', async () => {
+  const { host } = await mount({ events: [EVENT], can_edit: true });
+  const written = [];
+  host.kit.request = (card, method, path) => { written.push(method + ' ' + path); return new Promise(() => {}); };
+  host.editing = EVENT;
+  host.remove();
+  host.remove();
+  host.form = element('form');
+  host.schemaPromise = Promise.resolve({ eventSchema: { safeParse: (data) => ({ success: true, data }) } });
+  host.save();
+  host.save();
+  await settle();
+  assert.deepEqual(written, ['DELETE /api/events/7/', 'PUT /api/events/7/']);
 });

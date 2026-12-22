@@ -117,7 +117,9 @@
         }
         host.paint();
       }).catch(function () {
-        host.hide('Your certificates can\u2019t be loaded right now.');
+        // The answer was not read. The card says so: it is not shown broken, and
+        // not as if the person had started nothing.
+        host.hide('Your certificates could not be loaded.');
       });
     }
 

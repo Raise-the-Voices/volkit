@@ -359,7 +359,7 @@ server: `manage.py add_people a@example.org --admin`. The command also takes `--
 ## Long news and activity lists
 
 Each group (Today, Yesterday, This week, Earlier) shows six, and "Read more" opens the rest.
-`/d/activity/` asks for up to 50 posts and 100 of the person's own entries (`data-limit`).
+`/d/activity/` shows every entry, up to 100 a list.
 
 ## Why something is missing
 

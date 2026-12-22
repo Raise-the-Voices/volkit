@@ -107,8 +107,7 @@ class NavView(APIView):
         tools = row() if signed_in else []
         me = me_of(u) if signed_in else None
         if signed_in:
-            # The same rule as the team card: an unverified address may be somebody
-            # else's, and the team would be the wrong one.
+            # The roster is found by email, so only a verified one, as the team card does.
             team = team_for(u.email) if email_verified(request) else None
             notes = notes_for(u, team)
             for tool in tools:

@@ -43,9 +43,10 @@ log = logging.getLogger(__name__)
 
 TIMEOUT = 5
 CACHE_SECONDS = 300  # a team changes rarely; a read now and then is enough
-# A failed read is kept for less time, so a board that is down costs one wait.
+# A failed read is kept too: a dead board costs one wait, not one per page.
 FAILED = ":failed"
-FAILED_SECONDS = 15
+FAILED_SECONDS = 30
+NO_TEAM = "none"  # what the cache holds for no team: None would read as a miss
 TEAM_PATH = "/api/v1/team"
 
 # The days of the week, as the schedule names them: three letters, the way a
@@ -266,7 +267,7 @@ def team_for(email, now=None):
     The clock is the server's, and it is asked for here, once the roster has
     come back from the cache: a date that was worked out before the roster was
     cached would go by while the roster was still held."""
-    if not settings.VOLKIT_TASK_BOARD_URL:
+    if not settings.VOLKIT_TASK_BOARD_URL or not email:
         return None
     if now is None:
         now = datetime.now(timezone.utc)
@@ -275,7 +276,7 @@ def team_for(email, now=None):
         return None
     cached = cache.get(key)
     if cached is not None:
-        return _shown(cached, now)
+        return None if cached == NO_TEAM else _shown(cached, now)
     try:
         data = _fetch(email)
         if not isinstance(data, dict):
@@ -287,9 +288,10 @@ def team_for(email, now=None):
             rows = _team(team)
     except (OSError, ValueError, KeyError) as error:
         log.warning("team read failed: %s", error)
+        cache.set(key, NO_TEAM, FAILED_SECONDS)
         cache.set(key + FAILED, True, FAILED_SECONDS)
         return None
-    cache.set(key, rows, CACHE_SECONDS)
+    cache.set(key, NO_TEAM if rows is None else rows, CACHE_SECONDS)
     return _shown(rows, now)
 
 

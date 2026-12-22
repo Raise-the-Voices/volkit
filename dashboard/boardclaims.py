@@ -27,6 +27,7 @@ from rest_framework.views import APIView
 
 from .board import board_item, board_tasks, item_allowed, item_id, projects
 from .expiry import release_expired
+from .claimlimits import check_limit
 from .models import BOARD_ITEM_MAX, BOARD_TITLE_MAX, BoardClaim, PointsRule
 from .session import name_of
 
@@ -103,6 +104,7 @@ class BoardClaimView(APIView):
             raise Conflict({"detail": f"Assigned to {who} on the board.", "holder": who, "item": item})
         try:
             with transaction.atomic():
+                check_limit(request.user)
                 claim = BoardClaim.objects.create(user=request.user, item=item,
                                                   title=(row.get("title") or "")[:BOARD_TITLE_MAX])
         except IntegrityError:

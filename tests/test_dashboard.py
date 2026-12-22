@@ -213,7 +213,8 @@ def test_a_bands_name_is_said_once(client, editor, settings):
     client.force_login(editor)
     page = client.get("/").content.decode()
     for band in ("Do this next", "Cases that need a voice", "Amplify"):
-        assert page.count(band) == 1, f"{band}: the name is said more than once"
+        said = page.count(band) - page.count(f'data-title="{band}"')  # an attribute is not said
+        assert said == 1, f"{band}: the name is said more than once"
 
 
 def test_the_card_that_heads_a_band_is_marked(client, editor, settings):

@@ -107,7 +107,8 @@ def _status_of(error, fallback):
     shows its message: the add did not happen, and the reason is known. A
     board that is down, slow, or answering something unreadable is not an
     answer at all, and the page says the board could not be reached."""
-    if isinstance(error, urllib.error.HTTPError) and 400 <= error.code < 500:
+    # 401 and 403 are the board refusing this app's secret, not the person on the page.
+    if isinstance(error, urllib.error.HTTPError) and 400 <= error.code < 500 and error.code not in (401, 403):
         return error.code
     return fallback
 

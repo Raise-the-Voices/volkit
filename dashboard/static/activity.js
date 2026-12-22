@@ -31,7 +31,8 @@
   var KIT = new URL('embed/kit.js', HERE).href;
   var SLUG = 'volkit-activity';
 
-  // The most entries one group holds. A long group stretches the page down.
+  // The most entries one group holds on a card. A long group stretches the page
+  // down. The whole feed's own page shows every one.
   var VISIBLE = 6;
 
   // The placeholder for an entry: the words of it, and the time on the right.
@@ -279,7 +280,7 @@
     return [rest, button];
   }
 
-  function paint(host, entries, drawRow) {
+  function paint(host, entries, drawRow, most) {
     host.open = host.open || {};
     var buckets = group(entries);
     var parts = [];
@@ -294,10 +295,10 @@
       block.appendChild(heading);
       var list = document.createElement('ul');
       list.className = 'act-list';
-      items.slice(0, VISIBLE).forEach(function (entry) { list.appendChild(drawRow(entry)); });
+      items.slice(0, most).forEach(function (entry) { list.appendChild(drawRow(entry)); });
       block.appendChild(list);
-      if (items.length > VISIBLE) {
-        restOf(host, name, items.slice(VISIBLE), drawRow).forEach(function (el) { block.appendChild(el); });
+      if (items.length > most) {
+        restOf(host, name, items.slice(most), drawRow).forEach(function (el) { block.appendChild(el); });
       }
       parts.push(block);
     });
@@ -353,6 +354,7 @@
         if (this.started) return;
         this.started = true;
         this.own = [];
+        this.whole = !!this.closest('.activity-all');
         this.others = mergeFrom ? mergedFrom(mergeFrom).slice() : [];
         if (mergeFrom) {
           LISTENERS[mergeFrom].push(function () {
@@ -367,9 +369,8 @@
           host.replaceChildren(kit.skeleton(host, kit.shapeOf(host, PLACEHOLDER)));
           kit.busy(host, true);
           showColumn(host);
-          // The page of the whole feed asks for more than the card does.
-          var limit = host.dataset.limit ? '?limit=' + encodeURIComponent(host.dataset.limit) : '';
-          return kit.getJSON(host, path + limit).then(function (data) {
+          // The whole feed asks for all the server will give.
+          return kit.getJSON(host, host.whole ? path + '?limit=100' : path).then(function (data) {
             host.own = clean(data && data.entries).map(toEntry).filter(Boolean);
             host.paint();
           });
@@ -389,7 +390,7 @@
           emptyColumn(this);
           return;
         }
-        paint(this, entries, drawRow);
+        paint(this, entries, drawRow, this.whole ? entries.length : VISIBLE);
         // Other apps' entries are here but this app's own could not be read.
         if (this.problem) {
           var note = document.createElement('p');

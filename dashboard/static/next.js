@@ -173,6 +173,9 @@
         host.take(data);
         host.paint();
       }).catch(function () {
+        // The line takes the placeholder's place: the card is not still waiting.
+        host.replaceChildren(host.status);
+        host.removeAttribute('aria-busy');
         host.say('The tasks could not be loaded.', true);
       });
     }
@@ -202,6 +205,38 @@
     // This app's own list comes after, under a heading of its own, so an
     // urgent task added here is never mistaken for one of the board's.
     paint() {
+      var held = this.heldFocus();
+      this.draw();
+      if (held) this.returnFocus(held);
+    }
+
+    // The control that has the keyboard now, if it is one of the list's: drawing
+    // the list again takes it off the page.
+    heldFocus() {
+      var active = document.activeElement;
+      if (!active || !this.contains(active)) return null;
+      var row = active.closest('[data-task]');
+      return { task: row && row.getAttribute('data-task'), cls: active.className, text: active.textContent };
+    }
+
+    // Back to the same control; where the press changed it, to another of the same
+    // row; where the row is gone, to the list's first.
+    returnFocus(held) {
+      var rows = Array.prototype.slice.call(this.querySelectorAll('[data-task]'));
+      var row = rows.filter(function (one) { return one.getAttribute('data-task') === held.task; })[0];
+      var all = Array.prototype.slice.call((row || this).querySelectorAll('button, a'))
+        .filter(function (one) { return !one.disabled; });
+      var same = all.filter(function (one) { return one.className === held.cls; });
+      var target = same.filter(function (one) { return one.textContent === held.text; })[0]
+        || same[0] || all[0];
+      if (!target) {
+        target = this.status;
+        target.tabIndex = -1;
+      }
+      target.focus({ preventScroll: true });
+    }
+
+    draw() {
       var host = this;
       if (!this.boardTasks.length && !this.tasks.length) {
         var empty = document.createElement('p');
@@ -210,7 +245,7 @@
           ? 'There is no task yet. Add one.'
           : this.dataset.board === 'down'
             ? 'No task to show while the task board can\u2019t be reached.'
-            : 'There is no task for you right now.';
+            : 'There is no task yet.';
         this.replaceChildren(empty, this.status);
         if (this.kit) this.kit.busy(this, false);
         return;
@@ -585,12 +620,15 @@
       if (this.canEdit) {
         var edit = document.createElement('span');
         edit.className = 'next-item-edit';
-        edit.appendChild(quietButton('Edit this task', function () { host.openForm(task); }));
+        var change = quietButton('Edit this task', function () { host.openForm(task); });
+        change.setAttribute('aria-label', 'Edit this task: ' + task.title);
+        edit.appendChild(change);
         var remove = quietButton('Delete this task', function () {
           host.openForm(task);
           host.askDelete();
         });
         remove.classList.add('next-remove');
+        remove.setAttribute('aria-label', 'Delete this task: ' + task.title);
         edit.appendChild(remove);
         row.appendChild(edit);
       }
@@ -621,9 +659,12 @@
 
     claim(task) {
       var host = this;
+      if (task.pending) return;
+      task.pending = true;
       this.say('Claiming the task…');
       this.kit.request(this, 'POST', '/api/tasks/' + pkOf(task) + '/claim/', {})
         .then(function () {
+          task.pending = false;
           task.claimed = true;
           task.taken = (task.taken || 0) + 1;
           task.full = false;
@@ -631,7 +672,10 @@
           host.paint();
         })
         .catch(function (error) {
-          if (error.status === 409 && task.capacity > 1) {
+          task.pending = false;
+          if (error.status === 429 && error.data) {
+            host.say(error.data.detail, true);
+          } else if (error.status === 409 && task.capacity > 1) {
             // The last place went while the page was open: only counts are told.
             task.full = true;
             if (error.data && typeof error.data.taken === 'number') task.taken = error.data.taken;
@@ -654,9 +698,12 @@
     // item open, and nobody else may hold it.
     claimBoard(task) {
       var host = this;
+      if (task.pending) return;
+      task.pending = true;
       this.say('Claiming the task…');
       this.kit.request(this, 'POST', '/api/board-claims/', { id: task.id })
         .then(function (answer) {
+          task.pending = false;
           var data = answer && answer.data ? answer.data : {};
           task.claim = { id: data.id, holder: data.holder || '', mine: true, done: !!data.done };
           task.note = '';
@@ -664,7 +711,10 @@
           host.paint();
         })
         .catch(function (error) {
-          if (error.status === 409) {
+          task.pending = false;
+          if (error.status === 429 && error.data) {
+            host.say(error.data.detail, true);
+          } else if (error.status === 409) {
             var who = error.data && error.data.holder ? error.data.holder : '';
             task.claim = { id: null, holder: who, mine: false, done: false };
             task.note = '';
@@ -683,9 +733,12 @@
     // closed earns the points.
     finishBoard(task) {
       var host = this;
+      if (task.pending) return;
+      task.pending = true;
       this.say('Asking the board…');
       this.kit.request(this, 'POST', '/api/board-claims/' + task.claim.id + '/done/', {})
         .then(function (answer) {
+          task.pending = false;
           var data = answer && answer.data ? answer.data : {};
           task.claim.done = true;
           task.note = '';
@@ -695,6 +748,7 @@
           host.paint();
         })
         .catch(function (error) {
+          task.pending = false;
           if (error.status === 409) {
             task.note = 'The board still shows it open.';
             host.say('The board still shows it open.', true);
@@ -711,8 +765,11 @@
     // Let go of a task of the board that is not finished.
     releaseBoard(task) {
       var host = this;
+      if (task.pending) return;
+      task.pending = true;
       this.kit.request(this, 'DELETE', '/api/board-claims/' + task.claim.id + '/', {})
         .then(function () {
+          task.pending = false;
           task.claim = null;
           task.note = '';
           // A row made from the claim is not in the board's open list, so once it is
@@ -724,6 +781,7 @@
           host.paint();
         })
         .catch(function (error) {
+          task.pending = false;
           if (error.status === 409) {
             task.claim.done = true;
             host.say('The task is done and stays done.', true);
@@ -736,9 +794,12 @@
 
     complete(task) {
       var host = this;
+      if (task.pending) return;
+      task.pending = true;
       this.say('Marking the task as done…');
       this.kit.request(this, 'POST', '/api/tasks/' + pkOf(task) + '/complete/', {})
         .then(function () {
+          task.pending = false;
           task.completed = true;
           task.overdue = false;
           task.done_count = (task.done_count || 0) + 1;
@@ -746,14 +807,18 @@
           host.paint();
         })
         .catch(function (error) {
+          task.pending = false;
           host.say(error.status === 403 ? 'You cannot mark this task as done.' : 'The task was not marked as done.', true);
         });
     }
 
     undo(task) {
       var host = this;
+      if (task.pending) return;
+      task.pending = true;
       this.kit.request(this, 'DELETE', '/api/tasks/' + pkOf(task) + '/complete/', {})
         .then(function () {
+          task.pending = false;
           task.completed = false;
           task.completed_by = null;
           task.overdue = !!task.past_due;
@@ -762,20 +827,25 @@
           host.paint();
         })
         .catch(function (error) {
+          task.pending = false;
           host.say(error.status === 403 ? 'You cannot undo this.' : 'The task was not changed.', true);
         });
     }
 
     release(task) {
       var host = this;
+      if (task.pending) return;
+      task.pending = true;
       this.kit.request(this, 'DELETE', '/api/tasks/' + pkOf(task) + '/claim/', {})
         .then(function () {
+          task.pending = false;
           task.claimed = false;
           task.taken = Math.max(0, (task.taken || 0) - 1);
           host.say('The task is free again.');
           host.paint();
         })
         .catch(function (error) {
+          task.pending = false;
           if (error.status === 409) {
             host.say('The task is done and stays done.', true);
             host.paint();
@@ -910,9 +980,11 @@
     remove() {
       var host = this;
       var task = this.editing;
-      if (!task) return;
+      if (!task || this.removing) return;
+      this.removing = true;
       this.kit.request(this, 'DELETE', '/api/tasks/' + pkOf(task) + '/')
         .then(function (answer) {
+          host.removing = false;
           host.closeForm();
           var archived = answer && answer.data && answer.data.archived;
           host.say(archived ? 'The task was archived. What was finished stays on record.'
@@ -920,12 +992,16 @@
           host.reload();
         })
         .catch(function () {
+          host.removing = false;
           host.say('The task was not taken off the board.', true);
         });
     }
 
     save() {
       var host = this;
+      if (this.saving) return;
+      this.saving = true;
+      var done = function () { host.saving = false; };
       var values = readForm(this.form);
       this.schema().then(function (schema) {
         var parsed = schema.taskSchema.safeParse(values);
@@ -936,7 +1012,7 @@
         host.clearErrors();
         var editing = host.editing;
         var path = editing ? '/api/tasks/' + pkOf(editing) + '/' : '/api/tasks/';
-        host.kit.request(host, editing ? 'PUT' : 'POST', path, parsed.data)
+        return host.kit.request(host, editing ? 'PUT' : 'POST', path, parsed.data)
           .then(function (answer) {
             host.closeForm();
             host.say(editing ? 'The task was changed.' : 'The task was added.');
@@ -947,7 +1023,7 @@
             host.say('The task was not saved.', true);
             if (error.status === 400 && error.data) host.showErrors(error.data);
           });
-      });
+      }).then(done, done);
     }
 
     // The rules of the form, fetched the first time an editor needs them.

@@ -24,7 +24,14 @@ on:
 
 jobs:
   deploy:
-    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    # CI also runs on pull requests, and `branches: [main]` above matches the name of the
+    # branch that ran, so a fork's branch called main passes it. Deploy only what CI
+    # tested on a push to this repository.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.head_repository.full_name == github.repository)
     runs-on: ubuntu-latest
     concurrency: deploy-rtv
     steps:

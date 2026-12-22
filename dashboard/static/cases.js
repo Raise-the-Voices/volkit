@@ -424,7 +424,11 @@
       row.className = 'cases-actions';
 
       var news = this.guideLink('Search for news', GUIDE.news);
-      if (news) row.appendChild(news);
+      if (news) {
+        // Every row has the same words; the case's name tells them apart.
+        news.setAttribute('aria-label', 'Search for news: ' + (one.display_name || 'Unnamed case'));
+        row.appendChild(news);
+      }
 
       return row;
     }

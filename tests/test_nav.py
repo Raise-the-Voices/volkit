@@ -44,6 +44,13 @@ def person_signed_in(client, person):
 
 # --- the marks --------------------------------------------------------------
 
+def verify_email(client):
+    """What the sign-in writes when the provider verified the address."""
+    session = client.session
+    session["email_verified"] = True
+    session.save()
+
+
 @override_settings(**PLACES_ON)
 def test_each_place_carries_the_mark_of_its_kind(client, person_signed_in):
     """The mark says what the place is and not what it is called, so it comes
@@ -112,6 +119,7 @@ def test_the_cases_say_how_many_need_attention(client, person_signed_in):
 
 @override_settings(**PLACES_ON)
 def test_the_team_chat_names_the_channel_and_the_person_names_themselves(client, person_signed_in):
+    verify_email(client)
     team = {"name": "Sudan team", "slug": "sudan", "members": [], "next_call": None}
     with mock.patch.object(nav, "board_tasks", return_value=[]), \
             mock.patch.object(nav, "stale_cases", return_value=[]), \
@@ -154,6 +162,7 @@ def test_a_board_that_cannot_be_read_gives_no_number_at_all(client, person_signe
 def test_the_person_is_given_their_team(client, person_signed_in):
     """The chip on the bar names the team the chat's note names, so the two
     cannot disagree."""
+    verify_email(client)
     team = {"name": "Sudan team", "slug": "sudan", "members": [], "next_call": None}
     with mock.patch.object(nav, "board_tasks", return_value=[]), \
             mock.patch.object(nav, "stale_cases", return_value=[]), \

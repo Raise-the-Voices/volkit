@@ -147,7 +147,7 @@
         }
         host.paint();
       }).catch(function () {
-        host.hide('The asks can\u2019t be loaded right now.');
+        host.hide('The asks could not be loaded.');
       });
     }
 
@@ -344,6 +344,17 @@
     // where the quote was, with Save and Cancel under it. No modal, no jump.
     openEditor(ask, text) {
       var host = this;
+      // One editor at a time. Words not yet saved are not thrown away: the
+      // person is sent back to them.
+      if (this.editor) {
+        var open = this.editor.querySelector('[name="text"]');
+        if (this.editing === ask || open.value !== this.editingText) {
+          if (this.editing !== ask) this.say('Save or cancel the draft you are writing first.', true);
+          open.focus();
+          return;
+        }
+        this.closeEditor();
+      }
       this.editing = ask;
       // The words the quote had when the editor opened. Cancel puts them back,
       // so the quote is as it was.
@@ -420,7 +431,8 @@
       box.appendChild(row);
 
       // The editor takes the quote's place: the box is where the quote was.
-      var quote = this.querySelector('.ask-quote');
+      var item = this.querySelector('[data-ask="' + ask.id + '"]');
+      var quote = item && item.querySelector('.ask-quote');
       if (quote) quote.replaceWith(box);
       else this.appendChild(box);
       this.editor = box;
@@ -462,7 +474,9 @@
     save() {
       var host = this;
       var ask = this.editing;
-      if (!ask || !this.editor) return;
+      if (!ask || !this.editor || this.saving) return;
+      this.saving = true;
+      var done = function () { host.saving = false; };
       var field = this.editor.querySelector('[name="text"]');
       var values = { text: field ? field.value : '' };
       this.schema().then(function (schema) {
@@ -472,7 +486,7 @@
           return;
         }
         host.clearErrors();
-        host.kit.request(host, 'POST', '/api/asks/' + ask.id + '/draft/', parsed.data)
+        return host.kit.request(host, 'POST', '/api/asks/' + ask.id + '/draft/', parsed.data)
           .then(function () {
             host.say('Your words are saved.');
             // The links carry what this person wrote, so the card is read again.
@@ -488,7 +502,7 @@
             }
             if (error.status === 400 && error.data) host.showErrors(error.data);
           });
-      });
+      }).then(done, done);
     }
 
     showErrors(messages) {

@@ -34,6 +34,8 @@ from rest_framework.views import APIView
 
 from .board import board_tasks, item_id, parse_item
 from .boardclaims import assigned_elsewhere, board_is_on
+from .claimlimits import check_limit
+from .event_steps import closed
 from .expiry import held_until, release_expired
 from django.core.exceptions import ValidationError
 
@@ -402,8 +404,11 @@ class TaskListView(APIView):
     def get(self, request):
         rows = board_tasks()
         claim_days = release_expired([item_id(row) for row in rows])
-        tasks = list(Task.objects.filter(active=True).select_related("certificate"))
+        tasks = list(Task.objects.filter(active=True).select_related("certificate", "event"))
         holders = holders_of(tasks)
+        # A past event's step stays only for the people who took it.
+        tasks = [t for t in tasks
+                 if not closed(t) or any(c.user_id == request.user.id for c in holders.get(t.id, []))]
         # What is next stays on top: the open tasks first, the done ones after,
         # each part in the model's own order. A task is done for the reader the
         # way the row says: the holder's finish, or their own for a group task.
@@ -517,9 +522,14 @@ class TaskClaimView(APIView):
                                  "claimed_by": holder_of(mine, request.user)
                                  if task.capacity == 1 else None,
                                  "completed": bool(mine.completed_at)})
+            if closed(task):
+                raise Conflict({"detail": "This event is over; the task is closed.", "id": task.id,
+                                "claimed": False})
             if len(claims) >= task.capacity:
                 # Plain JSON, so the counts reach the page as numbers.
                 return Response(full_answer(task, claims, request.user), status=409)
+            if not task.event_id:
+                check_limit(request.user)
             claim = TaskClaim.objects.create(user=request.user, task=task)
         return Response({"id": task.id, "claimed": True, "taken": len(claims) + 1,
                          "claimed_by": holder_of(claim, request.user)
@@ -594,6 +604,10 @@ class TaskCompleteView(APIView):
         mine = TaskClaim.objects.filter(task=task, user=request.user).first()
         if mine is None:
             raise PermissionDenied("Only the person who holds the task can undo it.")
+        if not task.active:
+            # An archived task cannot be finished again, so the points would be gone for good.
+            raise Conflict({"detail": "This task was taken off the board; it stays done.",
+                            "id": task.id, "completed": True})
         if mine.completed_at:
             mine.completed_at = None
             mine.points = None

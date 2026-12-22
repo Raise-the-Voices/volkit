@@ -93,6 +93,15 @@
     button.textContent = link.value.trim() ? 'Issue' : 'Issue and publish';
   }
 
+  // An issued certificate is not taken back, and a published claim is public.
+  function question(form) {
+    var publishes = form.hasAttribute('data-publish')
+      && !form.querySelector('input[name="link"]').value.trim();
+    return publishes
+      ? 'Issue this certificate and publish it on LinkedTrust? The claim is public.'
+      : 'Issue this certificate?';
+  }
+
   document.querySelectorAll('form[data-issue]').forEach(function (form) {
     if (form.hasAttribute('data-publish')) {
       form.querySelector('input[name="link"]').addEventListener('input', function () { label(form); });
@@ -101,7 +110,7 @@
     if (turnDown) turnDown.addEventListener('click', function () { reject(form); });
     form.addEventListener('submit', function (event) {
       event.preventDefault();
-      issue(form);
+      if (window.confirm(question(form))) issue(form);
     });
   });
 })();

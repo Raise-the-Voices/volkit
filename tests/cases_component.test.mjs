@@ -487,6 +487,7 @@ test('the row offers the one thing a volunteer can do', async () => {
   const { host } = await mount({ cases: { cases: [aCase()], total: 1 }, guide: GUIDE });
   const acts = host.queryAll('.cases-act').map((a) => a.textContent);
   assert.deepEqual(acts, ['Search for news']);
+  assert.match(host.queryAll('.cases-act')[0].getAttribute('aria-label'), /^Search for news: ./);
 });
 
 test('the search link is a page of the guide this app names', async () => {

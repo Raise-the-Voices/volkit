@@ -225,7 +225,13 @@ def publish(asked, origin):
     if not claim_id:
         log.warning("LinkedTrust answered %s with no claim id", status)
         raise LinkedTrustError("LinkedTrust did not say which claim it made, so nothing was issued.")
-    if not _has_proof(claim_id):
+    try:
+        signed = _has_proof(claim_id)
+    except LinkedTrustError:
+        # It may be unsigned, and nothing is issued: take it down. A second press makes it again.
+        _delete(claim_id)
+        raise
+    if not signed:
         _delete(claim_id)
         raise LinkedTrustError("LinkedTrust did not sign the claim")
     return claim_id, f"{_base()}/api/share/{claim_id}"

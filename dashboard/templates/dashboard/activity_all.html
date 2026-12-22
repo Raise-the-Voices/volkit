@@ -17,12 +17,12 @@ nothing to show stays, and says so.
   <div class="activity-inner">
     <div class="activity-card">
       <h3 class="activity-card-title">News</h3>
-      <volkit-news data-up="{{ app_origin }}"{% if card.skeleton %} data-skeleton="{{ card.skeleton }}"{% endif %} data-limit="50"></volkit-news>
+      <volkit-news data-up="{{ app_origin }}"{% if card.skeleton %} data-skeleton="{{ card.skeleton }}"{% endif %}></volkit-news>
       {% if app_cards.cases_activity %}{% element_card app_cards.cases_activity %}{% else %}<p class="source-note case-news-note">Case news is not set up on this site yet.</p>{% endif %}
     </div>
     <div class="activity-card">
       <h3 class="activity-card-title">Your activity</h3>
-      <volkit-my-activity data-up="{{ app_origin }}"{% if card.skeleton %} data-skeleton="{{ card.skeleton }}"{% endif %} data-limit="100"></volkit-my-activity>
+      <volkit-my-activity data-up="{{ app_origin }}"{% if card.skeleton %} data-skeleton="{{ card.skeleton }}"{% endif %}></volkit-my-activity>
     </div>
   </div>
 </section>

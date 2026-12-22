@@ -189,7 +189,10 @@
       this.lit = card;
       if (!card) return;
       card.classList.add('tour-on');
-      if (typeof card.scrollIntoView === 'function') card.scrollIntoView({ block: 'start', behavior: 'smooth' });
+      if (typeof card.scrollIntoView === 'function') {
+        var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        card.scrollIntoView({ block: 'start', behavior: still ? 'auto' : 'smooth' });
+      }
     }
 
     onKey(event) {

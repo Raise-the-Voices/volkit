@@ -21,7 +21,7 @@
 
 import { el, button } from './dom.js';
 import { ensureStyles } from './styles.js';
-import { LayoutState, COLS, takesRow, rows as gridRows, holes as gridHoles, holeTops as gridHoleTops, rowHeights as gridRowHeights, rowFloor as gridRowFloor, cells as gridCells } from './state.js';
+import { LayoutState, COLS, takesRow, rows as gridRows, holes as gridHoles, holeTops as gridHoleTops, moved as gridMoved, rowHeights as gridRowHeights, rowFloor as gridRowFloor, cells as gridCells } from './state.js';
 import { LayoutApi } from './api.js';
 import { Toolbar } from './toolbar.js';
 import { ViewTabs } from './tabs.js';
@@ -149,7 +149,8 @@ class DashboardGrid extends HTMLElement {
       self.gridEl.appendChild(item);
       c.item = item;
       c.content = content;
-      decorateHead(c, function (id) { self.hideCard(id); });
+      decorateHead(c, function (id) { self.hideCard(id); },
+        function (id, key) { self.moveCard(id, key); });
     });
     this.prepend(this.toolbar.el, this.tabs.el, this.gridEl);
     // The page may want the row of controls in a row of its own, beside its
@@ -181,8 +182,7 @@ class DashboardGrid extends HTMLElement {
     this.cards.forEach(function (c) {
       if (c.node.parentNode === c.content) self.appendChild(c.node);
       // Nothing can be arranged without the grid, so there is nothing to hide.
-      var hide = c.node.querySelector('.bg-hide');
-      if (hide) hide.remove();
+      c.node.querySelectorAll('.bg-hide, .bg-move').forEach(function (b) { b.remove(); });
     });
     this.gridEl.remove();
   }
@@ -620,6 +620,20 @@ class DashboardGrid extends HTMLElement {
     this.toolbar.setNote('');
     return this.api.put(layout)
       .catch(function () { self.toolbar.setNote('This arrangement is not saved.'); });
+  }
+
+  // An arrow key on a card's move button: the arrangement changes as it would by a
+  // drag, and is saved the same way.
+  moveCard(id, key) {
+    if (!this.grid || this.classList.contains('bg-static')) return;
+    var self = this;
+    var places = gridMoved(this.nodes().filter(function (n) { return !self.byId[n.id].band; }), id, key);
+    if (!places) return;
+    var button = document.activeElement;
+    this.state.saved.items = Object.assign(this.collect(), places);
+    this.relayout();
+    this.save();
+    if (button) button.focus();
   }
 
   hideCard(id) {

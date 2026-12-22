@@ -329,7 +329,7 @@ test('the card stays and says so when there is no team', async () => {
 test('the card stays and says so when the task board cannot be read', async () => {
   const { host, card } = await mount({ team: new Error('down') });
   assert.equal(card.hidden, false);
-  assert.ok(host.querySelector('.vk-empty'));
+  assert.equal(host.querySelector('.vk-empty').textContent, 'Your team could not be loaded.');
   assert.equal(host.querySelectorAll('.team-row').length, 0);
 });
 
@@ -645,6 +645,13 @@ test('a wrong address is refused before anything is sent', async () => {
   assert.equal(error.textContent, 'That is not an email address.');
 });
 
+test('the address is typed in an email field, the name in a text field', async () => {
+  const { host } = await mount({ team: aTeam([], true) });
+  host.querySelector('.team-add').click();
+  assert.equal(host.fields.email.type, 'email');
+  assert.equal(host.fields.name.type, 'text');
+});
+
 test('a good address is written, with the name and no role', async () => {
   const { host, written } = await mount({
     team: aTeam([], true),
@@ -839,4 +846,19 @@ test('the link is put away while the form is open', async () => {
   const { host } = await mount({ team: aTeam([], true) });
   host.querySelector('.team-add').click();
   assert.equal(host.querySelector('.team-people').hidden, true);
+});
+
+test('a second press on "Add them" while the first is on its way writes nothing more', async () => {
+  const { host, written } = await mount({
+    team: aTeam([], true),
+    write: () => ({ members: [], added: {} }),
+  });
+  host.querySelector('.team-add').click();
+  host.fields.email.value = 'muthoni@example.org';
+  const save = host.querySelector('.team-editor-row').children[0];
+  save.click();
+  save.click();
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.equal(written.length, 1);
 });
