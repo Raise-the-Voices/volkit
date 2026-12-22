@@ -277,3 +277,10 @@ def test_the_activity_feed_keeps_an_archived_tasks_finish(client, person):
     client.force_login(person)
     got = client.get("/api/activity/mine/").json()
     assert "Archived work" in str(got)
+
+
+@pytest.mark.django_db
+def test_a_link_cannot_take_a_task_off_the_board(client, django_user_model):
+    staff = django_user_model.objects.create_user("staff-get", is_staff=True)
+    client.force_login(staff)
+    assert client.get("/tasks/completions/1/delete/").status_code == 405
