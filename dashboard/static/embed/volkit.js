@@ -72,7 +72,7 @@
   }
 
   // A list card: GET <path>, one row per item from row(item), a quiet line when empty.
-  function defineList(kit, tag, path, row) {
+  function defineList(kit, tag, path, row, more) {
     if (customElements.get(tag)) return;
     customElements.define(tag, class extends HTMLElement {
       connectedCallback() {
@@ -115,6 +115,8 @@
           });
           if (!list.children.length) return leave();
           host.replaceChildren(list);
+          var after = more && more(items);
+          if (after) host.appendChild(after);
           kit.busy(host, false);
           host.hidden = false;
         }).catch(fail);
@@ -182,6 +184,14 @@
       var t = when(post.updated_at);
       if (t) li.appendChild(t);
       return li;
+    }, function (posts) {
+      // The card shows the newest few; Ghost holds the rest.
+      var from = posts.filter(function (post) { return safeUrl(post.edit_url) && post.edit_url.indexOf('#/editor/') !== -1; })[0];
+      if (!from) return null;
+      var line = document.createElement('p');
+      line.className = 'vk-all';
+      line.appendChild(link('All your posts in Ghost \u2192', from.edit_url.split('#')[0] + '#/posts'));
+      return line;
     });
     defineGettingStarted(kit);
   }

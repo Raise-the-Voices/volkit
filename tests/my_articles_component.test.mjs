@@ -95,6 +95,11 @@ test('no Ghost author and Ghost not set up are each said', async () => {
   assert.equal(unset.host.children[0].textContent, 'Ghost is not set up on this site yet.');
 });
 
+test('a link under the list opens all the posts in Ghost', async () => {
+  const { host } = await mount(POSTS);
+  assert.equal(host.children[1].children[0].href, 'https://ghost.example/ghost/#/posts');
+});
+
 test('the file builds nothing from strings', () => {
   assert.equal(/innerHTML|insertAdjacentHTML|document\.write/.test(SOURCE), false);
 });
