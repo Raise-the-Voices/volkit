@@ -380,3 +380,18 @@ test('an editor has no button when the server says no step can be made', async (
   const { host } = await mountWriting({ events: [{ ...EVENT, has_steps: true, can_make_steps: false, steps: STEPS }], can_edit: true });
   assert.equal(host.querySelectorAll('[data-events-steps-make]').length, 0);
 });
+
+test('a second Save or Delete while the first is on its way writes nothing more', async () => {
+  const { host } = await mount({ events: [EVENT], can_edit: true });
+  const written = [];
+  host.kit.request = (card, method, path) => { written.push(method + ' ' + path); return new Promise(() => {}); };
+  host.editing = EVENT;
+  host.remove();
+  host.remove();
+  host.form = element('form');
+  host.schemaPromise = Promise.resolve({ eventSchema: { safeParse: (data) => ({ success: true, data }) } });
+  host.save();
+  host.save();
+  await settle();
+  assert.deepEqual(written, ['DELETE /api/events/7/', 'PUT /api/events/7/']);
+});

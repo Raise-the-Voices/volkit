@@ -27,3 +27,15 @@ test('a first read that failed says so and is not still busy', async () => {
   assert.equal(host.querySelector('.amp-status').textContent, 'The posts could not be loaded.');
   assert.equal(host.getAttribute('aria-busy'), null);
 });
+
+test('a second Save while the first is on its way writes nothing more', async () => {
+  const { host, page } = await mount({ posts: [], can_edit: true });
+  const written = [];
+  host.kit.request = (card, method, path) => { written.push(method + ' ' + path); return new Promise(() => {}); };
+  host.form = page.document.createElement('form');
+  host.schemaPromise = Promise.resolve({ postSchema: { safeParse: (data) => ({ success: true, data }) } });
+  host.save();
+  host.save();
+  await settle();
+  assert.deepEqual(written, ['POST /api/amplify/']);
+});

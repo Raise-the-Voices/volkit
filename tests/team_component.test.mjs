@@ -829,3 +829,18 @@ test('the link is put away while the form is open', async () => {
   host.querySelector('.team-add').click();
   assert.equal(host.querySelector('.team-people').hidden, true);
 });
+
+test('a second press on "Add them" while the first is on its way writes nothing more', async () => {
+  const { host, written } = await mount({
+    team: aTeam([], true),
+    write: () => ({ members: [], added: {} }),
+  });
+  host.querySelector('.team-add').click();
+  host.fields.email.value = 'muthoni@example.org';
+  const save = host.querySelector('.team-editor-row').children[0];
+  save.click();
+  save.click();
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.equal(written.length, 1);
+});

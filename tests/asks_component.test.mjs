@@ -723,3 +723,12 @@ test('the editor opens in the place of the pressed ask, and only one is open', a
   assert.equal(host.querySelectorAll('.ask-editor').length, 1);
   assert.equal(host.querySelector('.ask-editor-field').value, 'My own words.');
 });
+
+test('a second press on Save while the first is on its way writes nothing more', async () => {
+  const { host, kit } = await mount({ asks: { asks: [anAsk()] } });
+  host.querySelector('.ask-edit').click();
+  host.querySelector('.ask-save').click();
+  host.querySelector('.ask-save').click();
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.equal(kit.written.length, 1);
+});

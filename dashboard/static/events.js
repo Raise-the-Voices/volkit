@@ -481,20 +481,26 @@
     remove() {
       var host = this;
       var event = this.editing;
-      if (!event) return;
+      if (!event || this.removing) return;
+      this.removing = true;
       this.kit.request(this, 'DELETE', '/api/events/' + event.id + '/')
         .then(function () {
+          host.removing = false;
           host.closeForm();
           host.say('The event was deleted.');
           host.reload();
         })
         .catch(function () {
+          host.removing = false;
           host.say('The event was not deleted.', true);
         });
     }
 
     save() {
       var host = this;
+      if (this.saving) return;
+      this.saving = true;
+      var done = function () { host.saving = false; };
       var values = readForm(this.form);
       this.schema().then(function (schema) {
         var parsed = schema.eventSchema.safeParse(values);
@@ -505,7 +511,7 @@
         host.clearErrors();
         var editing = host.editing;
         var path = editing ? '/api/events/' + editing.id + '/' : '/api/events/';
-        host.kit.request(host, editing ? 'PUT' : 'POST', path, parsed.data)
+        return host.kit.request(host, editing ? 'PUT' : 'POST', path, parsed.data)
           .then(function () {
             host.closeForm();
             host.say(editing ? 'The event was changed.' : 'The event was added.');
@@ -515,7 +521,7 @@
             host.say('The event was not saved.', true);
             if (error.status === 400 && error.data) host.showErrors(error.data);
           });
-      });
+      }).then(done, done);
     }
 
     // The rules of the form, fetched the first time an editor needs them.

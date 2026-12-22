@@ -650,6 +650,9 @@
 
     save() {
       var host = this;
+      if (this.saving) return;
+      this.saving = true;
+      var done = function () { host.saving = false; };
       var values = readForm(this.form);
       this.schema().then(function (schema) {
         var parsed = schema.postSchema.safeParse(values);
@@ -660,7 +663,7 @@
         host.clearErrors();
         var editing = host.editing;
         var path = editing ? '/api/amplify/' + editing.id + '/' : '/api/amplify/';
-        host.kit.request(host, editing ? 'PUT' : 'POST', path, parsed.data)
+        return host.kit.request(host, editing ? 'PUT' : 'POST', path, parsed.data)
           .then(function (answer) {
             host.closeForm();
             host.say(editing ? 'The post was changed.' : 'The post was added.');
@@ -671,7 +674,7 @@
             host.say('The post was not saved.', true);
             if (error.status === 400 && error.data) host.showErrors(error.data);
           });
-      });
+      }).then(done, done);
     }
 
     // The rules of the form, fetched the first time an editor needs them.

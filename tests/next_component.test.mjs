@@ -1324,3 +1324,24 @@ test('a first read that failed says so and is not still busy', async () => {
   assert.equal(host.querySelector('.next-status').textContent, 'The tasks could not be loaded.');
   assert.equal(host.getAttribute('aria-busy'), null);
 });
+
+test('a second press while a claim, a save or a delete is on its way writes nothing more', async () => {
+  const never = () => new Promise(() => {});
+  const { host, kit } = await mount({
+    answer: { tasks: [aTask()], board_tasks: [aBoardTask({ claim: null })], can_edit: true },
+    respond: never,
+  });
+  const claims = host.querySelectorAll('.next-claim');
+  for (const claim of claims) { claim.click(); claim.click(); }
+  host.editing = aTask();
+  host.remove();
+  host.remove();
+  host.schemaPromise = Promise.resolve({ taskSchema: { safeParse: (data) => ({ success: true, data }) } });
+  host.save();
+  host.save();
+  await settle();
+  assert.equal(claims.length, 2);
+  assert.deepEqual(kit.written.map((w) => w.method + ' ' + w.path).sort(), [
+    'DELETE /api/tasks/7/', 'POST /api/board-claims/', 'POST /api/tasks/7/claim/', 'PUT /api/tasks/7/',
+  ]);
+});

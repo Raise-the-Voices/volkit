@@ -403,7 +403,9 @@
     // the board is asked to write the membership.
     save() {
       var host = this;
-      if (!this.fields) return;
+      if (!this.fields || this.saving) return;
+      this.saving = true;
+      var done = function () { host.saving = false; };
       var values = {
         email: this.fields.email ? this.fields.email.value : '',
         name: this.fields.name ? this.fields.name.value : '',
@@ -417,7 +419,7 @@
           return;
         }
         host.say('');
-        host.kit.post(host, '/api/members/', parsed.data)
+        return host.kit.post(host, '/api/members/', parsed.data)
           .then(function (answer) {
             // The roster that came back is the roster now: the card is painted
             // from it, so the person is on the list at once.
@@ -453,7 +455,7 @@
             }
             host.say('They were not added. Try again in a moment.', true);
           });
-      });
+      }).then(done, done);
     }
 
     // The button that opens the rest of the list, and closes it again. It says

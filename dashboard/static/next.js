@@ -603,9 +603,12 @@
 
     claim(task) {
       var host = this;
+      if (task.pending) return;
+      task.pending = true;
       this.say('Claiming the task…');
       this.kit.request(this, 'POST', '/api/tasks/' + pkOf(task) + '/claim/', {})
         .then(function () {
+          task.pending = false;
           task.claimed = true;
           task.taken = (task.taken || 0) + 1;
           task.full = false;
@@ -613,6 +616,7 @@
           host.paint();
         })
         .catch(function (error) {
+          task.pending = false;
           if (error.status === 409 && task.capacity > 1) {
             // The last place went while the page was open: only counts are told.
             task.full = true;
@@ -636,9 +640,12 @@
     // item open, and nobody else may hold it.
     claimBoard(task) {
       var host = this;
+      if (task.pending) return;
+      task.pending = true;
       this.say('Claiming the task…');
       this.kit.request(this, 'POST', '/api/board-claims/', { id: task.id })
         .then(function (answer) {
+          task.pending = false;
           var data = answer && answer.data ? answer.data : {};
           task.claim = { id: data.id, holder: data.holder || '', mine: true, done: !!data.done };
           task.note = '';
@@ -646,6 +653,7 @@
           host.paint();
         })
         .catch(function (error) {
+          task.pending = false;
           if (error.status === 409) {
             var who = error.data && error.data.holder ? error.data.holder : '';
             task.claim = { id: null, holder: who, mine: false, done: false };
@@ -892,9 +900,11 @@
     remove() {
       var host = this;
       var task = this.editing;
-      if (!task) return;
+      if (!task || this.removing) return;
+      this.removing = true;
       this.kit.request(this, 'DELETE', '/api/tasks/' + pkOf(task) + '/')
         .then(function (answer) {
+          host.removing = false;
           host.closeForm();
           var archived = answer && answer.data && answer.data.archived;
           host.say(archived ? 'The task was archived. What was finished stays on record.'
@@ -902,12 +912,16 @@
           host.reload();
         })
         .catch(function () {
+          host.removing = false;
           host.say('The task was not taken off the board.', true);
         });
     }
 
     save() {
       var host = this;
+      if (this.saving) return;
+      this.saving = true;
+      var done = function () { host.saving = false; };
       var values = readForm(this.form);
       this.schema().then(function (schema) {
         var parsed = schema.taskSchema.safeParse(values);
@@ -918,7 +932,7 @@
         host.clearErrors();
         var editing = host.editing;
         var path = editing ? '/api/tasks/' + pkOf(editing) + '/' : '/api/tasks/';
-        host.kit.request(host, editing ? 'PUT' : 'POST', path, parsed.data)
+        return host.kit.request(host, editing ? 'PUT' : 'POST', path, parsed.data)
           .then(function (answer) {
             host.closeForm();
             host.say(editing ? 'The task was changed.' : 'The task was added.');
@@ -929,7 +943,7 @@
             host.say('The task was not saved.', true);
             if (error.status === 400 && error.data) host.showErrors(error.data);
           });
-      });
+      }).then(done, done);
     }
 
     // The rules of the form, fetched the first time an editor needs them.

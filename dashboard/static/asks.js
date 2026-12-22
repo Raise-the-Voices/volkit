@@ -375,7 +375,9 @@
     save() {
       var host = this;
       var ask = this.editing;
-      if (!ask || !this.editor) return;
+      if (!ask || !this.editor || this.saving) return;
+      this.saving = true;
+      var done = function () { host.saving = false; };
       var field = this.editor.querySelector('[name="text"]');
       var values = { text: field ? field.value : '' };
       this.schema().then(function (schema) {
@@ -385,7 +387,7 @@
           return;
         }
         host.clearErrors();
-        host.kit.request(host, 'POST', '/api/asks/' + ask.id + '/draft/', parsed.data)
+        return host.kit.request(host, 'POST', '/api/asks/' + ask.id + '/draft/', parsed.data)
           .then(function () {
             host.say('Your words are saved.');
             // The links carry what this person wrote, so the card is read again.
@@ -401,7 +403,7 @@
             }
             if (error.status === 400 && error.data) host.showErrors(error.data);
           });
-      });
+      }).then(done, done);
     }
 
     showErrors(messages) {
