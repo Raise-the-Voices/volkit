@@ -451,6 +451,8 @@ volkit-do-this-next { display: grid; gap: var(--theme-space-8); }
 .btn.amp-share-btn { font: var(--theme-weight-bold) var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-on-accent); background: var(--theme-accent-deep); border-color: var(--theme-accent-deep); border-radius: var(--theme-radius-pill); padding: var(--theme-space-8) var(--theme-space-16); }
 .btn.amp-share-btn:hover { background: var(--theme-accent); border-color: var(--theme-accent); }
 .amp-copied { font: var(--theme-weight-bold) var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ok); }
+/* Empty, it takes no room in the row and stays where a screen reader can hear it fill. */
+.amp-copied:empty { position: absolute; }
 /* The editor's own controls, at the other end of the row: they are not what a
    volunteer comes here for. */
 .amp-post-edit { display: flex; align-items: baseline; gap: var(--theme-space-20); margin-inline-start: auto; }

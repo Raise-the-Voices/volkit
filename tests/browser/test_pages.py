@@ -12,7 +12,7 @@ from django.test import Client
 from django.utils import timezone
 
 from conftest import finished_list
-from dashboard.models import CompanyAsk, OnboardingState, Task, TaskClaim
+from dashboard.models import CompanyAsk, OnboardingState, ShareablePost, Task, TaskClaim
 
 sync_api = pytest.importorskip("playwright.sync_api")
 expect = sync_api.expect
@@ -208,3 +208,13 @@ def test_quiet_controls_are_a_taps_height_on_touch(open_as):
     expect(link).to_be_visible()
     assert link.bounding_box()["height"] >= 36
     assert page.get_by_role("button", name="One at a time").bounding_box()["height"] >= 36
+
+
+def test_copying_a_link_is_said_in_a_status(open_as):
+    ShareablePost.objects.create(author="Raise the Voices", summary="A fact", facts=[])
+    page = open_as("v")
+    page.context.grant_permissions(["clipboard-read", "clipboard-write"])
+    said = page.locator("volkit-share .amp-copied")
+    expect(said).to_have_attribute("role", "status")
+    page.get_by_role("button", name="Copy link").click()
+    expect(said).to_have_text("Copied ✓")

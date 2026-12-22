@@ -164,8 +164,15 @@
       copy.type = 'button';
       copy.className = 'amp-share-btn amp-copy';
       copy.textContent = 'Copy link';
-      copy.addEventListener('click', function () { host.copy(copy, link); });
+      copy.addEventListener('click', function () { host.copy(link); });
       this.appendChild(copy);
+
+      // On the page before anything is copied: a screen reader reads a change to
+      // a status it already knows, and may miss one that arrives with its words.
+      this.copied = document.createElement('span');
+      this.copied.className = 'amp-copied';
+      this.copied.setAttribute('role', 'status');
+      this.appendChild(this.copied);
     }
 
     // The share button: the phone's own share sheet where there is one, and
@@ -186,14 +193,11 @@
     }
 
     // The copy button: the link, and a word that says it worked.
-    copy(button, link) {
+    copy(link) {
       var host = this;
       writeClipboard(link).then(function () {
-        var note = document.createElement('span');
-        note.className = 'amp-copied';
-        note.textContent = 'Copied ✓';
-        button.after(note);
-        setTimeout(function () { note.remove(); }, 1600);
+        host.copied.textContent = 'Copied ✓';
+        setTimeout(function () { host.copied.textContent = ''; }, 1600);
         host.record();
       }).catch(function () {
         host.say('The link could not be copied.', true);
