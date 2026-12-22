@@ -241,6 +241,39 @@ export function holeTops(holes, cards, heights) {
   return holes;
 }
 
+// Where cards go when one is moved by an arrow key: it changes places with its neighbour
+// that way. `nodes` are the cards on the grid, {id, x, y, w, h}. Returns the new places by
+// id, or null when there is nothing that way. A card above or below that is not the same
+// width in the same column is in another shape of row, so the two rows change places whole.
+export function moved(nodes, id, key) {
+  var me = nodes.filter(function (n) { return n.id === id; })[0];
+  var across = key === 'ArrowLeft' || key === 'ArrowRight';
+  var step = key === 'ArrowLeft' || key === 'ArrowUp' ? -1 : 1;
+  var axis = across ? 'x' : 'y', span = across ? 'y' : 'x', size = across ? 'h' : 'w';
+  var other = me && nodes.filter(function (n) {
+    return (n[axis] - me[axis]) * step > 0
+      && n[span] < me[span] + me[size] && me[span] < n[span] + n[size];
+  }).sort(function (a, b) { return (a[axis] - b[axis]) * step || a[span] - b[span]; })[0];
+  if (!other) return null;
+  var out = {};
+  function put(n, x, y) { out[n.id] = { x: x, y: y, w: n.w }; }
+  if (across) {
+    var first = step < 0 ? me : other, second = step < 0 ? other : me;
+    var left = Math.min(me.x, other.x), top = Math.min(me.y, other.y);
+    put(first, left, top);
+    put(second, left + first.w, top);
+  } else if (me.x === other.x && me.w === other.w) {
+    put(me, other.x, other.y);
+    put(other, me.x, me.y);
+  } else {
+    nodes.forEach(function (n) {
+      if (n.y === me.y) put(n, n.x, other.y);
+      if (n.y === other.y) put(n, n.x, me.y);
+    });
+  }
+  return out;
+}
+
 export class LayoutState {
   constructor(cards) {
     this.cards = cards;

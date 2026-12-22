@@ -169,3 +169,26 @@ def test_the_arrows_move_between_the_tabs(open_as):
     page.keyboard.press("ArrowLeft")
     page.keyboard.press("ArrowLeft")
     expect(tabs.last).to_be_focused()
+
+
+AFTER_ITS_NEIGHBOUR = """() => {
+  const left = id => document.querySelector(`[data-card='${id}']`).getBoundingClientRect().x;
+  return left('do-this-next') > left('certificates');
+}"""
+
+
+def test_a_card_moves_with_the_arrow_keys(open_as):
+    Task.objects.create(title="t", description="d")
+    page = open_as("v")
+    card = page.locator("[data-card='do-this-next']")
+    beside = page.locator("[data-card='certificates']")
+    assert card.bounding_box()["x"] < beside.bounding_box()["x"]
+    move = card.locator(".bg-move")
+    move.focus()
+    with page.expect_response(lambda r: r.request.method == "PUT" and "/layouts/" in r.url):
+        page.keyboard.press("ArrowRight")
+    expect(move).to_be_focused()
+    page.wait_for_function(AFTER_ITS_NEIGHBOUR)  # the cards glide to their places
+    page.reload()
+    expect(page.locator("dashboard-grid")).to_have_attribute("data-state", "ready")
+    page.wait_for_function(AFTER_ITS_NEIGHBOUR)  # the cards glide to their places
