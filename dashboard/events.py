@@ -174,6 +174,8 @@ class EventStepsView(APIView):
 
     def post(self, request, pk):
         event = get_object_or_404(Event, pk=pk)
+        if timezone.localtime(event.starts_at).date() < timezone.localdate():
+            return Response({"detail": "This event is over."}, status=409)
         tasks, made = event_steps.create_event_steps(event)
         done = set(TaskClaim.objects.filter(
             user=request.user, task__in=tasks, completed_at__isnull=False).values_list("task_id", flat=True))

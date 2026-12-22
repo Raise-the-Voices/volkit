@@ -47,7 +47,7 @@ it done.
 
   <p class="task-status">{{ status }}</p>
 
-  {% if not archived %}
+  {% if not archived and not over %}
   <volkit-task-actions
     data-up="{{ app_origin }}"
     data-task-id="{{ task.id }}"

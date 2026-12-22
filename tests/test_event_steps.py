@@ -452,3 +452,23 @@ def test_the_steps_follow_the_event_when_it_is_renamed_or_moved(client, editor):
     first, _, third = list(event.steps.order_by("order"))[:3]
     assert first.title == "Share the event: Moved"
     assert (first.due_on, third.due_on) == (day - timedelta(days=1), day)
+
+
+@pytest.mark.django_db
+def test_a_step_closes_after_the_events_day_but_its_holder_may_finish(client, person, other):
+    event = make(days=5)
+    event_steps.create_event_steps(event)
+    task = event.steps.first()
+    TaskClaim.objects.create(user=person, task=task)
+    Event.objects.filter(pk=event.pk).update(starts_at=timezone.now() - timedelta(days=2))
+
+    def rows():
+        return [r["id"] for r in client.get("/api/tasks/").json()["tasks"]]
+
+    client.force_login(other)
+    assert rows() == []
+    assert client.post(f"/api/tasks/{task.id}/claim/", **EMBED).status_code == 409
+    assert "This event is over" in client.get(f"/tasks/{task.id}/").content.decode()
+    client.force_login(person)
+    assert rows() == [f"local:{task.id}"]
+    assert client.post(f"/api/tasks/{task.id}/complete/", **EMBED).status_code < 300

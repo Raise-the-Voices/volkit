@@ -14,6 +14,7 @@ from django.urls import reverse
 from ghost import client as ghost_client
 
 from . import amplify, events, linkedtrust
+from .event_steps import closed
 from .projects import active_projects
 from .cards import cards_for, load_dashboard
 from .cases import stale_cases
@@ -204,6 +205,7 @@ def task_page(request, pk):
     if not task.active and not any(c.user_id == request.user.id for c in claims):
         raise Http404
     stand = standing(task, claims, request.user)
+    over = closed(task) and not stand["claimed"]
     group = task.capacity > 1
     # A task of one place says who holds it. A task of several says no name.
     claim = None if group else (claims[0] if claims else None)
@@ -224,7 +226,9 @@ def task_page(request, pk):
         "is_held": claim is not None,
         "is_done": stand["completed"],
         "archived": not task.active,
+        "over": over,
         "status": ("This task is archived. " if not task.active else "") + (
+            "This event is over; the task is closed." if over else
             group_status(is_holder, stand["completed"], stand["full"]) if group
             else task_status(claim, holder_name, is_holder)),
         "board_host": url_host(task.url),

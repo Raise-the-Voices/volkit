@@ -128,6 +128,12 @@ def follow_event(event, renamed, moved):
             task.save(update_fields=["title", "due_on", "updated_at"])
 
 
+def closed(task):
+    """Whether this is a step of an event whose day has gone. Nobody new takes it;
+    a person who already holds it may still finish it, so no work done is lost."""
+    return bool(task.event_id) and timezone.localtime(task.event.starts_at).date() < timezone.localdate()
+
+
 def sync_step_activity(event):
     """The steps are offered only while the event is."""
     event.steps.exclude(active=event.active).update(active=event.active)
