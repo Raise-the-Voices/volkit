@@ -1,0 +1,15 @@
+# What the app needs. requirements.txt is made from this file, with every version fixed:
+#   uv pip compile --universal --python-version 3.10 --no-annotate requirements.in -o requirements.txt
+# Django 6 needs Python 3.12: an older Python is given 5.2, as the ranges always did.
+Django>=5.2,<6.2
+djangorestframework>=3.16
+django-cors-headers>=4.6
+django-environ>=0.12
+django-redis>=5.4
+whitenoise>=6.8
+psycopg[binary]>=3.2
+gunicorn>=23
+django-linkedtrust-auth @ git+https://github.com/Cooperation-org/django-linkedtrust-auth.git@c415bc4cd4f2ffd3fd1377800f4ecab45d6d9341
+pytest>=8
+pytest-django>=4.9
+PyJWT>=2.9
