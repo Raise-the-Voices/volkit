@@ -48,6 +48,28 @@
     });
   }
 
+  // Put the words on the clipboard: the way to post them anywhere with no link
+  // that takes text (LinkedIn, email). The old way when the browser refuses.
+  function writeClipboard(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(text);
+    }
+    return new Promise(function (resolve, reject) {
+      var field = document.createElement('textarea');
+      field.value = text;
+      field.setAttribute('readonly', 'readonly');
+      field.style.position = 'fixed';
+      field.style.opacity = '0';
+      document.body.appendChild(field);
+      field.select();
+      var copied = false;
+      try { copied = document.execCommand('copy'); } catch (error) { copied = false; }
+      field.remove();
+      if (copied) resolve();
+      else reject(new Error('the clipboard is not reachable'));
+    });
+  }
+
   function line(cls, text) {
     var p = document.createElement('p');
     p.className = cls;
@@ -230,6 +252,17 @@
       x.rel = 'noopener noreferrer';
       x.textContent = 'Post to X';
       row.appendChild(x);
+
+      var copy = document.createElement('button');
+      copy.type = 'button';
+      copy.className = 'ask-btn ask-copy';
+      copy.textContent = 'Copy text';
+      copy.addEventListener('click', function () {
+        writeClipboard(text)
+          .then(function () { host.say('The text is copied.'); })
+          .catch(function () { host.say('The text could not be copied.', true); });
+      });
+      row.appendChild(copy);
 
       var edit = document.createElement('button');
       edit.type = 'button';

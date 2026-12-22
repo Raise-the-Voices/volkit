@@ -357,7 +357,7 @@ test('the card stays and says so when the asks cannot be read', async () => {
 test('the three buttons are there', async () => {
   const { host } = await mount({ asks: { asks: [anAsk()] } });
   const names = host.querySelectorAll('.ask-btn').map((n) => n.textContent);
-  assert.deepEqual(names, ['Post to Bluesky', 'Post to X', 'Edit the draft']);
+  assert.deepEqual(names, ['Post to Bluesky', 'Post to X', 'Copy text', 'Edit the draft']);
 });
 
 test('the bluesky link carries the quote', async () => {
