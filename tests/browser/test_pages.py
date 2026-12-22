@@ -218,3 +218,13 @@ def test_copying_a_link_is_said_in_a_status(open_as):
     expect(said).to_have_attribute("role", "status")
     page.get_by_role("button", name="Copy link").click()
     expect(said).to_have_text("Copied ✓")
+
+
+def test_the_keyboard_stays_on_the_row_after_an_action(open_as):
+    Task.objects.create(title="Keep me", description="d")
+    page = open_as("v")
+    row = page.locator("volkit-do-this-next .next-item")
+    row.get_by_role("button", name="Claim this task").press("Enter")
+    expect(row.get_by_role("button", name="release it")).to_be_focused()
+    row.get_by_role("button", name="Mark as done").press("Enter")
+    expect(row.get_by_role("button", name="undo done")).to_be_focused()

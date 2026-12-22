@@ -200,6 +200,38 @@
     // This app's own list comes after, under a heading of its own, so an
     // urgent task added here is never mistaken for one of the board's.
     paint() {
+      var held = this.heldFocus();
+      this.draw();
+      if (held) this.returnFocus(held);
+    }
+
+    // The control that has the keyboard now, if it is one of the list's: drawing
+    // the list again takes it off the page.
+    heldFocus() {
+      var active = document.activeElement;
+      if (!active || !this.contains(active)) return null;
+      var row = active.closest('[data-task]');
+      return { task: row && row.getAttribute('data-task'), cls: active.className, text: active.textContent };
+    }
+
+    // Back to the same control; where the press changed it, to another of the same
+    // row; where the row is gone, to the list's first.
+    returnFocus(held) {
+      var rows = Array.prototype.slice.call(this.querySelectorAll('[data-task]'));
+      var row = rows.filter(function (one) { return one.getAttribute('data-task') === held.task; })[0];
+      var all = Array.prototype.slice.call((row || this).querySelectorAll('button, a'))
+        .filter(function (one) { return !one.disabled; });
+      var same = all.filter(function (one) { return one.className === held.cls; });
+      var target = same.filter(function (one) { return one.textContent === held.text; })[0]
+        || same[0] || all[0];
+      if (!target) {
+        target = this.status;
+        target.tabIndex = -1;
+      }
+      target.focus({ preventScroll: true });
+    }
+
+    draw() {
       var host = this;
       if (!this.boardTasks.length && !this.tasks.length) {
         var empty = document.createElement('p');
