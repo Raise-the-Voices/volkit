@@ -10,7 +10,7 @@ from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
 from django.db.models import Case, IntegerField, Value, When
 from django.db.models.functions import Coalesce
-from django.http import Http404, HttpResponseNotAllowed
+from django.http import Http404, HttpResponse, HttpResponseNotAllowed
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 
@@ -44,6 +44,21 @@ def home(request):
     if not onboarding(request.user)["certificate"]["ready"]:
         return redirect("onboarding")
     return dashboard(request)
+
+
+# The public pages, and the files they are drawn with. Everything else is closed in one
+# line, so no other address is named here.
+ROBOTS = """User-agent: *
+Allow: /$
+Allow: /amplify/
+Allow: /static/
+Disallow: /
+"""
+
+
+def robots(request):
+    """What a search engine may read: the front page and the shared posts."""
+    return HttpResponse(ROBOTS, content_type="text/plain; charset=utf-8")
 
 
 def onboarding_page(request):

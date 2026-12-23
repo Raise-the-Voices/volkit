@@ -80,6 +80,7 @@ LinkedTrust sign-in cannot be published; the link is pasted.
 | `/d/<dashboard>/` | Another dashboard |
 | `/onboarding/` | The steps of getting started, on a page of their own |
 | `/amplify/<id>/` | One post's own page: public, and the link a volunteer shares |
+| `/robots.txt` | What a search engine may read: the front page and the shared posts, nothing else. Every other page also says `noindex` |
 | `/tasks/completions/` | The staff's list of finished tasks: who did what and when, and the way to take a task off the board (staff only). 50 a page (`?page=N`), newest first |
 | `/certificates/requests/` | The staff's list of certificate requests: who asked, for which level, the tasks they finished, and the link to issue with (staff only). 50 a page (`?page=N`), what waits first |
 | `/auth/login/?next=` | Sign in; `next` may be a path here or a URL on an origin in `EMBED_ORIGINS` |
@@ -345,7 +346,7 @@ The whole feed has a page of its own, `/d/activity/`, and "See everything →" p
 An admin opens **Add people** in the nav or on the **Your team** card (`/people/`), types emails (one per line), ticks
 **Make them admins** for people who should add others too (only a superuser has that box; other staff add volunteers), and presses **Add**. Each email then gets:
 
-- **VolKit**: an account; an admin is staff here. It has no name until the person signs in: then an
+- **This app** (the page calls it by `SITE_NAME`): an account; an admin is staff here. It has no name until the person signs in: then an
   account with no name takes the one LinkedTrust gives (never an email address, and a name that is
   there is never changed). Until then other volunteers read "another volunteer".
 - **CRM (Elm)**: an internal user in the Odoo database Elm reads, who sees every lead. An admin can add users there too.
@@ -384,6 +385,13 @@ server: `manage.py add_people a@example.org --admin`. The command also takes `--
 
 Each group (Today, Yesterday, This week, Earlier) shows six, and "Read more" opens the rest.
 `/d/activity/` shows every entry, up to 100 a list.
+
+## What a search engine and a link preview read
+
+`base.html` gives every page a description, the Open Graph title, description and site name, and
+the leaf as its icon (`static/favicon.svg`, its colours copied from `theme.css`). A page is
+`noindex` unless it empties the `robots` block: only the front page and `/amplify/<id>/` do. A page
+with a preview of its own replaces the `about` block whole, as `amplify_post.html` does.
 
 ## Why something is missing
 
@@ -607,7 +615,7 @@ The certificate rows gained keys for levels (`level`, `level_label`, `next_level
 certificate that has levels only), and `CertificateRequest` gained `level`. Fields were added;
 none was removed or renamed, and no address changed. `/api/me/certificates/<slug>/request/` takes an optional body `{"level"}`, and a levelled row adds `levels`; a request with no body is as it was.
 
-`/`, `/d/<dashboard>/`, `/onboarding/`, `/amplify/<id>/`, `/tasks/<id>/`,
+`/`, `/robots.txt`, `/d/<dashboard>/`, `/onboarding/`, `/amplify/<id>/`, `/tasks/<id>/`,
 `/certificates/requests/`, `/api/me/certificates/`, `/api/me/certificates/<slug>/request/`,
 `/api/certificates/requests/<id>/issue/`, `/static/certificate_requests.js`, `/static/certificates.js`,
 `/api/articles/team/`, `/api/articles/mine/`, `/api/amplify/`,

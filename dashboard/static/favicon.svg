@@ -1,0 +1,10 @@
+<!-- The leaf of the footer and the front page (.welcome-leaf): a square with two opposite corners
+     rounded all the way. An SVG file cannot read theme.css, so its two colours are copied from
+     there, for the light page and the dark one; a test holds them to it. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <style>
+    path { fill: #efe6f7; stroke: #6b3fa0; }
+    @media (prefers-color-scheme: dark) { path { fill: #2c2338; stroke: #b18ae0; } }
+  </style>
+  <path d="M4 28A24 24 0 0 1 28 4A24 24 0 0 1 4 28Z" stroke-width="3" stroke-linejoin="round"/>
+</svg>

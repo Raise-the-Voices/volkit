@@ -28,6 +28,7 @@ urlpatterns = [
     path("api/", include(news.urls)),
     path("api/", include(ghost_views.urls)),
     path("", views.home, name="home"),
+    path("robots.txt", views.robots, name="robots"),
     path("onboarding/", views.onboarding_page, name="onboarding"),
     path("d/<slug:dashboard>/", views.dashboard, name="dashboard"),
     path("amplify/<int:pk>/", views.amplify_post, name="amplify-post"),

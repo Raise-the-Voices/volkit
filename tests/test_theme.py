@@ -161,8 +161,12 @@ def test_every_fallback_is_the_theme_s_value():
 
 def test_no_colour_is_written_outside_the_theme():
     """A colour written in a stylesheet is a second place to change it. The
-    theme is the one place; everything else names its variables."""
+    theme is the one place; everything else names its variables. The icon is the
+    one exception: an SVG file cannot read them, and tests/test_page_head.py holds
+    its copies to the theme."""
     for path in styled_files():
+        if path.name == "favicon.svg":
+            continue
         left = without_var_calls(path.read_text())
         hexes = HEX.findall(left)
         assert not hexes, f"{path.name} writes the colour {hexes[0]} instead of naming a token"
