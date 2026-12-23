@@ -5,9 +5,10 @@
 // keeps the records and masks what it sends; this file shows what it is given
 // and decides nothing about what may be seen.
 //
-// The two things a volunteer has to learn before they can do the work — reading
-// up on a case, and raising it as a question — are taught on the volunteer
-// guide. The guide's address is asked of this app's own backend, so this file
+// A row's "Search for news" goes to the case's own page in the cases app: the
+// place where what a volunteer finds is written down. How to search and report
+// is taught on the volunteer guide, and the card links to it once, under the
+// list. The guide's address is asked of this app's own backend, so this file
 // names no host of its own.
 
 (function () {
@@ -233,6 +234,8 @@
         this.pager = this.makePager();
         parts = [this.makeSearch(), this.none, list, this.pager.root];
       }
+      var how = this.howTo();
+      if (how) parts.push(how);
       this.fill();
       this.replaceChildren.apply(this, parts);
       if (this.kit) this.kit.busy(this, false);
@@ -426,14 +429,21 @@
     }
 
     // The one thing a volunteer can do with a case from here: look for what
-    // has been reported about it. The case's own page is where the case is
-    // kept, and a question is a thing a volunteer writes, not a link.
+    // has been reported about it, and say what they found. That is done on the
+    // case's own page, in the cases app, so the link goes there, in a tab of
+    // its own: the dashboard stays where it was. A case with no page of its
+    // own has no action.
     actions(one) {
       var row = document.createElement('span');
       row.className = 'cases-actions';
 
-      var news = this.guideLink('Search for news', GUIDE.news);
-      if (news) {
+      if (isWebLink(one.href)) {
+        var news = document.createElement('a');
+        news.className = 'cases-act';
+        news.href = one.href;
+        news.target = '_blank';
+        news.rel = 'noopener noreferrer';
+        news.textContent = 'Search for news';
         // Every row has the same words; the case's name tells them apart.
         news.setAttribute('aria-label', 'Search for news: ' + (one.display_name || 'Unnamed case'));
         row.appendChild(news);
@@ -442,14 +452,20 @@
       return row;
     }
 
-    // A page of the volunteer guide: the place where the thing is taught.
-    guideLink(text, path) {
+    // Where the work is taught: one link to the volunteer guide, under the
+    // list, and not one a row. No guide, no link.
+    howTo() {
       if (!this.guide) return null;
+      var line = document.createElement('p');
+      line.className = 'cases-how';
       var link = document.createElement('a');
-      link.className = 'cases-act';
-      link.href = this.guide + path;
-      link.textContent = text;
-      return link;
+      link.className = 'cases-guide';
+      link.href = this.guide + GUIDE.news;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      link.textContent = 'How to search and report';
+      line.appendChild(link);
+      return line;
     }
 
     // Nothing to show: the card stays, and says so in one quiet line.

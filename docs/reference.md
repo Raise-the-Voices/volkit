@@ -281,8 +281,10 @@ is not offered is not on the board, and with no ask at all the card stays and sa
 A card of the grid, in the top row beside "Do this next": the cases that are waiting for
 a report, and what a volunteer can do about each one. It shows the name, the status and
 where the case is, how long ago it was last reported on, and the one thing a volunteer can
-do: "Search for news". The name goes to the case's own page in the cases app; "Search for
-news" goes to the volunteer guide, whose address this app's own backend holds.
+do: "Search for news". The name goes to the case's own page in the cases app, and so does
+"Search for news", in a new tab: that page is where a report is added. Under the list one
+link, "How to search and report", goes to the volunteer guide, whose address this app's own
+backend holds; with no guide it is left out.
 
 The rows come from the cases app, which keeps the records and decides what may be shown:
 the name at the level the case publishes it (a case whose level is blank publishes the

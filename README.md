@@ -102,7 +102,7 @@ posts you shared, steps you ticked. The full list is at `/d/activity/`.
 
 When the cases app and the task board are connected, two more cards appear:
 
-- **Cases that need a voice** lists cases waiting for a report, six at a time. A row shows the name as the case publishes it, where the case is and how long since the last report. The name opens the case in the cases app. **Search for news** opens the volunteer guide. Private case details are never shown here.
+- **Cases that need a voice** lists cases waiting for a report, six at a time. A row shows the name as the case publishes it, where the case is and how long since the last report. The name opens the case in the cases app. **Search for news** opens the same case in a new tab, where a report is added, and **How to search and report**, under the list, opens the volunteer guide. Private case details are never shown here.
 - **Your team** shows the team you are on.
 
 ## On your phone

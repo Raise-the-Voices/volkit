@@ -107,7 +107,7 @@ main.page { flex: 1 0 auto; }
    A press: the control settles a little, and comes back. The move is a
    movement too, so it takes the same short time as the colours. */
 .btn, .next-add, .amplify-add, .events-add, .cases-page-btn, .team-more, .amp-share-btn, .ask-btn,
-.next-alt, .amp-alt, .events-alt, .cases-act, .cases-name, .activity-see-all, .footer-place, .card-app {
+.next-alt, .amp-alt, .events-alt, .cases-act, .cases-guide, .cases-name, .activity-see-all, .footer-place, .card-app {
   transition: background-color var(--theme-duration-quick) var(--theme-ease),
               border-color var(--theme-duration-quick) var(--theme-ease),
               color var(--theme-duration-quick) var(--theme-ease);
@@ -141,7 +141,7 @@ main.page { flex: 1 0 auto; }
   .vk-list-rest { transition: none; }
   .ask-editor, .ask-quote-back { animation: none; }
   .btn, .next-add, .amplify-add, .events-add, .cases-page-btn, .team-more, .amp-share-btn, .ask-btn,
-  .next-alt, .amp-alt, .events-alt, .cases-act, .cases-name, .activity-see-all, .footer-place, .card-app { transition: none; }
+  .next-alt, .amp-alt, .events-alt, .cases-act, .cases-guide, .cases-name, .activity-see-all, .footer-place, .card-app { transition: none; }
 }
 @media (max-width: 760px) { .page { padding: 0 var(--theme-space-12) var(--theme-space-32); } .next-section { padding: var(--theme-space-16); } .field-row { grid-template-columns: 1fr; } .next-actions { gap: var(--theme-space-12); } .next-item-edit { gap: var(--theme-space-12); } }
 .dash-title { margin: var(--theme-space-16) 0 var(--theme-space-10); font: var(--theme-weight-bold) var(--theme-size-section)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-tight); }
@@ -701,14 +701,16 @@ volkit-cases { display: grid; gap: var(--theme-space-8); align-content: start; }
 /* The three things a volunteer can do with a case: they sit at the far end of
    the case's own line, the way the mock puts them. */
 .cases-actions { display: flex; align-items: baseline; gap: var(--theme-space-16); flex-wrap: wrap; justify-content: flex-end; margin-inline-start: auto; }
-.cases-act { font: var(--theme-weight-bold) var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-accent-deep); text-decoration: none; white-space: nowrap; }
-.cases-act:hover { text-decoration: underline; }
-.cases-act:focus-visible { outline: var(--theme-focus-ring) solid var(--theme-accent); outline-offset: var(--theme-space-2); }
+.cases-act, .cases-guide { font: var(--theme-weight-bold) var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-accent-deep); text-decoration: none; white-space: nowrap; }
+.cases-act:hover, .cases-guide:hover { text-decoration: underline; }
+.cases-act:focus-visible, .cases-guide:focus-visible { outline: var(--theme-focus-ring) solid var(--theme-accent); outline-offset: var(--theme-space-2); }
 /* The pager over the list: Previous at one end, Next at the other, and the
    range between them. The two buttons have the quiet look of the other text
    buttons, and a finger's height. A button that cannot be pressed is muted and
    does not answer the pointer. */
 .cases-none { margin: 0; color: var(--theme-muted); }
+/* The one link to the guide, under the list. */
+.cases-how { margin: 0; }
 .cases-none[hidden], .cases-pager[hidden] { display: none; }
 .cases-pager { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--theme-space-8) var(--theme-space-12); }
 .cases-range { flex: 1 1 auto; text-align: center; font: var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink-2); font-variant-numeric: tabular-nums; }
@@ -1204,6 +1206,6 @@ site-nav { display: block; min-height: var(--theme-height-bar); }
 }
 /* A finger needs more room than a pointer: the quiet text controls take a tap's height. */
 @media (pointer: coarse) {
-  .next-alt, .amp-alt, .events-alt, .cases-act, .activity-see-all, .amp-share-btn, .tour-open { min-height: var(--theme-control-tap); }
-  a.next-alt, a.amp-alt, a.events-alt, a.cases-act, a.activity-see-all, a.amp-share-btn { display: inline-flex; align-items: center; }
+  .next-alt, .amp-alt, .events-alt, .cases-act, .cases-guide, .activity-see-all, .amp-share-btn, .tour-open { min-height: var(--theme-control-tap); }
+  a.next-alt, a.amp-alt, a.events-alt, a.cases-act, a.cases-guide, a.activity-see-all, a.amp-share-btn { display: inline-flex; align-items: center; }
 }

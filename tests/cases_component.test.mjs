@@ -437,13 +437,14 @@ test('a turn never scrolls the page', async () => {
 test('the pager is under the list, right under the last row', async () => {
   const { host } = await mount({ cases: nCases(25), guide: GUIDE });
   const names = host.children.map((c) => c.className.split(' ').pop());
-  assert.deepEqual(names, ['cases-search', 'cases-none', 'cases-list', 'cases-pager']);
+  assert.deepEqual(names, ['cases-search', 'cases-none', 'cases-list', 'cases-pager', 'cases-how']);
 });
 
-test('with six cases or fewer there is no pager, and the list is all there is', async () => {
+test('with six cases or fewer there is no pager: the list, and the guide under it', async () => {
   const { host } = await mount({ cases: nCases(6), guide: GUIDE });
-  assert.equal(host.children.length, 1);
+  assert.equal(host.children.length, 2);
   assert.equal(host.children[0].classList.contains('cases-list'), true);
+  assert.equal(host.children[1].classList.contains('cases-how'), true);
 });
 
 test('nothing holds the height of the list, on the first page or after any turn', async () => {
@@ -490,13 +491,30 @@ test('the row offers the one thing a volunteer can do', async () => {
   assert.match(host.queryAll('.cases-act')[0].getAttribute('aria-label'), /^Search for news: ./);
 });
 
-test('the search link is a page of the guide this app names', async () => {
+test('"Search for news" goes to the case\'s own page, in a tab of its own', async () => {
+  const one = aCase({ href: 'https://cases.example/persons/7' });
+  const { host } = await mount({ cases: { cases: [one], total: 1 }, guide: GUIDE });
+  const news = host.queryAll('.cases-act').find((a) => a.textContent === 'Search for news');
+  assert.equal(news.href, 'https://cases.example/persons/7');
+  assert.equal(news.target, '_blank');
+  assert.equal(news.rel, 'noopener noreferrer');
+});
+
+test('a case with no page of its own has no action', async () => {
+  const { host } = await mount({ cases: { cases: [aCase({ href: '' })], total: 1 }, guide: GUIDE });
+  assert.equal(host.queryAll('.cases-act').length, 0);
+});
+
+test('the guide is linked once, under the list, whatever the number of rows', async () => {
   const { host } = await mount({
-    cases: { cases: [aCase()], total: 1 },
+    cases: nCases(25),
     guide: { guide_url: 'https://help.raisethevoices.org/onboarding/' },
   });
-  const news = host.queryAll('.cases-act').find((a) => a.textContent === 'Search for news');
-  assert.equal(news.href, 'https://help.raisethevoices.org/onboarding/#/work/active-cases');
+  const how = host.queryAll('.cases-guide');
+  assert.equal(how.length, 1);
+  assert.equal(how[0].textContent, 'How to search and report');
+  assert.equal(how[0].href, 'https://help.raisethevoices.org/onboarding/#/work/active-cases');
+  assert.equal(host.children[host.children.length - 1].className, 'cases-how');
 });
 
 test('with no guide the cases still show, and the link to it is left out', async () => {
@@ -505,7 +523,9 @@ test('with no guide the cases still show, and the link to it is left out', async
   });
   assert.equal(card.hidden, false);
   assert.equal(host.queryAll('.cases-row').length, 1);
-  assert.deepEqual(host.queryAll('.cases-act').map((a) => a.textContent), []);
+  assert.deepEqual(host.queryAll('.cases-act').map((a) => a.textContent), ['Search for news']);
+  assert.equal(host.queryAll('.cases-guide').length, 0);
+  assert.equal(host.queryAll('.cases-how').length, 0);
 });
 
 test('the text of a case is written as text, never as markup', async () => {

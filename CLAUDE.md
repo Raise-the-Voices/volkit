@@ -594,8 +594,11 @@ copies nothing and decides nothing about what may be seen.
 
 Each row says the name, the status and where the case is, how long ago it was last
 reported on, and the one thing a volunteer can do: "Search for news". The name goes
-to the case's own page in the cases app. "Search for news" goes to the volunteer
-guide, whose address this app's own backend holds. In a wide card the row is one line,
+to the case's own page in the cases app, and so does "Search for news", in a new tab:
+that page is where what a volunteer finds is written down. A case with no page has no
+action. How to do it is taught on the volunteer guide, whose address this app's own
+backend holds, and the card links to it once, under the list ("How to search and
+report", `.cases-how`); with no guide the line is not there. In a wide card the row is one line,
 a column for each part, so the days stand at the same edge down the column; in a narrow
 one it is three lines: the name, the status and where the case is, and the days with the
 action. The card, not the window, decides which.
