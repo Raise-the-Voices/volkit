@@ -135,6 +135,9 @@ LOGGING = {
 SESSION_COOKIE_SECURE = not DEBUG
 CSRF_COOKIE_SECURE = not DEBUG
 SESSION_COOKIE_SAMESITE = "Lax"
+# Three days from the sign-in, then the person signs in again: a lost or shared device does not
+# stay signed in for long.
+SESSION_COOKIE_AGE = 3 * 24 * 60 * 60
 # Named per app, so pieces on one host (localhost ports in development) keep separate sessions.
 SESSION_COOKIE_NAME = "volkit_session"
 CSRF_COOKIE_NAME = "volkit_csrftoken"
