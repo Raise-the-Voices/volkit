@@ -3,7 +3,9 @@
 Read as text: neither PyYAML nor Jinja is a dependency of this project.
 """
 
+import os
 import re
+import subprocess
 from pathlib import Path
 
 DEPLOY = Path(__file__).resolve().parent.parent / "deploy"
@@ -40,3 +42,17 @@ def test_only_a_guess_at_the_password_is_counted():
     # nginx refuses a zone whose key changed, though `nginx -t` passes.
     assert "limit_req_zone $volkit_login_guess zone=volkit_admin_guess:" in SITE
     assert "limit_req zone=volkit_admin_guess " in SITE
+
+
+def test_the_update_script_asks_again_when_nothing_answers(tmp_path):
+    """curl fails when the connection is refused, and `set -e` ended the script on the first try."""
+    script = (DEPLOY / "update-volkit.sh").read_text()
+    loop = "for i in" + script.split("\nfor i in", 1)[1]
+    for name, body in {"curl": "printf 000; exit 7", "sleep": "echo waited"}.items():
+        (tmp_path / name).write_text(f"#!/bin/sh\n{body}\n")
+        (tmp_path / name).chmod(0o755)
+    ran = subprocess.run(["bash", "-c", "set -euo pipefail\n" + loop], capture_output=True, text=True,
+                         env={**os.environ, "PATH": f"{tmp_path}:{os.environ['PATH']}"})
+    assert ran.returncode == 1
+    assert ran.stdout.count("waited") == 20
+    assert "volkit not answering: 000" in ran.stderr

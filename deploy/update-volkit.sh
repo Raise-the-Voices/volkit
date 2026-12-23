@@ -42,7 +42,8 @@ ansible-playbook -i deploy/ansible/inventory.ini deploy/ansible/playbook.yml \
   -e @/opt/volkit/vars.yml -e "volkit_version=$VERSION" </dev/null
 
 for i in $(seq 1 20); do
-  code=$(curl -s -o /dev/null -w '%{http_code}' -H 'Host: dash.raisethevoices.org' http://127.0.0.1/api/nav/)
+  # curl fails when nothing listens; under set -e that would end the script on the first try.
+  code=$(curl -s -m 10 -o /dev/null -w '%{http_code}' -H 'Host: dash.raisethevoices.org' http://127.0.0.1/api/nav/ || true)
   [ "$code" = 200 ] && { echo "volkit up"; exit 0; }
   sleep 2
 done
