@@ -447,3 +447,15 @@ def test_a_board_that_cannot_be_read_is_said_and_not_shown_as_empty(client, star
         page = client.get("/").content.decode()
     assert "so its tasks may be missing" in page and 'data-board="down"' in page
     assert "No open work on the projects right now." not in page
+
+
+def test_the_tick_is_drawn_only_where_it_meets_the_rail():
+    """A name inside a card, or on a page too narrow for the rail, had a dash
+    floating before it."""
+    css = (Path(__file__).resolve().parents[1] / "dashboard" / "static" / "dashboard.css").read_text()
+    ticks = re.findall(r"([^\n{}]*\.dash-band-title::(?:before|after)) \{", css)
+    assert [t.strip() for t in ticks] == [".dash-band > .dash-band-title::before", ".dash-band > .dash-band-title::after"]
+    # The rail goes at 1100px, and the ticks are inside the query for what is wider.
+    wide = css.index("@media (min-width: 1101px) {")
+    assert wide < css.index(ticks[0]) < css.index("\n}\n", wide)
+    assert re.search(r"@media \(max-width: 1100px\) \{.*?\.dash-rail \{ display: none; \}", css, re.S)

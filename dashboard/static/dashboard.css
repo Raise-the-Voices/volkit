@@ -198,33 +198,37 @@ main.page { flex: 1 0 auto; }
   flex-wrap: wrap;
   padding: var(--theme-space-4) 0 var(--theme-space-12);
 }
+.dash-band-title { margin: 0; position: relative; font: var(--theme-weight-bold) var(--theme-size-section)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-tight); color: var(--theme-accent-deep); }
 /* The tick at a band's head: the short bar where the band starts, reaching
    from the rail to the name. It is the mark that says a new band begins
    here. It hangs off the name, so it sits on the name's own line, and it
-   fills the whole room between the rail and the name. */
-.dash-band-title { margin: 0; position: relative; font: var(--theme-weight-bold) var(--theme-size-section)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-tight); color: var(--theme-accent-deep); }
-.dash-band-title::before {
-  content: "";
-  position: absolute;
-  right: 100%;
-  top: 50%;
-  width: var(--theme-space-10);
-  height: var(--theme-space-2);
-  margin-top: calc(var(--theme-space-2) / -2);
-  background: var(--theme-rail-tick);
-}
-/* The joint of the tick and the rail: where the bar meets the line, the line
-   is darker, so the bar reads as growing out of the rail. */
-.dash-band-title::after {
-  content: "";
-  position: absolute;
-  right: 100%;
-  top: 50%;
-  width: var(--theme-space-2);
-  height: var(--theme-space-2);
-  margin-top: calc(var(--theme-space-2) / -2);
-  margin-inline-end: var(--theme-space-8);
-  background: var(--theme-rail-cap);
+   fills the whole room between the rail and the name. It is drawn only where
+   it meets the rail: beside the rail, and for a name in the band's own row. A
+   name inside a card is away from the rail, and a narrow page has no rail. */
+@media (min-width: 1101px) {
+  .dash-band > .dash-band-title::before {
+    content: "";
+    position: absolute;
+    right: 100%;
+    top: 50%;
+    width: var(--theme-space-10);
+    height: var(--theme-space-2);
+    margin-top: calc(var(--theme-space-2) / -2);
+    background: var(--theme-rail-tick);
+  }
+  /* The joint of the tick and the rail: where the bar meets the line, the line
+     is darker, so the bar reads as growing out of the rail. */
+  .dash-band > .dash-band-title::after {
+    content: "";
+    position: absolute;
+    right: 100%;
+    top: 50%;
+    width: var(--theme-space-2);
+    height: var(--theme-space-2);
+    margin-top: calc(var(--theme-space-2) / -2);
+    margin-inline-end: var(--theme-space-8);
+    background: var(--theme-rail-cap);
+  }
 }
 .dash-band-sub { font: var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
 /* The rail: the line down the left of the content column that the bands sit
