@@ -11,7 +11,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { makePage } from './kit_shim.mjs';
+import { makePage, element } from './kit_shim.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SOURCE = readFileSync(join(ROOT, 'dashboard/static/task.js'), 'utf8');
@@ -36,12 +36,73 @@ function makeKit(answer) {
   };
 }
 
-// Mount the element and let it finish its work.
-async function mount({ claimed = false, completed = false, holder = '', answer, capacity = 1, taken = 0, doneCount = 0, full = false, due = '', overdue = false, pastDue = false } = {}) {
+// --- the task's page, read again after a press ------------------------------
+//
+// After a press the component reads the task's own page again. The test says
+// what that page holds now: the text of each part marked data-task-live, and
+// the data-* attributes of the element on it (`facts`; null: the page offers
+// no actions any more). The page is a tree of the same DOM the component
+// builds in, so what the component asks of it is what a browser answers.
+function freshPage({ live = { status: '' }, facts = {} } = {}) {
+  const doc = element('html');
+  for (const [name, text] of Object.entries(live)) {
+    const slot = element('p');
+    slot.setAttribute('data-task-live', name);
+    slot.textContent = text;
+    doc.appendChild(slot);
+  }
+  if (facts) {
+    const actions = element('volkit-task-actions');
+    Object.assign(actions.dataset, facts);
+    doc.appendChild(actions);
+  }
+  return doc;
+}
+
+// The page the element stands on: the card, the parts a press changes, each a
+// fact row or a line of its own, and the element under them.
+function standOn(host, live) {
+  const card = element('article', { classes: ['card', 'task-page'] });
+  const slots = {};
+  for (const [name, text] of Object.entries(live)) {
+    const slot = element(name === 'status' || name === 'until' ? 'p' : 'dd');
+    slot.setAttribute('data-task-live', name);
+    slot.textContent = text;
+    if (slot.tagName === 'DD') {
+      const fact = element('div', { classes: ['task-fact'] });
+      fact.hidden = !text;
+      fact.appendChild(slot);
+      card.appendChild(fact);
+    } else {
+      slot.hidden = !text;
+      card.appendChild(slot);
+    }
+    slots[name] = slot;
+  }
+  card.appendChild(host);
+  return slots;
+}
+
+// Mount the element and let it finish its work. `fresh` is what the task's page
+// says when it is read again: a page, an Error, or a function that answers with
+// one. Left out, the read never answers, and the test sees the press alone.
+async function mount({ claimed = false, completed = false, holder = '', answer, capacity = 1, taken = 0, doneCount = 0, full = false, due = '', overdue = false, pastDue = false, fresh, live } = {}) {
   const kit = makeKit(answer);
   const page = makePage({ source: SOURCE, name: 'task', kit });
+  const read = [];
+  page.context.fetch = (url, options) => {
+    read.push({ url, options });
+    if (fresh === undefined) return new Promise(() => {});
+    const now = typeof fresh === 'function' ? fresh(read.length) : fresh;
+    if (now instanceof Error) return Promise.reject(now);
+    if (typeof now === 'number') return Promise.resolve({ ok: false, status: now });
+    return Promise.resolve({ ok: true, status: 200, text: () => Promise.resolve(now) });
+  };
+  // The parser stands in for the browser's: the test's page is already a tree.
+  page.context.DOMParser = class { parseFromString(text) { return text; } };
   const Element = page.defined['volkit-task-actions'];
   const host = new Element();
+  const slots = live ? standOn(host, live) : {};
   host.dataset.up = 'http://testserver';
   host.dataset.taskId = '7';
   host.dataset.claimed = claimed ? '1' : '0';
@@ -61,7 +122,7 @@ async function mount({ claimed = false, completed = false, holder = '', answer, 
   // The kit arrives on its own promise.
   await new Promise((resolve) => setTimeout(resolve, 0));
   await new Promise((resolve) => setTimeout(resolve, 0));
-  return { host, kit };
+  return { host, kit, read, slots };
 }
 
 // The row of buttons: the first child of the element.
@@ -327,4 +388,182 @@ test('finishing drops Overdue and undoing brings it back', async () => {
 test('a task finished by another volunteer is not overdue', async () => {
   const { host } = await mount({ holder: 'Sam Lee', completed: true, due: '2026-12-01', overdue: false, pastDue: true });
   assert.equal(dueNote(host).children.length, 1);
+});
+
+
+// --- The page after a press -------------------------------------------------------
+//
+// The sentences above the buttons are the server's. After a press the element
+// reads the task's page again and copies them, so the page is true without a
+// reload.
+
+const FREE = { status: 'Free. Nobody has taken this task on.', until: '', took: '', finished: '', certificate: 'Counts toward your Case Advocate certificate — 2 points to Silver' };
+
+test('claiming reads the page again and copies what it says now', async () => {
+  const { host, read, slots } = await mount({
+    live: FREE,
+    fresh: freshPage({
+      live: { status: 'You have this task.', until: 'Yours until 27 Dec 2026. After that it is free for others.', took: '22 Dec 2026, 14:05', finished: '', certificate: FREE.certificate },
+      facts: { claimed: '1', held: '1', completed: '0', capacity: '1', taken: '1', doneCount: '0', full: '0' },
+    }),
+  });
+  buttonNamed(host, 'Claim this task').click();
+  await settle();
+  assert.equal(read.length, 1);
+  assert.equal(read[0].url, 'http://testserver/tasks/7/');
+  assert.equal(read[0].options.credentials, 'include');
+  assert.equal(slots.status.textContent, 'You have this task.');
+  assert.equal(slots.until.textContent, 'Yours until 27 Dec 2026. After that it is free for others.');
+  assert.equal(slots.until.hidden, false);
+  assert.equal(slots.took.textContent, '22 Dec 2026, 14:05');
+  assert.equal(slots.took.parentNode.hidden, false, 'the row of the fact stayed hidden');
+  assert.equal(slots.finished.parentNode.hidden, true);
+  // The message of the press is still said.
+  assert.equal(host.children[1].textContent, 'The task is yours.');
+  assert.equal(host.children[1].getAttribute('role'), 'status');
+});
+
+test('marking it done brings the finish and the certificate`s count', async () => {
+  const { host, slots } = await mount({
+    claimed: true,
+    live: { ...FREE, status: 'You have this task.', took: '22 Dec 2026, 14:05' },
+    fresh: freshPage({
+      live: { status: 'You finished this task.', until: '', took: '22 Dec 2026, 14:05', finished: '22 Dec 2026, 14:09', certificate: 'Counts toward your Case Advocate certificate — 1 point to Silver' },
+      facts: { claimed: '1', held: '1', completed: '1', capacity: '1', taken: '1', doneCount: '1', full: '0' },
+    }),
+  });
+  buttonNamed(host, 'Mark as done').click();
+  await settle();
+  assert.equal(slots.status.textContent, 'You finished this task.');
+  assert.equal(slots.finished.textContent, '22 Dec 2026, 14:09');
+  assert.equal(slots.finished.parentNode.hidden, false);
+  assert.equal(slots.certificate.textContent, 'Counts toward your Case Advocate certificate — 1 point to Silver');
+  assert.ok(buttonNamed(host, 'undo done'));
+});
+
+test('undoing a done takes the finish off the page', async () => {
+  const { host, slots } = await mount({
+    claimed: true, completed: true,
+    live: { ...FREE, status: 'You finished this task.', took: '22 Dec 2026, 14:05', finished: '22 Dec 2026, 14:09' },
+    fresh: freshPage({
+      live: { status: 'You have this task.', until: 'Yours until 27 Dec 2026. After that it is free for others.', took: '22 Dec 2026, 14:05', finished: '', certificate: FREE.certificate },
+      facts: { claimed: '1', held: '1', completed: '0', capacity: '1', taken: '1', doneCount: '0', full: '0' },
+    }),
+  });
+  buttonNamed(host, 'undo done').click();
+  await settle();
+  assert.equal(slots.status.textContent, 'You have this task.');
+  assert.equal(slots.finished.textContent, '');
+  assert.equal(slots.finished.parentNode.hidden, true, 'the finish is still on the page');
+  assert.equal(slots.took.parentNode.hidden, false);
+  assert.ok(buttonNamed(host, 'Mark as done'));
+});
+
+test('letting go clears the reader`s own facts', async () => {
+  const { host, slots } = await mount({
+    claimed: true,
+    live: { ...FREE, status: 'You have this task.', until: 'Yours until 27 Dec 2026. After that it is free for others.', took: '22 Dec 2026, 14:05' },
+    fresh: freshPage({ live: FREE, facts: { claimed: '0', held: '0', completed: '0', capacity: '1', taken: '0', doneCount: '0', full: '0' } }),
+  });
+  buttonNamed(host, 'release it').click();
+  await settle();
+  assert.equal(slots.status.textContent, FREE.status);
+  assert.equal(slots.until.hidden, true);
+  assert.equal(slots.took.parentNode.hidden, true);
+});
+
+test('the counts of a task of several places follow the page, not the press', async () => {
+  // Two others took a place while this page was open.
+  const { host } = await mount({
+    capacity: 5, taken: 1,
+    live: { status: 'There is room: you can take this task.' },
+    fresh: freshPage({
+      live: { status: 'You have this task.' },
+      facts: { claimed: '1', held: '0', completed: '0', capacity: '5', taken: '4', doneCount: '1', full: '0' },
+    }),
+  });
+  buttonNamed(host, 'Claim this task').click();
+  await settle();
+  assert.equal(note(host).textContent, '4 of 5 taken \u00b7 1 done');
+});
+
+test('a claim somebody else won brings their name to the page`s own sentence', async () => {
+  const { host, slots } = await mount({
+    live: FREE,
+    answer: () => Promise.reject({ status: 409, data: { claimed_by: { name: 'Sam Lee' } } }),
+    fresh: freshPage({
+      live: { ...FREE, status: 'Taken by Sam Lee.' },
+      facts: { claimed: '0', held: '1', holder: 'Sam Lee', completed: '0', capacity: '1', taken: '1', doneCount: '0', full: '0' },
+    }),
+  });
+  buttonNamed(host, 'Claim this task').click();
+  await settle();
+  assert.equal(slots.status.textContent, 'Taken by Sam Lee.');
+  assert.equal(row(host).children[0].textContent, 'Taken by Sam Lee');
+});
+
+test('a refusal that changed nothing reads nothing again', async () => {
+  const { host, read } = await mount({
+    live: FREE,
+    answer: () => Promise.reject({ status: 429, data: { detail: 'You have taken your 1 task for today.' } }),
+    fresh: freshPage({ live: FREE }),
+  });
+  buttonNamed(host, 'Claim this task').click();
+  await settle();
+  assert.equal(read.length, 0);
+  assert.equal(host.children[1].textContent, 'You have taken your 1 task for today.');
+});
+
+test('a page that offers no actions any more takes the buttons away', async () => {
+  const { host, slots } = await mount({
+    claimed: true,
+    live: { status: 'You have this task.' },
+    fresh: freshPage({ live: { status: 'This task is archived. You finished this task.' }, facts: null }),
+  });
+  buttonNamed(host, 'Mark as done').click();
+  await settle();
+  assert.equal(slots.status.textContent, 'This task is archived. You finished this task.');
+  assert.equal(row(host).children.length, 0);
+});
+
+test('a page that cannot be read again keeps the buttons true and says to reload', async () => {
+  for (const fresh of [new Error('offline'), 500, freshPage({ live: {} })]) {
+    const { host, slots } = await mount({ live: FREE, fresh });
+    buttonNamed(host, 'Claim this task').click();
+    await settle();
+    assert.ok(buttonNamed(host, 'Mark as done'), 'the press was lost');
+    assert.equal(host.children[1].textContent, 'The task is yours. Reload the page to see it above.');
+    assert.equal(slots.status.textContent, FREE.status);
+  }
+});
+
+test('only the newest read of the page counts', async () => {
+  let late;
+  const { host, slots } = await mount({
+    claimed: true,
+    live: { status: 'You have this task.' },
+    fresh: (turn) => (turn === 1
+      ? new Promise((resolve) => { late = resolve; })
+      : freshPage({ live: { status: 'You have this task.' }, facts: { claimed: '1', held: '1', completed: '0', capacity: '1' } })),
+  });
+  buttonNamed(host, 'Mark as done').click();
+  await settle();
+  buttonNamed(host, 'undo done').click();
+  await settle();
+  late(freshPage({ live: { status: 'You finished this task.' }, facts: { claimed: '1', held: '1', completed: '1', capacity: '1' } }));
+  await settle();
+  assert.equal(slots.status.textContent, 'You have this task.');
+  assert.ok(buttonNamed(host, 'Mark as done'));
+});
+
+test('the page`s words are copied as text, never as markup', async () => {
+  const { host, slots } = await mount({
+    live: FREE,
+    fresh: freshPage({ live: { ...FREE, status: 'Taken by <img src=x onerror=alert(1)>.' }, facts: {} }),
+  });
+  buttonNamed(host, 'Claim this task').click();
+  await settle();
+  assert.equal(slots.status.textContent, 'Taken by <img src=x onerror=alert(1)>.');
+  assert.equal(slots.status.children.length, 0);
+  assert.ok(!/importNode|adoptNode|cloneNode|outerHTML/.test(SOURCE), 'a node of the read page was put on this one');
 });

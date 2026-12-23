@@ -399,6 +399,15 @@ when the server says the task is past its day and the reader has not finished it
 no date says nothing of one.
 `dashboard/static/task.js` is the row of buttons under them.
 
+The page stays true after a press. Every sentence is the template's, written once: the parts a
+press changes (the status line, "Yours until …", when the reader took and finished it, what it
+counts toward) are marked `data-task-live` and are always on the page, hidden while they have
+nothing to say. After a claim, a done, an undo or a let go, the element reads the task's page
+again (`GET /tasks/<id>/`, one read, the newest one counts), copies the text of those parts with
+`textContent`, and takes its own `data-*` attributes from the fresh page, so the buttons and the
+counts follow too. No node of the read page is put on this one, and nothing reloads. A page that
+cannot be read again leaves the buttons as the press left them and says to reload.
+
 A task that has been marked as done counts toward the certificate the editor chose for it
 (`Task.certificate`, empty: none): the certificate is for work that was finished, not for
 work that was taken on. The staff see what has been done on `/tasks/completions/`, and can

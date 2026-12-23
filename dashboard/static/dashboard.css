@@ -978,6 +978,8 @@ a.act-title:hover { text-decoration: underline; }
 .task-facts { display: grid; gap: var(--theme-space-8); margin: 0; }
 .task-fact { display: grid; grid-template-columns: var(--theme-width-fact) minmax(0, 1fr); gap: var(--theme-space-10); align-items: baseline; }
 .task-fact > * { min-width: 0; }
+/* A fact with nothing to say yet (not taken, not finished) keeps its row, out of sight. */
+.task-fact[hidden] { display: none; }
 .task-fact-label { font: var(--theme-weight-bold) var(--theme-size-label)/var(--theme-leading-tight) var(--theme-font-body); color: var(--theme-muted); text-transform: uppercase; letter-spacing: var(--theme-track-eyebrow); }
 .task-fact-value { margin: 0; font: var(--theme-size-row)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink); display: flex; gap: var(--theme-space-8); flex-wrap: wrap; }
 /* What the page says about the task's state: one line, before the actions. */

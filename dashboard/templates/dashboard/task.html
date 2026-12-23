@@ -7,6 +7,10 @@ Everything a volunteer needs to actually do the work is here: what it is, how
 long it takes, what it earns, who holds it, and the way to the board where the
 work is done. The actions are the volunteer's own: claim it, let it go, or mark
 it done.
+
+Every sentence here is the server's. The parts a press changes are marked
+data-task-live: after a press the row of buttons reads this page again and
+copies their text, so the words are written once, here.
 {% endcomment %}
 {% block title %}{{ task.title }} · {{ site_name }}{% endblock %}
 {% block content %}
@@ -43,30 +47,26 @@ it done.
       <dd class="task-fact-value">{{ task.created_at|date:"j M Y" }}</dd>
     </div>
     {% endif %}
-    {% if mine %}
-    <div class="task-fact">
+    {# The reader's own claim. The two rows are always on the page, hidden while empty, #}
+    {# so the row of buttons can bring them up to date after a press. #}
+    <div class="task-fact"{% if not mine %} hidden{% endif %}>
       <dt class="task-fact-label">You took it</dt>
-      <dd class="task-fact-value">{{ mine.created_at|date:"j M Y, H:i" }}</dd>
+      <dd class="task-fact-value" data-task-live="took">{% if mine %}{{ mine.created_at|date:"j M Y, H:i" }}{% endif %}</dd>
     </div>
-    {% endif %}
-    {% if mine.completed_at %}
-    <div class="task-fact">
+    <div class="task-fact"{% if not mine.completed_at %} hidden{% endif %}>
       <dt class="task-fact-label">You finished it</dt>
-      <dd class="task-fact-value">{{ mine.completed_at|date:"j M Y, H:i" }}</dd>
+      <dd class="task-fact-value" data-task-live="finished">{% if mine.completed_at %}{{ mine.completed_at|date:"j M Y, H:i" }}{% endif %}</dd>
     </div>
-    {% endif %}
     {% if certificate %}
     <div class="task-fact">
       <dt class="task-fact-label">Certificate</dt>
-      <dd class="task-fact-value">Counts toward your {{ certificate.name }} certificate{% if progress %} — {{ progress.done }} of {{ progress.target }} done{% endif %}</dd>
+      <dd class="task-fact-value" data-task-live="certificate">Counts toward your {{ certificate.name }} certificate{% if progress %} — {{ progress.done }} of {{ progress.target }} done{% endif %}</dd>
     </div>
     {% endif %}
   </dl>
 
-  <p class="task-status">{{ status }}</p>
-  {% if held_until %}
-  <p class="task-status">Yours until {{ held_until|date:"j M Y" }}. After that it is free for others.</p>
-  {% endif %}
+  <p class="task-status" data-task-live="status">{{ status }}</p>
+  <p class="task-status" data-task-live="until"{% if not held_until %} hidden{% endif %}>{% if held_until %}Yours until {{ held_until|date:"j M Y" }}. After that it is free for others.{% endif %}</p>
 
   {% if not archived and not over %}
   <volkit-task-actions
