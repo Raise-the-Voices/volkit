@@ -316,7 +316,8 @@ they finished it (see "Board claims" below). `dashboard/board.py` is the read:
 **Claim limits** (`dashboard/claimlimits.py`, singleton `ClaimRule`, set in the admin): one person takes
 `per_day` tasks in a day (default 1) and `per_week` in 7 days, today included (default 3), by the server's
 date; 0 is no limit. Local and board claims are counted together; an event's steps are not. A claim let go
-no longer counts. A refusal is 429 with the reason, which the row shows.
+no longer counts. A refusal is 429 with the reason. The row that was pressed says it, under its button, and so does the
+card's status line; a claim that fails for any other reason is said in the row too.
 
 **"Added here"** holds this app's own list: the extra, urgent task the board does not
 carry. An editor (the staff of this app, `is_staff`) writes it; a volunteer reads it,

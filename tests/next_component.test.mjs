@@ -1373,3 +1373,86 @@ test('the edit and delete buttons say which task they are for', async () => {
   const labels = host.querySelectorAll('button').map((b) => b.getAttribute('aria-label')).filter(Boolean);
   assert.deepEqual(labels, ['Edit this task: Check the sources', 'Delete this task: Check the sources']);
 });
+
+// --- a claim the server refuses is said in the row that was pressed ---------
+
+const LIMIT = 'You have taken your 1 task for today. Come back tomorrow.';
+
+test('a claim refused for the day`s limit says why in the row that was pressed', async () => {
+  const { host } = await mount({
+    answer: anAnswer([aTask({ id: 'local:1', title: 'One' }), aTask({ id: 'local:2', title: 'Two' })]),
+    respond: () => refused(429, { detail: LIMIT }),
+  });
+  buttonNamed(rowOf(host, 'local:2'), 'Claim this task').click();
+  await settle();
+  assert.equal(rowOf(host, 'local:2').querySelector('.next-note').textContent, LIMIT);
+  assert.equal(rowOf(host, 'local:1').querySelector('.next-note'), null, 'a row that was not pressed says it too');
+  // The status line still says it, for a screen reader.
+  assert.equal(host.querySelector('.next-status').textContent, LIMIT);
+  assert.ok(buttonNamed(rowOf(host, 'local:2'), 'Claim this task'), 'the button is gone');
+});
+
+test('a board claim refused for the limit says why in its row', async () => {
+  const { host } = await mount({
+    answer: anAnswer([], { board_tasks: [claimable(null)] }),
+    respond: () => refused(429, { detail: LIMIT }),
+  });
+  buttonNamed(host, 'Claim this task').click();
+  await settle();
+  assert.equal(boardRow(host).querySelector('.next-note').textContent, LIMIT);
+  assert.equal(host.querySelector('.next-status').textContent, LIMIT);
+});
+
+test('a claim that failed for no reason the server gave says so in the row', async () => {
+  const local = await mount({ answer: anAnswer([aTask()]), respond: () => refused(500, null) });
+  buttonNamed(local.host, 'Claim this task').click();
+  await settle();
+  assert.match(rowOf(local.host, 'local:7').querySelector('.next-note').textContent, /was not claimed/);
+  const board = await mount({
+    answer: anAnswer([], { board_tasks: [claimable(null)] }), respond: () => refused(500, null),
+  });
+  buttonNamed(board.host, 'Claim this task').click();
+  await settle();
+  assert.match(boardRow(board.host).querySelector('.next-note').textContent, /was not claimed/);
+});
+
+test('a claim the person may not make says so in the row', async () => {
+  const { host } = await mount({ answer: anAnswer([aTask()]), respond: () => refused(403, null) });
+  buttonNamed(host, 'Claim this task').click();
+  await settle();
+  assert.equal(rowOf(host, 'local:7').querySelector('.next-note').textContent, 'You cannot claim this task.');
+});
+
+test('the row`s note goes once the claim goes through', async () => {
+  let refuse = true;
+  const { host } = await mount({
+    answer: anAnswer([aTask()], { board_tasks: [claimable(null)] }),
+    respond: ({ path }) => (refuse ? refused(429, { detail: LIMIT })
+      : Promise.resolve({ status: 200, data: path.includes('board') ? { id: 31, mine: true, done: false } : {} })),
+  });
+  buttonNamed(rowOf(host, 'local:7'), 'Claim this task').click();
+  buttonNamed(boardRow(host), 'Claim this task').click();
+  await settle();
+  assert.equal(host.querySelectorAll('.next-note').length, 2);
+  refuse = false;
+  buttonNamed(rowOf(host, 'local:7'), 'Claim this task').click();
+  buttonNamed(boardRow(host), 'Claim this task').click();
+  await settle();
+  assert.equal(rowOf(host, 'local:7').querySelector('.next-note'), null);
+  assert.equal(boardRow(host).querySelectorAll('.next-note').length, 0);
+});
+
+test('letting a task go takes the limit`s note off the other rows', async () => {
+  const { host } = await mount({
+    answer: anAnswer([aTask({ id: 'local:1', claimed: true, claimed_by: { name: 'Ann', is_you: true } }),
+      aTask({ id: 'local:2' })]),
+    respond: ({ method }) => (method === 'POST' ? refused(429, { detail: LIMIT })
+      : Promise.resolve({ status: 204, data: null })),
+  });
+  buttonNamed(rowOf(host, 'local:2'), 'Claim this task').click();
+  await settle();
+  assert.ok(rowOf(host, 'local:2').querySelector('.next-note'));
+  buttonNamed(rowOf(host, 'local:1'), 'release it').click();
+  await settle();
+  assert.equal(rowOf(host, 'local:2').querySelector('.next-note'), null);
+});

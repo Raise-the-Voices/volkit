@@ -507,12 +507,7 @@
         unlisted.textContent = 'The board no longer lists this as open. Press "I finished it" and the board is checked.';
         row.appendChild(unlisted);
       }
-      if (task.note) {
-        var note = document.createElement('p');
-        note.className = 'next-note';
-        note.textContent = task.note;
-        row.appendChild(note);
-      }
+      if (task.note) row.appendChild(this.noteLine(task.note));
       // The task's own page on the board, when the board gave us one.
       var where = task.url || this.board;
       if (where) {
@@ -602,6 +597,9 @@
         }
       }
 
+      // What the server said about a press it refused, in the row that was pressed.
+      if (task.note) row.appendChild(this.noteLine(task.note));
+
       // The task's own page: what it is, how long it takes, what it earns, and
       // who holds it. The board is one click from there.
       if (task.page_url) {
@@ -636,6 +634,26 @@
       return row;
     }
 
+    // What the server said about a press the row could not finish. It is in the
+    // row that was pressed, so it is read where the eye is; the status line at
+    // the foot of the card says it too, for a screen reader.
+    noteLine(text) {
+      var note = document.createElement('p');
+      note.className = 'next-note';
+      note.textContent = text;
+      return note;
+    }
+
+    // A refusal for the day's or the week's limit is about the person, not the
+    // row: once they let a task go it is no longer true, so it leaves every row.
+    forgetLimit() {
+      this.boardTasks.concat(this.tasks).forEach(function (one) {
+        if (!one.limited) return;
+        one.limited = false;
+        one.note = '';
+      });
+    }
+
     // The callout at the bottom of the card: who to ask, and where.
     helpLine() {
       var help = this.help;
@@ -668,15 +686,24 @@
           task.claimed = true;
           task.taken = (task.taken || 0) + 1;
           task.full = false;
+          task.note = '';
+          task.limited = false;
           host.say('The task is yours.');
           host.paint();
         })
         .catch(function (error) {
           task.pending = false;
-          if (error.status === 429 && error.data) {
-            host.say(error.data.detail, true);
+          // The reason is said twice: in the row that was pressed, where the
+          // person is looking, and in the status line.
+          task.note = '';
+          task.limited = false;
+          if (error.status === 429 && error.data && error.data.detail) {
+            task.note = String(error.data.detail);
+            task.limited = true;
+            host.say(task.note, true);
           } else if (error.status === 409 && task.capacity > 1) {
-            // The last place went while the page was open: only counts are told.
+            // The last place went while the page was open: only counts are told,
+            // and the row's own button turns to "Full".
             task.full = true;
             if (error.data && typeof error.data.taken === 'number') task.taken = error.data.taken;
             host.say('This task is full.', true);
@@ -686,8 +713,10 @@
             task.claimed_by = { name: who };
             host.say('Taken by ' + (who || 'another volunteer') + '.', true);
           } else if (error.status === 403) {
-            host.say('You cannot claim this task.', true);
+            task.note = 'You cannot claim this task.';
+            host.say(task.note, true);
           } else {
+            task.note = 'The task was not claimed. Try again in a moment.';
             host.say('The task was not claimed.', true);
           }
           host.paint();
@@ -707,13 +736,17 @@
           var data = answer && answer.data ? answer.data : {};
           task.claim = { id: data.id, holder: data.holder || '', mine: true, done: !!data.done };
           task.note = '';
+          task.limited = false;
           host.say('The task is yours.');
           host.paint();
         })
         .catch(function (error) {
           task.pending = false;
-          if (error.status === 429 && error.data) {
-            host.say(error.data.detail, true);
+          task.limited = false;
+          if (error.status === 429 && error.data && error.data.detail) {
+            task.note = String(error.data.detail);
+            task.limited = true;
+            host.say(task.note, true);
           } else if (error.status === 409) {
             var who = error.data && error.data.holder ? error.data.holder : '';
             task.claim = { id: null, holder: who, mine: false, done: false };
@@ -723,6 +756,7 @@
             task.note = 'The board does not show this as open any more.';
             host.say('The task was not claimed.', true);
           } else {
+            task.note = 'The task was not claimed. Try again in a moment.';
             host.say('The task was not claimed.', true);
           }
           host.paint();
@@ -772,6 +806,7 @@
           task.pending = false;
           task.claim = null;
           task.note = '';
+          host.forgetLimit();
           // A row made from the claim is not in the board's open list, so once it is
           // let go there is nothing left to show.
           if (task.not_listed) {
@@ -841,6 +876,8 @@
           task.pending = false;
           task.claimed = false;
           task.taken = Math.max(0, (task.taken || 0) - 1);
+          task.note = '';
+          host.forgetLimit();
           host.say('The task is free again.');
           host.paint();
         })
