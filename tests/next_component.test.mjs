@@ -1535,3 +1535,125 @@ test('someone who holds nothing sees the list as it was: the first of each group
   assert.deepEqual(rows(host).map((r) => r.getAttribute('data-task') + ':' + behindReadMore(r)),
     ['board:s:task:1:false', 'board:s:task:2:true', 'local:1:false', 'local:2:true']);
 });
+
+// --- the claim limit is said before it is met --------------------------------
+
+const open = (perDay = 1) => ({ per_day: perDay, can_claim: true, reason: '' });
+const reached = (perDay = 1) => ({ per_day: perDay, can_claim: false, reason: LIMIT });
+
+function limitLine(host) {
+  const line = host.querySelector('.next-limit');
+  return line ? line.textContent : null;
+}
+
+test('the card says how many tasks a day can be taken, one in the singular', async () => {
+  const one = await mount({ answer: anAnswer([aTask()], { claim_limit: open(1) }) });
+  assert.equal(limitLine(one.host), 'You can take 1 task a day.');
+  const three = await mount({ answer: anAnswer([aTask()], { claim_limit: open(3) }) });
+  assert.equal(limitLine(three.host), 'You can take 3 tasks a day.');
+  // The line is above the lists, not under them.
+  assert.equal(one.host.children[0].className, 'next-limit');
+});
+
+test('with no limit for the day nothing is said, and nothing is closed', async () => {
+  for (const claim_limit of [open(0), undefined, null]) {
+    const { host } = await mount({ answer: anAnswer([aTask()], { claim_limit, board_tasks: [claimable(null)] }) });
+    assert.equal(limitLine(host), null);
+    assert.equal(host.querySelectorAll('.next-claim').length, 2);
+    assert.equal(host.querySelector('.next-note'), null);
+  }
+});
+
+test('below the limit the claim buttons work as they did', async () => {
+  const { host } = await mount({ answer: anAnswer([aTask()], { claim_limit: open(), board_tasks: [claimable(null)] }) });
+  assert.equal(host.querySelectorAll('.next-claim').length, 2);
+  assert.equal(host.querySelector('.next-limited'), null);
+});
+
+test('at the limit the claim buttons cannot be pressed and each row says why', async () => {
+  const { host, kit } = await mount({
+    answer: anAnswer([aTask()], { claim_limit: reached(), board_tasks: [claimable(null)] }),
+  });
+  for (const row of [rowOf(host, 'local:7'), boardRow(host)]) {
+    const button = buttonNamed(row, 'Claim this task');
+    assert.ok(button && button.disabled, 'the button can still be pressed');
+    assert.deepEqual(row.querySelectorAll('.next-note').map((n) => n.textContent), [LIMIT]);
+    button.click();
+  }
+  await settle();
+  assert.equal(kit.written.length, 0, 'a closed button still asked the server');
+});
+
+test('at the limit an event`s step can still be taken', async () => {
+  const { host, kit } = await mount({ answer: anAnswer([
+    aTask({ id: 'local:1', claim_limited: false, title: 'Share the event: Vigil' }),
+    aTask({ id: 'local:2', claim_limited: true }),
+  ], { claim_limit: reached() }) });
+  const step = buttonNamed(rowOf(host, 'local:1'), 'Claim this task');
+  assert.equal(!!step.disabled, false, 'the step is closed by a limit that does not count it');
+  assert.equal(rowOf(host, 'local:1').querySelector('.next-note'), null);
+  assert.ok(buttonNamed(rowOf(host, 'local:2'), 'Claim this task').disabled);
+  step.click();
+  await settle();
+  assert.equal(kit.written[0].path, '/api/tasks/1/claim/');
+});
+
+test('the limit closes nothing but the claim: my own task keeps its buttons, a full one says Full', async () => {
+  const { host } = await mount({ answer: anAnswer([
+    aTask(Object.assign({ id: 'local:1' }, yours)),
+    aTask({ id: 'local:2', capacity: 2, taken: 2, full: true }),
+    aTask({ id: 'local:3', claimed_by: { name: 'Sam', is_you: false } }),
+  ], { claim_limit: reached(), board_tasks: [
+    claimable(mine()), claimable(null, { id: 'board:sudan:task:5', assigned_elsewhere: true }),
+  ] }) });
+  assert.ok(buttonNamed(rowOf(host, 'local:1'), 'Mark as done'));
+  assert.ok(buttonNamed(rowOf(host, 'local:1'), 'release it'));
+  assert.ok(buttonNamed(rowOf(host, 'local:2'), 'Full'));
+  assert.ok(buttonNamed(boardRow(host), 'I finished it'));
+  assert.equal(host.querySelectorAll('.next-limited').length, 0);
+  assert.equal(host.querySelectorAll('.next-note').filter((n) => n.textContent === LIMIT).length, 0);
+});
+
+test('taking a task asks the server for the limit again and closes the other rows', async () => {
+  let said = open();
+  const { host } = await mount({
+    answer: () => anAnswer([aTask({ id: 'local:1' }), aTask({ id: 'local:2' })], { claim_limit: said }),
+  });
+  said = reached();
+  buttonNamed(rowOf(host, 'local:1'), 'Claim this task').click();
+  await settle();
+  await settle();
+  // The row keeps what the press did; only the limit was taken from the answer.
+  assert.ok(buttonNamed(rowOf(host, 'local:1'), 'Mark as done'));
+  const other = rowOf(host, 'local:2');
+  assert.ok(buttonNamed(other, 'Claim this task').disabled);
+  assert.equal(other.querySelector('.next-note').textContent, LIMIT);
+  // Let go, and the server says the day is open again.
+  said = open();
+  buttonNamed(rowOf(host, 'local:1'), 'release it').click();
+  await settle();
+  await settle();
+  assert.equal(host.querySelectorAll('.next-claim').length, 2);
+  assert.equal(host.querySelector('.next-note'), null);
+});
+
+test('a refusal for the limit closes the other rows too, and says the reason once in the row', async () => {
+  const { host } = await mount({
+    answer: anAnswer([aTask({ id: 'local:1' }), aTask({ id: 'local:2' })], { claim_limit: open() }),
+    respond: () => refused(429, { detail: LIMIT }),
+  });
+  buttonNamed(rowOf(host, 'local:1'), 'Claim this task').click();
+  await settle();
+  for (const id of ['local:1', 'local:2']) {
+    assert.ok(buttonNamed(rowOf(host, id), 'Claim this task').disabled);
+    assert.deepEqual(rowOf(host, id).querySelectorAll('.next-note').map((n) => n.textContent), [LIMIT]);
+  }
+});
+
+test('a server that says nothing of a limit is not asked again after a claim', async () => {
+  let reads = 0;
+  const { host } = await mount({ answer: () => { reads += 1; return anAnswer([aTask()]); } });
+  buttonNamed(host, 'Claim this task').click();
+  await settle();
+  assert.equal(reads, 1);
+});

@@ -319,6 +319,17 @@ date; 0 is no limit. Local and board claims are counted together; an event's ste
 no longer counts. A refusal is 429 with the reason. The row that was pressed says it, under its button, and so does the
 card's status line; a claim that fails for any other reason is said in the row too.
 
+The limit is said before it is met. `GET /api/tasks/` carries `claim_limit`: `per_day` (0: none),
+`can_claim` (whether another ordinary task can be taken now) and `reason`, the refusal's own
+sentence when it cannot, empty otherwise. `claimlimits.refusal()` is the one place that counts and
+the one place the words are; the 429 and the list both read it, and the list's read locks and
+writes nothing. A task row carries `claim_limited`: false for an event's step, which the limit
+does not count. The card says "You can take 1 task a day." in one quiet line above the lists
+while `per_day` is not 0, and at the limit every "Claim this task" the limit holds back, the
+board's and this app's own, is disabled with the reason under it; an event's step stays open.
+The card works nothing out: after a claim or a letting go it asks the list again and takes only
+`claim_limit` from it. Editors are held to the limit like anyone.
+
 **"Added here"** holds this app's own list: the extra, urgent task the board does not
 carry. An editor (the staff of this app, `is_staff`) writes it; a volunteer reads it,
 claims a task, marks it done and lets it go until it is done. A task has a capacity

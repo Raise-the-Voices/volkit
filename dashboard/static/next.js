@@ -138,6 +138,23 @@
     };
   }
 
+  // What the server says about the claim limit: how many tasks a day (0: none),
+  // whether another ordinary task can be taken now, and its own sentence when
+  // not. The server counts; nothing is worked out here. A server that says
+  // nothing of a limit gives none.
+  function limitOf(data) {
+    var said = data && data.claim_limit;
+    if (!said || typeof said !== 'object') return null;
+    var reason = typeof said.reason === 'string' ? said.reason : '';
+    return {
+      perDay: typeof said.per_day === 'number' && said.per_day > 0 ? said.per_day : 0,
+      // Without the server's sentence there is nothing to tell the person, so
+      // nothing is closed to them.
+      reached: said.can_claim === false && reason !== '',
+      reason: reason,
+    };
+  }
+
   customElements.define('volkit-do-this-next', class extends HTMLElement {
     connectedCallback() {
       var host = this;
@@ -149,6 +166,7 @@
       this.boardTasks = [];
       this.canEdit = false;
       this.help = null;
+      this.limit = null;
       this.editing = null;
       this.fresh = null;
       this.expanded = false;
@@ -196,7 +214,41 @@
       // The board owns the tasks, so the link points there. No address, no link.
       this.board = (data && typeof data.board_url === 'string' && /^https:\/\//i.test(data.board_url))
         ? data.board_url : '';
+      this.limit = limitOf(data);
       this.fresh = (focus && focus.id) ? focus.id : null;
+    }
+
+    // Whether the claim limit keeps the reader from taking this row now. The
+    // limit is on ordinary tasks, the board's and this app's own together; an
+    // event's step is outside it, and the server says which rows those are.
+    limited(task, isBoard) {
+      if (!this.limit || !this.limit.reached) return false;
+      return isBoard || task.claim_limited !== false;
+    }
+
+    // The limit, said before anyone meets it: one quiet line above the lists.
+    // With no limit for the day there is no line.
+    limitLine() {
+      var line = document.createElement('p');
+      line.className = 'next-limit';
+      var n = this.limit.perDay;
+      line.textContent = 'You can take ' + n + (n === 1 ? ' task' : ' tasks') + ' a day.';
+      return line;
+    }
+
+    // A claim or a letting go changes what the limit says, and only the server
+    // counts: it is asked again, and only its word on the limit is taken, so
+    // the rows stay as the person left them. A server that never spoke of a
+    // limit is not asked.
+    refreshLimit() {
+      var host = this;
+      if (!this.limit) return;
+      this.kit.getJSON(this, '/api/tasks/')
+        .then(function (data) {
+          host.limit = limitOf(data);
+          host.paint();
+        })
+        .catch(function () { /* The limit stays as it was last said. */ });
     }
 
     // The two lists, each under its own heading.
@@ -256,6 +308,7 @@
         this.expanded = true;
       }
       var parts = [];
+      if (this.limit && this.limit.perDay) parts.push(this.limitLine());
       if (this.boardTasks.length) {
         parts.push(this.group('From the task board', this.boardTasks, true));
       }
@@ -482,10 +535,19 @@
       if (task.claim === null && !task.assigned_elsewhere) {
         var claim = document.createElement('button');
         claim.type = 'button';
-        claim.className = 'btn next-claim';
         claim.textContent = 'Claim this task';
-        claim.addEventListener('click', function () { host.claimBoard(task); });
-        row.appendChild(claim);
+        if (this.limited(task, true)) {
+          // The limit is reached: the button stays, so the row reads the same,
+          // and the line under it says why it cannot be pressed.
+          claim.className = 'btn next-claimed next-limited';
+          claim.disabled = true;
+          row.appendChild(claim);
+          row.appendChild(this.noteLine(this.limit.reason));
+        } else {
+          claim.className = 'btn next-claim';
+          claim.addEventListener('click', function () { host.claimBoard(task); });
+          row.appendChild(claim);
+        }
       } else if (task.claim && task.claim.mine && task.claim.done) {
         var finished = document.createElement('span');
         finished.className = 'next-done-note';
@@ -522,7 +584,9 @@
         unlisted.textContent = 'The board no longer lists this as open. Press "I finished it" and the board is checked.';
         row.appendChild(unlisted);
       }
-      if (task.note) row.appendChild(this.noteLine(task.note));
+      if (task.note && !(this.limited(task, true) && task.note === this.limit.reason)) {
+        row.appendChild(this.noteLine(task.note));
+      }
       // The task's own page on the board, when the board gave us one.
       var where = task.url || this.board;
       if (where) {
@@ -540,6 +604,8 @@
       var host = this;
       var row = document.createElement('div');
       row.className = 'next-actions';
+      // Why the claim button cannot be pressed, when the limit is the reason.
+      var closed = '';
 
       if (task.claimed) {
         var done = document.createElement('button');
@@ -594,6 +660,13 @@
           claim.className = 'btn next-claimed next-full';
           claim.textContent = 'Full';
           claim.disabled = true;
+        } else if (this.limited(task, false)) {
+          // The limit is reached: the button stays and cannot be pressed, and
+          // the line under the row's controls says why.
+          claim.className = 'btn next-claimed next-limited';
+          claim.textContent = 'Claim this task';
+          claim.disabled = true;
+          closed = this.limit.reason;
         } else {
           claim.className = 'btn next-claim';
           claim.textContent = 'Claim this task';
@@ -613,7 +686,8 @@
       }
 
       // What the server said about a press it refused, in the row that was pressed.
-      if (task.note) row.appendChild(this.noteLine(task.note));
+      if (closed) row.appendChild(this.noteLine(closed));
+      if (task.note && task.note !== closed) row.appendChild(this.noteLine(task.note));
 
       // The task's own page: what it is, how long it takes, what it earns, and
       // who holds it. The board is one click from there.
@@ -669,6 +743,15 @@
       });
     }
 
+    // The server refused a claim for the limit, so the limit is reached now,
+    // whatever the page last heard: every row it holds back says so. Only where
+    // the server speaks of the limit at all, so it can say when it is over.
+    reach(reason) {
+      if (!this.limit) return;
+      this.limit.reached = true;
+      this.limit.reason = reason;
+    }
+
     // The callout at the bottom of the card: who to ask, and where.
     helpLine() {
       var help = this.help;
@@ -705,6 +788,7 @@
           task.limited = false;
           host.say('The task is yours.');
           host.paint();
+          if (task.claim_limited !== false) host.refreshLimit();
         })
         .catch(function (error) {
           task.pending = false;
@@ -715,6 +799,7 @@
           if (error.status === 429 && error.data && error.data.detail) {
             task.note = String(error.data.detail);
             task.limited = true;
+            host.reach(task.note);
             host.say(task.note, true);
           } else if (error.status === 409 && task.capacity > 1) {
             // The last place went while the page was open: only counts are told,
@@ -754,6 +839,7 @@
           task.limited = false;
           host.say('The task is yours.');
           host.paint();
+          host.refreshLimit();
         })
         .catch(function (error) {
           task.pending = false;
@@ -761,6 +847,7 @@
           if (error.status === 429 && error.data && error.data.detail) {
             task.note = String(error.data.detail);
             task.limited = true;
+            host.reach(task.note);
             host.say(task.note, true);
           } else if (error.status === 409) {
             var who = error.data && error.data.holder ? error.data.holder : '';
@@ -829,6 +916,7 @@
           }
           host.say('The task is free again.');
           host.paint();
+          host.refreshLimit();
         })
         .catch(function (error) {
           task.pending = false;
@@ -895,6 +983,7 @@
           host.forgetLimit();
           host.say('The task is free again.');
           host.paint();
+          host.refreshLimit();
         })
         .catch(function (error) {
           task.pending = false;

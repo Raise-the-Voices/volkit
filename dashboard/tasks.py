@@ -34,7 +34,7 @@ from rest_framework.views import APIView
 
 from .board import board_tasks, item_id, parse_item
 from .boardclaims import assigned_elsewhere, board_is_on
-from .claimlimits import check_limit
+from .claimlimits import check_limit, state as claim_limit_state
 from .event_steps import closed
 from .expiry import held_until, release_expired
 from django.core.exceptions import ValidationError
@@ -110,15 +110,17 @@ class TaskSerializer(serializers.ModelSerializer):
     past_due = serializers.SerializerMethodField()
     page_url = serializers.SerializerMethodField()
     held_until = serializers.SerializerMethodField()
+    claim_limited = serializers.SerializerMethodField()
 
     class Meta:
         model = Task
         fields = ["id", "source", "title", "description", "team", "tags", "minutes", "capacity", "points",
                   "due_on", "overdue", "past_due", "certificate", "certificate_name", "url", "order", "active", "claimed",
                   "claimed_by", "completed", "completed_by", "taken", "done_count", "full",
-                  "page_url", "held_until"]
+                  "page_url", "held_until", "claim_limited"]
         read_only_fields = ["id", "source", "certificate_name", "order", "active", "claimed", "claimed_by",
-                            "completed", "completed_by", "taken", "done_count", "full", "overdue", "past_due", "page_url", "held_until"]
+                            "completed", "completed_by", "taken", "done_count", "full", "overdue", "past_due", "page_url", "held_until",
+                            "claim_limited"]
 
     def validate_due_on(self, value):
         """A deadline is required and is not in the past: the model's own words."""
@@ -203,6 +205,11 @@ class TaskSerializer(serializers.ModelSerializer):
             return None
         days = task.claim_days or self.context.get("claim_days") or PointsRule.current_claim_days()
         return held_until(mine.created_at, days).date().isoformat()
+
+    def get_claim_limited(self, task):
+        """Whether taking this task counts toward the day's and the week's limit:
+        an event's step does not (the claim view's own rule)."""
+        return counts_toward_limit(task)
 
     def get_page_url(self, task):
         """Where the task's own page is."""
@@ -391,6 +398,12 @@ def standing(task, claims, viewer):
     }
 
 
+def counts_toward_limit(task):
+    """Whether a claim on this task is held to the claim limits. An event's steps
+    are not: the one rule, read by the claim and by the row."""
+    return not task.event_id
+
+
 def task_context(request, task):
     """What the serializer needs to say a task's claims to this reader."""
     return {"request": request, "holders": holders_of([task])}
@@ -460,6 +473,9 @@ class TaskListView(APIView):
                              if request.user.is_staff else []),
             "help": help_contact(),
             "board_url": board_url(),
+            # Said before the press, so the limit is not a surprise: the same
+            # count and the same sentence the claim's refusal gives.
+            "claim_limit": claim_limit_state(request.user),
         })
 
     def post(self, request):
@@ -542,7 +558,7 @@ class TaskClaimView(APIView):
             if len(claims) >= task.capacity:
                 # Plain JSON, so the counts reach the page as numbers.
                 return Response(full_answer(task, claims, request.user), status=409)
-            if not task.event_id:
+            if counts_toward_limit(task):
                 check_limit(request.user)
             claim = TaskClaim.objects.create(user=request.user, task=task)
         return Response({"id": task.id, "claimed": True, "taken": len(claims) + 1,

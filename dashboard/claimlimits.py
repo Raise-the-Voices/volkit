@@ -17,19 +17,20 @@ class TooMany(APIException):
 
 
 def limits():
-    """(a day, a week); 0 is no limit."""
-    rule = ClaimRule.load()
+    """(a day, a week); 0 is no limit. A read: with no row yet the model's own
+    defaults are the rule, and nothing is written (the list reads this on a GET)."""
+    rule = ClaimRule.objects.filter(pk=1).first() or ClaimRule()
     return rule.per_day, rule.per_week
 
 
-def check_limit(user):
-    """Refuse a new claim that would pass a limit. Call inside the transaction that
-    writes the claim: the person's row is locked, so two presses at once are counted
-    one after the other. A claim let go is deleted and no longer counts."""
+def refusal(user):
+    """Why this person may not take another task now, in the words they are told;
+    empty when they may. The one place that counts, and the one place the words are:
+    the claim's refusal and the list's `claim_limit` both read it. An event's steps
+    are not counted; a claim let go is deleted and no longer counts."""
     per_day, per_week = limits()
     if not per_day and not per_week:
-        return
-    get_user_model().objects.select_for_update().get(pk=user.pk)
+        return ""
     today = timezone.localdate()
 
     def taken_since(day):
@@ -38,8 +39,29 @@ def check_limit(user):
                 + BoardClaim.objects.filter(user=user, claimed_at__date__gte=day).count())
 
     if per_day and taken_since(today) >= per_day:
-        raise TooMany(f"You have taken your {per_day} {'task' if per_day == 1 else 'tasks'} for today. "
-                      "Come back tomorrow.")
+        return (f"You have taken your {per_day} {'task' if per_day == 1 else 'tasks'} for today. "
+                "Come back tomorrow.")
     if per_week and taken_since(today - timedelta(days=6)) >= per_week:
-        raise TooMany(f"You have taken your {per_week} {'task' if per_week == 1 else 'tasks'} "
-                      "for these 7 days.")
+        return (f"You have taken your {per_week} {'task' if per_week == 1 else 'tasks'} "
+                "for these 7 days.")
+    return ""
+
+
+def check_limit(user):
+    """Refuse a new claim that would pass a limit. Call inside the transaction that
+    writes the claim: the person's row is locked, so two presses at once are counted
+    one after the other."""
+    if not any(limits()):
+        return
+    get_user_model().objects.select_for_update().get(pk=user.pk)
+    reason = refusal(user)
+    if reason:
+        raise TooMany(reason)
+
+
+def state(user):
+    """What the list tells the person before they press: how many tasks a day they
+    may take (0: no limit), whether they may take another ordinary task now, and
+    the refusal's own sentence when they may not. Read only: nothing is locked."""
+    reason = refusal(user)
+    return {"per_day": limits()[0], "can_claim": not reason, "reason": reason}

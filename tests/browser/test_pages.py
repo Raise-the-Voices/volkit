@@ -108,12 +108,15 @@ def test_a_second_task_in_a_day_says_why_not(open_as):
     for title in ("First", "Second"):
         Task.objects.create(title=title, description="d")
     page = open_as("v")
+    # The limit is said before anyone meets it.
+    expect(page.locator("volkit-do-this-next .next-limit")).to_have_text("You can take 1 task a day.")
     page.get_by_role("button", name="Read more (1 more)").first.click()
     claim = page.get_by_role("button", name="Claim this task")
     claim.first.click()
+    # The other task cannot be taken today: its button is closed and its own row says why.
     expect(claim).to_have_count(1)
-    claim.click()
-    expect(page.locator("volkit-do-this-next")).to_contain_text("Come back tomorrow.")
+    expect(claim).to_be_disabled()
+    expect(page.locator("volkit-do-this-next .next-item").filter(has=claim)).to_contain_text("Come back tomorrow.")
 
 
 def test_one_at_a_time_names_each_card(open_as, settings, monkeypatch):
