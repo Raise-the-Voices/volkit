@@ -45,8 +45,8 @@ def export_csv(modeladmin, request, queryset, filename: str, header: list[str], 
 class KeptRecordMixin:
     """Says in plain words why a delete is refused.
 
-    Finished work is kept, so a task someone took, or a person with finished
-    work, cannot be deleted. Django puts that down to a permission the account
+    Finished work is kept, so a task someone took cannot be deleted, nor a person
+    with finished work by anyone but a superuser. Django puts that down to a permission the account
     lacks, which sends a superuser looking for one. Here the records in the way
     are named as protected, with the reason and what to do instead above them."""
 
@@ -258,8 +258,8 @@ class TaskClaimAdmin(VolunteerRecordAdmin):
 
     def has_delete_permission(self, request, obj=None):
         """A finished claim is the record of the work: points and certificate
-        progress are read from it, so it is not deleted here. An unfinished
-        claim is only a hold on a task and can still be removed."""
+        progress are read from it, so it is not deleted here, only with the
+        person's account (PersonAdmin). An unfinished claim is only a hold on a task and can still be removed."""
         if obj is not None and obj.completed_at is not None:
             return False
         return super().has_delete_permission(request, obj)
@@ -467,15 +467,35 @@ admin.site.unregister(get_user_model())
 @admin.register(get_user_model())
 class PersonAdmin(KeptRecordMixin, UserAdmin):
     """Django's own page for an account, with two things said in plain words:
-    why an account with finished work is not deleted, and where a person is added."""
+    what happens to finished work when an account is deleted, and where a person is added.
+
+    A person may ask to be deleted, so a superuser can delete an account that has
+    finished work, and the work goes with it. This is the only way a finished claim is
+    deleted: on its own it is refused, to a superuser too. Other staff who may delete
+    accounts are told why this one is kept."""
 
     kept_message = ("This person has finished work on record, so the account is kept. "
                     "To close it, open the account and untick Active: they can no longer sign in, "
-                    "and what they finished stays.")
+                    "and what they finished stays. If they asked to be deleted, a superuser can do it.")
+    gone_message = ("This deletes finished work too, with its points. It cannot be undone, and a finished "
+                    "task that is still active is free to take again. To close an account and keep the "
+                    "work, untick Active on it instead.")
 
     def kept_records(self, objs) -> list:
         return [*TaskClaim.objects.filter(user__in=objs, completed_at__isnull=False).select_related("user", "task"),
                 *BoardClaim.objects.filter(user__in=objs, done_at__isnull=False).select_related("user")]
+
+    def get_deleted_objects(self, objs, request):
+        if not request.user.is_superuser or not self.kept_records(objs):
+            return super().get_deleted_objects(objs, request)
+        # Past the mixin, which would protect the finished claims.
+        to_delete, counts, lacking, protected = UserAdmin.get_deleted_objects(self, objs, request)
+        if "post" not in request.POST:  # the question, not the answer to it
+            messages.warning(request, self.gone_message)
+        # The claims' own admins refuse a finished one to everyone. Here the claims are
+        # these people's, and they go with the account; any other refusal stands.
+        lacking = lacking - {TaskClaim._meta.verbose_name, BoardClaim._meta.verbose_name}
+        return to_delete, counts, lacking, protected
 
     def add_view(self, request, form_url="", extra_context=None):
         if request.method == "GET":

@@ -6,6 +6,7 @@ import re
 
 import pytest
 from django.contrib import admin
+from django.contrib.auth.models import Permission
 from django.utils import timezone
 
 from dashboard import models
@@ -140,14 +141,81 @@ def test_deleting_a_task_nobody_took_says_nothing_extra(client, root):
     assert "A task that someone took is kept" not in page and "Are you sure" in page
 
 
-def test_deleting_a_person_with_finished_work_says_why(client, root, django_user_model):
-    person = django_user_model.objects.create_user("p", email="p@example.com", password="x")
-    models.TaskClaim.objects.create(user=person, task=task(), completed_at=timezone.now(), points=1)
-    page = client.get(f"/admin/auth/user/{person.pk}/delete/").content.decode()
-    assert "has finished work on record" in page and "untick Active" in page
+# --- An account with finished work ---
+
+@pytest.fixture
+def worker(django_user_model):
+    """A person with a finished task and a finished board item."""
+    user = django_user_model.objects.create_user("p", email="p@example.com", password="x")
+    models.TaskClaim.objects.create(user=user, task=task(), completed_at=timezone.now(), points=1)
+    models.BoardClaim.objects.create(user=user, item="board:s:task:1", title="b", done_at=timezone.now(), points=1)
+    return user
+
+
+def staff_with(django_user_model, *names):
+    user = django_user_model.objects.create_user("s", password="x", is_staff=True)
+    user.user_permissions.set(Permission.objects.filter(codename__in=names))
+    return user
+
+
+def gone(django_user_model, person):
+    left = [django_user_model.objects.filter(pk=person.pk).exists(),
+            models.TaskClaim.objects.filter(user=person.pk).exists(),
+            models.BoardClaim.objects.filter(user=person.pk).exists()]
+    assert len(set(left)) == 1, "the account and its claims go together, or stay together"
+    return not left[0]
+
+
+@pytest.mark.parametrize("keep", [models.TaskClaim, models.BoardClaim])
+def test_a_superuser_deletes_an_account_with_one_kind_of_finished_work(client, root, django_user_model, worker, keep):
+    for model in {models.TaskClaim, models.BoardClaim} - {keep}:
+        model.objects.all().delete()
+    url = f"/admin/auth/user/{worker.pk}/delete/"
+    page = client.get(url).content.decode()
+    assert "Are you sure" in page and "This deletes finished work too" in page
+    assert client.post(url, {"post": "yes"}).status_code == 302
+    assert not django_user_model.objects.filter(pk=worker.pk).exists()
+    assert not keep.objects.exists() and models.Task.objects.count() == 1
+
+
+def test_a_superuser_deletes_accounts_with_finished_work_from_the_list(client, root, django_user_model, worker):
+    second = django_user_model.objects.create_user("q", password="x")
+    chosen = {"action": "delete_selected", "_selected_action": [worker.pk, second.pk]}
+    page = client.post("/admin/auth/user/", chosen).content.decode()
+    assert "Are you sure" in page and "This deletes finished work too" in page
+    assert not gone(django_user_model, worker)
+    after = client.post("/admin/auth/user/", {**chosen, "post": "yes"}, follow=True).content.decode()
+    assert gone(django_user_model, worker) and "This deletes finished work too" not in after
+    assert set(django_user_model.objects.all()) == {root}
+
+
+@pytest.mark.parametrize("path", ["taskclaim", "boardclaim"])
+def test_a_finished_claim_alone_is_refused_to_a_superuser(client, root, django_user_model, worker, path):
+    pk = {"taskclaim": models.TaskClaim, "boardclaim": models.BoardClaim}[path].objects.get().pk
+    url = f"/admin/dashboard/{path}/"
+    assert client.get(f"{url}{pk}/delete/").status_code == 403
+    assert client.post(f"{url}{pk}/delete/", {"post": "yes"}).status_code == 403
+    assert client.post(url, {"action": "delete_selected", "_selected_action": [pk], "post": "yes"}).status_code == 403
+    assert models.TaskClaim.objects.count() == models.BoardClaim.objects.count() == 1
+
+
+def test_other_staff_who_may_delete_accounts_are_told_why_it_is_kept(client, django_user_model, worker):
+    client.force_login(staff_with(django_user_model, "delete_user", "view_user", "delete_taskclaim", "delete_boardclaim"))
+    url = f"/admin/auth/user/{worker.pk}/delete/"
+    page = client.get(url).content.decode()
+    assert "has finished work on record" in page and "untick Active" in page and "a superuser can do it" in page
     assert "have permission" not in page
-    client.post(f"/admin/auth/user/{person.pk}/delete/", {"post": "yes"})
-    assert django_user_model.objects.filter(pk=person.pk).exists()
+    client.post(url, {"post": "yes"})
+    client.post("/admin/auth/user/", {"action": "delete_selected", "_selected_action": [worker.pk], "post": "yes"})
+    assert not gone(django_user_model, worker)
+
+
+def test_staff_who_may_not_delete_accounts_still_cannot(client, django_user_model, worker):
+    client.force_login(staff_with(django_user_model, "view_user", "change_user", "delete_taskclaim", "delete_boardclaim"))
+    url = f"/admin/auth/user/{worker.pk}/delete/"
+    assert client.get(url).status_code == 403 and client.post(url, {"post": "yes"}).status_code == 403
+    client.post("/admin/auth/user/", {"action": "delete_selected", "_selected_action": [worker.pk], "post": "yes"})
+    assert not gone(django_user_model, worker)
 
 
 def test_the_add_user_page_points_at_add_people(client, root):
