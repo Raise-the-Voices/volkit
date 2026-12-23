@@ -59,6 +59,10 @@ volkit_linkedtrust_client_secret: ""
 volkit_linkedtrust_url: ""
 # HTTPS only (HSTS), in seconds. Empty: off. INSTALL.md says what to check before it is set.
 volkit_hsts_seconds: ""
+# The footer's "About & contact" and "Privacy" links, https only. Empty: no link. Set the privacy
+# address only once its page is published.
+volkit_about_url: ""
+volkit_privacy_url: ""
 # The address of the proxy in front of this server's nginx, comma separated if several. Empty: the
 # limit on the admin sign-in counts everyone together. INSTALL.md says how to find it.
 volkit_trusted_proxy: ""
