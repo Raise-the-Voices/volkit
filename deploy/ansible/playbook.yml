@@ -58,6 +58,9 @@
     volkit_linkedtrust_url: ""
     # HSTS, in seconds. Empty = off; set it once the whole site answers over HTTPS.
     volkit_hsts_seconds: ""
+    # The address of the proxy in front of this server's nginx (comma separated if several), so
+    # the limit on the admin sign-in counts each visitor. Empty: they are counted together.
+    volkit_trusted_proxy: ""
     # First-deploy data (apps, nav). Existing rows are never changed.
     # Empty = deploy/seed.json in the repo. Set it in vars.yml to override.
     volkit_seed: {}
@@ -193,18 +196,49 @@
       template: {src: "{{ item }}.j2", dest: "/etc/systemd/system/{{ item }}"}
       loop: [volkit-backup.service, volkit-backup.timer]
 
-    - name: nginx site
-      template: {src: nginx.conf.j2, dest: /etc/nginx/sites-available/volkit}
-      notify: reload nginx
-
-    - name: nginx site enabled
-      file: {src: /etc/nginx/sites-available/volkit, dest: /etc/nginx/sites-enabled/volkit, state: link}
-      notify: reload nginx
-
     # Always, and not only when something changed: after a deploy that stopped halfway
     # the next one can find nothing left to change, and the app would keep the old code.
     - name: Running
       systemd: {name: volkit, enabled: true, state: restarted, daemon_reload: true}
+
+    # After the app is running: a fault here leaves the new version up, behind the nginx
+    # configuration that was there. nginx serves other sites on this server too, and a file it
+    # cannot read would stop all of them at its next start, so none is left on the disk.
+    - name: nginx
+      block:
+        - name: nginx site
+          template: {src: nginx.conf.j2, dest: /etc/nginx/sites-available/volkit, backup: true}
+          register: volkit_site
+          notify: reload nginx
+
+        - name: nginx site enabled
+          file: {src: /etc/nginx/sites-available/volkit, dest: /etc/nginx/sites-enabled/volkit, state: link}
+          register: volkit_site_link
+          notify: reload nginx
+
+        - name: nginx can read it
+          command: nginx -t
+          when: volkit_site is changed or volkit_site_link is changed
+          changed_when: false
+
+        - name: The copy is not needed
+          file: {path: "{{ volkit_site.backup_file }}", state: absent}
+          when: volkit_site.backup_file is defined
+          changed_when: false
+      rescue:
+        - name: Put the nginx site back
+          command: mv -f "{{ volkit_site.backup_file }}" /etc/nginx/sites-available/volkit
+          when: volkit_site.backup_file is defined
+
+        # Nothing was there before this run: nothing is left there.
+        - name: Take the new nginx site away
+          file: {path: "{{ item }}", state: absent}
+          loop: [/etc/nginx/sites-enabled/volkit, /etc/nginx/sites-available/volkit]
+          when: volkit_site is changed and volkit_site.backup_file is not defined
+
+        - name: Say what nginx refused
+          fail:
+            msg: "nginx stopped at \"{{ ansible_failed_task.name }}\": {{ ansible_failed_result.stderr | default(ansible_failed_result.msg, true) }}. The new version of the app is running, and nginx keeps the configuration it had."
 
     # Sessions past their date only take up room, so a failure here is shown and passed over.
     - name: Old sessions

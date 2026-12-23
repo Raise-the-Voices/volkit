@@ -76,9 +76,9 @@ sudo systemctl start volkit-backup           # make one now
 journalctl -u volkit-backup                  # what it said
 ```
 
-## Two settings that are off until someone checks
+## Three settings that are off until someone checks
 
-Both go in `/opt/volkit/vars.yml`, and the next deploy applies them. Empty turns them off again.
+They go in `/opt/volkit/vars.yml`, and the next deploy applies them. Empty turns them off again.
 
 - **The shared cache** (`volkit_redis_url: redis://127.0.0.1:6379/1`). First: `redis-cli ping` says
   `PONG`, `systemctl is-enabled redis-server` says `enabled`, and `redis-cli -n 1 dbsize` says `0`
@@ -87,6 +87,19 @@ Both go in `/opt/volkit/vars.yml`, and the next deploy applies them. Empty turns
   redirect to `https://`, and `curl -sI https://<volkit_host>/` with no certificate error. Start with
   `"300"`; after a week with no trouble, `"31536000"`. A browser keeps the rule that long, whatever
   is changed here later.
+- **The proxy in front** (`volkit_trusted_proxy`). The limit on the admin sign-in then counts each
+  visitor and not everyone together. First, find the address nginx sees; when all visits come
+  through one proxy, it is the one on nearly every line:
+  `sudo awk '{print $1}' /var/log/nginx/access.log | sort | uniq -c | sort -rn | head`.
+  Use the exact address, never a wide range: whoever is in it can say they are any visitor. The
+  proxy must send `X-Forwarded-For` and not pass on one a visitor made up; Caddy does both by
+  default.
+
+## nginx
+
+The deploy writes this app's site only, `/etc/nginx/sites-available/volkit`, once the new version is
+running. When the file changed it asks `nginx -t` before the reload. If nginx refuses, the file that
+was there is put back, the deploy fails with nginx's own words, and every site stays up.
 
 ## Going back
 
