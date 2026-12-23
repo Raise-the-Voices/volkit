@@ -590,7 +590,9 @@ section (`"section"` in the dashboard file), so it has a heading of its own, a s
 line under it, and a note under the list. The rows come from the cases app, which
 keeps the records and decides what may be shown: the name at the level the case
 publishes it (a case whose level is blank publishes the full name, as the public case
-page does), a disclosed location, no location where the case withholds one. VolKit
+page does), a disclosed location, no location where the case withholds one. A place
+that comes as the bare word "unknown" is not a place and is left out of the row the same
+way; the status is the case's own word and stays. VolKit
 copies nothing and decides nothing about what may be seen.
 
 Each row says the name, the status and where the case is, how long ago it was last

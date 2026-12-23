@@ -517,6 +517,17 @@ test('the guide is linked once, under the list, whatever the number of rows', as
   assert.equal(host.children[host.children.length - 1].className, 'cases-how');
 });
 
+test('a place that is only the word "unknown" is left out, and the status stays', async () => {
+  const one = aCase({ status_label: 'Unknown', location: { country: '', display: 'unknown' } });
+  const two = aCase({ id: 2, status_label: 'Unknown', location: { country: 'Unknown', display: '' } });
+  const named = aCase({ id: 3, status_label: 'Unknown', location: { country: 'Syria', display: 'Syria' } });
+  const { host } = await mount({ cases: { cases: [one, two, named], total: 3 }, guide: GUIDE });
+  const lines = host.queryAll('.cases-why').map((w) => w.children.map((c) => c.textContent).join(''));
+  assert.equal(lines[0], 'Unknown');
+  assert.equal(lines[1], 'Unknown');
+  assert.match(lines[2], /^Unknown.+Syria$/);
+});
+
 test('with no guide the cases still show, and the link to it is left out', async () => {
   const { host, card } = await mount({
     cases: { cases: [aCase()], total: 1 }, guide: new Error('no guide'),

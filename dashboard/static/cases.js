@@ -94,6 +94,10 @@
   // their own direction and the separator stays between them, instead of the
   // whole line being reordered as one run of text. The separator is outside
   // the parts.
+  //
+  // A place the cases app could not name comes as the word "unknown". It is not
+  // a place, so it is left out as a withheld one is: "Unknown \u00b7 unknown"
+  // said the same nothing twice. The status is the case's own word and stays.
   function whyParts(one) {
     var status = one.status_label || one.status || '';
     var place = '';
@@ -101,6 +105,7 @@
     if (location && typeof location === 'object') {
       place = location.display || location.country || '';
     }
+    if (typeof place !== 'string' || place.trim().toLowerCase() === 'unknown') place = '';
     return [status, place].filter(Boolean);
   }
 
