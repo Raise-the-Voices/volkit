@@ -185,6 +185,22 @@ def test_hiding_a_card_is_said_and_can_be_undone(open_as):
     expect(page.get_by_role("button", name="Add a card")).to_be_hidden()
 
 
+def test_resetting_the_arrangement_is_asked_about(open_as):
+    page = open_as("v")
+    card = page.locator("[data-card='certificates']")
+    with page.expect_response(lambda r: r.request.method == "PUT" and "/layouts/" in r.url):
+        card.locator(".bg-hide").click(force=True)
+    expect(card).to_be_hidden()
+    reset = page.get_by_role("button", name="Reset")
+    page.once("dialog", lambda dialog: dialog.dismiss())
+    reset.click()
+    expect(card).to_be_hidden()
+    page.once("dialog", lambda dialog: dialog.accept())
+    with page.expect_response(lambda r: r.request.method == "DELETE" and "/layouts/" in r.url):
+        reset.click()
+    expect(card).to_be_visible()
+
+
 def test_the_arrows_move_between_the_tabs(open_as):
     page = open_as("v")
     page.get_by_role("button", name="One at a time").click()

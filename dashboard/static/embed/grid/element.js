@@ -6,7 +6,7 @@
 //
 // What a person can do: drag a card by its heading, drag its side to make it wider
 // or narrower, hide it (x, with undo), bring it back (Add a card), see one card at a time, and
-// reset to the page's default (with undo). Their arrangement is saved in the dashboard app
+// reset to the page's default (asked first, with undo). Their arrangement is saved in the dashboard app
 // (GET/PUT/DELETE /api/me/layouts/<dashboard>/) and only they change it.
 //
 // Cards come and go on their own: a card the page removes (not for this person) or

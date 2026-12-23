@@ -541,3 +541,13 @@ def test_the_hidden_line_is_styled_from_the_theme():
     assert "position: fixed" in declared["dashboard-grid .bg-notice"]
     line = declared["dashboard-grid .bg-notice-line"]
     assert "var(--theme-surface" in line and "var(--theme-border" in line
+
+
+def test_reset_is_asked_about_before_anything_is_thrown_away():
+    """The question is the control's, so the element's reset() is reached only
+    by a person who said yes: it has no other caller."""
+    toolbar = (GRID / "toolbar.js").read_text()
+    assert "if (window.confirm(RESET_QUESTION)) actions.reset();" in toolbar
+    assert toolbar.count("actions.reset()") == 1
+    element = (GRID / "element.js").read_text()
+    assert element.count("self.reset()") == 1 and "this.reset()" not in element

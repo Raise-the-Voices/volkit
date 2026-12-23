@@ -727,6 +727,8 @@ Hiding a card (×) is said: `notice.js` draws one quiet line at the foot of the 
 that names the card and offers **Undo**; the first one also says where hidden cards wait ("Add a card").
 Undo puts the card back where it was and is saved as any change is. The line leaves by itself
 (`NOTICE_MS`), not from under a pointer or the keyboard, and when the person changes something else.
+**Reset** asks first (`window.confirm`, in `toolbar.js`), whatever the arrangement is: declined, nothing
+changes and nothing is saved; accepted, it is the default again, with its own Undo in the row of controls.
 
 ## The page coming in
 
