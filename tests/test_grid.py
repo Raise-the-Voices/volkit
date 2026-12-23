@@ -570,3 +570,10 @@ def test_the_cards_line_up_with_the_page_s_edges():
 def test_the_controls_are_above_the_let_out_grid():
     css = (EMBED.parent / "dashboard.css").read_text()
     assert ".dash-head { position: relative; z-index: 20;" in css
+
+
+def test_a_card_titled_by_a_third_level_heading_has_its_handle_and_name():
+    """A card of a band has an h3: it is what the card is dragged by and called."""
+    js = (GRID / "card.js").read_text()
+    assert "querySelector('.card-title, h2, h3')" in js
+    assert "querySelector('.card-head, .card-header, h2, h3')" in js

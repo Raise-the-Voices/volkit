@@ -138,8 +138,8 @@ def test_a_cards_title_level_reaches_the_page(client, started, tmp_path, monkeyp
     monkeypatch.setattr(cards, "DASHBOARDS", tmp_path)
     client.force_login(started)
     body = client.get("/").content.decode()
-    assert '<span class="card-title eyebrow">Getting started</span>' in body
-    assert '<span class="card-title">Cases</span>' in body
+    assert '<h2 class="card-title eyebrow">Getting started</h2>' in body
+    assert '<h2 class="card-title">Cases</h2>' in body
 
 
 def test_a_title_level_we_do_not_know_is_logged(client, started, tmp_path, monkeypatch, caplog):
@@ -150,7 +150,7 @@ def test_a_title_level_we_do_not_know_is_logged(client, started, tmp_path, monke
     ]}))
     monkeypatch.setattr(cards, "DASHBOARDS", tmp_path)
     client.force_login(started)
-    assert '<span class="card-title">Cases</span>' in client.get("/").content.decode()
+    assert '<h2 class="card-title">Cases</h2>' in client.get("/").content.decode()
     assert "title_level" in caplog.text
 
 
@@ -459,3 +459,32 @@ def test_the_tick_is_drawn_only_where_it_meets_the_rail():
     wide = css.index("@media (min-width: 1101px) {")
     assert wide < css.index(ticks[0]) < css.index("\n}\n", wide)
     assert re.search(r"@media \(max-width: 1100px\) \{.*?\.dash-rail \{ display: none; \}", css, re.S)
+
+
+def test_the_page_s_headings_go_down_one_level_at_a_time(client, editor, settings):
+    """The page's name, then the bands, then the cards of a band. Every card has a
+    heading, and no level is skipped."""
+    settings.VOLKIT_CASES_URL = "https://cases.example"
+    settings.VOLKIT_TASK_BOARD_URL = "https://board.example"
+    client.force_login(editor)
+    body = client.get("/").content.decode()
+    page = re.sub(r"<dialog.*?</dialog>", "", body[body.index("<main"):body.index("</main>")], flags=re.S)
+    heads = [(int(n), re.sub(r"<[^>]*>", "", said).strip())
+             for n, said in re.findall(r"<h([1-6])[^>]*>(.*?)</h\1>", page, re.S)]
+    assert heads[0][0] == 1 and [n for n, _ in heads].count(1) == 1
+    for (before, _), (level, said) in zip(heads, heads[1:]):
+        assert level <= before + 1, f"{said}: level {level} after level {before}"
+    level = {said: n for n, said in heads}
+    assert level["Getting started"] == level["Do this next"] == level["Upcoming events"] == 2
+    assert level["Your certificates"] == level["Your team"] == level["Cases you follow"] == level["News"] == 3
+    assert '<span class="card-title' not in page
+
+
+def test_a_card_s_title_is_one_size():
+    """A band's name is the section's size; every card's title is the card's size, in one rule."""
+    css = (Path(__file__).resolve().parents[1] / "dashboard" / "static" / "dashboard.css").read_text()
+    rule = re.search(r"\n(\.card-title, [^{]*)\{([^}]*)\}", css)
+    assert "var(--theme-size-card-title)" in rule.group(2)
+    for name in ("cert", "cases", "team", "ask", "events", "activity", "projects"):
+        assert f".{name}-heading" in rule.group(1), name
+        assert not re.search(r"\n\.%s-heading \{" % name, css), f"{name} has a size of its own"

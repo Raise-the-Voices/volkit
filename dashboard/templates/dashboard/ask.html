@@ -7,7 +7,7 @@ The card is always on the page: with nothing to show it says so in one quiet lin
 <section class="card ask-section" data-card="{{ card.id }}" data-w="{{ card.w }}"{% if card.skeleton %} data-skeleton="{{ card.skeleton }}"{% endif %}{% if "x" in card %} data-x="{{ card.x }}" data-y="{{ card.y }}"{% endif %} aria-labelledby="ask-heading">
   <div class="ask-head">
     <div class="ask-head-text">
-      <h2 class="ask-heading" id="ask-heading">Ask a company to help</h2>
+      <h{{ card.level }} class="ask-heading" id="ask-heading">Ask a company to help</h{{ card.level }}>
     </div>
   </div>
   <p class="ask-intro">Companies with business in a region have leverage. We do not accuse, we ask. A public, polite question from many voices is hard to ignore.</p>

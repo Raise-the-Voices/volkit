@@ -46,7 +46,7 @@ def test_the_section_is_a_card_of_the_grid(client, started):
     body = client.get("/").content.decode()
     assert '<section class="card cases-section" data-card="cases"' in body
     assert '<h2 class="dash-band-title" id="band-cases-title">Cases that need a voice</h2>' in body
-    assert '<h2 class="cases-heading" id="cases-heading">Cases that need a voice</h2>' not in body
+    assert 'id="cases-heading"' not in body
 
 
 @override_settings(VOLKIT_CASES_URL="https://cases.example")

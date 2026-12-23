@@ -53,7 +53,12 @@ main.page { flex: 1 0 auto; }
 .card > * + * { margin-top: var(--theme-space-12); }
 /* the card's heading: the title, and the count a card puts beside it */
 .card-header { display: flex; align-items: baseline; gap: var(--theme-space-8); }
-.card-title { font: var(--theme-weight-bold) var(--theme-size-card-title)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-tight); }
+/* Two roles, two sizes: a band's name is a section's heading (.dash-band-title), and
+   every card's title is this one. */
+.card-title, .cert-heading, .cases-heading, .team-heading, .amplify-card-title, .ask-heading, .events-heading,
+.activity-heading, .activity-card-title, .projects-heading { margin: 0; font: var(--theme-weight-bold) var(--theme-size-card-title)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-tight); }
+/* The feed's own page is one section, and its columns are the cards. */
+.activity-all .activity-heading { font-size: var(--theme-size-section); }
 /* An eyebrow: the small label that says what a card is about. A card's own file
    says which of its titles is one. */
 .eyebrow { font: var(--theme-weight-bold) var(--theme-size-label)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-eyebrow); text-transform: uppercase; color: var(--theme-muted); }
@@ -449,7 +454,6 @@ volkit-do-this-next { display: grid; gap: var(--theme-space-8); }
    here is the card's own. */
 .amplify-inner-head { display: flex; align-items: center; gap: var(--theme-space-16); flex-wrap: wrap; }
 .amplify-inner-head .amplify-add { margin-inline-start: auto; }
-.amplify-card-title, .events-heading { margin: 0; font: var(--theme-weight-bold) var(--theme-size-card-title)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-tight); }
 .amplify-count { margin-inline-start: var(--theme-space-8); font: var(--theme-weight-medium) var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); white-space: nowrap; }
 .amplify-note { margin: 0; font: var(--theme-size-label)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
 .amp-list { display: grid; margin: 0; padding: 0; list-style: none; }
@@ -531,14 +535,13 @@ volkit-share { display: contents; }
 /* The heading row: the card's name. Nothing else sits in it. */
 .ask-head { display: flex; align-items: baseline; gap: var(--theme-space-10); flex-wrap: wrap; }
 .ask-head-text { display: flex; align-items: baseline; gap: var(--theme-space-10); flex-wrap: wrap; }
-.ask-heading { margin: 0; font: var(--theme-weight-bold) var(--theme-size-section)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-tight); }
 .ask-intro { margin: 0; font: var(--theme-size-row)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink-2); }
 volkit-company-ask { display: grid; gap: var(--theme-space-12); }
 .ask-list { display: grid; margin: 0; padding: 0; list-style: none; gap: var(--theme-space-12); }
 /* One ask, in its own box: the company, the facts, the quote, the buttons. */
 .ask-item { display: grid; gap: var(--theme-space-12); padding: var(--theme-space-16); border: var(--theme-hairline) solid var(--theme-tan-hairline); border-radius: var(--theme-radius-card); }
 .ask-item > * { min-width: 0; }
-.ask-company { margin: 0; font: var(--theme-weight-bold) var(--theme-size-card-title)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-tight); }
+.ask-company { margin: 0; font: var(--theme-weight-bold) var(--theme-size-body)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-tight); }
 /* The facts: short labels, what the ask holds. */
 .ask-facts { display: flex; gap: var(--theme-space-8); flex-wrap: wrap; }
 .ask-fact { font: var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink-2); background: var(--theme-chip-ground); border-radius: var(--theme-radius-pill); padding: var(--theme-space-4) var(--theme-space-12); max-width: 100%; overflow-wrap: break-word; }
@@ -606,7 +609,6 @@ volkit-company-ask { display: grid; gap: var(--theme-space-12); }
 /* The heading row: the section's name, and the line under it. */
 .cert-head { display: flex; align-items: baseline; gap: var(--theme-space-10); flex-wrap: wrap; }
 .cert-head-text { display: flex; align-items: baseline; gap: var(--theme-space-10); flex-wrap: wrap; }
-.cert-heading { margin: 0; font: var(--theme-weight-bold) var(--theme-size-section)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-tight); }
 .cert-sub { font: var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
 /* The list of certificates, under the heading row. */
 volkit-certificates { display: grid; gap: var(--theme-space-8); }
@@ -650,7 +652,7 @@ volkit-certificates { display: grid; gap: var(--theme-space-8); }
 .cert-history-item .cert-link { margin-top: 0; }
 /* What the certificate is, what it means, and when it was earned. */
 .cert-body { display: grid; gap: var(--theme-space-4); }
-.cert-name { font: var(--theme-weight-bold) var(--theme-size-card-title)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-tight); }
+.cert-name { font: var(--theme-weight-bold) var(--theme-size-body)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-tight); }
 .cert-note { font: var(--theme-size-body)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
 .cert-when { font: var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
 /* How far along the certificate is: a bar, and the count behind it. */
@@ -681,7 +683,6 @@ volkit-certificates { display: grid; gap: var(--theme-space-8); }
 .cases-grip:empty, dashboard-grid.bg-static .cases-grip { display: none; }
 .cases-head { display: flex; align-items: baseline; gap: var(--theme-space-10); flex-wrap: wrap; }
 .cases-head-text { display: flex; align-items: baseline; gap: var(--theme-space-10); flex-wrap: wrap; }
-.cases-heading { margin: 0; font: var(--theme-weight-bold) var(--theme-size-section)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-tight); }
 .cases-sub { font: var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
 /* The list, under the heading row. */
 /* align-content: the list and the pager stay together at the top of the card when
@@ -851,7 +852,6 @@ volkit-team { display: grid; gap: var(--theme-space-12); }
    caption. */
 .team-head { display: flex; align-items: baseline; gap: var(--theme-space-10); flex-wrap: wrap; }
 .team-head-text { display: flex; align-items: baseline; gap: var(--theme-space-10); flex-wrap: wrap; }
-.team-heading { margin: 0; font: var(--theme-weight-bold) var(--theme-size-section)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-tight); }
 .team-sub { font: var(--theme-size-body)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
 .team-list { display: grid; margin: 0; padding: 0; list-style: none; }
 /* One person on one line: the letters on a badge, the name, and the role at the
@@ -866,7 +866,7 @@ volkit-team { display: grid; gap: var(--theme-space-12); }
 .team-badge-sb { background: var(--theme-team-sb); }
 /* The person who is reading the card carries "You" on their badge. */
 .team-badge-you { background: var(--theme-team-you); font-size: var(--theme-size-label); }
-.team-name { flex: 1; font: var(--theme-weight-bold) var(--theme-size-card-title)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink); }
+.team-name { flex: 1; font: var(--theme-weight-bold) var(--theme-size-body)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink); }
 .team-role { font: var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); text-align: end; }
 /* The button that opens the rest of the list, and closes it again: the same
    quiet look as the other text buttons, on a line of its own under the list. */
@@ -922,7 +922,6 @@ volkit-team { display: grid; gap: var(--theme-space-12); }
 .activity-news, .activity-mine, .activity-all { min-width: 0; }
 .activity-head { display: flex; align-items: center; justify-content: space-between; gap: var(--theme-space-16); flex-wrap: wrap; }
 .activity-head-text { display: flex; align-items: baseline; gap: var(--theme-space-10); flex-wrap: wrap; }
-.activity-heading { margin: 0; font: var(--theme-weight-bold) var(--theme-size-section)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-tight); }
 .activity-sub { font: var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
 /* The columns inside the card: the news, and the person's own activity. One
    card of the grid holds one column, so it takes the card's whole width; the
@@ -937,7 +936,6 @@ volkit-team { display: grid; gap: var(--theme-space-12); }
 /* A column with nothing to show goes away: the heading, the list and the link
    under it. `display: grid` would lose to `hidden` on its own. */
 .activity-card[hidden] { display: none; }
-.activity-card-title { margin: 0; font: var(--theme-weight-bold) var(--theme-size-card-title)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-tight); }
 /* A group of entries: today's, this week's, earlier. */
 /* The line under a column's title: what the column holds. */
 .activity-card-sub { font: var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); font-weight: var(--theme-weight-regular); }
@@ -1162,7 +1160,6 @@ a.act-title:hover { text-decoration: underline; }
 
 /* The "Active projects" card: a short list, each a link and a note. */
 .projects-head { display: flex; align-items: baseline; gap: var(--theme-space-10); flex-wrap: wrap; }
-.projects-heading { margin: 0; font: var(--theme-weight-bold) var(--theme-size-section)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-tight); }
 .projects-sub { font: var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
 .source-note { margin: 0; font: var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
 .act-problem { margin: 0; font: var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }

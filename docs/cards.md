@@ -640,6 +640,13 @@ saved arrangement overrides that. A card may also say where it sits with `x` and
 then that is where it goes. On a narrow screen the grid is one column, and the cards come
 in the order of the columns: the column on the left from the top, then the one beside it.
 
+The headings go down one level at a time: the page's name is the `h1`, a band's name an `h2`, and
+a card's title an `h3` inside a band and an `h2` on its own (`card.level`, set in `cards.py`; a
+card's file writes `<h{{ card.level }}>`). What is grouped inside a card is one level further down.
+There is one size for each role: a band's name is `--theme-size-section`, every card's title
+`--theme-size-card-title` (one rule, at `.card-title` in `dashboard.css`), and the name of a thing
+in a card `--theme-size-body`, or `--theme-size-task-title` for a task.
+
 Above the two areas is the page's heading row (`dashboard.css`: `.dash-head`): the
 dashboard's name on the left and the grid's own controls on the right, in one row, and on
 a narrow screen the controls wrap to a row of their own, still at the right. The page

@@ -16,7 +16,7 @@ The card is always on the page: with nothing to show it says so in one quiet lin
   {% else %}
   <div class="cases-head">
     <div class="cases-head-text">
-      <h2 class="cases-heading" id="cases-heading">Cases that need a voice</h2>
+      <h{{ card.level }} class="cases-heading" id="cases-heading">Cases that need a voice</h{{ card.level }}>
       <span class="cases-sub">from the cases database</span>
     </div>
   </div>

@@ -7,7 +7,7 @@ The card is always on the page: with nothing to show it says so in one quiet lin
 {% endcomment %}
 <section class="card projects-section" data-card="{{ card.id }}" data-w="{{ card.w }}" aria-labelledby="projects-heading">
   <div class="projects-head">
-    <h2 class="projects-heading" id="projects-heading">Active projects</h2>
+    <h{{ card.level }} class="projects-heading" id="projects-heading">Active projects</h{{ card.level }}>
     <span class="projects-sub">where the open work is</span>
   </div>
   {% if active_projects %}
