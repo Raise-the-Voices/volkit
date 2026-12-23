@@ -646,6 +646,12 @@ a narrow screen the controls wrap to a row of their own, still at the right. The
 marks the place for them with `data-grid-tools`, and the grid puts its row of controls
 there when it finds one; without a place they stay at the top of the grid.
 
+The cards line up with the page: the first card starts at the top of the sidebar and the last
+column ends where the heading row ends. GridStack leaves half a gap around each card, so
+`dashboard.css` lets the grid out by that half, read from the grid's own `--gs-item-margin-*`;
+one column and one card at a time take no such room. Beside the rail the grid keeps the length
+of a band's tick (`--theme-space-10`) at its left.
+
 Getting started (`volkit.js` and `volkit.css`) is a list to read on the dashboard
 (`data-mode="reference"`): each step carries a mark, a tick when it is done and an open ring
 when it is not, with "Done:" or "To do:" for a screen reader; the mark is not a control. On a

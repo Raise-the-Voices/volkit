@@ -156,8 +156,8 @@ main.page { flex: 1 0 auto; }
    (demos.linkedtrust.us/i/rtv-volunteer-dash/). Below the width where the grid
    needs the whole page to hold its twelve columns, the sidebar sits above it.
    The rail stands in the gap between them: a narrow column of its own, so the
-   line is beside the content and never inside it. The content follows the rail
-   at once: the room between them is the tick at each band's head, not a gap. */
+   line is beside the content and never inside it. The room between the rail and
+   the content is the tick at each band's head. */
 .dash-cols { display: grid; grid-template-columns: auto var(--theme-shape-tree-stem) minmax(0, 1fr); gap: 0; align-items: start; }
 .dash-side { position: sticky; top: var(--theme-space-16); margin-inline-end: var(--theme-space-12); display: grid; gap: var(--theme-space-12); }
 /* The row for the people who help run the site, above the page's heading: what
@@ -168,10 +168,19 @@ main.page { flex: 1 0 auto; }
 .admin-strip-link { font-weight: var(--theme-weight-medium); color: var(--theme-accent-deep); text-decoration: none; }
 .admin-strip-link:hover { text-decoration: underline; }
 .admin-strip-link:focus-visible { outline: var(--theme-focus-ring) solid var(--theme-accent); outline-offset: var(--theme-focus-ring); border-radius: var(--theme-radius-mark); }
+/* The grid leaves half a gap around every card, and that half would push the outer
+   cards in from the page's own edges. The grid is let out by the same half, in the
+   amounts it uses itself, so its first card starts at the top of the sidebar and
+   its edges are the page's. In one column, and with one card on show, the cards take
+   no such room and there is nothing to give back. */
+.dash-cols > dashboard-grid:not(.bg-narrow, .bg-one) > .grid-stack { margin: calc(var(--gs-item-margin-top, 0px) * -1) calc(var(--gs-item-margin-right, 0px) * -1) calc(var(--gs-item-margin-bottom, 0px) * -1) calc(var(--gs-item-margin-left, 0px) * -1); }
+/* The room between the rail and the cards: the length of the tick at a band's head. */
+.dash-cols > dashboard-grid, .dash-boot-main { margin-inline-start: var(--theme-space-10); }
 /* The heading row: the page's name on the left, the grid's own controls on the
    right, above both columns. On a narrow screen the controls wrap to a row of
-   their own, still at the right. */
-.dash-head { grid-column: 1 / -1; display: flex; align-items: baseline; justify-content: space-between; gap: var(--theme-space-16); flex-wrap: wrap; margin: var(--theme-space-16) 0 0; }
+   their own, still at the right. The row stays above the grid, whose first cards
+   leave their half gap under it, so a control is pressed on its whole height. */
+.dash-head { position: relative; z-index: 20; grid-column: 1 / -1; display: flex; align-items: baseline; justify-content: space-between; gap: var(--theme-space-16); flex-wrap: wrap; margin: var(--theme-space-16) 0 0; }
 .dash-tools { display: flex; align-items: baseline; gap: var(--theme-space-16); flex-wrap: wrap; margin-inline-start: auto; min-width: 0; }
 .dash-tools .bg-tools { padding: 0; }
 .dash-side .card { width: var(--theme-width-side); }
@@ -243,11 +252,12 @@ main.page { flex: 1 0 auto; }
   .dash-cols { grid-template-columns: minmax(0, 1fr); }
   /* Stacked, the sidebar has nothing beside it: the space kept for the grid
      goes, so its card is as wide as the cards under it. */
-  .dash-side { position: static; margin-inline-end: 0; }
+  .dash-side { position: static; margin-inline-end: 0; margin-bottom: var(--theme-space-20); }
   .dash-side .card { width: auto; }
   /* The rail has no column of its own on a narrow screen: it is gone, and
      the bands are read one under another. */
   .dash-rail { display: none; }
+  .dash-cols > dashboard-grid, .dash-boot-main { margin-inline-start: 0; }
 }
 /* The "Do this next" card: the tasks a volunteer can pick up, what each one takes,
    and what it earns. It is a card of the grid, at the left of the main column,
@@ -1207,7 +1217,7 @@ site-nav { display: block; min-height: var(--theme-height-bar); }
   .dash-cols:not(:has(> dashboard-grid[data-state="pending"])) .dash-side > .card:nth-child(n+4) { animation-delay: calc(var(--theme-stagger) * 3); }
 }
 .dash-boot-side { width: var(--theme-width-side); margin-inline-end: var(--theme-space-12); display: grid; gap: var(--theme-space-12); align-content: start; }
-.dash-boot-main { grid-column: 3; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--theme-space-10); align-content: start; }
+.dash-boot-main { grid-column: 3; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--theme-space-20); align-content: start; }
 .dash-boot-main > :nth-child(1) { grid-column: span 7; }
 .dash-boot-main > :nth-child(2) { grid-column: span 5; }
 .dash-boot-main > :nth-child(n+3) { grid-column: 1 / -1; }
@@ -1221,10 +1231,13 @@ site-nav { display: block; min-height: var(--theme-height-bar); }
 .dash-boot-card .vk-bar:nth-child(6) { width: 80%; }
 @media (max-width: 1100px) {
   .dash-boot { grid-template-columns: minmax(0, 1fr); }
-  .dash-boot-side { width: auto; margin-inline-end: 0; margin-bottom: var(--theme-space-12); }
+  .dash-boot-side { width: auto; margin-inline-end: 0; margin-bottom: var(--theme-space-20); }
   .dash-boot-main { grid-column: 1; }
 }
 @media (max-width: 760px) {
+  /* One column: the cards stand as far apart as the grid sets them there. */
+  .dash-side, .dash-boot-side { margin-bottom: var(--theme-space-12); }
+  .dash-boot-main { row-gap: var(--theme-space-12); }
   .dash-boot-main > :nth-child(n) { grid-column: 1 / -1; }
 }
 @media (prefers-reduced-motion: reduce) {

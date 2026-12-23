@@ -45,6 +45,8 @@ def var_calls(text):
             continue
         end_of_last = close
         body = text[match.end():close]
+        if body.startswith("--gs-"):
+            continue  # GridStack's own facts, which it writes on the grid: not a token of the theme
         depth = 0
         for i, char in enumerate(body):
             if char == "(":
