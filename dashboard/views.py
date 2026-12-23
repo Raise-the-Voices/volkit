@@ -7,6 +7,9 @@ from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.contrib.auth.views import redirect_to_login
 from django.core.exceptions import PermissionDenied
+from django.core.paginator import Paginator
+from django.db.models import Case, IntegerField, Value, When
+from django.db.models.functions import Coalesce
 from django.http import Http404, HttpResponseNotAllowed
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -210,6 +213,10 @@ def task_page(request, pk):
     })
 
 
+# How many rows a staff list shows on one page.
+STAFF_PAGE_SIZE = 50
+
+
 def completions_page(request):
     """What the staff can see: the tasks that have been done, and who did them.
 
@@ -222,11 +229,13 @@ def completions_page(request):
         raise PermissionDenied
     claims = (TaskClaim.objects.filter(completed_at__isnull=False)
               .select_related("user", "task")
-              .order_by("-completed_at"))
+              .order_by("-completed_at", "-pk"))
+    page = Paginator(claims, STAFF_PAGE_SIZE).get_page(request.GET.get("page"))
     # The name of the person who did each task, as this app calls a person.
-    rows = [{"claim": claim, "who": name_of(claim.user)} for claim in claims]
+    rows = [{"claim": claim, "who": name_of(claim.user)} for claim in page]
     return render(request, "dashboard/completions.html", {
         "rows": rows,
+        "page_obj": page,
     })
 
 
@@ -241,7 +250,15 @@ def certificate_requests_page(request):
         return redirect_to_login(request.get_full_path(), "/auth/login/")
     if not request.user.is_staff:
         raise PermissionDenied
-    asked = list(CertificateRequest.objects.select_related("user", "certificate", "issued_by"))
+    # What waits comes first, then the rejected, then the issued, so nothing that waits
+    # is behind them on a later page. Each kind is newest first.
+    page = Paginator(
+        CertificateRequest.objects.select_related("user", "certificate", "issued_by").order_by(
+            Case(When(issued_at__isnull=False, then=Value(2)), When(rejected_at__isnull=False, then=Value(1)),
+                 default=Value(0), output_field=IntegerField()),
+            Coalesce("issued_at", "rejected_at", "requested_at").desc(), "-pk"),
+        STAFF_PAGE_SIZE).get_page(request.GET.get("page"))
+    asked = list(page)
     finished = {}
     claims = (TaskClaim.objects
               .filter(completed_at__isnull=False, user__in={a.user_id for a in asked},
@@ -269,11 +286,10 @@ def certificate_requests_page(request):
             for a in asked]
     return render(request, "dashboard/certificate_requests.html", {
         "open": [r for r in rows if not r["request"].issued_at and not r["request"].rejected_at],
-        "rejected": sorted((r for r in rows if r["request"].rejected_at),
-                           key=lambda r: r["request"].rejected_at, reverse=True),
+        "rejected": [r for r in rows if r["request"].rejected_at],
         "reason_max": CERT_REASON_MAX,
-        "issued": sorted((r for r in rows if r["request"].issued_at),
-                         key=lambda r: r["request"].issued_at, reverse=True),
+        "issued": [r for r in rows if r["request"].issued_at],
+        "page_obj": page,
         "link_max": CERT_LINK_MAX,
         "linkedtrust": linkedtrust.on(),
     })
@@ -294,7 +310,10 @@ def completion_delete(request, pk):
         return HttpResponseNotAllowed(["POST"])
     claim = get_object_or_404(TaskClaim, pk=pk)
     Task.objects.filter(pk=claim.task_id).update(active=False)
-    return redirect("task-completions")
+    # Back to the page of the list the press was on.
+    page = request.GET.get("page", "")
+    back = reverse("task-completions")
+    return redirect(f"{back}?page={page}" if page.isdecimal() and page.isascii() else back)
 
 
 def people_page(request):
