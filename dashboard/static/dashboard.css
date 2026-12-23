@@ -453,7 +453,8 @@ volkit-do-this-next { display: grid; gap: var(--theme-space-8); }
    button at the other end. The band heading is on the rail above, so the title
    here is the card's own. */
 .amplify-inner-head { display: flex; align-items: center; gap: var(--theme-space-16); flex-wrap: wrap; }
-.amplify-inner-head .amplify-add { margin-inline-start: auto; }
+/* The button stands at the row's end, after the controls the grid adds to the heading. */
+.amplify-inner-head .amplify-add { order: 1; margin-inline-start: auto; }
 .amplify-count { margin-inline-start: var(--theme-space-8); font: var(--theme-weight-medium) var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); white-space: nowrap; }
 .amplify-note { margin: 0; font: var(--theme-size-label)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
 .amp-list { display: grid; margin: 0; padding: 0; list-style: none; }
