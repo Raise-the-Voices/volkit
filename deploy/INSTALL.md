@@ -88,6 +88,12 @@ Both go in `/opt/volkit/vars.yml`, and the next deploy applies them. Empty turns
   `"300"`; after a week with no trouble, `"31536000"`. A browser keeps the rule that long, whatever
   is changed here later.
 
+## nginx
+
+The deploy writes this app's site only, `/etc/nginx/sites-available/volkit`, once the new version is
+running. When the file changed it asks `nginx -t` before the reload. If nginx refuses, the file that
+was there is put back, the deploy fails with nginx's own words, and every site stays up.
+
 ## Going back
 
 Before it migrates, the deploy copies the database to `/opt/volkit/backups/` (the last ten are kept).
