@@ -24,7 +24,8 @@ from .models import (BoardClaim, CERT_LINK_MAX, CERT_REASON_MAX, LEVEL_LABELS, A
 from .net import url_host, url_origin
 from .expiry import held_until, release_expired
 from .onboarding import onboarding
-from .people import BATCH_LIMIT, EXACT_EMAIL, add_person, board_on, crm_on, handoff_message, parse_emails
+from .people import (BATCH_LIMIT, EXACT_EMAIL, PAGE_BUDGET, Batch, add_person, board_on, crm_on,
+                     handoff_message, parse_emails)
 from .session import name_of
 from .board import board_down
 from .tasks import board_is_on, board_url, open_to_all, past_due, standing, step_link
@@ -306,7 +307,7 @@ def people_page(request):
         return redirect_to_login(request.get_full_path(), "/auth/login/")
     if not request.user.is_staff:
         raise PermissionDenied
-    results, rejected, over, typed = [], [], [], ""
+    results, rejected, over, waiting, typed, admin = [], [], [], [], "", False
     if request.method == "POST":
         typed = request.POST.get("emails", "")
         admin = request.POST.get("admin") == "on"
@@ -314,8 +315,16 @@ def people_page(request):
         if admin and not request.user.is_superuser:
             raise PermissionDenied
         emails, rejected, over = parse_emails(typed)
-        results = [{"email": e, "steps": add_person(e, admin=admin)} for e in emails]
-        if not rejected and not over:
+        batch = Batch(PAGE_BUDGET)
+        for n, email in enumerate(emails):
+            if batch.over():
+                waiting = emails[n:]
+                break
+            results.append({"email": email, "steps": add_person(email, admin=admin, batch=batch)})
+        if waiting:
+            # Only who is left, so pressing Add again carries on from there.
+            typed = "\n".join(waiting + over + rejected)
+        elif not rejected and not over:
             typed = ""
     start = settings.VOLKIT_PUBLIC_URL or request.build_absolute_uri("/").rstrip("/")
     for r in results:
@@ -325,6 +334,9 @@ def people_page(request):
                         if r["steps"][0].ok else "")
     return render(request, "dashboard/people.html", {
         "results": results, "rejected": rejected, "over": over, "typed": typed,
+        "waiting": waiting,
+        # The addresses still in the box were to be admins, so the box is still ticked.
+        "admin_ticked": admin and bool(typed),
         "start_url": start + "/",
         "batch_limit": BATCH_LIMIT,
         "exact_email": EXACT_EMAIL,

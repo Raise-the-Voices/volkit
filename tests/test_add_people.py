@@ -27,7 +27,7 @@ class FakeCRM:
     def __init__(self):
         self.created = []
 
-    def __call__(self, service, method, *args):
+    def __call__(self, service, method, *args, **kw):
         if method == "authenticate":
             return 7
         model, meth, a = args[3], args[4], args[5]
@@ -47,7 +47,7 @@ class FakeBoard:
     def __init__(self):
         self.sent = []
 
-    def __call__(self, method, path, payload=None):
+    def __call__(self, method, path, payload=None, **kw):
         self.sent.append((method, path, payload))
         if path.startswith("/api/v1/projects/by_slug"):
             return {"id": 6}
@@ -146,3 +146,11 @@ def test_a_place_that_fails_says_so(db, places, monkeypatch):
         call_command("add_people", "v@example.org", stdout=StringIO(), stderr=StringIO())
     # The account was still made: one place down is not the whole add.
     assert get_user_model().objects.filter(email="v@example.org").exists()
+
+
+def test_the_command_asks_once_what_is_the_same_for_everyone(db, places, monkeypatch):
+    board = FakeBoard()
+    monkeypatch.setattr(people, "_rpc", FakeCRM())
+    monkeypatch.setattr(people, "_taiga", board)
+    run("a@example.org", "b@example.org")
+    assert [s[0] for s in board.sent] == ["GET", "GET", "GET", "POST", "POST"]

@@ -357,6 +357,11 @@ shows an **Add people** link to it for editors. A place whose settings are unset
 skipped; a place that is down is named on the page and the others still happen. Adding the
 same email again changes nothing that is already right. Up to 50 addresses at a time.
 
+One press takes at most about 20 seconds. When the CRM or the board is slow and there is no time
+for everyone, the page says how many people are not added yet and leaves exactly their addresses
+in the box: press **Add** again. A place that is down is waited for once, and every person's line
+says it failed there.
+
 Emails in `VOLKIT_ADMIN_EMAILS` are admins here from their first sign-in. From a shell on the
 server: `manage.py add_people a@example.org --admin`. The command also takes `--dry-run`
 (say what would happen, change nothing), `--no-crm` and `--no-board`.
