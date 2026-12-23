@@ -126,7 +126,9 @@ else:
 LOGGING = {
     "version": 1,
     "disable_existing_loggers": False,
-    "handlers": {"console": {"class": "logging.StreamHandler"}},
+    # No line in the log holds an email address (dashboard/logtext.py).
+    "formatters": {"no_email": {"()": "dashboard.logtext.NoEmailFormatter"}},
+    "handlers": {"console": {"class": "logging.StreamHandler", "formatter": "no_email"}},
     "root": {"handlers": ["console"], "level": "WARNING"},
     "loggers": {"django": {"handlers": ["console"], "level": "WARNING", "propagate": False}},
 }

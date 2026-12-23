@@ -25,6 +25,7 @@ import urllib.request
 from django.conf import settings
 from django.utils import timezone
 
+from .logtext import without_emails
 from .models import LEVEL_LABELS, Identity
 
 log = logging.getLogger(__name__)
@@ -139,7 +140,7 @@ def _call(method, path, payload=None, signed=False):
         if status < 300:
             log.warning("LinkedTrust %s %s answered %s with text that is not JSON", method, path, status)
     if status >= 400:
-        log.warning("LinkedTrust %s %s answered %s: %s", method, path, status, _cut(raw.decode(errors="replace")))
+        log.warning("LinkedTrust %s %s answered %s: %s", method, path, status, _cut(without_emails(raw.decode(errors="replace"))))
     return status, parsed
 
 
