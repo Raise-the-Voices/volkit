@@ -470,6 +470,10 @@ a column for each part, so the days stand at the same edge down the column; in a
 one it is three lines: the name, the status and where the case is, and the days with the
 action. The card, not the window, decides which.
 
+The band's name is above the card, so the card has no title row. The grid's own controls (move,
+hide, the place to drag by) stand in the card's top edge, `.cases-grip`; on a touch screen, where
+they are always in sight, they keep a row.
+
 The list shows six cases at a time, whatever the cases app sends. Under it a row says
 "Previous", the range ("7–12 of 165") and "Next"; Previous is disabled on the first page
 and Next on the last. The pager is under the list, right under the last row, and the note

@@ -674,12 +674,19 @@ volkit-certificates { display: grid; gap: var(--theme-space-8); }
    middle column, under "Do this next". The mock's shape
    (demos.linkedtrust.us/i/rtv-volunteer-dash/). Colours and the type come from
    embed/theme.css. */
-.cases-section { display: grid; gap: var(--theme-space-12); container-type: inline-size; container-name: cases; }
+.cases-section { position: relative; display: grid; gap: var(--theme-space-12); container-type: inline-size; container-name: cases; }
 /* The card's own rhythm of margins is replaced by the section's gap. */
 .card.cases-section > * + * { margin-top: 0; }
 /* The heading row: the section's name, and the line under it. */
 /* The row a card with no heading of its own gives the grid's controls. */
 .cases-grip { display: flex; justify-content: flex-end; min-height: var(--theme-space-16); }
+/* With a pointer the controls are out of sight until the card is hovered, and a row
+   for them would be an empty gap: they stand in the card's own top edge, across its
+   whole width, so there is still a place to drag it by. A touch screen always shows
+   them, so there the row stays. */
+@media (hover: hover) and (pointer: fine) {
+  .cases-grip { position: absolute; inset: 0 0 auto; align-items: center; height: var(--theme-space-20); min-height: 0; padding: 0 var(--theme-space-12); }
+}
 .cases-grip:empty, dashboard-grid.bg-static .cases-grip { display: none; }
 .cases-head { display: flex; align-items: baseline; gap: var(--theme-space-10); flex-wrap: wrap; }
 .cases-head-text { display: flex; align-items: baseline; gap: var(--theme-space-10); flex-wrap: wrap; }
