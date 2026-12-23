@@ -18,8 +18,9 @@ that and nothing else:
 sudo install -m 0755 /opt/volkit-src/deploy/update-volkit.sh /usr/local/sbin/update-volkit
 ```
 
-Each run puts the repo's copy back over the installed one, so the script on the
-server and the script in the repo are the same script.
+The playbook puts the repo's copy there on every deploy, so the script on the
+server and the script in the repo are the same script. A change to it is used from
+the next deploy on.
 
 The script deploys the commit it is given:
 

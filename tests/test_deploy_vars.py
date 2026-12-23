@@ -92,3 +92,17 @@ def test_the_boards_tag_is_empty_in_every_file_that_names_it():
     assert re.search(r'^volkit_task_board_tag: ""$', (ANSIBLE / "example-vars.yml").read_text(), re.MULTILINE)
     env_example = (PLAYBOOK.parent.parent.parent / ".env.example").read_text()
     assert re.search(r"^VOLKIT_TASK_BOARD_TAG=$", env_example, re.MULTILINE)
+
+
+def tasks_of(text):
+    """The names of the playbook's tasks, in order, and each one's own lines."""
+    parts = re.split(r"^ +- name: (.+)$", text.split("\n  tasks:", 1)[1], flags=re.MULTILINE)
+    return dict(zip(parts[1::2], parts[2::2]))
+
+
+def test_the_playbook_installs_the_deploy_script():
+    """The installed copy cannot replace itself, so the playbook does it, before a step that may fail."""
+    tasks = tasks_of(PLAYBOOK.read_text())
+    assert "dest: /usr/local/sbin/update-volkit" in tasks["Deploy script"]
+    assert list(tasks).index("Deploy script") < list(tasks).index("Code")
+    assert (ANSIBLE / ".." / "update-volkit.sh").exists()

@@ -74,6 +74,12 @@
     - name: Service user
       user: {name: "{{ volkit_user }}", system: true, home: "{{ volkit_dir }}", shell: /usr/sbin/nologin}
 
+    # The script that runs this playbook. It is written here and not by the script
+    # itself, so a server whose installed copy is old gets the new one too. The file is
+    # replaced, not written into, so the copy that is running now is not disturbed.
+    - name: Deploy script
+      copy: {src: "{{ playbook_dir }}/../update-volkit.sh", dest: /usr/local/sbin/update-volkit, owner: root, group: root, mode: "0755"}
+
     - name: Code
       git: {repo: "{{ volkit_repo }}", dest: "{{ volkit_dir }}/app", version: "{{ volkit_version }}"}
       become_user: "{{ volkit_user }}"
