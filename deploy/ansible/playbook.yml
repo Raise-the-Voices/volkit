@@ -83,6 +83,10 @@
     - name: Deploy script
       copy: {src: "{{ playbook_dir }}/../update-volkit.sh", dest: /usr/local/sbin/update-volkit, owner: root, group: root, mode: "0755"}
 
+    # The deploy uses it before a migration, and the timer below every night.
+    - name: Backup script
+      copy: {src: "{{ playbook_dir }}/../backup-volkit.py", dest: /usr/local/sbin/volkit-backup, owner: root, group: root, mode: "0755"}
+
     # The files change under the running app, which goes on with the code it has loaded.
     # When a step fails the code, its packages and its static files are put back, so what is
     # on the disk is what is running, and a restart of the server does not start half a
@@ -127,11 +131,9 @@
           changed_when: false
 
         - name: Back up the database
-          shell: >-
-            pg_dump --format=custom --file="{{ volkit_dir }}/backups/$(date +%Y%m%d-%H%M%S).dump" "$DB_URL"
-            && ls -1t {{ volkit_dir }}/backups/*.dump | tail -n +11 | xargs -r rm --
+          command: "/usr/local/sbin/volkit-backup {{ volkit_dir }}/backups 10"
           become_user: "{{ volkit_user }}"
-          environment: {DB_URL: "{{ volkit_database_url_owner }}"}
+          environment: {VOLKIT_BACKUP_URL: "{{ volkit_database_url_owner }}"}
           when: "'No planned migration operations' not in volkit_plan.stdout"
           # The address holds the password: it is not printed.
           no_log: true
@@ -174,6 +176,15 @@
     - name: systemd unit
       template: {src: volkit.service.j2, dest: /etc/systemd/system/volkit.service}
 
+    - name: Nightly backup's database address
+      template: {src: backup.env.j2, dest: /etc/volkit-backup.env, owner: root, group: root, mode: "0600"}
+      # It holds the password: a run with --diff must not print it.
+      diff: false
+
+    - name: Nightly backup units
+      template: {src: "{{ item }}.j2", dest: "/etc/systemd/system/{{ item }}"}
+      loop: [volkit-backup.service, volkit-backup.timer]
+
     - name: nginx site
       template: {src: nginx.conf.j2, dest: /etc/nginx/sites-available/volkit}
       notify: reload nginx
@@ -186,6 +197,10 @@
     # the next one can find nothing left to change, and the app would keep the old code.
     - name: Running
       systemd: {name: volkit, enabled: true, state: restarted, daemon_reload: true}
+
+    # After the app: a timer that cannot start says so, and does not keep the new version down.
+    - name: Nightly backup
+      systemd: {name: volkit-backup.timer, enabled: true, state: started, daemon_reload: true}
 
   handlers:
     - name: reload nginx

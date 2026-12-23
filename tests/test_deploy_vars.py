@@ -155,3 +155,27 @@ def test_an_app_installed_under_home_is_not_hidden_from_itself():
         assert re.match(pattern, path)
     for path in ("/opt/volkit", "/srv/home/volkit", "/homes/volkit"):
         assert not re.match(pattern, path)
+
+
+def test_the_database_is_copied_every_night():
+    tasks = tasks_of(PLAYBOOK.read_text())
+    assert "dest: /usr/local/sbin/volkit-backup" in tasks["Backup script"]
+    assert "[volkit-backup.service, volkit-backup.timer]" in tasks["Nightly backup units"]
+    assert "name: volkit-backup.timer, enabled: true, state: started" in tasks["Nightly backup"]
+    # A timer that cannot start must not keep the new version down.
+    assert list(tasks).index("Running") < list(tasks).index("Nightly backup")
+    timer = (TEMPLATES / "volkit-backup.timer.j2").read_text()
+    assert "OnCalendar=*-*-* 03:10:00" in timer and "Persistent=true" in timer
+    service = (TEMPLATES / "volkit-backup.service.j2").read_text()
+    assert "/backups 14 nightly-\n" in service, "the nightly copies have a name of their own"
+
+
+def test_the_backups_never_put_the_database_password_in_the_open():
+    tasks = tasks_of(PLAYBOOK.read_text())
+    address = tasks["Nightly backup's database address"]
+    assert 'owner: root, group: root, mode: "0600"' in address and "diff: false" in address
+    deploy = tasks["Back up the database"]
+    # An address on the command line is read by anyone with ps.
+    assert "_url" not in re.search(r"command: (.+)", deploy).group(1)
+    assert "no_log: true" in deploy
+    assert "database_url" not in (TEMPLATES / "volkit-backup.service.j2").read_text()

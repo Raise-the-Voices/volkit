@@ -63,12 +63,26 @@ Not yours: "To do next" (Taiga) waits on baobab; cases stays a link. Framework p
 Done: a volunteer signs in at the hostname, registry pushed, URL on its own line in your last reply.
 ```
 
+## The nightly backup
+
+`volkit-backup.timer` copies the database every night to `/opt/volkit/backups/nightly-<date>.dump`
+and keeps the last 14. The copies the deploy makes before a migration are counted apart, so neither
+kind deletes the other's. A run that fails leaves no file and deletes none.
+The copies stay on this server only: a copy somewhere else waits on the owner's decision.
+
+```
+systemctl list-timers volkit-backup.timer    # when it runs next
+sudo systemctl start volkit-backup           # make one now
+journalctl -u volkit-backup                  # what it said
+```
+
 ## Going back
 
 Before it migrates, the deploy copies the database to `/opt/volkit/backups/` (the last ten are kept).
 `pg_dump` must be of the database server's version or newer: if the step fails, nothing was migrated.
 
 To go back to an earlier version: put the database back first, with the owner URL, then deploy the commit.
+A nightly copy is put back the same way.
 
 ```
 sudo pg_restore --clean --if-exists --no-owner --dbname="$OWNER_URL" /opt/volkit/backups/<file>.dump
