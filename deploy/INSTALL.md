@@ -22,6 +22,9 @@ The playbook puts the repo's copy there on every deploy, so the script on the
 server and the script in the repo are the same script. A change to it is used from
 the next deploy on.
 
+A deploy that fails before the restart puts the code back to the version that is
+running, and says which step stopped it. It does not put the database back.
+
 The script deploys the commit it is given:
 
 ```

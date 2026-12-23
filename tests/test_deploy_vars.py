@@ -106,3 +106,19 @@ def test_the_playbook_installs_the_deploy_script():
     assert "dest: /usr/local/sbin/update-volkit" in tasks["Deploy script"]
     assert list(tasks).index("Deploy script") < list(tasks).index("Code")
     assert (ANSIBLE / ".." / "update-volkit.sh").exists()
+
+
+def test_the_app_is_restarted_on_every_deploy():
+    """A restart asked for by a change is lost when a later step fails, and the
+    next deploy finds nothing changed: the restart depends on no change."""
+    text = PLAYBOOK.read_text()
+    assert "state: restarted" in tasks_of(text)["Running"]
+    assert "restart volkit" not in text
+
+
+def test_a_failed_deploy_puts_the_code_back():
+    text = PLAYBOOK.read_text()
+    block, rescue = text.split("\n      rescue:\n", 1)
+    assert "- name: Migrate\n" in block and "- name: Collect static, seed\n" in block
+    assert 'git reset --hard "{{ volkit_code.before }}"' in rescue
+    assert "fail:" in tasks_of(text)["Say what failed"], "a failed deploy must not look like a good one"
