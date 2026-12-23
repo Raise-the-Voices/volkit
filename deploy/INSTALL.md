@@ -76,6 +76,18 @@ sudo systemctl start volkit-backup           # make one now
 journalctl -u volkit-backup                  # what it said
 ```
 
+## Two settings that are off until someone checks
+
+Both go in `/opt/volkit/vars.yml`, and the next deploy applies them. Empty turns them off again.
+
+- **The shared cache** (`volkit_redis_url: redis://127.0.0.1:6379/1`). First: `redis-cli ping` says
+  `PONG`, `systemctl is-enabled redis-server` says `enabled`, and `redis-cli -n 1 dbsize` says `0`
+  (another app may use that number: take a free one). While it is set and Redis is down, pages fail.
+- **HTTPS only** (`volkit_hsts_seconds`). First: `curl -sI http://<volkit_host>/` answers with a
+  redirect to `https://`, and `curl -sI https://<volkit_host>/` with no certificate error. Start with
+  `"300"`; after a week with no trouble, `"31536000"`. A browser keeps the rule that long, whatever
+  is changed here later.
+
 ## Going back
 
 Before it migrates, the deploy copies the database to `/opt/volkit/backups/` (the last ten are kept).

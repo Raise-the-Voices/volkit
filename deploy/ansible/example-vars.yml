@@ -57,5 +57,7 @@ volkit_task_board_token: ""
 volkit_linkedtrust_client_id: ""
 volkit_linkedtrust_client_secret: ""
 volkit_linkedtrust_url: ""
+# HTTPS only (HSTS), in seconds. Empty: off. INSTALL.md says what to check before it is set.
+volkit_hsts_seconds: ""
 # Empty = deploy/seed.json in the repo (the nav places). Set it to override them.
 volkit_seed: {}
