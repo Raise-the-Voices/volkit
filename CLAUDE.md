@@ -903,3 +903,7 @@ of 6", Back, Next, Skip). It opens by itself once; `OnboardingState.tour_seen_at
 come back on another visit or device. Finishing, skipping and "Not now" all count as seen; the button
 always opens it. A step names a card by its `data-card` id, and a card that is hidden or not on the page
 is left out of the walk and the count. A test holds the ids to `dashboards/home.json`.
+
+The walk ends where the work starts. With "Do this next" on the page and not hidden, the last
+step's button is "Take your first task": it finishes the tour as "Done" does, then brings that card into
+view and gives it the keyboard (no glide when less motion is asked for). Without that card it is "Done".

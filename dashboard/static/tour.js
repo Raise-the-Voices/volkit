@@ -5,6 +5,10 @@
 // seen it (`/api/me/tour/`), so a second device or a second visit does not
 // open it again. Finishing it and skipping it both count as seen.
 //
+// The walk ends where the work starts: with "Do this next" on the page, the
+// last step's button is "Take your first task", and it leaves the person at
+// that card. Without that card it is "Done", and the page is left as it was.
+//
 // A step points at a card by its `data-card` id. A card that is not on the page
 // (it hid itself because it had nothing to show, or the person put it away) is
 // left out of the walk, so the tour never points at an empty place and the
@@ -28,6 +32,9 @@
   // itself. A card that has not answered yet is not on the page, and the tour
   // would leave it out.
   var SETTLE_MS = 1500;
+
+  // The card the walk ends at: where a volunteer takes a task.
+  var FIRST_TASK = 'do-this-next';
 
   // The walk, in the order a person reads the page.
   var STEPS = [
@@ -82,6 +89,11 @@
   // The steps whose cards are on the page now.
   function plan() {
     return STEPS.filter(function (step) { return shown(cardOf(step.card)); });
+  }
+
+  // Has the reader asked for less motion? Then nothing glides.
+  function still() {
+    return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   }
 
   function add(parent, children) {
@@ -169,8 +181,15 @@
         body.textContent = step.body;
         var back = button('Back', 'btn team-quiet tour-back', function () { host.show(index - 1); });
         if (index === 0) back.disabled = true;
-        var next = button(index === last ? 'Done' : 'Next', 'btn tour-next', function () {
-          if (index === last) host.finish(); else host.show(index + 1);
+        // The last step ends at the card where a task is taken, when it is on
+        // the page; it is asked for now, so a card put away mid-walk is not
+        // promised.
+        var task = index === last && shown(cardOf(FIRST_TASK)) ? cardOf(FIRST_TASK) : null;
+        var label = index !== last ? 'Next' : task ? 'Take your first task' : 'Done';
+        var next = button(label, 'btn tour-next', function () {
+          if (index !== last) return host.show(index + 1);
+          host.finish();
+          if (task) host.land(task);
         });
         focus = next;
         add(row, [button('Skip tour', 'btn team-quiet tour-skip', function () { host.finish(); }), back, next]);
@@ -190,9 +209,19 @@
       if (!card) return;
       card.classList.add('tour-on');
       if (typeof card.scrollIntoView === 'function') {
-        var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        card.scrollIntoView({ block: 'start', behavior: still ? 'auto' : 'smooth' });
+        card.scrollIntoView({ block: 'start', behavior: still() ? 'auto' : 'smooth' });
       }
+    }
+
+    // The walk is over and the person is put at a card: it comes into view and
+    // takes the keyboard, the way the page's skip link puts them at the content.
+    // A card is not a control, so it is given a place focus can land on.
+    land(card) {
+      if (!card.hasAttribute('tabindex')) card.setAttribute('tabindex', '-1');
+      if (typeof card.scrollIntoView === 'function') {
+        card.scrollIntoView({ block: 'start', behavior: still() ? 'auto' : 'smooth' });
+      }
+      card.focus({ preventScroll: true });
     }
 
     onKey(event) {

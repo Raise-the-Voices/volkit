@@ -116,3 +116,49 @@ test('a step scrolls without motion when less of it is asked for', async () => {
   host.children[0].click();
   assert.deepEqual(asked, ['auto']);
 });
+
+test('the walk ends at the first task when that card is on the page', async () => {
+  const { host, body, nodes, posted } = await mount({
+    seen: true, cards: ['getting-started', 'do-this-next'] });
+  const asked = [];
+  nodes['do-this-next'].scrollIntoView = (how) => asked.push(how.behavior);
+  host.children[0].click();
+  body.children[0].querySelector('.tour-next').click();
+  const last = body.children[0].querySelector('.tour-next');
+  assert.equal(text(last), 'Take your first task');
+  asked.length = 0;
+  last.click();
+  await settle();
+  // It finishes as "Done" does: the panel goes, and it is written down once.
+  assert.equal(body.children.length, 0);
+  assert.deepEqual(posted, ['/api/me/tour/']);
+  // And the person is at the card: in view, and holding the keyboard.
+  const card = nodes['do-this-next'];
+  assert.deepEqual(asked, ['smooth']);
+  assert.equal(card.getAttribute('tabindex'), '-1');
+  assert.equal(card.focused, true);
+  assert.ok(!card.classList.contains('tour-on'));
+});
+
+test('the walk to the first task does not glide when less motion is asked for', async () => {
+  const { host, body, nodes, page } = await mount({ seen: true, cards: ['do-this-next'] });
+  const asked = [];
+  page.window.matchMedia = () => ({ matches: true });
+  host.children[0].click();
+  nodes['do-this-next'].scrollIntoView = (how) => asked.push(how.behavior);
+  body.children[0].querySelector('.tour-next').click();
+  assert.deepEqual(asked, ['auto']);
+});
+
+test('without the task card the last step is "Done" and nothing takes the keyboard', async () => {
+  const { host, body, nodes, posted } = await mount({
+    seen: true, cards: ['getting-started', 'do-this-next', 'cases'], gone: ['do-this-next'] });
+  host.children[0].click();
+  body.children[0].querySelector('.tour-next').click();
+  const last = body.children[0].querySelector('.tour-next');
+  assert.equal(text(last), 'Done');
+  last.click();
+  await settle();
+  assert.equal(posted.length, 1);
+  for (const id of Object.keys(nodes)) assert.ok(!nodes[id].focused, id);
+});
