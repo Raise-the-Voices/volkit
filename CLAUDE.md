@@ -716,13 +716,17 @@ grid with one script tag, and that URL is a published shape. It loads the parts 
 ES modules reached only through it; a part is not a published link.
 One part, one job: the element (`element.js`), the arrangement (`state.js`), the server
 (`api.js`), the controls (`toolbar.js`, `add-menu.js`, `tabs.js`), the card's heading
-(`card.js`), the watching (`watchers.js`), the DOM (`dom.js`), the styles (`styles.js`).
+(`card.js`), the line that says a card was hidden (`notice.js`), the watching (`watchers.js`), the DOM (`dom.js`), the styles (`styles.js`).
 A part that does two jobs is two parts. The door's comment lists them and is kept true.
 `grid/grid.css` sits beside the parts; the page links it. `styles.js` keeps a copy of the
 layout rules for a page that loads only the script; a test holds the copy to the stylesheet.
 The grid reads a person's arrangement and saves what the person did. It never rewrites it.
 Each card's heading also has a move button: its arrow keys move the card, saved the same way a drag is.
 A band card with no heading of its own gives its name in `data-title`.
+Hiding a card (×) is said: `notice.js` draws one quiet line at the foot of the window, a `role="status"`,
+that names the card and offers **Undo**; the first one also says where hidden cards wait ("Add a card").
+Undo puts the card back where it was and is saved as any change is. The line leaves by itself
+(`NOTICE_MS`), not from under a pointer or the keyboard, and when the person changes something else.
 
 ## The page coming in
 

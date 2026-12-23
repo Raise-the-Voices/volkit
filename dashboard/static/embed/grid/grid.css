@@ -31,7 +31,13 @@ dashboard-grid.bg-static .bg-hide { display: none; }
 dashboard-grid.bg-static .bg-move { display: none; }
 /* a touch screen has no hover to bring the hide control out */
 @media (hover: none) { dashboard-grid .bg-hide { opacity: 1; } }
-@media (pointer: coarse) { .bg-tools button, dashboard-grid .bg-tabs button, dashboard-grid .bg-hide { min-width: var(--theme-control-tap, 36px); min-height: var(--theme-control-tap, 36px); } }
+@media (pointer: coarse) { .bg-tools button, dashboard-grid .bg-tabs button, dashboard-grid .bg-hide, dashboard-grid .bg-notice button { min-width: var(--theme-control-tap, 36px); min-height: var(--theme-control-tap, 36px); } }
+/* what was just done to a card, and the way back: one quiet line at the foot of
+   the window, where the person is whatever they scrolled to. Its place is always
+   on the page, and empty takes no room and no press. */
+dashboard-grid .bg-notice { position: fixed; z-index: 20; left: var(--theme-space-16, 16px); right: var(--theme-space-16, 16px); bottom: var(--theme-space-16, 16px); display: flex; justify-content: center; pointer-events: none; }
+dashboard-grid .bg-notice-line { pointer-events: auto; display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--theme-space-4, 4px) var(--theme-space-12, 12px); max-width: var(--theme-width-tour, 34rem); margin: 0; padding: var(--theme-space-8, 8px) var(--theme-space-12, 12px); font-size: var(--theme-size-control, 12.5px); color: var(--theme-ink-2, #4a423a); background: var(--theme-surface, #ffffff); border: var(--theme-hairline, 1px) solid var(--theme-border, rgba(31,26,22,0.12)); border-radius: var(--theme-radius, 7px); box-shadow: var(--theme-shadow-menu, 0 6px 20px rgba(31,26,22,0.10)); }
+dashboard-grid .bg-notice button { font: inherit; font-weight: var(--theme-weight-medium, 600); color: var(--theme-ink, #1f1a16); background: none; border: 0; padding: var(--theme-space-2, 2px) 0; cursor: pointer; text-decoration: underline; }
 dashboard-grid .bg-out { display: none; }
 /* The placeholder that holds the place of a card that is missing: it takes up
    the room so the rows below it stay where they are, and it is never seen. */

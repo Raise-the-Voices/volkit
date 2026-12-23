@@ -164,6 +164,27 @@ def test_escape_closes_the_menus(open_as):
     expect(add).to_be_focused()
 
 
+def test_hiding_a_card_is_said_and_can_be_undone(open_as):
+    page = open_as("v")
+    card = page.locator("[data-card='certificates']")
+    hide = card.locator(".bg-hide")
+    said = page.locator("dashboard-grid .bg-notice")
+    expect(said).to_have_attribute("role", "status")
+    expect(said).to_be_empty()
+    hide.focus()
+    page.keyboard.press("Enter")
+    expect(card).to_be_hidden()
+    expect(said).to_contain_text("is hidden.")
+    expect(said).to_contain_text("Add a card")
+    undo = said.get_by_role("button", name="Undo")
+    expect(undo).to_be_focused()
+    undo.click()
+    expect(card).to_be_visible()
+    expect(said).to_be_empty()
+    expect(hide).to_be_focused()
+    expect(page.get_by_role("button", name="Add a card")).to_be_hidden()
+
+
 def test_the_arrows_move_between_the_tabs(open_as):
     page = open_as("v")
     page.get_by_role("button", name="One at a time").click()

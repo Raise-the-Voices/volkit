@@ -5,7 +5,7 @@
 //   </dashboard-grid>
 //
 // What a person can do: drag a card by its heading, drag its side to make it wider
-// or narrower, hide it (x), bring it back (Add a card), see one card at a time, and
+// or narrower, hide it (x, with undo), bring it back (Add a card), see one card at a time, and
 // reset to the page's default (with undo). Their arrangement is saved in the dashboard app
 // (GET/PUT/DELETE /api/me/layouts/<dashboard>/) and only they change it.
 //
@@ -30,6 +30,7 @@ import { CardWatchers } from './watchers.js';
 import { Frame } from './frames.js';
 import { whenSettled, whenFonts } from './settle.js';
 import { Entrance } from './entrance.js';
+import { Notice } from './notice.js';
 
 // The directory the script was served from: the stylesheet and GridStack are there.
 var BASE = '';
@@ -40,6 +41,9 @@ var NARROW = 760;
 // The longest the grid waits for its cards to answer and its fonts to load before
 // it brings the cards in anyway, in milliseconds.
 var SETTLE_MAX = 3500;
+
+// Where a hidden card waits. Said with the first card a person hides.
+var HIDDEN_HINT = 'Hidden cards wait under \u201cAdd a card\u201d, at the top of the page.';
 
 export function mount(base) {
   BASE = base;
@@ -153,6 +157,10 @@ class DashboardGrid extends HTMLElement {
         function (id, key) { self.moveCard(id, key); });
     });
     this.prepend(this.toolbar.el, this.tabs.el, this.gridEl);
+    // The line that says a card was hidden. It is on the page from the start,
+    // and empty, so what is put in it later is read out.
+    this.notice = new Notice();
+    this.appendChild(this.notice.el);
     // The page may want the row of controls in a row of its own, beside its
     // heading: it marks the place with data-grid-tools. Without a place, the
     // controls stay at the top of the grid, as they always were.
@@ -616,6 +624,9 @@ class DashboardGrid extends HTMLElement {
 
   put(layout) {
     var self = this;
+    // The person changed something else: the way back to the card they hid is
+    // no longer the way back.
+    this.notice.clear();
     if (!this.state.canSave) return Promise.resolve();
     this.toolbar.setNote('');
     return this.api.put(layout)
@@ -639,11 +650,33 @@ class DashboardGrid extends HTMLElement {
   hideCard(id) {
     if (!this.grid) return;
     if (this.state.saved.hidden.indexOf(id) !== -1) return;
+    var self = this;
+    var card = this.byId[id];
+    // The pressed control leaves the page with its card. If the keyboard was on
+    // it, the keyboard would be nowhere.
+    var held = card.node.contains(document.activeElement);
     this.state.saved.items = this.collect();
     this.state.saved.hidden = this.state.saved.hidden.concat([id]);
-    this.syncCard(this.byId[id]);
+    this.syncCard(card);
     this.renderAddList();
     this.put(this.state.saved);
+    var undo = this.notice.say('\u201c' + cardTitle(card) + '\u201d is hidden.', HIDDEN_HINT,
+      function () { self.unhideCard(id); });
+    if (held) undo.focus();
+  }
+
+  // Undo on the line that said a card was hidden: the card is back where it was.
+  // Nothing else changed since (the line goes when something does), so the place
+  // kept when it was hidden is still its place. Saved as any change is.
+  unhideCard(id) {
+    if (!this.grid) return;
+    this.state.saved.hidden = this.state.saved.hidden.filter(function (h) { return h !== id; });
+    this.relayout();
+    this.renderAddList();
+    this.put(this.state.saved);
+    // The Undo button is gone, so the keyboard goes back to where it came from.
+    var hide = this.byId[id].node.querySelector('.bg-hide');
+    if (hide) hide.focus();
   }
 
   showCard(id) {
@@ -670,6 +703,7 @@ class DashboardGrid extends HTMLElement {
 
   reset() {
     var self = this;
+    this.notice.clear();
     var before = JSON.parse(JSON.stringify(this.state.snapshot(this.nodes())));
     this.applyLayout({ items: {}, hidden: [], view: 'grid', current: '' });
     this.toolbar.setNote('');
