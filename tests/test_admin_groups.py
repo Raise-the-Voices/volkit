@@ -139,3 +139,18 @@ def test_connected_places_are_for_a_superuser_and_lines_follow_permission(client
     page = client.get("/admin/").content.decode()
     assert "Certificate requests waiting" in page
     assert "Tasks past their day" not in page and "Connected places" not in page
+
+
+@pytest.mark.django_db
+def test_the_requests_list_opens_with_a_request_waiting(client, django_user_model):
+    """The empty list draws no row, so it never ran the row's own link: a waiting
+    request is what the list is opened for, and it has to open with one in it."""
+    root = django_user_model.objects.create_superuser("root", "r@example.com", "x")
+    person = django_user_model.objects.create_user("p", email="p@example.com", password="x")
+    cert = models.Certificate.objects.create(name="Case Advocate", slug="ca-waiting")
+    models.CertificateRequest.objects.create(user=person, certificate=cert)
+    client.force_login(root)
+    # The address the admin's own home gives for "Certificate requests waiting".
+    answer = client.get("/admin/dashboard/certificaterequest/?issued_at__isempty=1")
+    assert answer.status_code == 200
+    assert '<a href="/certificates/requests/">Review and issue</a>' in answer.content.decode()

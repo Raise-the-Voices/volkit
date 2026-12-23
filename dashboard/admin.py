@@ -4,6 +4,7 @@ from django import forms
 from django.contrib import admin
 from django.core.exceptions import ValidationError
 from django.http import HttpResponse
+from django.urls import reverse
 from django.utils.html import format_html
 
 from . import event_steps
@@ -252,7 +253,7 @@ class CertificateRequestAdmin(VolunteerRecordAdmin):
         """Issuing is done on the staff page, which checks the link and publishes."""
         if obj.issued_at or obj.rejected_at:
             return ""
-        return format_html('<a href="/certificates/requests/">Review and issue</a>')
+        return format_html('<a href="{}">Review and issue</a>', reverse("certificate-requests"))
 
     @admin.action(description="Download the selected as CSV")
     def export(self, request, queryset):
