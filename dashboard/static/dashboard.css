@@ -227,7 +227,9 @@ main.page { flex: 1 0 auto; }
 .dash-side .card:not(:has(> *:not(.card-header):not([hidden]):not(:empty))) { display: none; }
 @media (max-width: 1100px) {
   .dash-cols { grid-template-columns: minmax(0, 1fr); }
-  .dash-side { position: static; }
+  /* Stacked, the sidebar has nothing beside it: the space kept for the grid
+     goes, so its card is as wide as the cards under it. */
+  .dash-side { position: static; margin-inline-end: 0; }
   .dash-side .card { width: auto; }
   /* The rail has no column of its own on a narrow screen: it is gone, and
      the bands are read one under another. */

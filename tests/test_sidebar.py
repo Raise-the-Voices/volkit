@@ -99,3 +99,11 @@ def test_a_sidebar_card_with_nothing_to_show_hides():
 
 def test_the_sidebar_s_width_comes_from_the_theme():
     assert "var(--theme-width-side)" in rule(".dash-side .card")
+
+
+def test_a_stacked_sidebar_is_as_wide_as_the_cards_under_it():
+    """Beside the grid the sidebar keeps a space for it. Stacked above it there is
+    nothing beside it, and the space would leave its card narrower than the rest."""
+    narrow = CSS[CSS.index("@media (max-width: 1100px)"):]
+    stacked = next(line for line in narrow.splitlines() if line.strip().startswith(".dash-side {"))
+    assert "margin-inline-end: 0" in stacked
