@@ -462,3 +462,20 @@ def test_a_short_page_keeps_its_footer_at_the_bottom_of_the_window():
     assert "min-height: 100vh" in body and "min-height: 100dvh" in body
     assert "flex: 1 0 auto" in rule_of(css, "main.page")
     assert "width: 100%" in rule_of(css, ".page")
+
+
+def luminance(colour):
+    """How light a hex colour is, the way a contrast is worked out."""
+    parts = [int(colour[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+    r, g, b = [c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4 for c in parts]
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+
+def test_a_placeholder_can_be_seen_on_a_dark_card():
+    """The bars were the card's own colour in the dark, so the page looked empty
+    while it was coming."""
+    dark = dark_tokens()
+    bar, card = luminance(dark["--theme-skeleton"]), luminance(dark["--theme-surface"])
+    assert (bar + 0.05) / (card + 0.05) >= 1.5
+    for sheet in (STATIC / "dashboard.css", STATIC / "embed" / "volkit.css"):
+        assert "background: var(--theme-skeleton" in sheet.read_text(), sheet.name

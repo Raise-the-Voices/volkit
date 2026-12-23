@@ -76,7 +76,7 @@ main.page { flex: 1 0 auto; }
    no room above it, so it is that much shorter. */
 .vk-skeleton-kind-row { padding: var(--theme-space-12) 0; border-top: var(--theme-hairline) solid var(--theme-border); height: var(--theme-height-skeleton-row); }
 .vk-skeleton-kind-row:first-child { padding-top: 0; border-top: 0; height: calc(var(--theme-height-skeleton-row) - var(--theme-space-12)); }
-.vk-bar { display: block; height: var(--theme-height-line-text); border-radius: var(--theme-radius); background: var(--theme-neutral-soft); }
+.vk-bar { display: block; height: var(--theme-height-line-text); border-radius: var(--theme-radius); background: var(--theme-skeleton); }
 /* A bar that stands for a title is as tall as a title, and one that stands for
    a line of the page's text is as tall as that. */
 .vk-bar-title { height: var(--theme-height-line-title); }

@@ -20,6 +20,7 @@
   --theme-border: rgba(31, 26, 22, 0.12);
   --theme-border-strong: #e8e1d6;
   --theme-neutral-soft: #f2ede4;
+  --theme-skeleton: #f2ede4;    /* a placeholder's bar */
   /* The accent: purple. The fill of a button, and the colour of a link:
      7.4:1 on white. The deep one is the same purple for words: 9.4:1. */
   --theme-accent: #6b3fa0;
@@ -344,6 +345,7 @@
   --theme-dark-border: rgba(243, 239, 233, 0.12);
   --theme-dark-border-strong: #322c26;
   --theme-dark-neutral-soft: #2a2521;
+  --theme-dark-skeleton: #4d4138;
   /* The button that switches the page between the light and the dark: the
      same three, read for the dark bar. */
   --theme-dark-toggle-ink: #c8c1b6;
@@ -459,6 +461,7 @@
   --theme-border: var(--theme-dark-border);
   --theme-border-strong: var(--theme-dark-border-strong);
   --theme-neutral-soft: var(--theme-dark-neutral-soft);
+  --theme-skeleton: var(--theme-dark-skeleton);
   --theme-toggle-ink: var(--theme-dark-toggle-ink);
   --theme-toggle-ink-hover: var(--theme-dark-toggle-ink-hover);
   --theme-toggle-bg-hover: var(--theme-dark-toggle-bg-hover);
@@ -544,6 +547,7 @@
     --theme-border: var(--theme-dark-border);
     --theme-border-strong: var(--theme-dark-border-strong);
     --theme-neutral-soft: var(--theme-dark-neutral-soft);
+    --theme-skeleton: var(--theme-dark-skeleton);
     --theme-toggle-ink: var(--theme-dark-toggle-ink);
     --theme-toggle-ink-hover: var(--theme-dark-toggle-ink-hover);
     --theme-toggle-bg-hover: var(--theme-dark-toggle-bg-hover);

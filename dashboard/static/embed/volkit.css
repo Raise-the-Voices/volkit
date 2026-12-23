@@ -256,7 +256,7 @@ volkit-getting-started.gs-finished:not(.gs-open) { display: none; }
 .gs-skeleton { display: grid; gap: var(--theme-space-8, 8px); }
 .gs-skeleton-row { display: grid; gap: var(--theme-space-8, 8px); align-content: start; padding: var(--theme-space-10, 10px) 0; border-top: var(--theme-hairline, 1px) solid var(--theme-border, rgba(31, 26, 22, 0.12)); }
 .gs-skeleton-row:first-child { padding-top: 0; border-top: 0; }
-.gs-bar { display: block; height: var(--theme-space-10, 10px); border-radius: var(--theme-radius, 7px); background: var(--theme-neutral-soft, #f2ede4); }
+.gs-bar { display: block; height: var(--theme-space-10, 10px); border-radius: var(--theme-radius, 7px); background: var(--theme-skeleton, #f2ede4); }
 .gs-bars { display: grid; gap: var(--theme-space-4, 4px); }
 .gs-bars .gs-bar:last-child { width: 60%; }
 .gs-empty { margin: 0; color: var(--theme-muted, #564d43); font-size: var(--theme-size-meta, 13px); }

@@ -47,7 +47,8 @@ names `--theme-bg` is a rule that reads whichever page is on, and a rule that na
 | `--theme-muted` | `#564d43` | `#a49b8d` | the grey of the meta text (dates, counts, hints) |
 | `--theme-border` | `rgba(31, 26, 22, 0.12)` | `rgba(243, 239, 233, 0.12)` | a border that is barely there |
 | `--theme-border-strong` | `#e8e1d6` | `#322c26` | a border you can see |
-| `--theme-neutral-soft` | `#f2ede4` | `#2a2521` | the ground of a pressed row, a skeleton's bar |
+| `--theme-neutral-soft` | `#f2ede4` | `#2a2521` | the ground of a pressed row |
+| `--theme-skeleton` | `#f2ede4` | `#4d4138` | a placeholder's bar: on the dark card it has to stand out from the card |
 
 ### The theme switch
 
