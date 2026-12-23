@@ -49,6 +49,13 @@ def test_the_front_page_shows_a_new_person_where_to_start(client, db):
     assert body.index("welcome-btn") < body.index("New here?")
 
 
+def test_what_is_inside_is_not_drawn_as_cards(client, db):
+    """The three lines go nowhere, so nothing about them says press me."""
+    facts = client.get("/").content.decode().split('<ul class="welcome-facts">')[1].split("</ul>")[0]
+    assert facts.count("<li>") == 3
+    assert 'class="card"' not in facts and "<a" not in facts
+
+
 def test_the_front_page_has_no_guide_link_without_a_guide(client, db, monkeypatch):
     monkeypatch.setattr("dashboard.views.guide_url", lambda: "")
     body = client.get("/").content.decode()
