@@ -11,6 +11,7 @@ from django.core.cache import cache
 
 from dashboard import cards
 from dashboard.models import App
+from dashboard.navtools import guide_url
 from dashboard.net import url_origin
 
 LIB = "https://demos.linkedtrust.us/baobab/components/"
@@ -38,6 +39,21 @@ def test_signed_out_front_page_is_a_welcome(client, db):
     assert re.search(r'<a class="btn welcome-btn" href="/auth/login/">Sign in</a>', body)
     assert not re.search(r"<script(?![^>]*\bsrc=)", body)
     assert "Private case records" in body
+
+
+def test_the_front_page_shows_a_new_person_where_to_start(client, db):
+    """The guide's address is the onboarding list's own, not one written in the page."""
+    body = client.get("/").content.decode()
+    assert "New here? Start here</h2>" in body
+    assert f'<a href="{guide_url()}">onboarding guide</a>' in body
+    assert body.index("welcome-btn") < body.index("New here?")
+
+
+def test_the_front_page_has_no_guide_link_without_a_guide(client, db, monkeypatch):
+    monkeypatch.setattr("dashboard.views.guide_url", lambda: "")
+    body = client.get("/").content.decode()
+    assert "New here? Start here</h2>" in body
+    assert "onboarding guide" not in body and 'href=""' not in body
 
 
 def test_signed_in_front_page_is_not_the_welcome(client, started):

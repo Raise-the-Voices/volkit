@@ -76,7 +76,7 @@ LinkedTrust sign-in cannot be published; the link is pasted.
 
 | Path | What |
 |---|---|
-| `/` | Signed out: sign in. Signed in: the `home` dashboard |
+| `/` | Signed out: what the page is, the sign-in button, and "New here? Start here": the account a person signs in with, and the onboarding guide (its address is the onboarding list's own, `navtools.guide_url()`; none, no link). Signed in: the `home` dashboard |
 | `/d/<dashboard>/` | Another dashboard |
 | `/onboarding/` | The steps of getting started, on a page of their own |
 | `/amplify/<id>/` | One post's own page: public, and the link a volunteer shares |

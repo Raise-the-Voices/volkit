@@ -24,6 +24,7 @@ from .cards import cards_for, load_dashboard
 from .certificates import open_requests, toward
 from .models import (BoardClaim, CERT_LINK_MAX, CERT_REASON_MAX, LEVEL_LABELS, App, CertificateRequest,
                      PostShare, ShareablePost, Task, TaskClaim)
+from .navtools import guide_url
 from .net import url_host, url_origin
 from .expiry import held_until, release_expired
 from .onboarding import onboarding
@@ -36,7 +37,7 @@ from .tasks import board_is_on, board_url, open_to_all, past_due, standing, step
 
 def home(request):
     if not request.user.is_authenticated:
-        return render(request, "dashboard/landing.html")
+        return render(request, "dashboard/landing.html", {"guide_url": guide_url()})
     # A volunteer whose list is not finished works through it before the rest of
     # the page. The rule is read from the ticks, so a volunteer who finished
     # before this existed lands on the dashboard, with nothing backfilled.

@@ -25,6 +25,11 @@ main.page { flex: 1 0 auto; }
 .welcome-act { margin-top: var(--theme-space-12); }
 .welcome-btn { min-height: var(--theme-space-44); padding: var(--theme-space-12) var(--theme-space-32); font-size: var(--theme-size-body); }
 .welcome-btn:focus-visible { outline: var(--theme-focus-ring) solid var(--theme-accent); outline-offset: var(--theme-focus-ring); }
+.welcome-new { max-width: var(--theme-width-onboarding); margin-top: var(--theme-space-12); display: grid; gap: var(--theme-space-4); color: var(--theme-ink-2); }
+.welcome-new > * { margin: 0; }
+.welcome-new .card-title { color: var(--theme-ink); }
+.welcome-new a { color: var(--theme-accent-deep); }
+.welcome-new a:focus-visible { outline: var(--theme-focus-ring) solid var(--theme-accent); outline-offset: var(--theme-space-2); }
 .welcome-facts { list-style: none; margin: 0 auto var(--theme-space-24); padding: 0; max-width: var(--theme-width-post); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--theme-space-16); }
 .welcome-facts .card > * { margin: 0; }
 .welcome-facts .card > * + * { margin-top: var(--theme-space-8); }
