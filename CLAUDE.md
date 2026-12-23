@@ -399,6 +399,10 @@ when the server says the task is past its day and the reader has not finished it
 no date says nothing of one.
 `dashboard/static/task.js` is the row of buttons under them.
 
+The description keeps its lines, as it does in the list (one rule in `dashboard.css` for both):
+a line break and a blank line are shown as written. It is text and stays text: no markup is
+made of it, and an address in it is not a link.
+
 The page has a "Back to the dashboard" link at the top, the same link as the **Add people**
 page's (`.people-back`), on every state of the task: taken, done, archived, over.
 
