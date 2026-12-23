@@ -68,7 +68,7 @@ def admin_glance(context):
 
     from .. import certificates, linkedtrust
     from ..events import from_today
-    from ..models import CertificateRequest, Event, Task
+    from ..models import Event, Task
 
     user = context["request"].user
     lines = []

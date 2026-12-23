@@ -9,7 +9,6 @@ from django.utils import timezone
 from conftest import EMBED
 from dashboard import points
 from dashboard.models import POINTS_MAX, POINTS_MIN, Task, TaskClaim
-from test_tasks import body
 
 LIST = "/api/tasks/"
 JSON = {"content_type": "application/json", **EMBED}

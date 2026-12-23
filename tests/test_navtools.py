@@ -7,7 +7,6 @@ already shows is not said twice.
 
 from pathlib import Path
 
-import pytest
 from django.test import override_settings
 
 from dashboard.navtools import place_url, row, tools

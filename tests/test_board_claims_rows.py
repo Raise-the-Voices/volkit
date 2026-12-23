@@ -11,7 +11,6 @@ from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
 from dashboard.models import BoardClaim, PointsRule
-from test_board import a_task
 from test_board_claims import ITEM, ON, Board, listed
 
 LIST = "/api/tasks/"

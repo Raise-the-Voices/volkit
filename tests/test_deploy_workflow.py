@@ -6,7 +6,8 @@ PyYAML is not a dependency of this project.
 
 from pathlib import Path
 
-DEPLOY = Path(__file__).resolve().parent.parent / ".github" / "workflows" / "deploy.yml"
+WORKFLOWS = Path(__file__).resolve().parent.parent / ".github" / "workflows"
+DEPLOY = WORKFLOWS / "deploy.yml"
 
 
 def test_an_automatic_deploy_needs_a_push_to_this_repository():
@@ -17,3 +18,11 @@ def test_an_automatic_deploy_needs_a_push_to_this_repository():
         "github.event.workflow_run.event == 'push' && "
         "github.event.workflow_run.head_repository.full_name == github.repository)"
     )
+
+
+def test_every_workflow_gets_a_token_that_only_reads():
+    """Without the block a workflow gets whatever the repository's default is."""
+    for path in WORKFLOWS.glob("*.yml"):
+        text = path.read_text()
+        assert "\npermissions:\n  contents: read\n\n" in text, path.name
+        assert ": write" not in text, path.name

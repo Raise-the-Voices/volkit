@@ -22,6 +22,10 @@ on:
         required: false
         default: main
 
+# The deploy uses its own key; GitHub's token is not used at all.
+permissions:
+  contents: read
+
 jobs:
   deploy:
     # CI also runs on pull requests, and `branches: [main]` above matches the name of the

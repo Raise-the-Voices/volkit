@@ -12,6 +12,10 @@ on:
   pull_request:
   workflow_dispatch:
 
+# CI only reads the code. A dependency it installs gets a token that can do no more.
+permissions:
+  contents: read
+
 jobs:
   checks:
     runs-on: ubuntu-latest
@@ -38,6 +42,9 @@ jobs:
 
       - name: Install
         run: pip install -r requirements-dev.txt
+
+      - name: Lint
+        run: ruff check .
 
       - name: Tests
         run: python -m pytest

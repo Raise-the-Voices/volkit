@@ -17,7 +17,7 @@ import pytest
 from django.core.cache import cache
 from django.test import override_settings
 
-from dashboard import team, views
+from dashboard import team
 from dashboard.session import EMAIL_VERIFIED
 
 ROOT = Path(__file__).resolve().parents[1]

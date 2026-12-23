@@ -4,7 +4,6 @@ where the person's points put them, and how few queries it takes."""
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
 
-from conftest import EMBED
 from dashboard.models import Certificate, CertificateRequest
 from test_certificate_levels_request import ask, ask_level, earn, issue, levelled, undo_all
 

@@ -14,7 +14,7 @@ from django.urls import reverse
 
 from ghost import client as ghost_client
 
-from . import amplify, events, linkedtrust
+from . import amplify, linkedtrust
 from .event_steps import closed
 from .projects import active_projects
 from .cards import cards_for, load_dashboard

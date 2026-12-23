@@ -39,7 +39,7 @@ from rest_framework.views import APIView
 from .net import open_secret
 from .people import ensure_account
 from .security import IsEditor
-from .team import forget, projected, team_for, write_open
+from .team import forget, projected, write_open
 
 log = logging.getLogger(__name__)
 

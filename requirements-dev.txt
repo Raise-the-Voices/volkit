@@ -1,3 +1,5 @@
 -r requirements.txt
 # The browser tests (tests/browser). Then: playwright install chromium
 playwright==1.66.1
+# The lint step of CI (ruff.toml): exact, so a new release does not fail a branch that changed nothing.
+ruff==0.17.8
