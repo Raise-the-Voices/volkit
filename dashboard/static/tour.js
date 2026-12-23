@@ -3,7 +3,9 @@
 // It opens by itself once, the first time a person is on the page, and then
 // only when they press "Take the tour". The server keeps whether they have
 // seen it (`/api/me/tour/`), so a second device or a second visit does not
-// open it again. Finishing it and skipping it both count as seen.
+// open it again. Finishing it and skipping it both count as seen. "Not now",
+// on the welcome, does not: the person has not taken the tour, so the welcome
+// comes back on their next visit, and not again during this one.
 //
 // The walk that opens by itself is the short one: the cards a new volunteer
 // uses first (the tasks, the certificates, the cases). The button walks the
@@ -38,6 +40,18 @@
   // itself. A card that has not answered yet is not on the page, and the tour
   // would leave it out.
   var SETTLE_MS = 1500;
+
+  // "Not now" is kept for the visit only, in the tab's own storage: a reload
+  // does not ask again, and the next visit does. Nothing is kept past the tab.
+  var LATER = 'volkit-tour-later';
+
+  function putOff() {
+    try { window.sessionStorage.setItem(LATER, '1'); } catch (e) { /* no storage: it asks again */ }
+  }
+
+  function wasPutOff() {
+    try { return window.sessionStorage.getItem(LATER) === '1'; } catch (e) { return false; }
+  }
 
   // The card the walk ends at: where a volunteer takes a task.
   var FIRST_TASK = 'do-this-next';
@@ -186,7 +200,7 @@
         // The button is there for anyone who is signed in; the tour opens
         // itself only for a person who has not seen it.
         host.replaceChildren(button('Take the tour', 'tour-open', function () { host.start(); }));
-        if (data && data.seen === false) {
+        if (data && data.seen === false && !wasPutOff()) {
           setTimeout(function () { host.start(true); }, SETTLE_MS);
         }
       }).catch(function () {
@@ -233,7 +247,7 @@
         title.textContent = 'Take a quick tour?';
         body.textContent = 'It takes a minute and shows the parts of this page you will use first. "Take the tour" walks the whole page, any time.';
         focus = button('Start the tour', 'btn tour-next', function () { host.show(0); });
-        add(row, [button('Not now', 'btn team-quiet tour-skip', function () { host.finish(); }), focus]);
+        add(row, [button('Not now', 'btn team-quiet tour-skip', function () { host.later(); }), focus]);
       } else {
         var step = this.steps[index];
         count.textContent = 'Step ' + (index + 1) + ' of ' + this.steps.length;
@@ -289,18 +303,33 @@
       card.focus({ preventScroll: true });
     }
 
+    // Escape leaves: the welcome as "Not now" does, the walk as "Skip tour" does.
     onKey(event) {
-      if (event.key === 'Escape') this.finish();
+      if (event.key !== 'Escape') return;
+      if (this.at < 0) this.later(); else this.finish();
     }
 
-    // The walk is over, whichever way: it is written down once, and the page is
-    // left as it was.
-    finish() {
+    // The panel goes and the page is left as it was.
+    close() {
       if (this.lit) this.lit.classList.remove('tour-on');
       this.lit = null;
       if (this.panel) this.panel.remove();
       this.panel = null;
       document.removeEventListener('keydown', this.keys);
+    }
+
+    // "Not now": the person has not taken the tour. Nothing is written down on
+    // the server, so the welcome comes back on their next visit; this visit is
+    // left alone.
+    later() {
+      this.close();
+      putOff();
+    }
+
+    // The walk is over, whichever way: it is written down once, and the page is
+    // left as it was.
+    finish() {
+      this.close();
       // A failed write only means the tour may open once more; it is not shown.
       this.kit.post(this, '/api/me/tour/').catch(function () {});
     }

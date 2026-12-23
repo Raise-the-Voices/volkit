@@ -923,7 +923,10 @@ Write what did not fit in the repo's own notes; do not work around it.
 page's heading row, and a panel fixed at the foot of the page that walks the cards one at a time ("Step 2
 of 6", Back, Next, Skip). It opens by itself once; `OnboardingState.tour_seen_at` (`GET`/`POST
 /api/me/tour/`, no body, the first time is kept) says whether the person has seen it, so it does not
-come back on another visit or device. Finishing, skipping and "Not now" all count as seen; the button
+come back on another visit or device. Finishing the walk and skipping it count as seen. "Not now", on the
+welcome, does not (the owner's call): nothing is written down, so the welcome comes back on the person's next
+visit until they take the tour; for the rest of this visit it is put off in the tab's own `sessionStorage`
+(key `volkit-tour-later`), and Escape on the welcome is "Not now". The button
 always opens it. The walk that opens by itself is the short one: only the steps marked `first` in
 `tour.js` (the tasks, the certificates, the cases), and the welcome says so; the button walks the whole
 page. With none of those cards on the page the first walk is the whole one. A step names a card by its `data-card` id, and a card that is hidden or not on the page

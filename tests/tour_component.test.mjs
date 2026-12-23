@@ -17,13 +17,20 @@ const settle = async () => { for (let i = 0; i < 4; i++) await new Promise((r) =
 // A page with some cards on it. `gone` lists the cards that are hidden, and
 // `bare` the ones whose component said it has nothing to show.
 // `tools` are the names of the grid's controls on the page.
-async function mount({ seen, cards, gone = [], bare = [], tools = ['All cards', 'One at a time'] }) {
+async function mount({ seen, cards, gone = [], bare = [], tools = ['All cards', 'One at a time'], storage }) {
   const posted = [];
   const kit = {
     getJSON: () => Promise.resolve({ seen }),
     post: (host, path) => { posted.push(path); return Promise.resolve({ seen: true }); },
   };
   const page = makePage({ source: SOURCE, name: 'tour', kit });
+  // The tab's own storage, when the test gives one: a plain map behind the two calls.
+  if (storage) {
+    page.window.sessionStorage = {
+      getItem: (key) => (storage.has(key) ? storage.get(key) : null),
+      setItem: (key, value) => { storage.set(key, String(value)); },
+    };
+  }
   const nodes = {};
   for (const id of cards) {
     const n = element('section');
@@ -108,10 +115,51 @@ test('with no card on the page there is nothing to walk', async () => {
   assert.equal(body.children.length, 0);
 });
 
-test('a first visit opens with a welcome, and "Not now" counts as seen', async () => {
-  const { host, body, posted } = await mount({ seen: false, cards: ['getting-started'] });
+test('a first visit opens with a welcome, and "Not now" is not written down as seen', async () => {
+  const storage = new Map();
+  const { host, body, posted } = await mount({ seen: false, cards: ['getting-started'], storage });
   host.start(true);
   assert.match(text(body.children[0]), /Take a quick tour/);
+  body.children[0].querySelector('.tour-skip').click();
+  await settle();
+  assert.equal(body.children.length, 0);
+  // Nothing goes to the server: the person has not taken the tour.
+  assert.equal(posted.length, 0);
+  // It is put off for this visit, in the tab's own storage.
+  assert.equal(storage.get('volkit-tour-later'), '1');
+});
+
+const opens = () => new Promise((r) => setTimeout(r, 1700));
+
+test('a person who has not taken the tour gets the welcome on a new visit', async () => {
+  const { body } = await mount({ seen: false, cards: ['getting-started'], storage: new Map() });
+  await opens();
+  assert.match(text(body.children[0]), /Take a quick tour/);
+});
+
+test('after "Not now" the welcome does not come back during the same visit', async () => {
+  const storage = new Map([['volkit-tour-later', '1']]);
+  const { host, body } = await mount({ seen: false, cards: ['getting-started'], storage });
+  await opens();
+  assert.equal(body.children.length, 0);
+  // The button still opens the walk.
+  host.children[0].click();
+  assert.match(text(body.children[0]), /Step 1 of 1/);
+});
+
+test('with no storage to keep it in, "Not now" still closes the welcome and writes nothing', async () => {
+  const { host, body, posted } = await mount({ seen: false, cards: ['getting-started'] });
+  host.start(true);
+  body.children[0].querySelector('.tour-skip').click();
+  await settle();
+  assert.equal(body.children.length, 0);
+  assert.equal(posted.length, 0);
+});
+
+test('skipping the walk itself, after it has started, is written down as seen', async () => {
+  const { host, body, posted } = await mount({ seen: false, cards: ['getting-started', 'cases'], storage: new Map() });
+  host.start(true);
+  body.children[0].querySelector('.tour-next').click();
   body.children[0].querySelector('.tour-skip').click();
   await settle();
   assert.equal(body.children.length, 0);
