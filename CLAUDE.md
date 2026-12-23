@@ -403,6 +403,8 @@ A task that is an event's step gives the step's link (`tasks.step_link`: `url`, 
 event each time and never stored, under the words the events card uses, in a new tab: on the page under
 the description, and on its row in "Do this next" (`step_link` on `/api/tasks/` rows, `null` for any other
 task). A test holds the words to `events.js`.
+A task's own link (`Task.url`) is shown at the foot of the page as "Link" with its host: it is whatever
+the editor gave, not always the task board.
 `dashboard/static/task.js` is the row of buttons under them. An act has one name: the buttons are
 "Claim this task", "I finished it", "Let it go" and "undo done", words the list in "Do this next"
 writes too, and a test holds the page's words to `next.js`.

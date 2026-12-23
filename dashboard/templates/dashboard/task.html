@@ -4,7 +4,7 @@
 The task's own page: what the volunteer is to do, and what they can do with it.
 
 Everything a volunteer needs to actually do the work is here: what it is, how
-long it takes, what it earns, who holds it, and the way to the board where the
+long it takes, what it earns, who holds it, and the task's own link, where the
 work is done. The actions are the volunteer's own: claim it, let it go, or mark
 it done.
 
@@ -92,7 +92,7 @@ copies their text, so the words are written once, here.
   {% endif %}
 
   {% if task.url %}
-  <p class="amp-source"><span class="amp-source-label">Board</span> <a class="amp-source-link" href="{{ task.url }}" target="_blank" rel="noopener noreferrer">{{ board_host }}</a></p>
+  <p class="amp-source"><span class="amp-source-label">Link</span> <a class="amp-source-link" href="{{ task.url }}" target="_blank" rel="noopener noreferrer">{{ board_host }}</a></p>
   {% endif %}
 </article>
 {% endblock %}
