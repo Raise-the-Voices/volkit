@@ -199,9 +199,11 @@ def _delete(claim_id):
 def publish(asked, origin):
     """Publish the claim for this certificate request. Returns (claim_id, share_url).
 
-    Raises LinkedTrustError, and then nothing is left published that is not signed.
-    The same request published twice gives the same claim: LinkedTrust refuses the
-    second as a duplicate and names the first."""
+    Raises LinkedTrustError, and then nothing is issued. A claim read back with no
+    proof is deleted; so is one this call made that cannot be read back, since it may
+    be unsigned. The same request published twice gives the same claim: LinkedTrust
+    refuses the second as a duplicate and names the first. That one was there before
+    this call and may be issued already, so it is not deleted for a failed read."""
     if not on():
         raise LinkedTrustError("LinkedTrust is not set up.")
     obj, statement = _words(asked)
@@ -216,7 +218,8 @@ def publish(asked, origin):
         "effectiveDate": timezone.now().isoformat(),
     }
     status, data = _call("POST", "/api/claims", payload, signed=True)
-    if status == 409 and isinstance(data, dict) and data.get("code") == "DUPLICATE_CLAIM":
+    duplicate = status == 409 and isinstance(data, dict) and data.get("code") == "DUPLICATE_CLAIM"
+    if duplicate:
         claim_id = _existing_id(data)
     elif status in (200, 201):
         claim_id = _created_id(data)
@@ -228,8 +231,10 @@ def publish(asked, origin):
     try:
         signed = _has_proof(claim_id)
     except LinkedTrustError:
-        # It may be unsigned, and nothing is issued: take it down. A second press makes it again.
-        _delete(claim_id)
+        # One this call made may be unsigned, and nothing is issued: take it down. A second
+        # press makes it again. A duplicate may be a claim somebody's certificate links to.
+        if not duplicate:
+            _delete(claim_id)
         raise
     if not signed:
         _delete(claim_id)
