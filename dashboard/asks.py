@@ -9,6 +9,7 @@ volunteer reads them and asks in their own words.
 This app's own list of what there is to ask. It is not another system's list:
 those live where that system keeps them."""
 
+from django.db import transaction
 from django.shortcuts import get_object_or_404
 from django.urls import path
 from rest_framework import serializers
@@ -127,7 +128,15 @@ class AskDetailView(AsksMixin, APIView):
         return Response(serializer.data)
 
     def delete(self, request, pk):
-        get_object_or_404(CompanyAsk, pk=pk).delete()
+        """An ask nobody used is deleted. One a volunteer wrote words for, or put to
+        the company, is taken off the board and kept: deleting it would delete
+        their words and their record with it."""
+        with transaction.atomic():
+            ask = get_object_or_404(CompanyAsk.objects.select_for_update(), pk=pk)
+            if ask.drafts.exists() or ask.shares.exists():
+                CompanyAsk.objects.filter(pk=ask.pk).update(active=False)
+                return Response({"id": ask.id, "archived": True})
+            ask.delete()
         return Response(status=204)
 
 

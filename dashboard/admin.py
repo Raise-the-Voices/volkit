@@ -295,7 +295,17 @@ class CompanyAskForm(forms.ModelForm):
 
 
 @admin.register(CompanyAsk)
-class CompanyAskAdmin(admin.ModelAdmin):
+class CompanyAskAdmin(KeptRecordMixin, admin.ModelAdmin):
+    kept_message = ("A volunteer wrote their own words for this ask, or put it to the company, so it is "
+                    "kept. To take it off the board, untick Active instead.")
+
+    def kept_records(self, objs) -> list:
+        # Counts, not names: who wrote words of their own is nobody else's business.
+        drafts = CompanyAskDraft.objects.filter(ask__in=objs).count()
+        shares = CompanyAskShare.objects.filter(ask__in=objs).count()
+        return ([f"Volunteers' own words: {drafts}"] if drafts else []) + (
+            [f"Times put to the company: {shares}"] if shares else [])
+
     form = CompanyAskForm
     list_display = ("company", "active", "order", "facts_checked_on", "updated_at")
     list_editable = ("active", "order")

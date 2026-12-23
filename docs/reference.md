@@ -108,7 +108,7 @@ LinkedTrust sign-in cannot be published; the link is pasted.
 | `/api/amplify/<id>/share/` | POST that this person shared the post |
 | `/api/amplify/ghost:<ghost id>/share/` | POST that this person shared a post of the site's; the id must be in the current read of Ghost, else 404 |
 | `/api/asks/` | GET the asks to put to a company; POST a new one (an editor only) |
-| `/api/asks/<id>/` | GET, PUT, DELETE one ask (an editor writes) |
+| `/api/asks/<id>/` | GET, PUT, DELETE one ask (an editor writes). DELETE takes an ask that a volunteer wrote words for, or put to the company, off the board (`200 {"archived": true}`) and deletes one nobody used (204) |
 | `/api/asks/<id>/draft/` | GET, POST, DELETE this person's own words for the ask |
 | `/static/embed/volkit.js` | `<volkit-team-articles>`, `<volkit-my-articles>`, `<volkit-getting-started>` |
 | `/static/embed/volkit.css` | The styles of those cards; `volkit.js` brings them with it |

@@ -614,7 +614,9 @@ person and ask), and the person's activity lists it.
 
 The list is this app's own, and an editor (the staff of this app, `is_staff`) writes the
 asks in the admin — there is no button to add one on the page. An ask that is not offered
-is not on the board, and with no ask at all the card stays and says so.
+is not on the board, and with no ask at all the card stays and says so. An ask a volunteer
+wrote words for, or put to its company, is never deleted: `DELETE /api/asks/<id>/` takes it off
+the board (`200 {"archived": true}`) and the admin refuses the delete, so their words stay.
 
 ## The "Cases that need a voice" section
 
