@@ -316,3 +316,11 @@ def test_the_cards_line_up_with_the_page(open_as, width):
     assert abs(box["right"] - box["head"]) < 1 and abs(box["left"] - box["start"]) < 1
     if width > 1100:
         assert abs(box["top"] - box["side"]) < 20  # the cards are still rising into place
+
+
+@pytest.mark.parametrize("width", [1101, 1280, 1400, 1440])
+def test_the_bar_does_not_push_the_page_sideways(open_as, width):
+    """Between a tablet and a wide screen the places, the team and the month did not fit in one row."""
+    page = open_as("v", width=width)
+    expect(page.locator("site-nav .bn-me")).to_be_visible()
+    assert page.evaluate("document.documentElement.scrollWidth") <= width
