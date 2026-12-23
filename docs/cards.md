@@ -606,7 +606,7 @@ Hiding a card (×) is said: `notice.js` draws one quiet line at the foot of the 
 that names the card and offers **Undo**; the first one also says where hidden cards wait ("Add a card").
 Undo puts the card back where it was and is saved as any change is. The line leaves by itself
 (`NOTICE_MS`), not from under a pointer or the keyboard, and when the person changes something else.
-**Reset** asks first (`window.confirm`, in `toolbar.js`), whatever the arrangement is: declined, nothing
+**Reset layout** asks first (`window.confirm`, in `toolbar.js`), whatever the arrangement is: declined, nothing
 changes and nothing is saved; accepted, it is the default again, with its own Undo in the row of controls.
 
 ## The page coming in
@@ -653,7 +653,8 @@ in a card `--theme-size-body`, or `--theme-size-task-title` for a task.
 
 Above the two areas is the page's heading row (`dashboard.css`: `.dash-head`): the
 dashboard's name on the left and the grid's own controls on the right, in one row, and on
-a narrow screen the controls wrap to a row of their own, still at the right. The page
+a narrow screen the controls wrap to a row of their own, still at the right. On a phone the
+tour's button stands beside the name, above them. The page
 marks the place for them with `data-grid-tools`, and the grid puts its row of controls
 there when it finds one; without a place they stay at the top of the grid.
 

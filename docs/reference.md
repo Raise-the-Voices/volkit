@@ -595,7 +595,7 @@ there is not arranged, and it does not move. On a narrow screen the grid is one 
 and the cards come in the order of the columns: the middle column from the top, then the
 narrow column beside it.
 
-Above them the page's name and the grid's own controls (All cards, One at a time, Reset)
+Above them the page's name and the grid's own controls (All cards, One at a time, Reset layout)
 share one row: the name on the left, the controls on the right. On a narrow screen the
 controls wrap to a row of their own, still at the right. The page marks the place for
 them with `data-grid-tools`, and the grid puts its row of controls there.

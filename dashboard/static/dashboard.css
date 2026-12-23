@@ -1245,6 +1245,9 @@ site-nav { display: block; min-height: var(--theme-height-bar); }
 @media (max-width: 760px) {
   /* One column: the cards stand as far apart as the grid sets them there. */
   .dash-side, .dash-boot-side { margin-bottom: var(--theme-space-12); }
+  /* The tour's button stands beside the page's name, so the grid's controls have a
+     row to themselves and the heading takes two rows, not three. */
+  .dash-tools { order: 1; }
   .dash-boot-main { row-gap: var(--theme-space-12); }
   .dash-boot-main > :nth-child(n) { grid-column: 1 / -1; }
 }

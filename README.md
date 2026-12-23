@@ -114,7 +114,7 @@ The cards stack in one column and the menu moves behind a **Menu** button.
 ## Make the page yours
 
 - **All cards / One at a time**: show everything, or one card.
-- Drag a card to move it, and **Reset** to go back to the default order.
+- Drag a card to move it, and **Reset layout** to go back to the default order.
 - The sun button in the top bar switches between light and dark.
 - Your arrangement is saved for you. Nobody else's page changes.
 

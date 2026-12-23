@@ -19,7 +19,7 @@ export class Toolbar {
     this.grid = button('All cards', function () { actions.view('grid', true); });
     this.one = button('One at a time', function () { actions.view('one', true); });
     this.add = new AddMenu(function (id) { actions.show(id); });
-    this.reset = button('Reset', function () {
+    this.reset = button('Reset layout', function () {
       if (window.confirm(RESET_QUESTION)) actions.reset();
     });
     this.el.append(this.note, this.grid, this.one, this.add.el, this.reset);

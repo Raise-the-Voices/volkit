@@ -214,7 +214,7 @@ def test_resetting_the_arrangement_is_asked_about(open_as):
     with page.expect_response(lambda r: r.request.method == "PUT" and "/layouts/" in r.url):
         card.locator(".bg-hide").click(force=True)
     expect(card).to_be_hidden()
-    reset = page.get_by_role("button", name="Reset")
+    reset = page.get_by_role("button", name="Reset layout")
     page.once("dialog", lambda dialog: dialog.dismiss())
     reset.click()
     expect(card).to_be_hidden()
