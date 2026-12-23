@@ -5,6 +5,7 @@ from django.contrib import admin
 from django.core.exceptions import ValidationError
 from django.http import HttpResponse
 from django.urls import reverse
+from django.utils import timezone
 from django.utils.html import format_html
 
 from . import event_steps
@@ -118,13 +119,34 @@ class TaskForm(forms.ModelForm):
         return due_on
 
 
+class DeadlineFilter(admin.SimpleListFilter):
+    """Tasks by their deadline against today: the ones past their day are the
+    ones the admin's home counts, and its link opens this filter."""
+
+    title = "deadline"
+    parameter_name = "deadline"
+
+    def lookups(self, request, model_admin):
+        return [("past", "Past its day"), ("coming", "Today or later"), ("none", "No deadline")]
+
+    def queryset(self, request, queryset):
+        today = timezone.localdate()
+        if self.value() == "past":
+            return queryset.filter(due_on__lt=today)
+        if self.value() == "coming":
+            return queryset.filter(due_on__gte=today)
+        if self.value() == "none":
+            return queryset.filter(due_on__isnull=True)
+        return queryset
+
+
 @admin.register(Task)
 class TaskAdmin(admin.ModelAdmin):
     form = TaskForm
     list_display = ("title", "team", "event", "certificate", "minutes", "capacity", "points", "due_on",
                     "good_first", "order", "active")
     list_editable = ("order", "active")
-    list_filter = ("active", "good_first", "certificate", "event")
+    list_filter = ("active", DeadlineFilter, "good_first", "certificate", "event")
     search_fields = ("title", "description", "team")
     list_select_related = ("certificate", "event")
     date_hierarchy = "due_on"
@@ -239,7 +261,8 @@ class CertificateRequestAdmin(VolunteerRecordAdmin):
     """Who asked for which certificate. Issuing is done on /certificates/requests/."""
     list_display = ("user", "certificate", "level", "requested_at", "state", "issue")
     list_select_related = ("user", "certificate", "issued_by")
-    list_filter = ("certificate", ("issued_at", admin.EmptyFieldListFilter))
+    list_filter = ("certificate", ("issued_at", admin.EmptyFieldListFilter),
+                   ("rejected_at", admin.EmptyFieldListFilter))
     search_fields = ("user__email", "user__username", "certificate__name")
     readonly_fields = ("requested_at", "linkedtrust_claim_id")
     actions = ["export"]

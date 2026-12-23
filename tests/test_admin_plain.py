@@ -67,3 +67,40 @@ def test_staff_with_no_table_are_told_what_to_ask_for(client, django_user_model)
     page = client.get("/admin/").content.decode()
     assert "Content editors" in page and 'href="/certificates/requests/"' in page
     assert "have permission to view or edit anything" not in page
+
+
+# --- The late tasks ---
+
+def test_the_homes_link_to_late_tasks_opens_only_the_late_ones(client, root):
+    task(title="On time")
+    late = task(title="Late one")
+    models.Task.objects.filter(pk=late.pk).update(due_on=timezone.localdate() - datetime.timedelta(days=2))
+    home = client.get("/admin/").content.decode()
+    link = "/admin/dashboard/task/?active__exact=1&amp;deadline=past"
+    assert link in home
+    page = client.get(link.replace("&amp;", "&")).content.decode()
+    assert "Late one" in page and "On time" not in page
+    assert "On time" in client.get("/admin/dashboard/task/?deadline=coming").content.decode()
+
+
+def test_the_homes_link_to_waiting_requests_leaves_out_the_rejected(client, root, django_user_model):
+    cert = models.Certificate.objects.create(name="C", slug="c")
+    for name, rejected in (("waits", None), ("refused", timezone.now())):
+        person = django_user_model.objects.create_user(name, email=f"{name}@example.com", password="x")
+        models.CertificateRequest.objects.create(user=person, certificate=cert, rejected_at=rejected)
+    link = "/admin/dashboard/certificaterequest/?issued_at__isempty=1&amp;rejected_at__isempty=1"
+    assert link in client.get("/admin/").content.decode()
+    page = client.get(link.replace("&amp;", "&")).content.decode()
+    assert "waits" in page and "refused" not in page
+
+
+def test_the_homes_link_to_coming_events_leaves_out_the_past(client, root):
+    now = timezone.now()
+    models.Event.objects.create(title="Next webinar", starts_at=now + datetime.timedelta(days=3))
+    models.Event.objects.create(title="Old webinar", starts_at=now - datetime.timedelta(days=9))
+    home = client.get("/admin/").content.decode()
+    link = re.search(r'href="(/admin/dashboard/event/\?active[^"]+)"', home).group(1).replace("&amp;", "&")
+    answer = client.get(link)
+    assert answer.status_code == 200
+    page = answer.content.decode()
+    assert "Next webinar" in page and "Old webinar" not in page
