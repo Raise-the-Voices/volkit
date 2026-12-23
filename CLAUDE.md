@@ -531,6 +531,15 @@ and a "Review requests" link to `/certificates/requests/`
 and has no markup for it; at zero the card stays and says none are waiting. The nav's account menu reads the
 same function.
 
+## The way into the control dashboard
+
+A superuser gets a strip at the top of the home page, above the heading row
+(`dashboard/templates/dashboard/_admin_strip.html`): "You help run this site", a line on what
+the control dashboard (the Django admin) is for, and the button "Open the control dashboard" to
+`/admin/`. It is there so the people who run the site need no address. The server decides who
+sees it: `is_superuser` only, so an editor and a volunteer get no markup for it, and it is on
+the home dashboard only. It carries no permission; the admin checks the person itself.
+
 ## The Amplify section
 
 A card of the grid, on a row of its own under the top row: the posts a volunteer can share. It brings its own

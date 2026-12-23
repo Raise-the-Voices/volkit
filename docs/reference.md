@@ -449,6 +449,9 @@ and a deployment at the live ones.
 `me` holds the person's name and, for a volunteer, the month they joined and their team
 when the board knows them one.
 
+A superuser also has a strip at the top of the home page, "You help run this site", with the button
+"Open the control dashboard" to `/admin/` and a line on what it is for. Nobody else has it in their page.
+
 The bar is one row: the site's name on the left, the places a volunteer goes to in the
 middle, and the person on the right. A place is words on the bar's own ground — its name
 and a note beside it, with no box, no fill, no icon and no arrow.
