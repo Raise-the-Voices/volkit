@@ -11,6 +11,7 @@ from django.core.cache import cache
 
 from dashboard import cards
 from dashboard.models import App
+from dashboard.net import url_origin
 
 LIB = "https://demos.linkedtrust.us/baobab/components/"
 STATIC = Path(__file__).resolve().parents[1] / "dashboard" / "static"
@@ -58,13 +59,14 @@ def test_signed_in_lands_on_the_home_dashboard(client, started):
     assert "<site-nav" in body
 
 
-def test_dashboard_loads_scripts_only_from_apps(client, person):
+def test_dashboard_loads_scripts_only_from_apps(client, person, settings):
     App.objects.create(slug="crm", name="CRM", app_url="https://crm.example/",
                        api_url="https://crm.example", embed_url="https://crm.example/embed/crm.js")
     client.force_login(person)
     assert client.get("/")["Content-Security-Policy"] == (
         "script-src 'self' https://crm.example; "
-        "object-src 'none'; base-uri 'self'; frame-ancestors 'none'")
+        "object-src 'none'; base-uri 'self'; frame-ancestors 'none'; "
+        f"form-action 'self' {url_origin(settings.OIDC_ISSUER)}")
 
 
 def test_cards_from_apps_own_scripts_and_requires(client, started, settings, tmp_path, monkeypatch):

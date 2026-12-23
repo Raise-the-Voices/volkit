@@ -50,17 +50,35 @@ class EmbedSessionAuthentication(SessionAuthentication):
 # this app inside another site's frame (the same answer X-Frame-Options already gives).
 HARDENING = "object-src 'none'; base-uri 'self'; frame-ancestors 'none'"
 
+# What no page here uses, so no script on one can ask for it. Sharing and writing to the
+# clipboard are used (amplify.js, asks.js) and are left alone.
+UNUSED_FEATURES = ("accelerometer", "camera", "display-capture", "geolocation", "gyroscope", "hid",
+                   "magnetometer", "microphone", "midi", "payment", "serial", "usb")
+PERMISSIONS_POLICY = ", ".join(f"{name}=()" for name in UNUSED_FEATURES)
+
+
+def form_action():
+    """Where a form may go: this app, and the sign-in. Browsers hold a form's redirects to
+    this too, and a form sent after the session ran out is redirected to the sign-in, which
+    is on the issuer's own address. Signing in is a link and signing out a fetch: neither is a form."""
+    return f"form-action 'self' {url_origin(settings.OIDC_ISSUER)}"
+
 
 class ScriptPolicyMiddleware:
     """Pages load scripts from this dashboard app and from its apps' web components files only.
-    A script on a dashboard runs as the viewer, so the list of apps is the trust boundary."""
+    A script on a dashboard runs as the viewer, so the list of apps is the trust boundary.
+    Every page, the admin's too, gives up the browser features nobody here uses."""
 
     def __init__(self, get_response):
         self.get_response = get_response
 
     def __call__(self, request):
         response = self.get_response(request)
-        if response.get("Content-Type", "").startswith("text/html") and not request.path.startswith("/admin/"):
+        if not response.get("Content-Type", "").startswith("text/html"):
+            return response
+        response["Permissions-Policy"] = PERMISSIONS_POLICY
+        if not request.path.startswith("/admin/"):
             origins = sorted({url_origin(p.embed_url) for p in App.objects.exclude(embed_url="")})
-            response["Content-Security-Policy"] = "script-src " + " ".join(["'self'", *origins]) + "; " + HARDENING
+            response["Content-Security-Policy"] = (
+                "script-src " + " ".join(["'self'", *origins]) + "; " + HARDENING + "; " + form_action())
         return response
