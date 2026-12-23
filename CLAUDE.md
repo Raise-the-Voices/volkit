@@ -159,7 +159,9 @@ from the card gets the role in `VOLKIT_TASK_BOARD_ROLE`, and a role or any other
 request body is ignored. This app never sends the board a blank role, because the board gives
 a blank role the project's admin role. With `VOLKIT_TASK_BOARD_ROLE` unset, the board URL or
 the secret unset, the write answers 503 and the card does not offer **Add a member**. The
-**Add people** page (`/people/`) is the only place in the UI that can make an admin; a person
+**Add people** page (`/people/`) is the place in the UI that makes an admin, and only for a
+superuser: other staff have no checkbox there, and a post that asks for it answers 403 before
+anyone is added. A superuser can also set it on an account in the Django admin. A person
 who signs in with no role is a volunteer, and admins are named by the developer.
 
 No CRM user is made from the card. The CRM is added from the **Add people** page, which
