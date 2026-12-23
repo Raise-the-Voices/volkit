@@ -3,18 +3,19 @@
 SQLite ignores `select_for_update`, so these run on Postgres only (CI runs the suite on both).
 Each thread is a request of its own, on a connection of its own. Run with `pytest -m concurrency`."""
 
+import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
 from threading import Barrier
 
 import pytest
 from django.contrib.auth import get_user_model
-from django.db import connection, connections
-from django.test import Client
+from django.db import connection, connections, transaction
+from django.test import Client, override_settings
 from django.utils import timezone
 
 from conftest import EMBED
-from dashboard.models import Event, Task, TaskClaim
+from dashboard.models import BoardClaim, Event, Task, TaskClaim
 
 pytestmark = [
     pytest.mark.skipif(connection.vendor != "postgresql", reason="needs row locks"),
@@ -69,3 +70,43 @@ def test_one_person_pressing_two_tasks_at_once_takes_one():
     urls = [f"/api/tasks/{Task.objects.create(title=t, description='d').id}/claim/" for t in ("a", "b")]
     person = people(1)[0]
     assert at_once([person, person], *urls) == [200, 429]
+
+
+def while_writing(row, change, user, method, url, *body):
+    """The status of a request that arrives while a change to the row is written and not committed yet."""
+    client = Client()
+    client.force_login(user)
+
+    def send():
+        try:
+            kind = {"content_type": "application/json"} if body else {}
+            return getattr(client, method)(url, *body, **kind, **EMBED).status_code
+        finally:
+            connections.close_all()
+
+    with ThreadPoolExecutor(1) as pool:
+        with transaction.atomic():
+            type(row).objects.select_for_update().get(pk=row.pk)
+            type(row).objects.filter(pk=row.pk).update(**change)
+            answer = pool.submit(send)
+            time.sleep(1)   # long enough for the request to reach the row and wait for it
+            assert not answer.done()
+        return answer.result(timeout=10)
+
+
+def test_letting_go_never_erases_a_finish_of_the_same_moment():
+    person = people(1)[0]
+    task = Task.objects.create(title="t", description="d")
+    claim = TaskClaim.objects.create(user=person, task=task)
+    got = while_writing(claim, {"completed_at": timezone.now(), "points": 1},
+                        person, "delete", f"/api/tasks/{task.id}/claim/")
+    assert got == 409 and TaskClaim.objects.get(pk=claim.pk).points == 1
+
+
+@override_settings(VOLKIT_TASK_BOARD_URL="https://tasks.example", VOLKIT_TASK_BOARD_PROJECT="sudan")
+def test_letting_go_of_a_board_item_never_erases_a_finish_of_the_same_moment():
+    person = people(1)[0]
+    claim = BoardClaim.objects.create(user=person, item="board:sudan:task:4", title="t")
+    got = while_writing(claim, {"done_at": timezone.now(), "points": 1},
+                        person, "delete", f"/api/board-claims/{claim.pk}/")
+    assert got == 409 and BoardClaim.objects.get(pk=claim.pk).points == 1

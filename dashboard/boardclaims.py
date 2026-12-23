@@ -130,10 +130,12 @@ class BoardClaimDetailView(APIView):
     def delete(self, request, pk):
         if not board_is_on():
             raise NotFound()
-        claim = get_object_or_404(BoardClaim, pk=pk, user=request.user)
-        if claim.done_at is not None:
-            raise Conflict({"detail": "This is done; it stays done.", "id": claim.pk, "done": True})
-        claim.delete()
+        with transaction.atomic():
+            # Locked before it is looked at, so a finish at the same moment is never erased.
+            claim = get_object_or_404(BoardClaim.objects.select_for_update(), pk=pk, user=request.user)
+            if claim.done_at is not None:
+                raise Conflict({"detail": "This is done; it stays done.", "id": claim.pk, "done": True})
+            claim.delete()
         return Response(status=204)
 
 
@@ -156,7 +158,9 @@ class BoardClaimDoneView(APIView):
         with transaction.atomic():
             # The finish and its points are written together, once: the first
             # time it is finished is the time, and the rule's value then is the points.
-            claim = BoardClaim.objects.select_for_update().select_related("user").get(pk=claim.pk)
+            # A claim let go while the board was asked is gone: 404, nothing awarded.
+            claim = get_object_or_404(
+                BoardClaim.objects.select_for_update(of=("self",)).select_related("user"), pk=claim.pk)
             if claim.done_at is None:
                 claim.points = PointsRule.load().board_task_points
                 claim.done_at = timezone.now()
