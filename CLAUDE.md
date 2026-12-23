@@ -44,6 +44,7 @@ another system owns is shown there and linked to by URL.
 | `dashboard/static/activity.js` | The "What happened" elements (`<volkit-news>`, `<volkit-my-activity>`): the groups, the times, and the merge with the other apps' components |
 | `dashboard/templates/dashboard/` | `base.html`, `landing.html`, `login.html`, `dashboard.html`, `next.html`, `cases.html`, `amplify.html`, `amplify_post.html`, `activity.html`, `activity_all.html`, `cards/` |
 | `dashboard/templates/dashboard/_footer.html` | The page's footer: what the page is, and the places it goes to |
+| `dashboard/templates/403.html` | The page a refused person gets (`PermissionDenied`): the nav, the footer, one sentence that the page is for the team's editors, and "Back to the dashboard". Nothing of what the page holds. A staff page refuses by raising `PermissionDenied`; an `/api/` endpoint keeps its JSON |
 | `dashboards/home.json` | The cards of the home dashboard, in default order |
 | `dashboards/activity.json` | The cards of the "What happened" page (`/d/activity/`) |
 | `ghost/` | Ghost Content API (team posts) and Admin API (the person's own drafts); `/api/articles/team/`, `/api/articles/mine/` |

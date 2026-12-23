@@ -445,4 +445,7 @@ def test_a_volunteer_is_refused_and_sees_no_page(client, person):
     client.force_login(person)
     r = client.get(PAGE)
     assert r.status_code == 403
-    assert "Back to the dashboard" not in r.content.decode()
+    # The refused page has the way back; the page itself is not there.
+    body = r.content.decode()
+    assert "Back to the dashboard" in body
+    assert "Add people" not in body and "people-form" not in body
