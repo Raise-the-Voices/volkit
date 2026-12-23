@@ -92,7 +92,7 @@ LinkedTrust sign-in cannot be published; the link is pasted.
 | `/api/me/onboarding/` | GET, POST the person's own onboarding: the list, their ticks, the certificate's state |
 | `/api/articles/team/`, `/api/articles/mine/` | The Ghost cards' data, for anyone signed in. `mine` rows are `title`, `status`, `label`, `updated_at`, `edit_url`, and `url` on a published post |
 | `/api/tasks/` | GET the tasks on offer (each carries `points`, what finishing it is worth, `good_first`, the editor's mark that it is a place to begin (a reader who has finished nothing gets those first), `claim_limited`, false for an event's step, `open_to_all`, true for a task with as many places as a task can have (its count of places is not shown), and `step_link`, `{url, label}` for an event's step that has a link to give and `null` otherwise); the answer also carries `claim_limit` (`per_day`, 0 for none; `can_claim`; `reason`, the sentence a refused claim gives, empty while another task can be taken); POST a new one (an editor only; `points` 1 to 100, 1 by default) |
-| `/api/board-claims/` | POST `{id}` takes a board row (`board:<project>:<task\|story>:<number>`); 409 names the holder |
+| `/api/board-claims/` | POST `{id}` takes a board row (`board:<project>:<task\|story>:<number>`); 409 names the holder (their full name, or empty: never an email) |
 | `/api/board-claims/<id>/done/` | POST: "I finished it"; 200 only when the board shows the item closed, 409 while it is open, 503 when the board cannot be read |
 | `/api/board-claims/<id>/` | DELETE lets go of an unfinished claim |
 | `/api/members/` | POST a person onto the task board's team by email (an editor only) |
@@ -345,7 +345,9 @@ The whole feed has a page of its own, `/d/activity/`, and "See everything →" p
 An admin opens **Add people** in the nav or on the **Your team** card (`/people/`), types emails (one per line), ticks
 **Make them admins** for people who should add others too (only a superuser has that box; other staff add volunteers), and presses **Add**. Each email then gets:
 
-- **VolKit**: an account; an admin is staff here.
+- **VolKit**: an account; an admin is staff here. It has no name until the person signs in: then an
+  account with no name takes the one LinkedTrust gives (never an email address, and a name that is
+  there is never changed). Until then other volunteers read "another volunteer".
 - **CRM (Elm)**: an internal user in the Odoo database Elm reads, who sees every lead. An admin can add users there too.
 - **Task board (Taiga)**: a member of the project; an admin is a project admin.
 

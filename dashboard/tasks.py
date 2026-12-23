@@ -33,7 +33,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from .board import board_tasks, item_id, parse_item
-from .boardclaims import assigned_elsewhere, board_is_on
+from .boardclaims import assigned_elsewhere, assignee_for, board_is_on
 from .claimlimits import check_limit, state as claim_limit_state
 from .event_steps import closed, is_offered, link_of, step_for
 from .expiry import held_until, release_expired
@@ -43,7 +43,7 @@ from django.core.exceptions import ValidationError
 from .models import (BoardClaim, PointsRule, CAPACITY_MAX, CAPACITY_MIN, MINUTES_MAX, MINUTES_MIN, POINTS_MAX, POINTS_MIN, TAG_MAX,
                      TAGS_MAX, Certificate, Task, TaskClaim, check_capacity, check_due_on)
 from .security import IsEditor
-from .session import name_of
+from .session import name_for
 
 LOCAL = "local"
 BOARD = "board"
@@ -111,11 +111,11 @@ def holder_of(claim, viewer):
     """Who holds a task, as the browser is told: their name, and whether it is
     the person reading.
 
-    A name is never made up: a holder with no name at all is the empty string,
-    and the page says "another volunteer" instead."""
+    A name is never made up, and an email is never told to another volunteer: a
+    holder with no name is the empty string, and the page says "another volunteer" instead."""
     if claim is None:
         return None
-    return {"name": name_of(claim.user), "is_you": claim.user_id == viewer.id}
+    return {"name": name_for(viewer, claim.user), "is_you": claim.user_id == viewer.id}
 
 
 class TaskSerializer(serializers.ModelSerializer):
@@ -289,7 +289,7 @@ class BoardTaskSerializer(serializers.Serializer):
     status = serializers.CharField()
     is_closed = serializers.BooleanField()
     finished_date = serializers.CharField()
-    assignee = serializers.DictField()
+    assignee = serializers.SerializerMethodField()
     tags = serializers.ListField(child=serializers.CharField())
     story_ref = serializers.IntegerField(allow_null=True)
     story_subject = serializers.CharField()
@@ -315,9 +315,17 @@ class BoardTaskSerializer(serializers.Serializer):
         return held_until(held.claimed_at, self.context["claim_days"]).date().isoformat()
 
     def get_assigned_elsewhere(self, task):
-        """True when the board gives the item to somebody else: it cannot be claimed here."""
+        """True when the board gives the item to somebody else: it cannot be claimed here.
+        An item the reader holds is theirs, whatever name the board has for them."""
         viewer = self.context.get("viewer")
+        held = self.context.get("board_claims", {}).get(item_id(task))
+        if held is not None and viewer is not None and held.user_id == viewer.id:
+            return False
         return viewer is not None and assigned_elsewhere(task, viewer)
+
+    def get_assignee(self, task):
+        """Who the board gives the item to: a name, never an address of somebody else."""
+        return assignee_for(task, self.context.get("viewer"))
 
     def get_not_listed(self, task):
         """True for a row made from the viewer's own claim, because the board no
@@ -334,7 +342,7 @@ class BoardTaskSerializer(serializers.Serializer):
             return None
         mine = viewer is not None and held.user_id == viewer.id
         # The id is only for the holder: it is what they press to finish or let go.
-        return {"id": held.pk if mine else None, "holder": name_of(held.user), "mine": mine,
+        return {"id": held.pk if mine else None, "holder": name_for(viewer, held.user), "mine": mine,
                 "done": held.done_at is not None}
 
     def get_points(self, task):

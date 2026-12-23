@@ -8,7 +8,7 @@ import pytest
 from django.core.cache import cache
 from django.test import override_settings
 
-from conftest import EMBED
+from conftest import EMBED, called
 from dashboard import points
 from dashboard.models import BoardClaim, PointsRule
 from dashboard.session import name_of
@@ -95,12 +95,13 @@ def test_asking_twice_is_the_same_claim(client, person, board):
 
 
 def test_another_person_is_told_who_holds_it(client, person, other, board):
+    called(person, "Ann Lee")
     client.force_login(person)
     claim(client)
     client.force_login(other)
     got = claim(client)
     assert got.status_code == 409
-    assert got.json()["holder"] == "a@example.com" and "a@example.com" in got.json()["detail"]
+    assert got.json()["holder"] == "Ann Lee" and "Ann Lee" in got.json()["detail"]
     assert BoardClaim.objects.get().user == person
 
 
@@ -118,10 +119,11 @@ def listing_after_a_rival_took_it(rival):
 
 
 def test_a_race_for_the_same_item_gives_one_holder(client, person, other, board):
+    called(other, "Sam Ode")
     client.force_login(person)
     with listing_after_a_rival_took_it(other):
         got = claim(client)
-    assert got.status_code == 409 and got.json()["holder"] == "s@example.com"
+    assert got.status_code == 409 and got.json()["holder"] == "Sam Ode"
     assert BoardClaim.objects.get().user == other
 
 

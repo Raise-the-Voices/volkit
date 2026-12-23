@@ -11,8 +11,14 @@ def email_verified(request):
     return bool(request.session.get(EMAIL_VERIFIED))
 
 
+# What stands in another person's place when all there is to call them by is an address.
+SOMEBODY = "another volunteer"
+
+
 def name_of(user):
-    """What this app calls a person: their name, their email, their username.
+    """What this app calls a person to themselves and to the staff: their name, their
+    email, their username. Never what one volunteer is told about another: that is
+    `name_for`.
 
     The sign-in gives a name and an email, and a name is not always there. The
     first one there is used, and a name is never made up: a person with no name
@@ -20,3 +26,31 @@ def name_of(user):
     if user is None:
         return ""
     return user.get_full_name() or user.email or user.get_username()
+
+
+def is_address(text):
+    """Whether a name is, or holds, an email address."""
+    return isinstance(text, str) and "@" in text
+
+
+def name_for(viewer, user):
+    """What `viewer` is told `user` is called.
+
+    A person is told their own name as `name_of` has it. Anyone else is their full name
+    or the empty string, and the page says "another volunteer": the email is theirs, and
+    the username is made from it, so neither is passed on. A name that is an address
+    (a sign-in may give one) is no name either."""
+    if user is None:
+        return ""
+    if viewer is not None and user.pk == viewer.pk:
+        return name_of(user)
+    name = user.get_full_name()
+    return "" if is_address(name) else name
+
+
+def is_called(user, name):
+    """Whether a name another system gives, with no id, is this person's: one of the
+    names this app knows them by. A blank name is nobody's."""
+    name = (name or "").strip().casefold()
+    return bool(name) and name in {
+        known.strip().casefold() for known in (user.get_full_name(), user.email, user.get_username())}

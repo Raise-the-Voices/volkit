@@ -29,7 +29,7 @@ from .expiry import held_until, release_expired
 from .onboarding import onboarding
 from .people import (BATCH_LIMIT, EXACT_EMAIL, PAGE_BUDGET, Batch, add_person, board_on, crm_on,
                      handoff_message, parse_emails)
-from .session import name_of
+from .session import name_for, name_of
 from .board import board_down
 from .tasks import board_is_on, board_url, open_to_all, past_due, standing, step_link
 
@@ -129,8 +129,8 @@ def amplify_post(request, pk):
 def task_status(claim, holder_name, is_holder):
     """What the page says about the task's state, in one line.
 
-    The holder's name is shown when it is known. A holder with no name at all
-    is "another volunteer": a name is never made up."""
+    The holder's name is shown when it is known. A holder with no name
+    is "another volunteer": a name is never made up, and an email is never told."""
     if claim is None:
         return "Free. Nobody has taken this task on."
     if is_holder:
@@ -173,7 +173,7 @@ def task_page(request, pk):
     claim = None if group else (claims[0] if claims else None)
     certificate = task.certificate if task.certificate and task.certificate.active else None
     holder = claim.user if claim else None
-    holder_name = name_of(holder) if holder else ""
+    holder_name = name_for(request.user, holder)
     is_holder = stand["claimed"]
     return render(request, "dashboard/task.html", {
         "task": task,

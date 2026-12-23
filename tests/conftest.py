@@ -34,6 +34,13 @@ def finished_list(user):
     return user
 
 
+def called(user, name):
+    """Give a person a name of their own: without one, others are told none."""
+    user.first_name = name
+    user.save(update_fields=["first_name"])
+    return user
+
+
 @pytest.fixture
 def person(db):
     """A person signed in to this app."""
