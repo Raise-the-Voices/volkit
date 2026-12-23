@@ -285,6 +285,16 @@ class Certificate(models.Model):
         if not self.silver_points < self.gold_points < self.platinum_points:
             raise ValidationError("Each level takes more points than the one before: Silver, then Gold, then Platinum.")
 
+    def validate_constraints(self, exclude=None):
+        """The database's check on the levels says its own name, which nobody who
+        edits a certificate can read. clean() has already said the same thing in
+        plain words, so when it refuses the row the check is not said again."""
+        try:
+            self.clean()
+        except ValidationError:
+            return
+        super().validate_constraints(exclude)
+
 
 class Task(models.Model):
     """A task a volunteer can pick up: what to do, what it takes, what it earns.

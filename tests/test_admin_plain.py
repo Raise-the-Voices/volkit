@@ -158,3 +158,30 @@ def test_the_add_user_page_points_at_add_people(client, root):
 def test_the_users_list_and_a_users_page_still_open(client, root):
     assert client.get("/admin/auth/user/").status_code == 200
     assert client.get(f"/admin/auth/user/{root.pk}/change/").status_code == 200
+
+
+# --- The levels ---
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("levels, said", [
+    ((2, 1, 5), "Each level takes more points than the one before"),
+    ((2, 3, ""), "Set Silver, Gold and Platinum together"),
+])
+def test_wrong_levels_are_refused_in_plain_words_only(client, root, levels, said):
+    cert = models.Certificate.objects.create(name="Lv", slug="lv", silver_points=2, gold_points=3, platinum_points=5)
+    answer = client.post(f"/admin/dashboard/certificate/{cert.pk}/change/", {
+        "name": "Lv", "slug": "lv", "description": "", "tasks_required": 5,
+        "silver_points": levels[0], "gold_points": levels[1], "platinum_points": levels[2],
+        "active": "on", "order": 0})
+    page = answer.content.decode()
+    assert answer.status_code == 200 and said in page
+    assert "certificate_levels_all_or_none_ascending" not in page and "Constraint" not in page
+    cert.refresh_from_db()
+    assert (cert.silver_points, cert.gold_points, cert.platinum_points) == (2, 3, 5)
+
+
+@pytest.mark.django_db
+def test_the_database_still_refuses_levels_that_do_not_climb():
+    from django.db import IntegrityError, transaction
+    with pytest.raises(IntegrityError), transaction.atomic():
+        models.Certificate.objects.create(name="Bad", slug="bad", silver_points=5, gold_points=3, platinum_points=9)
