@@ -59,7 +59,8 @@ def person_for(userinfo):
     An email the provider has not verified is never stored: adding a person by email
     (dashboard.people) trusts the address on an account, and would make whoever typed
     someone else's address an admin. It is stored at a later sign-in that verifies it,
-    unless another account has it by then.
+    unless another account has it by then. A person who changed their email with the
+    provider gets the new one here the same way: the old address may be someone else's now.
     """
     User = get_user_model()
     sub = str(userinfo.get("sub") or "")
@@ -71,7 +72,7 @@ def person_for(userinfo):
     found = Identity.objects.select_related("user").filter(issuer=settings.OIDC_ISSUER, sub=sub).first()
     if found:
         user = found.user
-        if email and not user.email and not User.objects.filter(email__iexact=email).exists():
+        if email and user.email.lower() != email and not User.objects.filter(email__iexact=email).exists():
             user.email = email
             user.save(update_fields=["email"])
         return user
@@ -107,9 +108,13 @@ class Callback(lt.CallbackView):
 
     def get_or_create_user(self, userinfo):
         self._person = person_for(userinfo)
-        self._email_verified = userinfo.get("email_verified") is True
+        # What was verified is the address of this sign-in. When the account keeps another
+        # one (the new address belongs to a second account), that one is not verified.
+        verified = userinfo.get("email_verified") is True
+        said = (userinfo.get("email") or "").strip().lower()
+        self._email_verified = verified and bool(said) and self._person.email.lower() == said
         # A coordinator named in VOLKIT_ADMIN_EMAILS is an admin here from the first sign-in.
-        if (self._email_verified and not self._person.is_staff
+        if (verified and not self._person.is_staff
                 and is_admin_email(userinfo.get("email"))):
             self._person.is_staff = True
             self._person.save(update_fields=["is_staff"])

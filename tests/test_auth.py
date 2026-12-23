@@ -5,7 +5,7 @@ from django.core.cache import cache
 from django.test import override_settings
 
 from dashboard import team
-from dashboard.auth import person_for, safe_next
+from dashboard.auth import Callback, person_for, safe_next
 from dashboard.people import ensure_account
 
 
@@ -47,6 +47,32 @@ def test_a_later_sign_in_never_takes_an_email_another_account_has(person):
     assert person_for({"sub": "14", "email": "a@example.com", "email_verified": True}) == other
     other.refresh_from_db()
     assert other.email == ""
+
+
+def test_an_email_changed_at_the_provider_replaces_the_old_one(person):
+    person_for({"sub": "7", "email": "a@example.com", "email_verified": True})
+    callback = Callback()
+    callback.get_or_create_user({"sub": "7", "email": "New@example.com", "email_verified": True})
+    person.refresh_from_db()
+    assert person.email == "new@example.com" and callback._email_verified is True
+
+
+def test_an_unverified_change_leaves_the_stored_email(person):
+    person_for({"sub": "7", "email": "a@example.com", "email_verified": True})
+    callback = Callback()
+    callback.get_or_create_user({"sub": "7", "email": "new@example.com"})
+    person.refresh_from_db()
+    assert person.email == "a@example.com" and callback._email_verified is False
+
+
+def test_an_old_email_is_not_called_verified_when_the_new_one_is_taken(person, other):
+    """The new address belongs to another account, so the old one stays; the provider
+    verified the new one, not the one this app would look the person up by."""
+    person_for({"sub": "7", "email": "a@example.com", "email_verified": True})
+    callback = Callback()
+    callback.get_or_create_user({"sub": "7", "email": other.email, "email_verified": True})
+    person.refresh_from_db()
+    assert person.email == "a@example.com" and callback._email_verified is False
 
 
 @override_settings(EMBED_ORIGINS=["https://crm.example"])
