@@ -12,7 +12,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import vm from 'node:vm';
-import { realKit } from './kit_shim.mjs';
+import { realKit, importing, withImport } from './kit_shim.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SOURCE = readFileSync(join(ROOT, 'dashboard/static/asks.js'), 'utf8');
@@ -218,7 +218,7 @@ function makePage({ asks, kit }) {
   kit.shape = real.shape;
   kit.shapeOf = real.shapeOf;
   kit.busy = real.busy;
-  vm.runInContext(SOURCE, context, { filename: 'asks.js' });
+  vm.runInContext(withImport(SOURCE), context, { filename: 'asks.js' });
   return { context, document, window, defined };
 }
 
@@ -310,7 +310,7 @@ async function mount({ asks, refuse, delay }) {
   await new Promise((resolve) => setTimeout(resolve, 0));
   await new Promise((resolve) => setTimeout(resolve, 0));
   await new Promise((resolve) => setTimeout(resolve, 0));
-  return { host, card, kit };
+  return { host, card, kit, context: page.context };
 }
 
 function anAsk(over) {
@@ -747,4 +747,25 @@ test('a second press on Save while the first is on its way writes nothing more',
   host.querySelector('.ask-save').click();
   await new Promise((resolve) => setTimeout(resolve, 0));
   assert.equal(kit.written.length, 1);
+});
+
+test('a draft whose rules could not be fetched says so, and the next press saves', async () => {
+  const { host, kit, context } = await mount({ asks: { asks: [anAsk()] } });
+  host.schemaPromise = null;
+  const asked = importing(context, SCHEMA);
+  const settle = async () => { for (let i = 0; i < 6; i += 1) await new Promise((resolve) => setTimeout(resolve, 0)); };
+  host.querySelector('.ask-edit').click();
+  const field = host.querySelector('.ask-editor-field');
+  field.value = 'My own words';
+  host.querySelector('.ask-save').click();
+  await settle();
+  assert.equal(host.querySelector('.ask-status').textContent,
+    'Your words were not saved. They are still in the box. Try again.');
+  assert.equal(host.querySelector('.ask-editor-field').value, 'My own words');
+  assert.equal(kit.written.length, 0);
+  host.querySelector('.ask-save').click();
+  await settle();
+  assert.deepEqual(kit.written.map((one) => one.path), ['/api/asks/1/draft/']);
+  // A browser may remember that an address failed, so the retry asks under another.
+  assert.deepEqual(asked, ['http://testserver/static/ask/schema.mjs', 'http://testserver/static/ask/schema.mjs?retry=1']);
 });

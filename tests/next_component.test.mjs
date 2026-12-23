@@ -11,7 +11,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { makePage } from './kit_shim.mjs';
+import { makePage, importing, withImport } from './kit_shim.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SOURCE = readFileSync(join(ROOT, 'dashboard/static/next.js'), 'utf8');
@@ -47,7 +47,7 @@ function makeKit(answer, respond) {
 // the card finds its band that way.
 async function mount({ answer, canEdit = false, banded = false, respond = null } = {}) {
   const kit = makeKit(answer, respond);
-  const page = makePage({ source: SOURCE, name: 'next', kit });
+  const page = makePage({ source: withImport(SOURCE), name: 'next', kit });
   const Element = page.defined['volkit-do-this-next'];
   const host = new Element();
   host.dataset.up = 'http://testserver';
@@ -1851,4 +1851,56 @@ test('a server that says nothing of it keeps the count, whatever the number', as
   // The rule is the server's: the card holds no number of its own for it.
   const { host } = await mount({ answer: anAnswer([aTask({ capacity: 500, taken: 2 })]) });
   assert.equal(placesOf(host, 'local:7').textContent, '2 of 500 taken');
+});
+
+// --- the form's rules could not be fetched ----------------------------------
+
+test('a save whose rules could not be fetched says so, and the next press saves', async () => {
+  const { host, page } = await mount({ answer: { tasks: [], board_tasks: [], can_edit: true }, canEdit: true });
+  const written = [];
+  host.kit.request = (card, method, path) => {
+    written.push(method + ' ' + path);
+    return Promise.resolve({ status: 200, data: {} });
+  };
+  const form = page.document.createElement('form');
+  const input = page.document.createElement('input');
+  input.setAttribute('name', 'title');
+  input.value = 'What I typed';
+  const slot = page.document.createElement('p');
+  slot.setAttribute('data-error', 'form');
+  slot.hidden = true;
+  form.appendChild(input);
+  form.appendChild(slot);
+  host.form = form;
+  const asked = importing(page.context, { taskSchema: { safeParse: (data) => ({ success: true, data }) } });
+
+  host.save();
+  await settle();
+  const said = 'The task was not saved. What you wrote is still here. Try again.';
+  assert.equal(slot.textContent, said, 'the form, which covers the card, says nothing');
+  assert.equal(slot.hidden, false);
+  assert.equal(host.status.textContent, said);
+  assert.equal(input.value, 'What I typed');
+  assert.deepEqual(written, []);
+
+  host.save();
+  await settle();
+  assert.deepEqual(written, ['POST /api/tasks/']);
+  assert.equal(slot.hidden, true, 'the old message stays on the form');
+  // A browser may remember that an address failed, so the retry asks under another.
+  assert.deepEqual(asked, ['http://testserver/static/next/schema.mjs', 'http://testserver/static/next/schema.mjs?retry=1']);
+});
+
+test('a save the server did not take says so in the form as well', async () => {
+  const { host, page } = await mount({ answer: { tasks: [], board_tasks: [], can_edit: true }, canEdit: true });
+  host.kit.request = () => Promise.reject(Object.assign(new Error('http 500'), { status: 500 }));
+  const form = page.document.createElement('form');
+  const slot = page.document.createElement('p');
+  slot.setAttribute('data-error', 'form');
+  form.appendChild(slot);
+  host.form = form;
+  importing(page.context, { taskSchema: { safeParse: (data) => ({ success: true, data }) } }, 0);
+  host.save();
+  await settle();
+  assert.equal(slot.textContent, 'The task was not saved.');
 });

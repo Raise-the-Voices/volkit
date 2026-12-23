@@ -96,6 +96,29 @@ def test_the_draft_opens_on_the_ask_that_was_pressed(open_as):
     expect(page.locator(".ask-item").first.locator(".ask-editor")).to_have_count(0)
 
 
+def test_a_save_that_lost_the_network_says_so_and_the_next_press_saves(open_as):
+    lost = []
+
+    def lose_the_first(route):
+        if lost:
+            return route.continue_()
+        lost.append(route.request.url)
+        return route.abort()
+
+    page = open_as("e", staff=True, before=lambda page: page.route("**/next/schema.mjs*", lose_the_first))
+    page.locator("[data-next-add]").click()
+    page.locator("#next-field-title").fill("Check the sources")
+    page.locator("#next-field-description").fill("Read and note them.")
+    page.locator("#next-field-due").fill((timezone.localdate() + timedelta(days=3)).isoformat())
+    page.locator("[data-next-save]").click()
+    expect(page.locator("#next-form [data-error='form']")).to_be_visible()
+    expect(page.locator("#next-form [data-error='form']")).to_contain_text("The task was not saved.")
+    expect(page.locator("#next-field-title")).to_have_value("Check the sources")
+    page.locator("[data-next-save]").click()
+    expect(page.locator("volkit-do-this-next").get_by_text("Check the sources")).to_be_visible()
+    assert Task.objects.count() == 1
+
+
 def test_tasks_that_cannot_load_say_so(open_as):
     Task.objects.create(title="t", description="d")
     page = open_as("v", before=lambda page: page.route("**/api/tasks/", lambda route: route.abort()))

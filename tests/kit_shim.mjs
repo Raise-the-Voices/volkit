@@ -374,3 +374,21 @@ export function element(tag, { classes = [] } = {}) {
   for (const one of classes) node.classList.add(one);
   return node;
 }
+
+// The page's `import()`, for the tests of a form whose rules could not be fetched.
+// A script run in a VM context has no import() without a flag, so the component's
+// one call to it is given another name, and `importing` puts the answer under it.
+export const withImport = (source) => source.replace(/= import\(/g, '= importModule(');
+
+// The first `failures` fetches of the rules fail, as on a bad network; the next give
+// `schema`. The addresses that were asked for are returned.
+export function importing(context, schema, failures = 1) {
+  const asked = [];
+  context.importModule = (url) => {
+    asked.push(url);
+    return asked.length <= failures
+      ? Promise.reject(new TypeError('Failed to fetch dynamically imported module'))
+      : Promise.resolve(schema);
+  };
+  return asked;
+}

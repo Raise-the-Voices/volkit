@@ -410,7 +410,17 @@
 
     // The rules of the form, fetched the first time it is needed.
     schema() {
-      if (!this.schemaPromise) this.schemaPromise = import(SCHEMA);
+      var host = this;
+      if (!this.schemaPromise) {
+        // A browser may remember that an address failed, so a retry has its own.
+        var url = this.schemaFails ? SCHEMA + '?retry=' + this.schemaFails : SCHEMA;
+        this.schemaPromise = import(url).catch(function (error) {
+          // A failed fetch is forgotten: the next press of Save tries again.
+          host.schemaPromise = null;
+          host.schemaFails = (host.schemaFails || 0) + 1;
+          throw error;
+        });
+      }
       return this.schemaPromise;
     }
 
@@ -470,6 +480,8 @@
             }
             host.say('They were not added. Try again in a moment.', true);
           });
+      }, function () {
+        host.say('They were not added. Try again in a moment.', true);
       }).then(done, done);
     }
 

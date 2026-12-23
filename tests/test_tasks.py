@@ -1076,6 +1076,15 @@ def test_every_field_is_named(client, editor):
         assert '<label class="field-label" for="%s"' % identifier in page, name
 
 
+def test_each_dialog_form_has_a_place_for_what_is_wrong_with_the_save(client, editor):
+    # The open dialog covers the card's own status line, so the form says it itself.
+    client.force_login(editor)
+    page = client.get("/").content.decode()
+    for name in ("next", "events", "amplify"):
+        form = page.split(f'id="{name}-form"')[1].split("</form>")[0]
+        assert form.count('data-error="form" role="alert" hidden') == 1, name
+
+
 def test_a_hidden_row_of_the_form_stays_hidden():
     """The form's rows are laid out as flex rows, and `hidden` loses to a
     display rule: the stylesheet puts `hidden` back."""

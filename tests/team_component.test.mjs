@@ -12,7 +12,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import vm from 'node:vm';
-import { realKit } from './kit_shim.mjs';
+import { realKit, importing, withImport } from './kit_shim.mjs';
 // The rules of the form, the real ones. The component fetches them the first
 // time it needs them; here they are put where it keeps them.
 import * as SCHEMA from '../dashboard/static/team/schema.mjs';
@@ -229,7 +229,7 @@ function makePage({ team, write }) {
     }
     return Promise.resolve(answer);
   };
-  vm.runInContext(SOURCE, context, { filename: 'team.js' });
+  vm.runInContext(withImport(SOURCE), context, { filename: 'team.js' });
   return { context, document, window, defined, written, kit };
 }
 
@@ -256,7 +256,7 @@ async function mount({ team, write }) {
   await new Promise((resolve) => setTimeout(resolve, 0));
   await new Promise((resolve) => setTimeout(resolve, 0));
   await new Promise((resolve) => setTimeout(resolve, 0));
-  return { host, card, slot, written: page.written };
+  return { host, card, slot, written: page.written, context: page.context };
 }
 
 function aMember(over) {
@@ -861,4 +861,28 @@ test('a second press on "Add them" while the first is on its way writes nothing 
   await new Promise((resolve) => setTimeout(resolve, 0));
   await new Promise((resolve) => setTimeout(resolve, 0));
   assert.equal(written.length, 1);
+});
+
+test('an add whose rules could not be fetched says so, and the next press adds', async () => {
+  const { host, written, context } = await mount({
+    team: aTeam(null, true),
+    write: () => ({ added: { name: 'Sam', role_name: 'Volunteer' }, members: [aMember()] }),
+  });
+  host.schemaPromise = null;
+  const asked = importing(context, SCHEMA);
+  const settle = async () => { for (let i = 0; i < 6; i += 1) await new Promise((resolve) => setTimeout(resolve, 0)); };
+  host.querySelector('.team-add').click();
+  host.fields.email.value = 'sam@example.org';
+  const save = host.querySelector('.team-editor-row').children[0];
+  save.click();
+  await settle();
+  assert.equal(host.errorEl.textContent, 'They were not added. Try again in a moment.');
+  assert.equal(host.errorEl.hidden, false);
+  assert.equal(host.fields.email.value, 'sam@example.org');
+  assert.equal(written.length, 0);
+  save.click();
+  await settle();
+  assert.deepEqual(written.map((one) => one.path), ['/api/members/']);
+  // A browser may remember that an address failed, so the retry asks under another.
+  assert.deepEqual(asked, ['http://testserver/static/team/schema.mjs', 'http://testserver/static/team/schema.mjs?retry=1']);
 });
