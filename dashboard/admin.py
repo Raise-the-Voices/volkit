@@ -357,7 +357,13 @@ class CertificateRequestAdmin(VolunteerRecordAdmin):
 
 
 @admin.register(Event)
-class EventAdmin(admin.ModelAdmin):
+class EventAdmin(KeptRecordMixin, admin.ModelAdmin):
+    kept_message = ("Someone took a step of this event, so it is kept with what they finished. "
+                    "To take it off the board, untick Active instead.")
+
+    def kept_records(self, objs) -> list:
+        return list(TaskClaim.objects.filter(task__event__in=objs).select_related("user", "task"))
+
     list_display = ("title", "starts_at", "speaker", "active")
     list_editable = ("active",)
     list_filter = ("active",)

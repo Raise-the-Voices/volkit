@@ -177,10 +177,8 @@ class EventDetailView(APIView):
 
     def delete(self, request, pk):
         event = get_object_or_404(Event, pk=pk)
-        # The steps are switched off first: they stay, with whoever finished
-        # them, but nobody is offered them any more.
-        event_steps.deactivate_steps(event)
-        event.delete()
+        if event_steps.retire(event):
+            return Response({"id": pk, "archived": True})
         return Response(status=204)
 
 

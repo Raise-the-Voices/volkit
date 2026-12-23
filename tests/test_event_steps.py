@@ -277,9 +277,35 @@ def test_deleting_an_event_over_the_api_keeps_the_steps_off(client, editor, pers
     event_steps.create_event_steps(event)
     TaskClaim.objects.create(user=person, task=event.steps.first())
     client.force_login(editor)
-    assert client.delete(f"/api/events/{event.id}/", **EMBED).status_code == 204
-    assert Task.objects.filter(event__isnull=True, active=False).count() == 5
+    answer = client.delete(f"/api/events/{event.id}/", **EMBED)
+    assert answer.status_code == 200 and answer.json() == {"id": event.id, "archived": True}
+    event.refresh_from_db()
+    assert event.active is False and event.steps.filter(active=False).count() == 5
     assert TaskClaim.objects.count() == 1
+    assert client.get(LIST).json()["events"] == []
+
+
+@pytest.mark.django_db
+def test_deleting_an_event_nobody_took_a_step_of_deletes_it(client, editor):
+    event = make()
+    event_steps.create_event_steps(event)
+    client.force_login(editor)
+    assert client.delete(f"/api/events/{event.id}/", **EMBED).status_code == 204
+    assert not Event.objects.exists()
+    assert Task.objects.filter(event__isnull=True, active=False).count() == 5
+
+
+@pytest.mark.claim_limits
+@pytest.mark.django_db
+def test_an_events_steps_never_use_up_the_daily_limit_even_when_the_event_goes(client, editor, person):
+    event = make()
+    event_steps.create_event_steps(event)
+    TaskClaim.objects.create(user=person, task=event.steps.first())
+    client.force_login(editor)
+    client.delete(f"/api/events/{event.id}/", **EMBED)
+    ordinary = Task.objects.create(title="t", description="d")
+    client.force_login(person)
+    assert client.post(f"/api/tasks/{ordinary.id}/claim/", **EMBED).status_code == 200
 
 
 @pytest.mark.django_db
@@ -333,6 +359,19 @@ def test_deleting_an_event_in_the_admin_switches_its_steps_off(client, boss):
     client.post(f"/admin/dashboard/event/{event.id}/delete/", {"post": "yes"})
     assert not Event.objects.exists()
     assert Task.objects.filter(active=False, event__isnull=True).count() == 5
+
+
+@pytest.mark.django_db
+def test_the_admin_keeps_an_event_whose_step_someone_took(client, boss, person):
+    event = make()
+    event_steps.create_event_steps(event)
+    TaskClaim.objects.create(user=person, task=event.steps.first())
+    client.force_login(boss)
+    assert "Someone took a step" in client.get(f"/admin/dashboard/event/{event.id}/delete/").content.decode()
+    client.post(f"/admin/dashboard/event/{event.id}/delete/", {"post": "yes"})
+    client.post("/admin/dashboard/event/", {
+        "action": "delete_selected", "_selected_action": [event.id], "post": "yes"})
+    assert Event.objects.filter(pk=event.pk).exists()
 
 
 @pytest.mark.django_db
