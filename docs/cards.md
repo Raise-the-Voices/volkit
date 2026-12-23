@@ -564,14 +564,17 @@ nothing, and a board that cannot be read gives no number at all rather than a wr
 ## The page's footer
 
 `dashboard/templates/dashboard/_footer.html` is under every page, in `base.html`, so the
-footer is the app's own chrome: what the page is, and the places it goes to. It says what
-the workspace is composed from — published cases, tasks and updates — and that private case
-details are never shown there.
+footer is the app's own chrome: what the page is, and the places it goes to. Its note says
+what is brought together here (published cases, tasks and updates) and that private case records
+stay in the cases app.
 
 Its links are the nav places, the rows the nav bar shows: `dashboard/footer.py` reads them
 and gives each an address a browser follows, so a path on this app becomes an address on
 this app's own host. The shared post's page is read from other hosts, so the links there
 are absolute. A place with no address is left out: an unset place means off, never an error.
+
+Under the note are "About & contact" (`VOLKIT_ABOUT_URL`) and "Privacy" (`VOLKIT_PRIVACY_URL`),
+each only while its setting holds an https address. They are the footer's alone, not the nav bar's.
 
 ## The grid
 

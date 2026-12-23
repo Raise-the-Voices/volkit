@@ -37,7 +37,7 @@ def test_signed_out_front_page_is_a_welcome(client, db):
     assert body.count("<h1") == 1
     assert re.search(r'<a class="btn welcome-btn" href="/auth/login/">Sign in</a>', body)
     assert not re.search(r"<script(?![^>]*\bsrc=)", body)
-    assert "Private case details" in body
+    assert "Private case records" in body
 
 
 def test_signed_in_front_page_is_not_the_welcome(client, started):

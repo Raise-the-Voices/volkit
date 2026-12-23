@@ -504,14 +504,21 @@ silently vanishing would be worse than one address being a link twice.
 
 ## Footer
 
-Under every page: what the workspace is, and the places it goes to. It says what the page
-is composed from — published cases, tasks and updates — and that private case details are
-never shown there.
+Under every page: what the workspace is, and the places it goes to. Its note says what is
+brought together here (published cases, tasks and updates) and that private case records stay
+in the cases app.
 
 Its links are the nav places, the rows the nav bar shows, so the two name the same tools.
 `dashboard/footer.py` gives each one an address a browser follows: the shared post's page
 is read from other hosts, so a path on this app becomes an address on this app's own host.
 A place with no address is left out.
+
+Under the note are the site's own pages. They are not in the nav bar.
+
+| Setting | What |
+|---|---|
+| `VOLKIT_ABOUT_URL` | The "About & contact" link. Unset, or not https: no link |
+| `VOLKIT_PRIVACY_URL` | The "Privacy" link. Unset, or not https: no link. Set it once the page is published |
 
 ## Dashboards
 
