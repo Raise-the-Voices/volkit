@@ -15,6 +15,8 @@ copies their text, so the words are written once, here.
 {% block title %}{{ task.title }} · {{ site_name }}{% endblock %}
 {% block content %}
 <article class="card task-page">
+  {# The way back: the same link, and the same class, as the Add people page. #}
+  <a class="people-back" href="/">&larr; Back to the dashboard</a>
   <span class="eyebrow">Task{% if archived %} · Archived{% endif %}</span>
   <h1 class="task-title">{{ task.title }}</h1>
 

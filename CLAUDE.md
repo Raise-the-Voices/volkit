@@ -399,6 +399,9 @@ when the server says the task is past its day and the reader has not finished it
 no date says nothing of one.
 `dashboard/static/task.js` is the row of buttons under them.
 
+The page has a "Back to the dashboard" link at the top, the same link as the **Add people**
+page's (`.people-back`), on every state of the task: taken, done, archived, over.
+
 The page stays true after a press. Every sentence is the template's, written once: the parts a
 press changes (the status line, "Yours until …", when the reader took and finished it, what it
 counts toward) are marked `data-task-live` and are always on the page, hidden while they have
