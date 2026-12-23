@@ -19,6 +19,8 @@ from django.conf import settings
 from django.core.cache import cache
 from django.utils.dateparse import parse_datetime
 
+from dashboard.net import open_secret
+
 log = logging.getLogger(__name__)
 
 TIMEOUT = 5
@@ -37,8 +39,10 @@ class GhostAnswerError(ValueError):
 def _get(path, params, headers=None):
     url = f"{settings.VOLKIT_GHOST_URL}{path}?{urllib.parse.urlencode(params)}"
     req = urllib.request.Request(url, headers={"Accept-Version": "v6.0", **(headers or {})})
+    # The admin token goes to Ghost's own address only; the public read has none to lose.
+    send = open_secret if req.has_header("Authorization") else urllib.request.urlopen
     try:
-        with urllib.request.urlopen(req, timeout=TIMEOUT) as r:
+        with send(req, timeout=TIMEOUT) as r:
             return json.load(r)
     except http.client.HTTPException as e:  # an answer cut short; it is not an OSError
         raise GhostAnswerError(f"Ghost's answer broke off ({type(e).__name__})") from e

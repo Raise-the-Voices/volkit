@@ -10,6 +10,7 @@ import pytest
 
 from dashboard import members, people
 from dashboard.net import _SamePlaceRedirect
+from ghost import client as ghost
 
 
 class Stop:
@@ -69,6 +70,49 @@ def test_the_team_secret_is_not_sent_on(stops):
     with pytest.raises(urllib.error.HTTPError):
         members._post({"email": "m@example.org"})
     assert board.seen[0]["X-Volkit-Token"] == "the-secret" and elsewhere.seen == []
+
+
+@pytest.fixture
+def ghost_stops(settings):
+    site, elsewhere = Stop(), Stop()
+    settings.VOLKIT_GHOST_URL = site.url
+    settings.VOLKIT_GHOST_ADMIN_KEY = "abc:" + "00" * 32
+    settings.VOLKIT_GHOST_CONTENT_KEY = "public-key"
+    yield site, elsewhere
+    site.close()
+    elsewhere.close()
+
+
+class MovesEverything(dict):
+    """Every path points at the same place, whatever its query says."""
+
+    def __init__(self, target):
+        self.target = target
+
+    def get(self, path):
+        return self.target
+
+
+def test_ghosts_admin_token_is_not_sent_on(ghost_stops):
+    site, elsewhere = ghost_stops
+    site.move_to = MovesEverything(elsewhere.url + "/x")
+    with pytest.raises(urllib.error.HTTPError, match="302"):
+        ghost.my_posts("a@example.org", 5)
+    assert site.seen[0]["Authorization"].startswith("Ghost ") and elsewhere.seen == []
+
+
+def test_ghosts_admin_read_follows_a_move_on_the_same_address(ghost_stops):
+    site, _ = ghost_stops
+    site.move_to["/x?"] = "/y"
+    assert ghost._get("/x", {}, {"Authorization": "Ghost token"}) == {"ok": True}
+
+
+def test_ghosts_public_read_has_no_admin_token_and_follows_a_move(ghost_stops):
+    site, elsewhere = ghost_stops
+    site.move_to = MovesEverything(elsewhere.url + "/x")
+    with pytest.raises(ghost.GhostAnswerError):  # the stand-in has no posts
+        ghost.team_posts(4)
+    assert len(elsewhere.seen) == 1 and "Authorization" not in elsewhere.seen[0]
 
 
 def test_a_move_on_the_same_address_is_followed(stops):
