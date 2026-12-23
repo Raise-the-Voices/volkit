@@ -256,13 +256,23 @@ export function realKit(context, answers = {}, { register = true } = {}) {
   const kitDocument = {
     currentScript: { src: KIT_URL },
     createElement: context.document.createElement,
+    // What the kit says on the page (`changed`) is said on the component's page.
+    dispatchEvent: (event) => context.document.dispatchEvent(event),
   };
+  // The browser's own event, as far as the kit uses it: a name and a detail.
+  class CustomEvent {
+    constructor(type, init) {
+      this.type = type;
+      this.detail = init ? init.detail : null;
+    }
+  }
   const kitContext = vm.createContext({
     window: { embedKits: {} },
     document: kitDocument,
     console,
     Promise,
     Error,
+    CustomEvent,
     fetch: () => Promise.reject(new Error('no network in this test')),
   });
   kitContext.globalThis = kitContext;
@@ -315,7 +325,9 @@ export function makePage({ source, name, answers = {}, kit = null, location = nu
     createDocumentFragment: () => guard(new Node('#fragment')),
     // The page's own events: a component says what it found, another listens.
     addEventListener() {},
-    dispatchEvent() { return true; },
+    // What was said on the page is written down (`said`), so a test can read it.
+    said: [],
+    dispatchEvent(event) { document.said.push(event); return true; },
     querySelector: () => null,
   };
   // The page the elements are on: a component builds its placeholder in the
@@ -346,7 +358,7 @@ export function makePage({ source, name, answers = {}, kit = null, location = nu
   const real = realKit(context, answers, { register: !kit });
   if (kit) {
     // The test's own kit, with the real parts it did not write.
-    for (const name of ['skeleton', 'skeletonRow', 'bar', 'busy', 'hide', 'changed',
+    for (const name of ['skeleton', 'skeletonRow', 'bar', 'busy', 'empty', 'changed',
       'shape', 'shapeOf']) {
       if (!(name in kit)) kit[name] = real[name];
     }

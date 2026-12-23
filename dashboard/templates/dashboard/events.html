@@ -3,11 +3,8 @@ The "Upcoming events" card: the events still to come, soonest first — what eac
 one is, when it starts, who speaks, and where to read more. The editor's form is
 in here too, and the button that opens it sits in the card's heading row.
 
-The card is not on the page when no event is to come. An editor keeps it, so the
-first event can be added. The card keeps the class `events-section`: the
-component looks for it, and for the button and the dialog inside it.
+The card is always on the page: with nothing to show it says so in one quiet line.
 {% endcomment %}
-{% if event_count or can_edit_events %}
 <section class="card events-section" data-card="{{ card.id }}" data-w="{{ card.w }}"{% if card.skeleton %} data-skeleton="{{ card.skeleton }}"{% endif %}{% if "x" in card %} data-x="{{ card.x }}" data-y="{{ card.y }}"{% endif %} aria-labelledby="events-heading">
   <div class="events-head">
     <div class="events-head-text">
@@ -60,6 +57,15 @@ component looks for it, and for the button and the dialog inside it.
       </div>
 
       <div class="field">
+        <label class="field-label" for="events-field-place">Where it is</label>
+        <input class="field-input" id="events-field-place" name="place" aria-label="Where it is" type="text"
+               maxlength="200" autocomplete="off"
+               aria-describedby="events-hint-place events-error-place">
+        <p class="field-hint" id="events-hint-place">An address, or the meeting's link. Optional.</p>
+        <p class="field-error" id="events-error-place" data-error="place" role="alert" hidden></p>
+      </div>
+
+      <div class="field">
         <label class="field-label" for="events-field-url">Link to the event</label>
         <input class="field-input" id="events-field-url" name="url" aria-label="Link to the event" type="url"
                maxlength="200" autocomplete="off" placeholder="https://"
@@ -93,4 +99,3 @@ component looks for it, and for the button and the dialog inside it.
   </dialog>
   {% endif %}
 </section>
-{% endif %}

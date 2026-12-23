@@ -1,4 +1,4 @@
-"""The four steps of an event: what a volunteer can do for it.
+"""The five steps of an event: what a volunteer can do for it.
 
 A step is a Task that points at its event, so a step is claimed and finished the
 way every task is, and the Tasks card shows it. Nothing here records who comes:
@@ -6,11 +6,12 @@ a volunteer's own finish is the only trace, and it is the task's.
 
 The steps are made by an editor's explicit act (`create_event_steps`), never by
 saving an event. The links a step offers are not stored: they are read from the
-event each time, so they cannot go stale. The steps are shown in order and are
+event (or from a setting) each time, so they cannot go stale. The steps are shown in order and are
 not held to it."""
 
 from datetime import timedelta
 
+from django.conf import settings
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 
@@ -22,6 +23,9 @@ EVENT_DAY = "event_day"
 # Which link of the event a step offers.
 EVENT_LINK = "url"
 FUNDRAISER_LINK = "fundraiser_url"
+# Not a field of the event: Ghost's page for a new post, built from VOLKIT_GHOST_URL.
+GHOST_EDITOR_LINK = "ghost_editor"
+GHOST_NEW_POST = "/ghost/#/editor/post"
 
 # The steps, in the order they are offered. The text is fixed; the description
 # says what to do and never what to say (Amplify: links and facts, no words to post).
@@ -34,6 +38,8 @@ STEPS = (
      "description": "While the event is on, post its link, the speaker's name and the date."},
     {"order": 4, "title": "Support the speaker", "link": FUNDRAISER_LINK, "due": EVENT_DAY,
      "description": "Visit the speaker's fundraiser page."},
+    {"order": 5, "title": "Write about the speaker", "link": GHOST_EDITOR_LINK, "due": EVENT_DAY,
+     "description": "Write an article about the speaker for the site, in Ghost."},
 )
 
 # The one label every step carries, so the task passes the model's own checks.
@@ -54,19 +60,16 @@ def step_title(fixed, event_title):
     return f"{fixed}: {name}"
 
 
+def day_of(event, rule):
+    """The event's day, or the day before it."""
+    day = timezone.localtime(event.starts_at).date()
+    return day - timedelta(days=1) if rule == DAY_BEFORE else day
+
+
 def due_on(event, rule):
     """The day a step is due, as a date the task accepts: the event's day, or
     the day before it, and never a day that has already gone."""
-    day = timezone.localtime(event.starts_at).date()
-    if rule == DAY_BEFORE:
-        day -= timedelta(days=1)
-    return max(day, timezone.localdate())
-
-
-def offered(event, step):
-    """Whether a step is on offer: the event is, and the step has a link to go to.
-    A step with nowhere to go stays off until the event has the link."""
-    return bool(event.active and link_of(event, step))
+    return max(day_of(event, rule), timezone.localdate())
 
 
 def _make_step(event, step):
@@ -82,7 +85,7 @@ def _make_step(event, step):
                 event=event, order=step["order"],
                 title=step_title(step["title"], event.title),
                 description=step["description"][:DESCRIPTION_MAX],
-                tags=TAGS, capacity=CAPACITY_MAX, active=offered(event, step),
+                tags=TAGS, capacity=CAPACITY_MAX, active=event.active,
                 due_on=due_on(event, step["due"]), url=""), True
     except IntegrityError:
         existing = Task.objects.filter(event=event, order=step["order"]).first()
@@ -108,23 +111,32 @@ def create_event_steps(event):
     return list(Task.objects.filter(event=event).order_by("order", "id")), made
 
 
+def follow_event(event, renamed, moved):
+    """Bring the steps' titles and days up to the event's, after it was changed.
+
+    A step's day is stored as it is, gone or not: it is the event's. Finished claims
+    keep their points and times."""
+    for task in event.steps.all():
+        step = step_for(task)
+        if step is None:
+            continue
+        if renamed:
+            task.title = step_title(step["title"], event.title)
+        if moved:
+            task.due_on = day_of(event, step["due"])
+        if renamed or moved:
+            task.save(update_fields=["title", "due_on", "updated_at"])
+
+
+def closed(task):
+    """Whether this is a step of an event whose day has gone. Nobody new takes it;
+    a person who already holds it may still finish it, so no work done is lost."""
+    return bool(task.event_id) and timezone.localtime(task.event.starts_at).date() < timezone.localdate()
+
+
 def sync_step_activity(event):
-    """The steps are offered only while the event is, and a step only while the
-    event has the link it offers. Matched by (event, order), as the titles are."""
-    for step in STEPS:
-        want = offered(event, step)
-        event.steps.filter(order=step["order"]).exclude(active=want).update(active=want)
-
-
-def refresh_step_titles(event):
-    """The steps carry the event's title, so a new title goes onto them.
-
-    Only the four fixed steps are touched, matched by (event, order), and only
-    their title: the description, the day, the completion records and any task
-    this code did not make stay as they are."""
-    for step in STEPS:
-        title = step_title(step["title"], event.title)
-        event.steps.filter(order=step["order"]).exclude(title=title).update(title=title)
+    """The steps are offered only while the event is."""
+    event.steps.exclude(active=event.active).update(active=event.active)
 
 
 def deactivate_steps(event):
@@ -133,8 +145,17 @@ def deactivate_steps(event):
 
 
 def link_of(event, step):
-    """The link a step offers, read from the event; empty when there is none."""
+    """The link a step offers, read from the event or a setting; empty when
+    there is none, and then the step is left out of what the card shows."""
+    if step["link"] == GHOST_EDITOR_LINK:
+        return f"{settings.VOLKIT_GHOST_URL}{GHOST_NEW_POST}" if settings.VOLKIT_GHOST_URL else ""
     return getattr(event, step["link"]) or ""
+
+
+def is_offered(event, step):
+    """Whether a step is offered for the event: it has a link to give. The one
+    rule that leaves a step out of the list and out of what an editor can make."""
+    return bool(step) and bool(link_of(event, step))
 
 
 def step_for(task):

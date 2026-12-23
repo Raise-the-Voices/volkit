@@ -51,7 +51,7 @@ main.page { flex: 1 0 auto; }
 /* An eyebrow: the small label that says what a card is about. A card's own file
    says which of its titles is one. */
 .eyebrow { font: var(--theme-weight-bold) var(--theme-size-label)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-eyebrow); text-transform: uppercase; color: var(--theme-muted); }
-.card-app { margin-left: auto; font-size: var(--theme-size-meta); color: var(--theme-muted); text-decoration: none; }
+.card-app { margin-inline-start: auto; font-size: var(--theme-size-meta); color: var(--theme-muted); text-decoration: none; }
 
 /* The placeholder for a thing that is still coming: a bar of grey in the
    place of a line of text, so the page holds its shape while the answer is on
@@ -77,6 +77,8 @@ main.page { flex: 1 0 auto; }
 .vk-bar-body { height: var(--theme-height-line-body); }
 .vk-bars { display: grid; gap: var(--theme-space-4); }
 .vk-bars .vk-bar:last-child { width: 60%; }
+/* A card with nothing to show stays, and says so in one quiet line. */
+.vk-empty { margin: 0; color: var(--theme-muted); font-size: var(--theme-size-meta); }
 /* The rows that are not a plain list row: a task is a card of its own, a
    certificate and an ask have their own room, and an entry in the feed is a
    line with the list's room around it. */
@@ -105,7 +107,7 @@ main.page { flex: 1 0 auto; }
    A press: the control settles a little, and comes back. The move is a
    movement too, so it takes the same short time as the colours. */
 .btn, .next-add, .amplify-add, .events-add, .cases-page-btn, .team-more, .amp-share-btn, .ask-btn,
-.next-alt, .amp-alt, .events-alt, .cases-act, .cases-name, .activity-see-all, .footer-place, .card-app {
+.next-alt, .amp-alt, .events-alt, .cases-act, .cases-guide, .cases-name, .activity-see-all, .footer-place, .card-app {
   transition: background-color var(--theme-duration-quick) var(--theme-ease),
               border-color var(--theme-duration-quick) var(--theme-ease),
               color var(--theme-duration-quick) var(--theme-ease);
@@ -125,9 +127,9 @@ main.page { flex: 1 0 auto; }
    squashed to nothing. */
 .vk-list-rows { overflow: hidden; min-height: 0; }
 .vk-list-rest { display: grid; grid-template-rows: 0fr; transition: grid-template-rows var(--theme-duration) var(--theme-ease); }
-.vk-list-rest .vk-list-rows { visibility: hidden; }
+.vk-list-rest .vk-list-rows { visibility: hidden; content-visibility: hidden; } /* the closed rows stay in the page but are not laid out or painted until they open */
 .vk-list-rest.vk-list-open { grid-template-rows: 1fr; }
-.vk-list-rest.vk-list-open .vk-list-rows { visibility: visible; }
+.vk-list-rest.vk-list-open .vk-list-rows { visibility: visible; content-visibility: visible; }
 /* A thing that comes into place: the editor where the quote was, and the quote
    where the editor was. */
 @keyframes vk-open { from { opacity: 0; transform: translateY(var(--theme-space-4)); } to { opacity: 1; transform: none; } }
@@ -139,7 +141,7 @@ main.page { flex: 1 0 auto; }
   .vk-list-rest { transition: none; }
   .ask-editor, .ask-quote-back { animation: none; }
   .btn, .next-add, .amplify-add, .events-add, .cases-page-btn, .team-more, .amp-share-btn, .ask-btn,
-  .next-alt, .amp-alt, .events-alt, .cases-act, .cases-name, .activity-see-all, .footer-place, .card-app { transition: none; }
+  .next-alt, .amp-alt, .events-alt, .cases-act, .cases-guide, .cases-name, .activity-see-all, .footer-place, .card-app { transition: none; }
 }
 @media (max-width: 760px) { .page { padding: 0 var(--theme-space-12) var(--theme-space-32); } .next-section { padding: var(--theme-space-16); } .field-row { grid-template-columns: 1fr; } .next-actions { gap: var(--theme-space-12); } .next-item-edit { gap: var(--theme-space-12); } }
 .dash-title { margin: var(--theme-space-16) 0 var(--theme-space-10); font: var(--theme-weight-bold) var(--theme-size-section)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-tight); }
@@ -151,12 +153,12 @@ main.page { flex: 1 0 auto; }
    line is beside the content and never inside it. The content follows the rail
    at once: the room between them is the tick at each band's head, not a gap. */
 .dash-cols { display: grid; grid-template-columns: auto var(--theme-shape-tree-stem) minmax(0, 1fr); gap: 0; align-items: start; }
-.dash-side { position: sticky; top: var(--theme-space-16); margin-right: var(--theme-space-12); display: grid; gap: var(--theme-space-12); }
+.dash-side { position: sticky; top: var(--theme-space-16); margin-inline-end: var(--theme-space-12); display: grid; gap: var(--theme-space-12); }
 /* The heading row: the page's name on the left, the grid's own controls on the
    right, above both columns. On a narrow screen the controls wrap to a row of
    their own, still at the right. */
 .dash-head { grid-column: 1 / -1; display: flex; align-items: baseline; justify-content: space-between; gap: var(--theme-space-16); flex-wrap: wrap; margin: var(--theme-space-16) 0 0; }
-.dash-tools { display: flex; align-items: baseline; gap: var(--theme-space-16); flex-wrap: wrap; margin-left: auto; min-width: 0; }
+.dash-tools { display: flex; align-items: baseline; gap: var(--theme-space-16); flex-wrap: wrap; margin-inline-start: auto; min-width: 0; }
 .dash-tools .bg-tools { padding: 0; }
 .dash-side .card { width: var(--theme-width-side); }
 /* The band: the name of a group of cards, and the row of cards under it.
@@ -198,7 +200,7 @@ main.page { flex: 1 0 auto; }
   width: var(--theme-space-2);
   height: var(--theme-space-2);
   margin-top: calc(var(--theme-space-2) / -2);
-  margin-right: var(--theme-space-8);
+  margin-inline-end: var(--theme-space-8);
   background: var(--theme-rail-cap);
 }
 .dash-band-sub { font: var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
@@ -225,7 +227,9 @@ main.page { flex: 1 0 auto; }
 .dash-side .card:not(:has(> *:not(.card-header):not([hidden]):not(:empty))) { display: none; }
 @media (max-width: 1100px) {
   .dash-cols { grid-template-columns: minmax(0, 1fr); }
-  .dash-side { position: static; }
+  /* Stacked, the sidebar has nothing beside it: the space kept for the grid
+     goes, so its card is as wide as the cards under it. */
+  .dash-side { position: static; margin-inline-end: 0; }
   .dash-side .card { width: auto; }
   /* The rail has no column of its own on a narrow screen: it is gone, and
      the bands are read one under another. */
@@ -237,11 +241,8 @@ main.page { flex: 1 0 auto; }
    (demos.linkedtrust.us/i/rtv-volunteer-dash/).
    Colours and the type come from embed/theme.css.
 
-   The section is not a card of its own: the task inside it is. The mock draws
-   the task card with the purple edge down its left side, and a border round the
-   section would put a second edge round the first one. So the section holds its
-   task and the editor's button, and nothing else. */
-.card.next-section { background: transparent; border: 0; border-radius: 0; padding: 0; box-shadow: none; }
+   The section is a card like the others: the same surface, border and padding.
+   The task inside it keeps the purple edge down its left side. */
 .next-section { display: grid; gap: var(--theme-space-12); }
 /* The card's own rhythm of margins is replaced by the section's gap. */
 .card.next-section > * + * { margin-top: 0; }
@@ -251,18 +252,18 @@ main.page { flex: 1 0 auto; }
 .next-head-text, .amplify-head-text, .events-head-text { display: flex; align-items: baseline; gap: var(--theme-space-10); flex-wrap: wrap; }
 /* A heading row with only the editor's button in it: the button stands at the
    far end, where the heading row's other end would have been. */
-.next-head > .next-add:only-child { margin-left: auto; }
-.next-heading, .amplify-heading, .events-heading { margin: 0; font: var(--theme-weight-bold) var(--theme-size-section)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-tight); }
+.next-head > .next-add:only-child { margin-inline-start: auto; }
+.next-heading, .amplify-heading { margin: 0; font: var(--theme-weight-bold) var(--theme-size-section)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-tight); }
 .next-sub, .amplify-sub, .events-sub { font: var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
 /* The editor's button: quiet, like the rest of the card. Hovered, it says so
    with a fill and a border, and the text stays dark enough to read on it. */
 .next-add, .amplify-add, .events-add { color: var(--theme-accent-deep); background: transparent; border-color: var(--theme-border-strong); }
-.next-head .next-add:hover,
-.next-head .next-add:active,
-.amplify-head .amplify-add:hover,
-.amplify-head .amplify-add:active,
-.events-head .events-add:hover,
-.events-head .events-add:active { color: var(--theme-accent-deep); background: var(--theme-neutral-soft); border-color: var(--theme-accent); }
+.btn.next-add:hover,
+.btn.next-add:active,
+.btn.amplify-add:hover,
+.btn.amplify-add:active,
+.btn.events-add:hover,
+.btn.events-add:active { color: var(--theme-accent-deep); background: var(--theme-neutral-soft); border-color: var(--theme-accent); }
 .next-add:focus-visible, .amplify-add:focus-visible, .events-add:focus-visible { outline: var(--theme-focus-ring) solid var(--theme-accent); outline-offset: var(--theme-focus-ring); }
 /* The list, under the heading row. */
 volkit-do-this-next { display: grid; gap: var(--theme-space-8); }
@@ -277,7 +278,7 @@ volkit-do-this-next { display: grid; gap: var(--theme-space-8); }
 .next-list { display: grid; margin: 0; padding: 0; list-style: none; }
 /* A task is a card of its own: a soft border, a purple edge down its left
    side, and room around it. The mock's task card. */
-.next-item { display: grid; gap: var(--theme-space-12); margin: 0; padding: var(--theme-space-20); background: var(--theme-surface); border: var(--theme-hairline) solid var(--theme-accent-line); border-left: var(--theme-space-4) solid var(--theme-accent-deep); border-radius: var(--theme-radius-card); }
+.next-item { display: grid; gap: var(--theme-space-12); margin: 0; padding: var(--theme-space-20); background: var(--theme-surface); border: var(--theme-hairline) solid var(--theme-accent-line); border-inline-start: var(--theme-space-4) solid var(--theme-accent-deep); border-radius: var(--theme-radius-card); }
 .next-item + .next-item { margin-top: var(--theme-space-12); }
 /* The first of the rows kept back sits in a list of its own, so it has no
    sibling to take the rule above: it takes the same room itself. The group
@@ -295,8 +296,13 @@ volkit-do-this-next { display: grid; gap: var(--theme-space-8); }
    and it is read first. */
 .next-task-title { margin: 0; font: var(--theme-weight-bold) var(--theme-size-task-title)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-tight); }
 /* What the volunteer is to do, in the board's or the editor's own words. It is
-   a paragraph to read, so it keeps its line breaks and gets room to breathe. */
-.next-task-why { color: var(--theme-ink-2); white-space: pre-line; }
+   a paragraph to read, so it keeps its line breaks and gets room to breathe:
+   in the list, and on the task's own page, by the one rule. */
+.next-task-why { color: var(--theme-ink-2); }
+.next-task-why, .task-desc { white-space: pre-line; }
+/* An address written in a description is a link: the accent's, and it breaks where it must. */
+.next-task-why a, .task-desc a { color: var(--theme-accent-deep); overflow-wrap: anywhere; }
+.next-task-why a:focus-visible, .task-desc a:focus-visible { outline: var(--theme-focus-ring) solid var(--theme-accent); outline-offset: var(--theme-space-2); }
 .next-meta { display: flex; gap: var(--theme-space-10); flex-wrap: wrap; }
 /* A chip: a long one wraps inside the card instead of running past its edge.
    The ground says what kind of fact it is: a team, a length of time, or what
@@ -305,6 +311,9 @@ volkit-do-this-next { display: grid; gap: var(--theme-space-8); }
 .next-chip-team { color: var(--theme-chip-team-ink); background: var(--theme-chip-team-bg); border-color: var(--theme-chip-team-bg); }
 .next-chip-time { color: var(--theme-chip-time-ink); background: var(--theme-chip-time-bg); border-color: var(--theme-chip-time-line); }
 .next-chip-certificate { color: var(--theme-chip-cert-ink); background: var(--theme-chip-cert-bg); border-color: var(--theme-chip-cert-line); }
+/* What a task earns stands out among the chips: the gold of a level. */
+.next-chip-points { color: var(--theme-level-gold-ink); background: var(--theme-level-gold-bg); border-color: var(--theme-level-gold-line); font-weight: var(--theme-weight-medium); }
+.next-chip-first { color: var(--theme-chip-team-ink); background: var(--theme-chip-team-bg); border-color: var(--theme-chip-team-line); font-weight: var(--theme-weight-medium); }
 .next-chip-tag { color: var(--theme-ink-2); background: var(--theme-chip-sand); border-color: var(--theme-chip-time-line); }
 /* The row of what a person can do with a task. The button and the link sit on
    one line of text: their baselines meet. */
@@ -330,7 +339,7 @@ volkit-do-this-next { display: grid; gap: var(--theme-space-8); }
 .next-other { color: var(--theme-accent); }
 /* The note under a task: the way to ask, on a ground of its own with a rule
    down its left side, the way the mock sets it apart from the task above it. */
-.next-help { margin: 0; padding: var(--theme-space-12) var(--theme-space-16); background: var(--theme-note-bg); border-left: var(--theme-space-2) solid var(--theme-note-rule); border-radius: 0 var(--theme-radius) var(--theme-radius) 0; font: var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-note-ink); }
+.next-help { margin: 0; padding: var(--theme-space-12) var(--theme-space-16); background: var(--theme-note-bg); border-inline-start: var(--theme-space-2) solid var(--theme-note-rule); border-radius: 0 var(--theme-radius) var(--theme-radius) 0; font: var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-note-ink); }
 .next-remove { color: var(--theme-bad); }
 .next-status { min-height: 1em; margin: 0; font: var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
 .next-status-error { color: var(--theme-bad); }
@@ -338,15 +347,19 @@ volkit-do-this-next { display: grid; gap: var(--theme-space-8); }
 /* A task somebody else has taken on: it is a fact, not an action, so it is
    quiet grey text where the Claim button was. */
 .next-taken { font: var(--theme-size-nav)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
-/* A task from the board: it is read here and acted on there, so the row says
-   what the board says and offers nothing to press. */
+/* A task from the board: the work is done there, so the row says what the board
+   says; here a volunteer takes it on and says they finished it. */
 .next-item-board .next-task-title { font-weight: var(--theme-weight-medium); }
 .next-board-facts { color: var(--theme-muted); }
 .next-board-link { flex: 1 0 100%; margin-top: var(--theme-space-8); }
+/* What the server said about a press the row could not finish: quiet text on a line of its own. */
+.next-note { flex: 1 0 100%; margin: 0; font: var(--theme-size-nav)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
+/* How many tasks a day a person can take: one quiet line above the lists, said before the limit is met. */
+.next-limit { margin: 0; font: var(--theme-size-nav)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
 /* Alone in its row, the link has nothing above it to keep apart from: the
    card's own gap is the room, as it is above a task's first button. */
 .next-actions > .next-board-link:only-child { margin-top: 0; }
-/* "Mark as done": quiet, like the card's other buttons, so it does not
+/* "I finished it": quiet, like the card's other buttons, so it does not
    compete with the claim the volunteer came here for. */
 .next-done { color: var(--theme-accent-deep); background: transparent; border-color: var(--theme-border-strong); }
 .next-done:hover { background: var(--theme-neutral-soft); border-color: var(--theme-accent); }
@@ -382,7 +395,7 @@ volkit-do-this-next { display: grid; gap: var(--theme-space-8); }
 .field-box { width: var(--theme-control-check); height: var(--theme-control-check); accent-color: var(--theme-accent); }
 .next-dialog-actions, .amplify-dialog-actions, .events-dialog-actions { display: flex; align-items: center; gap: var(--theme-space-10); }
 /* The delete is away from the other two: it is not a primary action. */
-.next-dialog-actions .next-danger, .amplify-dialog-actions .amplify-danger, .events-dialog-actions .events-danger { margin-left: auto; }
+.next-dialog-actions .next-danger, .amplify-dialog-actions .amplify-danger, .events-dialog-actions .events-danger { margin-inline-start: auto; }
 .next-quiet, .amplify-quiet, .events-quiet { color: var(--theme-ink); background: transparent; border-color: var(--theme-border-strong); }
 .next-quiet:hover, .amplify-quiet:hover, .events-quiet:hover { background: var(--theme-neutral-soft); border-color: var(--theme-neutral-soft); }
 .next-danger, .amplify-danger, .events-danger { color: var(--theme-surface); background: var(--theme-bad); border-color: var(--theme-bad); }
@@ -406,9 +419,10 @@ volkit-do-this-next { display: grid; gap: var(--theme-space-8); }
 /* The card's own title row: the name of what is in the card, and the editor's
    button at the other end. The band heading is on the rail above, so the title
    here is the card's own. */
-.amplify-inner-head { display: flex; align-items: center; justify-content: space-between; gap: var(--theme-space-16); flex-wrap: wrap; }
-.amplify-card-title { margin: 0; font: var(--theme-weight-bold) var(--theme-size-card-title)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-tight); }
-.amplify-count { margin-left: var(--theme-space-8); font: var(--theme-weight-medium) var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); white-space: nowrap; }
+.amplify-inner-head { display: flex; align-items: center; gap: var(--theme-space-16); flex-wrap: wrap; }
+.amplify-inner-head .amplify-add { margin-inline-start: auto; }
+.amplify-card-title, .events-heading { margin: 0; font: var(--theme-weight-bold) var(--theme-size-card-title)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-tight); }
+.amplify-count { margin-inline-start: var(--theme-space-8); font: var(--theme-weight-medium) var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); white-space: nowrap; }
 .amplify-note { margin: 0; font: var(--theme-size-label)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
 .amp-list { display: grid; margin: 0; padding: 0; list-style: none; }
 /* The gap between the posts belongs between the rows, not between the two
@@ -450,9 +464,11 @@ volkit-do-this-next { display: grid; gap: var(--theme-space-8); }
 .btn.amp-share-btn { font: var(--theme-weight-bold) var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-on-accent); background: var(--theme-accent-deep); border-color: var(--theme-accent-deep); border-radius: var(--theme-radius-pill); padding: var(--theme-space-8) var(--theme-space-16); }
 .btn.amp-share-btn:hover { background: var(--theme-accent); border-color: var(--theme-accent); }
 .amp-copied { font: var(--theme-weight-bold) var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ok); }
+/* Empty, it takes no room in the row and stays where a screen reader can hear it fill. */
+.amp-copied:empty { position: absolute; }
 /* The editor's own controls, at the other end of the row: they are not what a
    volunteer comes here for. */
-.amp-post-edit { display: flex; align-items: baseline; gap: var(--theme-space-20); margin-left: auto; }
+.amp-post-edit { display: flex; align-items: baseline; gap: var(--theme-space-20); margin-inline-start: auto; }
 .amp-alt { font: var(--theme-size-nav)/var(--theme-leading) var(--theme-font-body); color: var(--theme-accent-deep); background: none; border: 0; padding: 0; text-decoration: none; cursor: pointer; }
 .amp-alt:hover { text-decoration: underline; }
 .amp-alt:focus-visible { outline: var(--theme-focus-ring) solid var(--theme-accent); outline-offset: var(--theme-space-2); }
@@ -474,7 +490,7 @@ volkit-share { display: contents; }
 .card.amp-page > * + * { margin-top: 0; }
 .amp-page-title { margin: 0; font: var(--theme-weight-bold) var(--theme-size-section)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-tight); }
 .amp-source { margin: 0; font: var(--theme-size-row)/var(--theme-leading) var(--theme-font-body); }
-.amp-source-label { margin-right: var(--theme-space-8); font: var(--theme-weight-medium) var(--theme-size-label)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); text-transform: uppercase; letter-spacing: var(--theme-track-eyebrow); }
+.amp-source-label { margin-inline-end: var(--theme-space-8); font: var(--theme-weight-medium) var(--theme-size-label)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); text-transform: uppercase; letter-spacing: var(--theme-track-eyebrow); }
 .amp-source-link { color: var(--theme-accent-deep); }
 .amp-shared-note { margin: 0; font: var(--theme-weight-medium) var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ok); }
 
@@ -507,7 +523,7 @@ volkit-company-ask { display: grid; gap: var(--theme-space-12); }
 .ask-source:focus-visible { outline: var(--theme-focus-ring) solid var(--theme-accent); outline-offset: var(--theme-space-2); }
 /* Why we ask: context, in plain text with a rule beside it, not in the quote's
    box, so it is not mistaken for words to post. */
-.ask-reason { margin: 0; padding-left: var(--theme-space-12); border-left: var(--theme-hairline-strong) solid var(--theme-accent); font: var(--theme-size-row)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink-2); overflow-wrap: break-word; }
+.ask-reason { margin: 0; padding-inline-start: var(--theme-space-12); border-inline-start: var(--theme-hairline-strong) solid var(--theme-accent); font: var(--theme-size-row)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink-2); overflow-wrap: break-word; }
 /* The quote: the words that go out. It is a quote, so it is set off from the
    card's own text: in a box of its own, in the words of the person who wrote
    them. */
@@ -583,6 +599,27 @@ volkit-certificates { display: grid; gap: var(--theme-space-8); }
 .cert-seal-pending { border-style: dashed; border-color: var(--theme-cert-seal-dash); background: none; }
 .cert-seal-pending::before { content: ""; position: absolute; left: 50%; top: 50%; width: var(--theme-shape-tree-stem); height: var(--theme-shape-tree-leaf-h); margin: calc(var(--theme-shape-tree-leaf-h) / -2) 0 0 calc(var(--theme-shape-tree-stem) / -2); border-radius: 0; background: var(--theme-muted); }
 .cert-seal-pending::after { content: ""; position: absolute; left: 50%; top: 50%; width: var(--theme-shape-tree-sprout); height: var(--theme-shape-tree-leaf-h); margin: calc(var(--theme-shape-tree-leaf-h) / -2) 0 0 calc(var(--theme-shape-tree-sprout) / -2); border: 0; border-radius: 100% 0 100% 0; background: var(--theme-muted); transform: rotate(-30deg); }
+/* The name and, when the certificate has levels, the level the person is at, written
+   out in a pill. Each level has its own ground, ink and hairline; the word is what
+   tells them apart, the colour only helps. */
+.cert-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--theme-space-4) var(--theme-space-8); }
+.cert-level { padding: var(--theme-space-2) var(--theme-space-10); border: var(--theme-hairline) solid var(--theme-cert-seal-line); border-radius: var(--theme-radius-pill); background: var(--theme-chip-ground); color: var(--theme-ink-2); font: var(--theme-weight-bold) var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); white-space: nowrap; }
+.cert-level-silver { background: var(--theme-level-silver-bg); color: var(--theme-level-silver-ink); border-color: var(--theme-level-silver-line); }
+.cert-level-gold { background: var(--theme-level-gold-bg); color: var(--theme-level-gold-ink); border-color: var(--theme-level-gold-line); }
+.cert-level-platinum { background: var(--theme-level-platinum-bg); color: var(--theme-level-platinum-ink); border-color: var(--theme-level-platinum-line); }
+/* The levels: a line each under the meter, with no list marks. A level that is waiting for the
+   team reads as quiet text, not as a link; its name is the only bold. */
+.cert-levels { display: grid; gap: var(--theme-space-8); margin: var(--theme-space-8) 0 0; padding: 0; list-style: none; }
+.cert-levels-item { font: var(--theme-size-body)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
+.cert-levels-item .cert-action { margin-top: 0; }
+.cert-levels-item .cert-link, .cert-levels-item .cert-status { margin-top: 0; }
+.cert-levels-item .cert-status { font: var(--theme-size-body)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
+.cert-levels-label { font-weight: var(--theme-weight-bold); color: var(--theme-ink); }
+
+/* The levels issued before: a line each, under the action. */
+.cert-history { display: grid; gap: var(--theme-space-4); margin: var(--theme-space-8) 0 0; padding: 0; list-style: none; }
+.cert-history-item { font: var(--theme-size-body)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
+.cert-history-item .cert-link { margin-top: 0; }
 /* What the certificate is, what it means, and when it was earned. */
 .cert-body { display: grid; gap: var(--theme-space-4); }
 .cert-name { font: var(--theme-weight-bold) var(--theme-size-card-title)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-tight); }
@@ -595,6 +632,7 @@ volkit-certificates { display: grid; gap: var(--theme-space-8); }
 .cert-progress { font: var(--theme-size-body)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); font-variant-numeric: tabular-nums; }
 .cert-action { display: flex; align-items: center; flex-wrap: wrap; gap: var(--theme-space-8) var(--theme-space-12); margin-top: var(--theme-space-8); }
 .cert-request:disabled { cursor: default; color: var(--theme-muted); background: var(--theme-neutral-soft); border-color: var(--theme-border-strong); }
+.cert-consent { flex-basis: 100%; font: var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
 .cert-problem { font: var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-bad); }
 .cert-status { margin-top: var(--theme-space-4); font: var(--theme-weight-bold) var(--theme-size-body)/var(--theme-leading) var(--theme-font-body); color: var(--theme-accent-deep); }
 .cert-link { margin-top: var(--theme-space-4); font: var(--theme-weight-bold) var(--theme-size-body)/var(--theme-leading) var(--theme-font-body); color: var(--theme-accent-deep); text-decoration: none; justify-self: start; }
@@ -610,6 +648,9 @@ volkit-certificates { display: grid; gap: var(--theme-space-8); }
 /* The card's own rhythm of margins is replaced by the section's gap. */
 .card.cases-section > * + * { margin-top: 0; }
 /* The heading row: the section's name, and the line under it. */
+/* The row a card with no heading of its own gives the grid's controls. */
+.cases-grip { display: flex; justify-content: flex-end; min-height: var(--theme-space-16); }
+.cases-grip:empty, dashboard-grid.bg-static .cases-grip { display: none; }
 .cases-head { display: flex; align-items: baseline; gap: var(--theme-space-10); flex-wrap: wrap; }
 .cases-head-text { display: flex; align-items: baseline; gap: var(--theme-space-10); flex-wrap: wrap; }
 .cases-heading { margin: 0; font: var(--theme-weight-bold) var(--theme-size-section)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-tight); }
@@ -636,7 +677,7 @@ volkit-cases { display: grid; gap: var(--theme-space-8); align-content: start; }
 .cases-row > * { min-width: 0; }
 /* The dot on the rail: the case's own mark, in the colour that says how much
    it needs attention. */
-.cases-dot { flex: none; position: relative; width: var(--theme-size-dot); height: var(--theme-size-dot); margin-left: var(--theme-space-4); border-radius: 50%; background: var(--theme-cases-rail); }
+.cases-dot { flex: none; position: relative; width: var(--theme-size-dot); height: var(--theme-size-dot); margin-inline-start: var(--theme-space-4); border-radius: 50%; background: var(--theme-cases-rail); }
 .cases-dot-urgent { background: var(--theme-cases-urgent); }
 .cases-dot-warn { background: var(--theme-cases-warn); }
 .cases-dot-none { background: var(--theme-cases-rail); }
@@ -668,14 +709,18 @@ volkit-cases { display: grid; gap: var(--theme-space-8); align-content: start; }
 .cases-stale-none { color: var(--theme-muted); }
 /* The three things a volunteer can do with a case: they sit at the far end of
    the case's own line, the way the mock puts them. */
-.cases-actions { display: flex; align-items: baseline; gap: var(--theme-space-16); flex-wrap: wrap; justify-content: flex-end; margin-left: auto; }
-.cases-act { font: var(--theme-weight-bold) var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-accent-deep); text-decoration: none; white-space: nowrap; }
-.cases-act:hover { text-decoration: underline; }
-.cases-act:focus-visible { outline: var(--theme-focus-ring) solid var(--theme-accent); outline-offset: var(--theme-space-2); }
+.cases-actions { display: flex; align-items: baseline; gap: var(--theme-space-16); flex-wrap: wrap; justify-content: flex-end; margin-inline-start: auto; }
+.cases-act, .cases-guide { font: var(--theme-weight-bold) var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-accent-deep); text-decoration: none; white-space: nowrap; }
+.cases-act:hover, .cases-guide:hover { text-decoration: underline; }
+.cases-act:focus-visible, .cases-guide:focus-visible { outline: var(--theme-focus-ring) solid var(--theme-accent); outline-offset: var(--theme-space-2); }
 /* The pager over the list: Previous at one end, Next at the other, and the
    range between them. The two buttons have the quiet look of the other text
    buttons, and a finger's height. A button that cannot be pressed is muted and
    does not answer the pointer. */
+.cases-none { margin: 0; color: var(--theme-muted); }
+/* The one link to the guide, under the list. */
+.cases-how { margin: 0; }
+.cases-none[hidden], .cases-pager[hidden] { display: none; }
 .cases-pager { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--theme-space-8) var(--theme-space-12); }
 .cases-range { flex: 1 1 auto; text-align: center; font: var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink-2); font-variant-numeric: tabular-nums; }
 .cases-page-btn { min-height: var(--theme-space-44); font: var(--theme-weight-bold) var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-accent-deep); background: transparent; border: var(--theme-hairline) solid var(--theme-border-strong); border-radius: var(--theme-radius); padding: var(--theme-space-8) var(--theme-space-16); cursor: pointer; }
@@ -700,7 +745,63 @@ volkit-cases { display: grid; gap: var(--theme-space-8); align-content: start; }
 }
 /* The note under the list: what the cases are for, and where they go next. It
    is set off from the list by a rule of its own. */
-.cases-note { margin: 0; padding: var(--theme-space-4) 0 var(--theme-space-4) var(--theme-space-12); border-left: var(--theme-space-2) solid var(--theme-note-rule); font: var(--theme-size-body)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink-2); }
+.cases-note { margin: 0; padding: var(--theme-space-4) 0 var(--theme-space-4) var(--theme-space-12); border-inline-start: var(--theme-space-2) solid var(--theme-note-rule); font: var(--theme-size-body)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink-2); }
+
+/* The "Cases you follow" card: <rtv-my-cases>, the cases app's component. Its
+   markup is the cases app's, and its class names are the contract between the
+   two apps (docs/cases-card-contract.md); the look is VolKit's, so it is here
+   with the cases card. Colours and the type come from embed/theme.css.
+   The component hides itself with `hidden`, which a display of its own would
+   defeat, so the rule that restores it comes with it. */
+rtv-my-cases { display: block; container-type: inline-size; container-name: mycases; }
+rtv-my-cases[hidden] { display: none; }
+.my-cases-list { display: grid; margin: 0; padding: 0; list-style: none; }
+/* A narrow card: three lines. The name, the status, then the days and the
+   renewal date side by side. A part that is not there leaves no line and no gap. */
+.my-cases-row { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: baseline; column-gap: var(--theme-space-16); row-gap: var(--theme-space-4); padding: var(--theme-space-12) 0; border-top: var(--theme-hairline) solid var(--theme-tan-rule); }
+.my-cases-row:first-child { padding-top: 0; border-top: 0; }
+.my-cases-row > * { min-width: 0; }
+.my-cases-name, .my-cases-status { grid-column: 1 / -1; }
+.my-cases-name { font: var(--theme-weight-bold) var(--theme-size-row)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink); text-decoration: none; overflow-wrap: anywhere; }
+a.my-cases-name:hover { color: var(--theme-accent-deep); text-decoration: underline; }
+a.my-cases-name:focus-visible { outline: var(--theme-focus-ring) solid var(--theme-accent); outline-offset: var(--theme-space-2); }
+.my-cases-status { font: var(--theme-size-nav)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink-2); overflow-wrap: anywhere; }
+.my-cases-status:empty { display: none; }
+/* The days since the last report, and the dot that says how much the case
+   needs attention. A case that is fine is quiet: muted days, the rail's dot. */
+.my-cases-stale { display: inline-flex; align-items: center; gap: var(--theme-space-8); font: var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.my-cases-stale.my-cases-warn { color: var(--theme-cases-warn); }
+.my-cases-stale.my-cases-serious { color: var(--theme-cases-urgent); }
+.my-cases-dot { flex: none; width: var(--theme-size-dot); height: var(--theme-size-dot); border-radius: 50%; background: var(--theme-cases-rail); }
+.my-cases-dot.my-cases-warn { background: var(--theme-cases-warn); }
+.my-cases-dot.my-cases-serious { background: var(--theme-cases-urgent); }
+.my-cases-renew { font: var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); white-space: nowrap; }
+.my-cases-renew.my-cases-warn { color: var(--theme-cases-warn); }
+/* The card is wide enough for a case on one line: dot, name, status, days,
+   renewal. The list owns the columns and each row takes them over, so the days
+   and the renewal stand at the same edge on every row. The days give up their
+   box so the dot can lead the row; without a status the name takes its column. */
+@container mycases (min-width: 520px) {
+  .my-cases-list { grid-template-columns: var(--theme-size-dot) minmax(0, auto) minmax(var(--theme-width-cases-why), 1fr) auto auto; column-gap: var(--theme-space-10); }
+  .my-cases-row { grid-column: 1 / -1; grid-template-columns: var(--theme-size-dot) minmax(0, auto) minmax(var(--theme-width-cases-why), 1fr) auto auto; column-gap: var(--theme-space-10); row-gap: 0; }
+  @supports (grid-template-columns: subgrid) {
+    .my-cases-row { grid-template-columns: subgrid; }
+  }
+  .my-cases-name, .my-cases-status { grid-column: auto; }
+  .my-cases-name:not(:has(+ .my-cases-status)) { grid-column: span 2; }
+  .my-cases-stale { display: contents; }
+  .my-cases-dot { order: -1; align-self: baseline; }
+  .my-cases-renew { justify-self: end; }
+}
+/* Nothing followed yet: a calm line, and the way to find a case. It is the one
+   card that stays on the page when its list is empty. */
+.my-cases-empty, .my-cases-empty p { margin: 0; font: var(--theme-size-body)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
+.my-cases-find { display: block; margin-top: var(--theme-space-8); font: var(--theme-weight-bold) var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-accent-deep); text-decoration: none; }
+.my-cases-find:hover { text-decoration: underline; }
+.my-cases-find:focus-visible { outline: var(--theme-focus-ring) solid var(--theme-accent); outline-offset: var(--theme-space-2); }
+/* Under a list of cases the link is small and quiet. */
+.my-cases-list ~ .my-cases-find { margin-top: var(--theme-space-12); font: var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
+.my-cases-list ~ .my-cases-find:hover { color: var(--theme-accent-deep); }
 
 /* The "Your team" card: the team the signed-in person is in, the people on it,
    and the role each one has. It is a card of the grid, in the narrow column,
@@ -735,7 +836,7 @@ volkit-team { display: grid; gap: var(--theme-space-12); }
 /* The person who is reading the card carries "You" on their badge. */
 .team-badge-you { background: var(--theme-team-you); font-size: var(--theme-size-label); }
 .team-name { flex: 1; font: var(--theme-weight-bold) var(--theme-size-card-title)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink); }
-.team-role { font: var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); text-align: right; }
+.team-role { font: var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); text-align: end; }
 /* The button that opens the rest of the list, and closes it again: the same
    quiet look as the other text buttons, on a line of its own under the list. */
 .team-more { display: block; width: fit-content; margin-top: var(--theme-space-8); font: var(--theme-weight-bold) var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-accent-deep); background: transparent; border: var(--theme-hairline) solid var(--theme-border-strong); border-radius: var(--theme-radius); padding: var(--theme-space-8) var(--theme-space-16); cursor: pointer; }
@@ -801,7 +902,7 @@ volkit-team { display: grid; gap: var(--theme-space-12); }
 /* One column on its own takes the whole row: half a row of one column reads as
    something missing. */
 .activity-inner:has(> .activity-card:only-child) { grid-template-columns: minmax(0, 1fr); }
-.activity-card { display: grid; gap: var(--theme-space-12); align-content: start; min-width: 0; }
+.activity-card { display: grid; gap: var(--theme-space-12); align-content: start; min-width: 0; container-type: inline-size; container-name: activity; }
 /* A column with nothing to show goes away: the heading, the list and the link
    under it. `display: grid` would lose to `hidden` on its own. */
 .activity-card[hidden] { display: none; }
@@ -812,12 +913,21 @@ volkit-team { display: grid; gap: var(--theme-space-12); }
 .act-group { display: grid; gap: var(--theme-space-8); }
 .act-group + .act-group { margin-top: var(--theme-space-16); }
 .act-group-heading { margin: 0; font: var(--theme-weight-bold) var(--theme-size-label)/var(--theme-leading-tight) var(--theme-font-body); color: var(--theme-muted); text-transform: uppercase; letter-spacing: var(--theme-track-eyebrow); }
+.act-more { justify-self: start; font: var(--theme-size-nav)/var(--theme-leading) var(--theme-font-body); color: var(--theme-accent-deep); background: none; border: 0; padding: 0; cursor: pointer; }
+.act-more:hover { text-decoration: underline; }
+.act-more:focus-visible { outline: var(--theme-focus-ring) solid var(--theme-accent); outline-offset: var(--theme-space-2); }
 .act-list { display: grid; margin: 0; padding: 0; list-style: none; gap: var(--theme-space-8); }
 /* One entry of the person's own list: the date on the left, what they did in
    the middle, and the kind of thing it was on the right. A grid, so the dates
    line up down the column instead of following the words beside them. */
 .act-row { display: grid; grid-template-columns: var(--theme-width-act-date) minmax(0, 1fr) auto; align-items: baseline; gap: var(--theme-space-10); }
 .act-row > * { min-width: 0; }
+/* In a narrow card the badge would squeeze the words to one a line: it drops
+   under them, in the words' own column, and the date keeps its place. */
+@container activity (max-width: 420px) {
+  .act-row { grid-template-columns: var(--theme-width-act-date) minmax(0, 1fr); row-gap: var(--theme-space-4); }
+  .act-row > .act-badge { grid-column: 2; justify-self: start; }
+}
 /* One entry of the news: the dot that says what it is, what it says, and when
    it was. The news is not the person's own doing, so there is no badge. */
 .act-row-news { display: flex; align-items: baseline; gap: var(--theme-space-10); }
@@ -881,6 +991,8 @@ a.act-title:hover { text-decoration: underline; }
 .task-facts { display: grid; gap: var(--theme-space-8); margin: 0; }
 .task-fact { display: grid; grid-template-columns: var(--theme-width-fact) minmax(0, 1fr); gap: var(--theme-space-10); align-items: baseline; }
 .task-fact > * { min-width: 0; }
+/* A fact with nothing to say yet (not taken, not finished) keeps its row, out of sight. */
+.task-fact[hidden] { display: none; }
 .task-fact-label { font: var(--theme-weight-bold) var(--theme-size-label)/var(--theme-leading-tight) var(--theme-font-body); color: var(--theme-muted); text-transform: uppercase; letter-spacing: var(--theme-track-eyebrow); }
 .task-fact-value { margin: 0; font: var(--theme-size-row)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink); display: flex; gap: var(--theme-space-8); flex-wrap: wrap; }
 /* What the page says about the task's state: one line, before the actions. */
@@ -890,7 +1002,12 @@ a.act-title:hover { text-decoration: underline; }
 .task-release { color: var(--theme-accent-deep); }
 /* The quiet line under the row: what happened. */
 .task-status-line { min-height: 1em; margin: 0; font: var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
-.next-due, .task-due { font: var(--theme-weight-medium) var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
+/* A deadline is read before the chips are: the day in the ink, and the clock a case's row draws. */
+.next-due, .task-due { font: var(--theme-weight-bold) var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink); }
+.next-due { align-items: center; }
+.next-due-clock { flex: none; position: relative; width: var(--theme-shape-clock); height: var(--theme-shape-clock); border: var(--theme-hairline) solid currentColor; border-radius: 50%; margin-inline-end: calc(var(--theme-space-4) * -1); }
+.next-due-clock::before { content: ""; position: absolute; left: 50%; bottom: 50%; width: var(--theme-hairline); height: var(--theme-space-4); background: currentColor; }
+.next-due-clock::after { content: ""; position: absolute; left: 50%; top: 50%; width: var(--theme-space-4); height: var(--theme-hairline); background: currentColor; }
 .next-due { margin: 0; display: flex; gap: var(--theme-space-8); flex-wrap: wrap; }
 .task-due { display: inline-flex; gap: var(--theme-space-8); }
 .next-overdue, .task-overdue { font-weight: var(--theme-weight-bold); color: var(--theme-bad); }
@@ -917,25 +1034,27 @@ a.act-title:hover { text-decoration: underline; }
 .dones-what:focus-visible { outline: var(--theme-focus-ring) solid var(--theme-accent); outline-offset: var(--theme-space-2); }
 .dones-team { font: var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
 .dones-when { font: var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.dones-delete { margin-left: auto; }
+.dones-delete { margin-inline-start: auto; }
 .dones-remove { font: var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-bad); background: transparent; border: var(--theme-hairline) solid var(--theme-border-strong); border-radius: var(--theme-radius); padding: var(--theme-space-4) var(--theme-space-10); cursor: pointer; }
 .dones-remove:hover { background: var(--theme-neutral-soft); border-color: var(--theme-bad); }
 .dones-remove:focus-visible { outline: var(--theme-focus-ring) solid var(--theme-accent); outline-offset: var(--theme-space-2); }
 .dones-empty { margin: 0; color: var(--theme-muted); }
 .creq-row { align-items: flex-start; }
 .creq-cert { font: var(--theme-size-row)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink); }
-.creq-tasks { flex-basis: 100%; margin: 0; padding-left: var(--theme-space-16); font: var(--theme-size-row)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink); }
-.creq-none { color: var(--theme-muted); list-style: none; margin-left: calc(var(--theme-space-16) * -1); }
+.creq-level { font-weight: var(--theme-weight-bold); color: var(--theme-ink-2); }
+.creq-tasks { flex-basis: 100%; margin: 0; padding-inline-start: var(--theme-space-16); font: var(--theme-size-row)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink); }
+.creq-none { color: var(--theme-muted); list-style: none; margin-inline-start: calc(var(--theme-space-16) * -1); }
 .creq-issue { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: var(--theme-space-8); }
 .creq-label { flex-basis: 100%; font: var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
 .creq-link { flex: 1 1 auto; width: auto; }
 .creq-error { flex-basis: 100%; margin: 0; }
+.creq-hint { margin: 0 0 var(--theme-space-12); }
 .creq-subtitle { margin: var(--theme-space-16) 0 0; font: var(--theme-weight-bold) var(--theme-size-row)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink); }
 /* On a narrow screen the row is one thing under another, and the button goes
    with the rest of it, not floating off on its own. */
 @media (max-width: 620px) {
   .dones-row { flex-direction: column; align-items: flex-start; gap: var(--theme-space-4); }
-  .dones-delete { margin-left: 0; }
+  .dones-delete { margin-inline-start: 0; }
   .creq-tasks, .creq-issue, .creq-label, .creq-error { flex-basis: auto; box-sizing: border-box; width: 100%; }
   .creq-link { min-width: 0; }
 }
@@ -966,17 +1085,19 @@ a.act-title:hover { text-decoration: underline; }
 
 /* The "Upcoming events" card: a heading row, then the events to come, one under
    the other. Each is what it is, when it starts, who speaks, and where to go. */
-.events-inner { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--theme-space-12); }
-.events-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--theme-space-12); margin: 0; padding: 0; list-style: none; }
-.events-item { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--theme-space-4); padding: var(--theme-space-16); border: var(--theme-hairline) solid var(--theme-tan-hairline); border-radius: var(--theme-radius-card); min-width: 0; }
-.events-title { margin: 0; font: var(--theme-weight-bold) var(--theme-size-row)/var(--theme-leading-tight) var(--theme-font-body); overflow-wrap: anywhere; }
+.events-inner { display: grid; gap: var(--theme-space-12); }
+.events-list + .vk-list-rest .events-item:first-child { margin-top: var(--theme-space-12); }
+.events-more { justify-self: start; }
+.events-list { display: grid; gap: var(--theme-space-12); margin: 0; padding: 0; list-style: none; }
+.events-item { display: grid; gap: var(--theme-space-4); padding: var(--theme-space-16); border: var(--theme-hairline) solid var(--theme-tan-hairline); border-radius: var(--theme-radius-card); min-width: 0; }
+.events-title { margin: 0; font: var(--theme-weight-bold) var(--theme-size-row)/var(--theme-leading-tight) var(--theme-font-body); overflow-wrap: break-word; }
 .events-when { font: var(--theme-weight-medium) var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink-2); font-variant-numeric: tabular-nums; }
 .events-speaker { margin: 0; font: var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); overflow-wrap: anywhere; }
 .events-links { display: flex; align-items: baseline; gap: var(--theme-space-20); flex-wrap: wrap; padding-top: var(--theme-space-8); }
 .events-link, .events-alt { font: var(--theme-size-nav)/var(--theme-leading) var(--theme-font-body); color: var(--theme-accent-deep); background: none; border: 0; padding: 0; text-decoration: none; cursor: pointer; }
 .events-link:hover, .events-alt:hover { text-decoration: underline; }
 .events-link:focus-visible, .events-alt:focus-visible { outline: var(--theme-focus-ring) solid var(--theme-accent); outline-offset: var(--theme-space-2); }
-.events-item-edit { display: flex; align-items: baseline; gap: var(--theme-space-20); margin-left: auto; }
+.events-item-edit { display: flex; align-items: baseline; gap: var(--theme-space-20); margin-inline-start: auto; }
 .events-remove { color: var(--theme-bad); }
 .events-status { min-height: 1em; margin: 0; font: var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
 .events-status-error { color: var(--theme-bad); }
@@ -992,3 +1113,113 @@ a.act-title:hover { text-decoration: underline; }
 .events-step-acts { display: flex; align-items: center; gap: var(--theme-space-12); flex-wrap: wrap; }
 .events-done[aria-pressed="true"] { color: var(--theme-ok); font-weight: var(--theme-weight-bold); }
 .events-steps-make { padding-top: var(--theme-space-8); }
+
+/* The guided tour: a card fixed at the foot of the page, and the card of the
+   page it is about, outlined. The panel does not point at a card, so there is
+   no position to work out, and on a phone it is the width of the screen. */
+.tour-open { font: var(--theme-weight-medium) var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink); background: transparent; border: var(--theme-hairline) solid var(--theme-border-strong); border-radius: var(--theme-radius-pill); padding: var(--theme-space-4) var(--theme-space-12); cursor: pointer; }
+.tour-open:hover { background: var(--theme-neutral-soft); }
+.tour-open:focus-visible { outline: var(--theme-focus-ring) solid var(--theme-accent); outline-offset: var(--theme-space-2); }
+.tour-panel { position: fixed; z-index: 60; left: var(--theme-space-16); right: var(--theme-space-16); bottom: var(--theme-space-16); max-width: var(--theme-width-tour); margin-inline: auto; padding: var(--theme-space-16); background: var(--theme-surface); color: var(--theme-ink); border: var(--theme-hairline) solid var(--theme-border); border-radius: var(--theme-radius-card); box-shadow: var(--theme-shadow-menu); }
+.tour-count { margin: 0; font: var(--theme-weight-medium) var(--theme-size-label)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
+.tour-title { margin: var(--theme-space-4) 0 var(--theme-space-8); font: var(--theme-weight-bold) var(--theme-size-card-title)/var(--theme-leading-tight) var(--theme-font-head); }
+.tour-body { margin: 0 0 var(--theme-space-16); font: var(--theme-size-body)/var(--theme-leading) var(--theme-font-body); }
+.tour-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--theme-space-8); }
+.tour-actions .tour-skip { margin-inline-end: auto; }
+.tour-actions button:disabled { opacity: 0.5; cursor: default; }
+.tour-on { outline: calc(var(--theme-focus-ring) * 2) solid var(--theme-accent); outline-offset: var(--theme-space-4); border-radius: var(--theme-radius-card); scroll-margin-top: var(--theme-space-48); }
+
+/* The "Active projects" card: a short list, each a link and a note. */
+.projects-head { display: flex; align-items: baseline; gap: var(--theme-space-10); flex-wrap: wrap; }
+.projects-heading { margin: 0; font: var(--theme-weight-bold) var(--theme-size-section)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-tight); }
+.projects-sub { font: var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
+.source-note { margin: 0; font: var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
+.act-problem { margin: 0; font: var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
+.app-down { display: none; }
+[hidden] + .app-down, :not(:defined) + .app-down { display: block; }
+/* Signed out of the cases app: the line to sign in stands for the component. */
+.cases-signed-out rtv-my-cases { display: none; }
+.team-note { margin: var(--theme-space-8) 0 0; font: var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
+.source-down { color: var(--theme-cases-warn); }
+.projects-empty { margin: var(--theme-space-12) 0 0; color: var(--theme-muted); }
+.projects-list { list-style: none; margin: var(--theme-space-12) 0 0; padding: 0; display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--theme-space-12) var(--theme-space-24); }
+.projects-item { display: grid; gap: var(--theme-space-2); align-content: start; }
+.projects-link { font: var(--theme-weight-bold) var(--theme-size-body)/var(--theme-leading) var(--theme-font-body); color: var(--theme-accent-deep); text-decoration: none; justify-self: start; }
+.projects-link:hover { text-decoration: underline; }
+.projects-link:focus-visible { outline: var(--theme-focus-ring) solid var(--theme-accent); outline-offset: var(--theme-focus-ring); }
+.projects-note { font: var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
+
+/* The page coming in.
+   The page is held behind a placeholder until its cards have answered, then the
+   cards come in together, one after another. The hold is for a page with
+   scripting: without it, nothing is hidden. It also lets go on its own after
+   --theme-boot-limit, so a card that never answers does not hold the page. */
+.dash-cols { position: relative; }
+site-nav { display: block; min-height: var(--theme-height-bar); }
+.dash-boot { display: none; }
+@keyframes dash-unmask { to { visibility: visible; } }
+@keyframes dash-boot-gone { to { opacity: 0; visibility: hidden; } }
+@keyframes dash-enter { from { opacity: 0; transform: translateY(var(--theme-enter-distance)); } to { opacity: 1; transform: none; } }
+@media (scripting: enabled) {
+  .dash-cols > .dash-side, .dash-cols > dashboard-grid, .dash-tools, .dash-head > volkit-tour, .site-footer {
+    animation: dash-unmask 0s linear var(--theme-boot-limit) forwards;
+  }
+  body:has(dashboard-grid[data-state="pending"]) :is(.dash-side, dashboard-grid, .dash-tools, .dash-head > volkit-tour, .site-footer) { visibility: hidden; }
+  .dash-cols:has(> dashboard-grid[data-state="pending"]) > dashboard-grid { min-height: var(--theme-height-boot); }
+  .dash-boot {
+    display: grid; position: absolute; grid-column: 1 / -1; grid-row: 2 / 5; inset: 0;
+    grid-template-columns: auto var(--theme-shape-tree-stem) minmax(0, 1fr); align-content: start;
+    overflow: hidden; pointer-events: none;
+    transition: opacity var(--theme-duration-enter) var(--theme-ease), visibility 0s linear var(--theme-duration-enter);
+    animation: dash-boot-gone 0s linear var(--theme-boot-limit) forwards;
+  }
+  .dash-cols:not(:has(> dashboard-grid[data-state="pending"])) > .dash-boot { opacity: 0; visibility: hidden; }
+}
+/* The coming in itself is left out for a person who asks for less motion. */
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+  .dash-cols:not(:has(> dashboard-grid[data-state="pending"])) .dash-side > .card,
+  .dash-cols:not(:has(> dashboard-grid[data-state="pending"])) .dash-tools,
+  .dash-cols:not(:has(> dashboard-grid[data-state="pending"])) .dash-head > volkit-tour {
+    animation: dash-enter var(--theme-duration-enter) var(--theme-ease) both;
+  }
+  .dash-cols:not(:has(> dashboard-grid[data-state="pending"])) .dash-side > .card:nth-child(2) { animation-delay: var(--theme-stagger); }
+  .dash-cols:not(:has(> dashboard-grid[data-state="pending"])) .dash-side > .card:nth-child(3) { animation-delay: calc(var(--theme-stagger) * 2); }
+  .dash-cols:not(:has(> dashboard-grid[data-state="pending"])) .dash-side > .card:nth-child(n+4) { animation-delay: calc(var(--theme-stagger) * 3); }
+}
+.dash-boot-side { width: var(--theme-width-side); margin-inline-end: var(--theme-space-12); display: grid; gap: var(--theme-space-12); align-content: start; }
+.dash-boot-main { grid-column: 3; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--theme-space-10); align-content: start; }
+.dash-boot-main > :nth-child(1) { grid-column: span 7; }
+.dash-boot-main > :nth-child(2) { grid-column: span 5; }
+.dash-boot-main > :nth-child(n+3) { grid-column: 1 / -1; }
+.dash-boot-card { display: grid; gap: var(--theme-space-12); align-content: start; min-height: var(--theme-height-skeleton-cases); }
+.dash-boot-tall { min-height: var(--theme-height-skeleton-tasks); }
+.dash-boot-card .vk-bar:nth-child(1) { width: 40%; }
+.dash-boot-card .vk-bar:nth-child(2) { width: 90%; }
+.dash-boot-card .vk-bar:nth-child(3) { width: 75%; }
+.dash-boot-card .vk-bar:nth-child(4) { width: 85%; }
+.dash-boot-card .vk-bar:nth-child(5) { width: 60%; }
+.dash-boot-card .vk-bar:nth-child(6) { width: 80%; }
+@media (max-width: 1100px) {
+  .dash-boot { grid-template-columns: minmax(0, 1fr); }
+  .dash-boot-side { width: auto; margin-inline-end: 0; margin-bottom: var(--theme-space-12); }
+  .dash-boot-main { grid-column: 1; }
+}
+@media (max-width: 760px) {
+  .dash-boot-main > :nth-child(n) { grid-column: 1 / -1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dash-boot { transition: none; }
+}
+
+.skip-link { position: absolute; inset-inline-start: var(--theme-space-8); top: var(--theme-space-8); z-index: 70; padding: var(--theme-space-8) var(--theme-space-12); background: var(--theme-surface); color: var(--theme-accent-deep); border: var(--theme-hairline) solid var(--theme-accent); border-radius: var(--theme-radius); font: var(--theme-weight-medium) var(--theme-size-control)/1 var(--theme-font-body); transform: translateY(-200%); }
+.skip-link:focus-visible { transform: none; outline: var(--theme-focus-ring) solid var(--theme-accent); outline-offset: var(--theme-focus-ring); }
+.page:focus { outline: none; }
+
+@media (forced-colors: active) {
+  .card { border: var(--theme-hairline) solid CanvasText; }
+}
+/* A finger needs more room than a pointer: the quiet text controls take a tap's height. */
+@media (pointer: coarse) {
+  .next-alt, .amp-alt, .events-alt, .cases-act, .cases-guide, .activity-see-all, .amp-share-btn, .tour-open { min-height: var(--theme-control-tap); }
+  a.next-alt, a.amp-alt, a.events-alt, a.cases-act, a.cases-guide, a.activity-see-all, a.amp-share-btn { display: inline-flex; align-items: center; }
+}

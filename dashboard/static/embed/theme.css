@@ -3,7 +3,8 @@
    cards; dark brown ink; a purple accent for the headings and the primary
    actions; the logo's other colours held back for small marks. The type is
    the RTV volunteer dashboard mock's (demos.linkedtrust.us/i/rtv-volunteer-dash/,
-   Taiga #1): PT Sans for the text, PT Serif for the headings.
+   Taiga #1): Inter for the text and Newsreader for the headings, both served
+   from this app (fonts.css).
    The names here are published: only their values change. */
 :root {
 
@@ -15,7 +16,7 @@
   --theme-ink-2: #4a423a;
   /* The grey of the 12px meta text. WCAG 2.2 AA asks 4.5:1: 5.4:1 on the
      page, 5.8:1 on a card. */
-  --theme-muted: #6d6459;
+  --theme-muted: #564d43;
   --theme-border: rgba(31, 26, 22, 0.12);
   --theme-border-strong: #e8e1d6;
   --theme-neutral-soft: #f2ede4;
@@ -105,6 +106,17 @@
   --theme-cert-seal-bg: #eeeaf4;
   --theme-cert-seal-line: #c5b6d9;
   --theme-cert-seal-dash: #c8c5c0;
+  /* The mark of a certificate's level, written beside its name: a ground, an ink and a
+     hairline for each of Silver, Gold and Platinum. The name is always written out. */
+  --theme-level-silver-bg: #eceef0;
+  --theme-level-silver-ink: #4a5058;
+  --theme-level-silver-line: #b9bec5;
+  --theme-level-gold-bg: #f8ecc8;
+  --theme-level-gold-ink: #6b4d00;
+  --theme-level-gold-line: #d9b858;
+  --theme-level-platinum-bg: #e6e3f2;
+  --theme-level-platinum-ink: #3f3470;
+  --theme-level-platinum-line: #b0a7d6;
   --theme-font-mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
   /* The type scale, from the mock's sizes: one step per job, so a rule says what
      the text is, not how big it is. */
@@ -117,10 +129,10 @@
   --theme-size-body: 14.5px;      /* the page's text */
   --theme-size-row: 13.5px;       /* a row's text */
   --theme-size-nav: 13px;         /* the nav bar, the grid's tabs */
-  --theme-size-control: 12.5px;   /* a control's label, a small chip */
-  --theme-size-meta: 12px;        /* dates, counts, hints */
-  --theme-size-label: 11.5px;     /* an eyebrow, a small caption */
-  --theme-size-badge: 11px;       /* a badge */
+  --theme-size-control: 13px;   /* a control's label, a small chip */
+  --theme-size-meta: 13px;        /* dates, counts, hints */
+  --theme-size-label: 12.5px;     /* an eyebrow, a small caption */
+  --theme-size-badge: 12px;       /* a badge */
   --theme-weight-bold: 700;
   --theme-weight-regular: 400;
   --theme-weight-medium: 600;
@@ -261,8 +273,10 @@
   --theme-width-fact: 100px;      /* the label column of a task's facts */
   --theme-width-cases-why: 110px; /* the status column of a case's row */
   --theme-width-menu: 12rem;        /* the add menu of the grid's controls */
+  --theme-width-tour: 34rem;        /* the guided tour's card, fixed at the foot of the page */
   --theme-width-menu-account: 9rem; /* the menu under the person's own initials */
   --theme-height-bar: 48px;       /* the nav bar's height */
+  --theme-height-boot: 60vh;       /* the room the grid holds while its cards answer */
   --theme-height-tools: 22px;     /* the row of the grid's own controls */
   --theme-control-box: 28px;      /* a square control, like the form's close */
   --theme-control-check: 16px;    /* a checkbox in the form */
@@ -300,6 +314,11 @@
   --theme-duration: 200ms;         /* a state change, a list opening */
   --theme-ease: cubic-bezier(0.2, 0, 0, 1);
   --theme-skeleton-pulse: 1.6s;    /* the placeholder's own breathing */
+  /* The page coming in: the cards arrive together, one after another. */
+  --theme-duration-enter: 500ms;   /* how long a card takes to come in */
+  --theme-stagger: 70ms;           /* the wait between one card and the next */
+  --theme-enter-distance: 14px;    /* how far under its place a card starts */
+  --theme-boot-limit: 6s;          /* the longest the page stays behind its placeholder */
   --theme-radius: 7px;
   --theme-radius-card: 10px;
   --theme-radius-pill: 999px;
@@ -403,6 +422,16 @@
   --theme-dark-cert-seal-bg: #372b2f;
   --theme-dark-cert-seal-line: #524156;
   --theme-dark-cert-seal-dash: #4a3a2f;
+  /* The marks of the levels, read for the dark. */
+  --theme-dark-level-silver-bg: #3a3d42;
+  --theme-dark-level-silver-ink: #d5d9de;
+  --theme-dark-level-silver-line: #6a7078;
+  --theme-dark-level-gold-bg: #4a3a14;
+  --theme-dark-level-gold-ink: #f0d58a;
+  --theme-dark-level-gold-line: #8a6f2c;
+  --theme-dark-level-platinum-bg: #3a3358;
+  --theme-dark-level-platinum-ink: #d4cdf0;
+  --theme-dark-level-platinum-line: #6b6196;
   /* The same hue families as the light page, lightened to hold their shape
      on a dark card. */
   --theme-dark-cat-0: #5399cf; --theme-dark-cat-1: #e66e82; --theme-dark-cat-2: #55a36f;
@@ -478,6 +507,15 @@
   --theme-cert-seal-bg: var(--theme-dark-cert-seal-bg);
   --theme-cert-seal-line: var(--theme-dark-cert-seal-line);
   --theme-cert-seal-dash: var(--theme-dark-cert-seal-dash);
+  --theme-level-silver-bg: var(--theme-dark-level-silver-bg);
+  --theme-level-silver-ink: var(--theme-dark-level-silver-ink);
+  --theme-level-silver-line: var(--theme-dark-level-silver-line);
+  --theme-level-gold-bg: var(--theme-dark-level-gold-bg);
+  --theme-level-gold-ink: var(--theme-dark-level-gold-ink);
+  --theme-level-gold-line: var(--theme-dark-level-gold-line);
+  --theme-level-platinum-bg: var(--theme-dark-level-platinum-bg);
+  --theme-level-platinum-ink: var(--theme-dark-level-platinum-ink);
+  --theme-level-platinum-line: var(--theme-dark-level-platinum-line);
   --theme-cat-0: var(--theme-dark-cat-0);
   --theme-cat-1: var(--theme-dark-cat-1);
   --theme-cat-2: var(--theme-dark-cat-2);
@@ -554,6 +592,15 @@
     --theme-cert-seal-bg: var(--theme-dark-cert-seal-bg);
     --theme-cert-seal-line: var(--theme-dark-cert-seal-line);
     --theme-cert-seal-dash: var(--theme-dark-cert-seal-dash);
+    --theme-level-silver-bg: var(--theme-dark-level-silver-bg);
+    --theme-level-silver-ink: var(--theme-dark-level-silver-ink);
+    --theme-level-silver-line: var(--theme-dark-level-silver-line);
+    --theme-level-gold-bg: var(--theme-dark-level-gold-bg);
+    --theme-level-gold-ink: var(--theme-dark-level-gold-ink);
+    --theme-level-gold-line: var(--theme-dark-level-gold-line);
+    --theme-level-platinum-bg: var(--theme-dark-level-platinum-bg);
+    --theme-level-platinum-ink: var(--theme-dark-level-platinum-ink);
+    --theme-level-platinum-line: var(--theme-dark-level-platinum-line);
     --theme-cat-0: var(--theme-dark-cat-0);
     --theme-cat-1: var(--theme-dark-cat-1);
     --theme-cat-2: var(--theme-dark-cat-2);

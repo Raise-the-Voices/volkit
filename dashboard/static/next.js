@@ -54,6 +54,10 @@
     return span;
   }
 
+  function worth(value) {
+    return 'Worth ' + value + (value === 1 ? ' point' : ' points');
+  }
+
   function minutes(value) {
     return 'About ' + value + (value === 1 ? ' minute' : ' minutes');
   }
@@ -61,10 +65,15 @@
   // "2027-01-14" as "14 Jan 2027". The date is read as written, so no clock
   // or time zone can move it a day.
   var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-  function dueLabel(iso) {
+  function dayLabel(iso) {
     var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || '');
     if (!m || !MONTHS[Number(m[2]) - 1]) return '';
-    return 'Due ' + Number(m[3]) + ' ' + MONTHS[Number(m[2]) - 1] + ' ' + m[1];
+    return Number(m[3]) + ' ' + MONTHS[Number(m[2]) - 1] + ' ' + m[1];
+  }
+
+  function dueLabel(iso) {
+    var day = dayLabel(iso);
+    return day ? 'Due ' + day : '';
   }
 
   // Today as the picker writes it. Only a hint for the date input; the server
@@ -76,9 +85,10 @@
   }
 
   // How many places a task of several has taken, and how many are done. A task
-  // of one place says nothing here: its holder is named instead.
+  // of one place says nothing here: its holder is named instead. Nor does a
+  // task the server says is open to everyone: its count tells nobody anything.
   function places(task) {
-    if (!(task.capacity > 1)) return '';
+    if (!(task.capacity > 1) || task.open_to_all) return '';
     var text = (task.taken || 0) + ' of ' + task.capacity + ' taken';
     if (task.done_count > 0) text += ' · ' + task.done_count + ' done';
     return text;
@@ -122,10 +132,60 @@
       tags: tags,
       minutes: Number(text('minutes')),
       capacity: Number(text('capacity')),
+      points: Number(text('points')),
+      good_first: !!(field('good_first') && field('good_first').checked),
       due_on: text('due_on'),
       certificate: certificate && certificate.value ? certificate.value : null,
       url: text('url'),
     };
+  }
+
+  // What the server says about the claim limit: how many tasks a day (0: none),
+  // whether another ordinary task can be taken now, and its own sentence when
+  // not. The server counts; nothing is worked out here. A server that says
+  // nothing of a limit gives none.
+  function limitOf(data) {
+    var said = data && data.claim_limit;
+    if (!said || typeof said !== 'object') return null;
+    var reason = typeof said.reason === 'string' ? said.reason : '';
+    return {
+      perDay: typeof said.per_day === 'number' && said.per_day > 0 ? said.per_day : 0,
+      // Without the server's sentence there is nothing to tell the person, so
+      // nothing is closed to them.
+      reached: said.can_claim === false && reason !== '',
+      reason: reason,
+    };
+  }
+
+  // A web address in a run of text, and what ends a sentence and not an address.
+  // The same two rules as the task's page (`linked` in dashboard_tags.py).
+  var ADDRESS = /https?:\/\/[^\s<>"']+/gi;
+  var AFTER = /[.,;:!?)\]}]+$/;
+
+  // Put text in a node with its web addresses made links, and nothing else made
+  // of it: the words go in as text, and only an http or https address becomes a
+  // link, in a tab of its own. Text with no address is set as it always was.
+  function linked(node, text) {
+    text = String(text);
+    var last = 0;
+    var found;
+    var any = false;
+    ADDRESS.lastIndex = 0;
+    while ((found = ADDRESS.exec(text))) {
+      var address = found[0].replace(AFTER, '');
+      if (!/^https?:\/\/[^/]/i.test(address)) continue;
+      any = true;
+      if (found.index > last) node.appendChild(document.createTextNode(text.slice(last, found.index)));
+      var a = document.createElement('a');
+      a.href = address;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      a.textContent = address;
+      node.appendChild(a);
+      last = found.index + address.length;
+    }
+    if (!any) { node.textContent = text; return; }
+    if (last < text.length) node.appendChild(document.createTextNode(text.slice(last)));
   }
 
   customElements.define('volkit-do-this-next', class extends HTMLElement {
@@ -139,6 +199,7 @@
       this.boardTasks = [];
       this.canEdit = false;
       this.help = null;
+      this.limit = null;
       this.editing = null;
       this.fresh = null;
       this.expanded = false;
@@ -163,6 +224,9 @@
         host.take(data);
         host.paint();
       }).catch(function () {
+        // The line takes the placeholder's place: the card is not still waiting.
+        host.replaceChildren(host.status);
+        host.removeAttribute('aria-busy');
         host.say('The tasks could not be loaded.', true);
       });
     }
@@ -183,7 +247,41 @@
       // The board owns the tasks, so the link points there. No address, no link.
       this.board = (data && typeof data.board_url === 'string' && /^https:\/\//i.test(data.board_url))
         ? data.board_url : '';
+      this.limit = limitOf(data);
       this.fresh = (focus && focus.id) ? focus.id : null;
+    }
+
+    // Whether the claim limit keeps the reader from taking this row now. The
+    // limit is on ordinary tasks, the board's and this app's own together; an
+    // event's step is outside it, and the server says which rows those are.
+    limited(task, isBoard) {
+      if (!this.limit || !this.limit.reached) return false;
+      return isBoard || task.claim_limited !== false;
+    }
+
+    // The limit, said before anyone meets it: one quiet line above the lists.
+    // With no limit for the day there is no line.
+    limitLine() {
+      var line = document.createElement('p');
+      line.className = 'next-limit';
+      var n = this.limit.perDay;
+      line.textContent = 'You can take ' + n + (n === 1 ? ' task' : ' tasks') + ' a day.';
+      return line;
+    }
+
+    // A claim or a letting go changes what the limit says, and only the server
+    // counts: it is asked again, and only its word on the limit is taken, so
+    // the rows stay as the person left them. A server that never spoke of a
+    // limit is not asked.
+    refreshLimit() {
+      var host = this;
+      if (!this.limit) return;
+      this.kit.getJSON(this, '/api/tasks/')
+        .then(function (data) {
+          host.limit = limitOf(data);
+          host.paint();
+        })
+        .catch(function () { /* The limit stays as it was last said. */ });
     }
 
     // The two lists, each under its own heading.
@@ -192,21 +290,58 @@
     // This app's own list comes after, under a heading of its own, so an
     // urgent task added here is never mistaken for one of the board's.
     paint() {
+      var held = this.heldFocus();
+      this.draw();
+      if (held) this.returnFocus(held);
+    }
+
+    // The control that has the keyboard now, if it is one of the list's: drawing
+    // the list again takes it off the page.
+    heldFocus() {
+      var active = document.activeElement;
+      if (!active || !this.contains(active)) return null;
+      var row = active.closest('[data-task]');
+      return { task: row && row.getAttribute('data-task'), cls: active.className, text: active.textContent };
+    }
+
+    // Back to the same control; where the press changed it, to another of the same
+    // row; where the row is gone, to the list's first.
+    returnFocus(held) {
+      var rows = Array.prototype.slice.call(this.querySelectorAll('[data-task]'));
+      var row = rows.filter(function (one) { return one.getAttribute('data-task') === held.task; })[0];
+      var all = Array.prototype.slice.call((row || this).querySelectorAll('button, a'))
+        .filter(function (one) { return !one.disabled; });
+      var same = all.filter(function (one) { return one.className === held.cls; });
+      var target = same.filter(function (one) { return one.textContent === held.text; })[0]
+        || same[0] || all[0];
+      if (!target) {
+        target = this.status;
+        target.tabIndex = -1;
+      }
+      target.focus({ preventScroll: true });
+    }
+
+    draw() {
       var host = this;
       if (!this.boardTasks.length && !this.tasks.length) {
         var empty = document.createElement('p');
         empty.className = 'next-empty';
-        empty.textContent = 'There is no task yet. Add one.';
+        empty.textContent = this.canEdit
+          ? 'There is no task yet. Add one.'
+          : this.dataset.board === 'down'
+            ? 'No task to show while the task board can\u2019t be reached.'
+            : 'There is no task yet.';
         this.replaceChildren(empty, this.status);
         if (this.kit) this.kit.busy(this, false);
         return;
       }
       // The task that was just saved is on top of the list. If it is not among
       // the ones on show, the list opens: it is there to be read.
-      if (this.fresh && !this.tasks.slice(0, VISIBLE).some(function (task) { return task.id === host.fresh; })) {
+      if (this.fresh && !this.split(this.tasks, false).shown.some(function (task) { return task.id === host.fresh; })) {
         this.expanded = true;
       }
       var parts = [];
+      if (this.limit && this.limit.perDay) parts.push(this.limitLine());
       if (this.boardTasks.length) {
         parts.push(this.group('From the task board', this.boardTasks, true));
       }
@@ -225,23 +360,37 @@
     // How many tasks are waiting behind the ones on show.
     //
     // It is the count of the tasks that are hidden, and it is counted from the
-    // groups themselves: each group shows VISIBLE of its tasks and keeps the
-    // rest back. So the number is the tasks of every group less the ones on
-    // show. A group that shows all of its tasks adds nothing.
+    // groups themselves: each group keeps some of its tasks back (split), and
+    // the number is those. A group that shows all of its tasks adds nothing.
     waitingCount() {
-      var groups = [];
-      if (this.boardTasks.length) groups.push(this.boardTasks);
-      if (this.tasks.length) groups.push(this.tasks);
-      var waiting = 0;
-      for (var i = 0; i < groups.length; i++) {
-        waiting += Math.max(0, groups[i].length - VISIBLE);
+      return this.split(this.boardTasks, true).rest.length + this.split(this.tasks, false).rest.length;
+    }
+
+    // Whether the reader holds this task and has not finished it: their own
+    // claim, never somebody else's.
+    holds(task, isBoard) {
+      return isBoard ? !!(task.claim && task.claim.mine && !task.claim.done)
+        : !!(task.claimed && !task.completed);
+    }
+
+    // A group's tasks in two parts: the ones on show, and the rest behind
+    // "Read more". A task the reader holds and has not finished is always on
+    // show, however many there are: it is their own work, and it is never
+    // folded away. A group where they hold nothing shows its first VISIBLE.
+    // Each part keeps the order the server gave.
+    split(tasks, isBoard) {
+      var host = this;
+      var held = tasks.filter(function (task) { return host.holds(task, isBoard); });
+      if (held.length >= VISIBLE) {
+        return { shown: held, rest: tasks.filter(function (task) { return !host.holds(task, isBoard); }) };
       }
-      return waiting;
+      return { shown: tasks.slice(0, VISIBLE), rest: tasks.slice(VISIBLE) };
     }
 
     // One group of tasks under a heading of its own.
     //
-    // Each group shows one task to begin with, and the rest is one click away.
+    // Each group shows one task to begin with (and every task the reader holds),
+    // and the rest is one click away.
     // The board's task is a fact, read here and acted on there; this app's own
     // task is claimed here.
     group(label, tasks, isBoard) {
@@ -252,21 +401,24 @@
       heading.className = 'next-group-label';
       heading.textContent = label;
       box.appendChild(heading);
-      var list = document.createElement('ul');
+      var list = document.createElement('div');
       list.className = 'next-list';
       if (!isBoard) list.id = this.listId;
       var shown = document.createElement('div');
       shown.className = 'vk-list-rows';
-      tasks.slice(0, VISIBLE).forEach(function (task) {
+      shown.setAttribute('role', 'list');
+      var parts = this.split(tasks, isBoard);
+      parts.shown.forEach(function (task) {
         shown.appendChild(host.item(task, isBoard));
       });
       list.appendChild(shown);
-      if (tasks.length > VISIBLE) {
+      if (parts.rest.length) {
         var rest = document.createElement('div');
         rest.className = 'vk-list-rest';
         var restRows = document.createElement('div');
         restRows.className = 'vk-list-rows';
-        tasks.slice(VISIBLE).forEach(function (task) { restRows.appendChild(host.item(task, isBoard)); });
+        restRows.setAttribute('role', 'list');
+        parts.rest.forEach(function (task) { restRows.appendChild(host.item(task, isBoard)); });
         rest.appendChild(restRows);
         if (this.expanded) rest.classList.add('vk-list-open');
         list.appendChild(rest);
@@ -308,6 +460,7 @@
     // board holds it, and it is read here and nowhere else.
     item(task, isBoard) {
       var li = document.createElement('li');
+      li.setAttribute('role', 'listitem');
       li.className = 'next-item' + (isBoard ? ' next-item-board' : '');
       li.setAttribute('data-task', task.id);
       if (this.fresh === task.id) li.classList.add('next-item-new');
@@ -322,7 +475,7 @@
       if (task.description) {
         var why = document.createElement('div');
         why.className = 'next-task-why';
-        why.textContent = task.description;
+        linked(why, task.description);
         li.appendChild(why);
       }
 
@@ -331,9 +484,13 @@
       if (isBoard) {
         this.boardChips(task).forEach(function (one) { meta.appendChild(one); });
       } else {
+        // The editor's word that this is a place to begin: said first, on every
+        // row that has it, to everyone.
+        if (task.good_first === true) meta.appendChild(chip('Good first task', 'first'));
         if (task.team) meta.appendChild(chip(task.team, 'team'));
         (task.tags || []).forEach(function (tag) { meta.appendChild(chip(tag, 'tag')); });
         meta.appendChild(chip(minutes(task.minutes), 'time'));
+        if (typeof task.points === 'number' && task.points > 0) meta.appendChild(chip(worth(task.points), 'points'));
         if (places(task)) meta.appendChild(chip(places(task), 'places'));
         if (task.certificate) {
           meta.appendChild(chip(task.certificate_name
@@ -348,7 +505,13 @@
       if (!isBoard && dueLabel(task.due_on)) {
         var due = document.createElement('p');
         due.className = 'next-due';
+        // The clock is drawn, as on a case's row: not a character, not a picture.
+        var clock = document.createElement('span');
+        clock.className = 'next-due-clock';
+        clock.setAttribute('aria-hidden', 'true');
+        due.appendChild(clock);
         var when = document.createElement('span');
+        when.className = 'next-due-day';
         when.textContent = dueLabel(task.due_on);
         due.appendChild(when);
         if (task.overdue) {
@@ -358,6 +521,16 @@
           due.appendChild(late);
         }
         li.appendChild(due);
+      }
+
+      // A claim of the reader's that is not finished is not held for ever.
+      var until = dayLabel(task.held_until);
+      if (until && (isBoard ? task.claim && task.claim.mine && !task.claim.done
+        : task.claimed && !task.completed)) {
+        var held = document.createElement('p');
+        held.className = 'next-note next-until';
+        held.textContent = 'Yours until ' + until + '. After that it is free for others.';
+        li.appendChild(held);
       }
 
       li.appendChild(isBoard ? this.boardActions(task) : this.actions(task));
@@ -375,31 +548,99 @@
         chips.push(chip(task.project_name ? kind + ' · ' + task.project_name : kind));
       }
       if (task.status) chips.push(chip(task.status));
+      // A row made from the person's own claim knows nothing of the board's assignee.
+      // A row somebody has taken here is not nobody's: "Nobody yet" beside
+      // "Claimed by you" would say two things, so only a real name is shown.
       if (task.assignee && task.assignee.name) {
         chips.push(chip('With ' + task.assignee.name));
-      } else {
+      } else if (!task.not_listed && !task.claim) {
         chips.push(chip('Nobody yet'));
       }
       (task.tags || []).forEach(function (tag) { chips.push(chip(tag)); });
       if (task.story_subject) {
         chips.push(chip('Part of: ' + task.story_subject));
       }
+      if (typeof task.points === 'number' && task.points > 0 && task.claim !== undefined) {
+        chips.push(chip(worth(task.points), 'points'));
+      }
       return chips;
     }
 
-    // What a person can do with a task from the board: open it there. The
-    // board is where the task is claimed and finished, so this app does not
-    // offer those here.
+    // What a person can do with a task from the board. The work is done on the
+    // board, so the link to it stays. Here a volunteer says they have taken it,
+    // and, once the board shows it closed, that they finished it. A row from a
+    // server that sends no `claim` offers nothing to press.
     boardActions(task) {
+      var host = this;
       var row = document.createElement('div');
       row.className = 'next-actions';
+      // Given to somebody else on the board: the "With" chip says who, and there is
+      // nothing to press.
+      if (task.claim === null && !task.assigned_elsewhere) {
+        var claim = document.createElement('button');
+        claim.type = 'button';
+        claim.textContent = 'Claim this task';
+        if (this.limited(task, true)) {
+          // The limit is reached: the button stays, so the row reads the same,
+          // and the line under it says why it cannot be pressed.
+          claim.className = 'btn next-claimed next-limited';
+          claim.disabled = true;
+          row.appendChild(claim);
+          row.appendChild(this.noteLine(this.limit.reason));
+        } else {
+          claim.className = 'btn next-claim';
+          claim.addEventListener('click', function () { host.claimBoard(task); });
+          row.appendChild(claim);
+        }
+      } else if (task.claim && task.claim.mine && task.claim.done) {
+        var finished = document.createElement('span');
+        finished.className = 'next-done-note';
+        finished.textContent = 'Done';
+        row.appendChild(finished);
+      } else if (task.claim && task.claim.mine) {
+        var yours = document.createElement('button');
+        yours.type = 'button';
+        yours.className = 'btn next-claimed';
+        yours.textContent = 'Claimed by you';
+        yours.disabled = true;
+        row.appendChild(yours);
+        var letGo = quietButton('Let it go', function () { host.releaseBoard(task); });
+        letGo.classList.add('next-release');
+        row.appendChild(letGo);
+        var finish = document.createElement('button');
+        finish.type = 'button';
+        finish.className = 'btn next-done';
+        finish.textContent = 'I finished it';
+        finish.addEventListener('click', function () { host.finishBoard(task); });
+        row.appendChild(finish);
+      } else if (task.claim) {
+        var held = document.createElement('span');
+        held.className = task.claim.done ? 'next-done-note' : 'next-taken';
+        var who = task.claim.holder || 'another volunteer';
+        held.textContent = task.claim.done ? 'Done by ' + who : 'Held by ' + who;
+        row.appendChild(held);
+      }
+      if (task.not_listed && task.claim && task.claim.mine && !task.claim.done) {
+        // The board lists open work only, so this is no longer in its list. It may be
+        // closed: the press asks the board, and only a closed item earns the points.
+        var unlisted = document.createElement('p');
+        unlisted.className = 'next-note next-unlisted';
+        unlisted.textContent = 'The board no longer lists this as open. Press "I finished it" and the board is checked.';
+        row.appendChild(unlisted);
+      }
+      if (task.note && !(this.limited(task, true) && task.note === this.limit.reason)) {
+        row.appendChild(this.noteLine(task.note));
+      }
       // The task's own page on the board, when the board gave us one.
       var where = task.url || this.board;
       if (where) {
         var open = document.createElement('a');
         open.className = 'next-alt next-board-link';
         open.href = where;
-        open.rel = 'noopener';
+        // The board is another place: it opens in a tab of its own, and the
+        // dashboard stays where the person left it.
+        open.target = '_blank';
+        open.rel = 'noopener noreferrer';
         open.textContent = 'Open it on the task board';
         row.appendChild(open);
       }
@@ -410,6 +651,8 @@
       var host = this;
       var row = document.createElement('div');
       row.className = 'next-actions';
+      // Why the claim button cannot be pressed, when the limit is the reason.
+      var closed = '';
 
       if (task.claimed) {
         var done = document.createElement('button');
@@ -420,13 +663,13 @@
         row.appendChild(done);
         if (!task.completed) {
           // A task that is done stays done: only an open one can be let go.
-          var release = quietButton('release it', function () { host.release(task); });
+          var release = quietButton('Let it go', function () { host.release(task); });
           release.classList.add('next-release');
           row.appendChild(release);
           var finish = document.createElement('button');
           finish.type = 'button';
           finish.className = 'btn next-done';
-          finish.textContent = 'Mark as done';
+          finish.textContent = 'I finished it';
           finish.addEventListener('click', function () { host.complete(task); });
           row.appendChild(finish);
         } else {
@@ -464,6 +707,13 @@
           claim.className = 'btn next-claimed next-full';
           claim.textContent = 'Full';
           claim.disabled = true;
+        } else if (this.limited(task, false)) {
+          // The limit is reached: the button stays and cannot be pressed, and
+          // the line under the row's controls says why.
+          claim.className = 'btn next-claimed next-limited';
+          claim.textContent = 'Claim this task';
+          claim.disabled = true;
+          closed = this.limit.reason;
         } else {
           claim.className = 'btn next-claim';
           claim.textContent = 'Claim this task';
@@ -476,10 +726,29 @@
           var other = document.createElement('a');
           other.className = 'next-alt next-other';
           other.href = this.board;
-          other.rel = 'noopener';
+          other.target = '_blank';
+          other.rel = 'noopener noreferrer';
           other.textContent = 'or pick another from the board';
           row.appendChild(other);
         }
+      }
+
+      // What the server said about a press it refused, in the row that was pressed.
+      if (closed) row.appendChild(this.noteLine(closed));
+      if (task.note && task.note !== closed) row.appendChild(this.noteLine(task.note));
+
+      // An event's step: where its work is done, the link the events card gives
+      // it, under the same words. It opens in its own tab.
+      var step = task.step_link;
+      if (step && typeof step.url === 'string' && /^https:\/\/\S+$/i.test(step.url) && step.label) {
+        var go = document.createElement('a');
+        go.className = 'next-alt';
+        go.href = step.url;
+        go.target = '_blank';
+        go.rel = 'noopener noreferrer';
+        go.textContent = step.label;
+        if (task.title) go.setAttribute('aria-label', step.label + ': ' + task.title);
+        row.appendChild(go);
       }
 
       // The task's own page: what it is, how long it takes, what it earns, and
@@ -490,6 +759,8 @@
         open.href = task.page_url;
         open.rel = 'noopener';
         open.textContent = 'open the task';
+        // Every row has the same words; the task's name tells them apart.
+        if (task.title) open.setAttribute('aria-label', 'open the task: ' + task.title);
         row.appendChild(open);
       }
 
@@ -498,17 +769,49 @@
       if (this.canEdit) {
         var edit = document.createElement('span');
         edit.className = 'next-item-edit';
-        edit.appendChild(quietButton('Edit this task', function () { host.openForm(task); }));
+        var change = quietButton('Edit this task', function () { host.openForm(task); });
+        change.setAttribute('aria-label', 'Edit this task: ' + task.title);
+        edit.appendChild(change);
         var remove = quietButton('Delete this task', function () {
           host.openForm(task);
           host.askDelete();
         });
         remove.classList.add('next-remove');
+        remove.setAttribute('aria-label', 'Delete this task: ' + task.title);
         edit.appendChild(remove);
         row.appendChild(edit);
       }
 
       return row;
+    }
+
+    // What the server said about a press the row could not finish. It is in the
+    // row that was pressed, so it is read where the eye is; the status line at
+    // the foot of the card says it too, for a screen reader.
+    noteLine(text) {
+      var note = document.createElement('p');
+      note.className = 'next-note';
+      note.textContent = text;
+      return note;
+    }
+
+    // A refusal for the day's or the week's limit is about the person, not the
+    // row: once they let a task go it is no longer true, so it leaves every row.
+    forgetLimit() {
+      this.boardTasks.concat(this.tasks).forEach(function (one) {
+        if (!one.limited) return;
+        one.limited = false;
+        one.note = '';
+      });
+    }
+
+    // The server refused a claim for the limit, so the limit is reached now,
+    // whatever the page last heard: every row it holds back says so. Only where
+    // the server speaks of the limit at all, so it can say when it is over.
+    reach(reason) {
+      if (!this.limit) return;
+      this.limit.reached = true;
+      this.limit.reason = reason;
     }
 
     // The callout at the bottom of the card: who to ask, and where.
@@ -534,18 +837,35 @@
 
     claim(task) {
       var host = this;
+      if (task.pending) return;
+      task.pending = true;
       this.say('Claiming the task…');
       this.kit.request(this, 'POST', '/api/tasks/' + pkOf(task) + '/claim/', {})
         .then(function () {
+          task.pending = false;
           task.claimed = true;
           task.taken = (task.taken || 0) + 1;
           task.full = false;
+          task.note = '';
+          task.limited = false;
           host.say('The task is yours.');
           host.paint();
+          if (task.claim_limited !== false) host.refreshLimit();
         })
         .catch(function (error) {
-          if (error.status === 409 && task.capacity > 1) {
-            // The last place went while the page was open: only counts are told.
+          task.pending = false;
+          // The reason is said twice: in the row that was pressed, where the
+          // person is looking, and in the status line.
+          task.note = '';
+          task.limited = false;
+          if (error.status === 429 && error.data && error.data.detail) {
+            task.note = String(error.data.detail);
+            task.limited = true;
+            host.reach(task.note);
+            host.say(task.note, true);
+          } else if (error.status === 409 && task.capacity > 1) {
+            // The last place went while the page was open: only counts are told,
+            // and the row's own button turns to "Full".
             task.full = true;
             if (error.data && typeof error.data.taken === 'number') task.taken = error.data.taken;
             host.say('This task is full.', true);
@@ -555,56 +875,184 @@
             task.claimed_by = { name: who };
             host.say('Taken by ' + (who || 'another volunteer') + '.', true);
           } else if (error.status === 403) {
-            host.say('You cannot claim this task.', true);
+            task.note = 'You cannot claim this task.';
+            host.say(task.note, true);
           } else {
+            task.note = 'The task was not claimed. Try again in a moment.';
             host.say('The task was not claimed.', true);
           }
           host.paint();
         });
     }
 
+    // Take a task of the board on. The server decides: it must show the board's
+    // item open, and nobody else may hold it.
+    claimBoard(task) {
+      var host = this;
+      if (task.pending) return;
+      task.pending = true;
+      this.say('Claiming the task…');
+      this.kit.request(this, 'POST', '/api/board-claims/', { id: task.id })
+        .then(function (answer) {
+          task.pending = false;
+          var data = answer && answer.data ? answer.data : {};
+          task.claim = { id: data.id, holder: data.holder || '', mine: true, done: !!data.done };
+          task.note = '';
+          task.limited = false;
+          host.say('The task is yours.');
+          host.paint();
+          host.refreshLimit();
+        })
+        .catch(function (error) {
+          task.pending = false;
+          task.limited = false;
+          if (error.status === 429 && error.data && error.data.detail) {
+            task.note = String(error.data.detail);
+            task.limited = true;
+            host.reach(task.note);
+            host.say(task.note, true);
+          } else if (error.status === 409) {
+            var who = error.data && error.data.holder ? error.data.holder : '';
+            task.claim = { id: null, holder: who, mine: false, done: false };
+            task.note = '';
+            host.say('Taken by ' + (who || 'another volunteer') + '.', true);
+          } else if (error.status === 404) {
+            task.note = 'The board does not show this as open any more.';
+            host.say('The task was not claimed.', true);
+          } else {
+            task.note = 'The task was not claimed. Try again in a moment.';
+            host.say('The task was not claimed.', true);
+          }
+          host.paint();
+        });
+    }
+
+    // "I finished it": the server asks the board. Only a task the board shows
+    // closed earns the points.
+    finishBoard(task) {
+      var host = this;
+      if (task.pending) return;
+      task.pending = true;
+      this.say('Asking the board…');
+      this.kit.request(this, 'POST', '/api/board-claims/' + task.claim.id + '/done/', {})
+        .then(function (answer) {
+          task.pending = false;
+          var data = answer && answer.data ? answer.data : {};
+          task.claim.done = true;
+          task.note = '';
+          host.say(typeof data.points === 'number' && data.points > 0
+            ? 'Done. ' + worth(data.points).replace('Worth', 'You earned') + '.'
+            : 'Done.');
+          host.paint();
+          // The points beside the name are older than this finish: the bar reads them again.
+          host.kit.changed('points', task.id);
+        })
+        .catch(function (error) {
+          task.pending = false;
+          if (error.status === 409) {
+            task.note = 'The board still shows it open.';
+            host.say('The board still shows it open.', true);
+          } else if (error.status === 503) {
+            task.note = 'The board could not be reached. Nothing was awarded. Try again in a moment.';
+            host.say('The board could not be reached.', true);
+          } else {
+            host.say('The task was not marked as done.', true);
+          }
+          host.paint();
+        });
+    }
+
+    // Let go of a task of the board that is not finished.
+    releaseBoard(task) {
+      var host = this;
+      if (task.pending) return;
+      task.pending = true;
+      this.kit.request(this, 'DELETE', '/api/board-claims/' + task.claim.id + '/', {})
+        .then(function () {
+          task.pending = false;
+          task.claim = null;
+          task.note = '';
+          host.forgetLimit();
+          // A row made from the claim is not in the board's open list, so once it is
+          // let go there is nothing left to show.
+          if (task.not_listed) {
+            host.boardTasks = host.boardTasks.filter(function (one) { return one !== task; });
+          }
+          host.say('The task is free again.');
+          host.paint();
+          host.refreshLimit();
+        })
+        .catch(function (error) {
+          task.pending = false;
+          if (error.status === 409) {
+            task.claim.done = true;
+            host.say('The task is done and stays done.', true);
+            host.paint();
+          } else {
+            host.say('The task was not let go.', true);
+          }
+        });
+    }
+
     complete(task) {
       var host = this;
+      if (task.pending) return;
+      task.pending = true;
       this.say('Marking the task as done…');
       this.kit.request(this, 'POST', '/api/tasks/' + pkOf(task) + '/complete/', {})
         .then(function () {
+          task.pending = false;
           task.completed = true;
           task.overdue = false;
           task.done_count = (task.done_count || 0) + 1;
           host.say('The task is done.');
           host.paint();
+          host.kit.changed('points', task.id);
         })
         .catch(function (error) {
+          task.pending = false;
           host.say(error.status === 403 ? 'You cannot mark this task as done.' : 'The task was not marked as done.', true);
         });
     }
 
     undo(task) {
       var host = this;
+      if (task.pending) return;
+      task.pending = true;
       this.kit.request(this, 'DELETE', '/api/tasks/' + pkOf(task) + '/complete/', {})
         .then(function () {
+          task.pending = false;
           task.completed = false;
           task.completed_by = null;
           task.overdue = !!task.past_due;
           task.done_count = Math.max(0, (task.done_count || 0) - 1);
           host.say('The task is not marked as done any more.');
           host.paint();
+          host.kit.changed('points', task.id);
         })
         .catch(function (error) {
+          task.pending = false;
           host.say(error.status === 403 ? 'You cannot undo this.' : 'The task was not changed.', true);
         });
     }
 
     release(task) {
       var host = this;
+      if (task.pending) return;
+      task.pending = true;
       this.kit.request(this, 'DELETE', '/api/tasks/' + pkOf(task) + '/claim/', {})
         .then(function () {
+          task.pending = false;
           task.claimed = false;
           task.taken = Math.max(0, (task.taken || 0) - 1);
+          task.note = '';
+          host.forgetLimit();
           host.say('The task is free again.');
           host.paint();
+          host.refreshLimit();
         })
         .catch(function (error) {
+          task.pending = false;
           if (error.status === 409) {
             host.say('The task is done and stays done.', true);
             host.paint();
@@ -678,6 +1126,9 @@
       set('tags', task ? (task.tags || []).join(', ') : '');
       set('minutes', task ? task.minutes : 30);
       set('capacity', task ? task.capacity : 1);
+      set('points', task ? task.points : 1);
+      var goodFirst = form.querySelector('[name="good_first"]');
+      if (goodFirst) goodFirst.checked = !!(task && task.good_first);
       set('due_on', task && task.due_on ? task.due_on : '');
       // The earliest day the picker offers: a hint, since the server decides.
       var due = form.querySelector('[name="due_on"]');
@@ -719,7 +1170,7 @@
     }
 
     askDelete() {
-      this.setTitle('Delete the task', 'This task goes off the board for good.');
+      this.setTitle('Take the task off the board', 'It is deleted, or archived if anyone took it. What was finished stays on record.');
       this.form.querySelector('.next-fields').hidden = true;
       this.form.querySelector('.next-dialog-actions').hidden = true;
       this.confirm.hidden = false;
@@ -738,20 +1189,28 @@
     remove() {
       var host = this;
       var task = this.editing;
-      if (!task) return;
+      if (!task || this.removing) return;
+      this.removing = true;
       this.kit.request(this, 'DELETE', '/api/tasks/' + pkOf(task) + '/')
-        .then(function () {
+        .then(function (answer) {
+          host.removing = false;
           host.closeForm();
-          host.say('The task was deleted.');
+          var archived = answer && answer.data && answer.data.archived;
+          host.say(archived ? 'The task was archived. What was finished stays on record.'
+                            : 'The task was deleted.');
           host.reload();
         })
         .catch(function () {
-          host.say('The task was not deleted.', true);
+          host.removing = false;
+          host.say('The task was not taken off the board.', true);
         });
     }
 
     save() {
       var host = this;
+      if (this.saving) return;
+      this.saving = true;
+      var done = function () { host.saving = false; };
       var values = readForm(this.form);
       this.schema().then(function (schema) {
         var parsed = schema.taskSchema.safeParse(values);
@@ -762,7 +1221,7 @@
         host.clearErrors();
         var editing = host.editing;
         var path = editing ? '/api/tasks/' + pkOf(editing) + '/' : '/api/tasks/';
-        host.kit.request(host, editing ? 'PUT' : 'POST', path, parsed.data)
+        return host.kit.request(host, editing ? 'PUT' : 'POST', path, parsed.data)
           .then(function (answer) {
             host.closeForm();
             host.say(editing ? 'The task was changed.' : 'The task was added.');
@@ -773,7 +1232,7 @@
             host.say('The task was not saved.', true);
             if (error.status === 400 && error.data) host.showErrors(error.data);
           });
-      });
+      }).then(done, done);
     }
 
     // The rules of the form, fetched the first time an editor needs them.

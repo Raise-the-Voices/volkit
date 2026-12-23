@@ -8,6 +8,8 @@ from dashboard.models import Certificate, Task, TaskClaim
 
 from conftest import EMBED
 
+pytestmark = pytest.mark.usefixtures("counted_by_tasks")
+
 TASKS = "/api/tasks/"
 MINE = "/api/me/certificates/"
 
@@ -19,7 +21,7 @@ def a_certificate(slug="advocate", required=3, **over):
 def finish(person, certificate, how_many=1):
     for n in range(how_many):
         task = Task.objects.create(title=f"Task {n}", description="It is short.", certificate=certificate)
-        TaskClaim.objects.create(user=person, task=task, completed_at=timezone.now())
+        TaskClaim.objects.create(user=person, task=task, completed_at=timezone.now(), points=1)
 
 
 def row(client, slug):
@@ -333,12 +335,12 @@ def test_an_unknown_request_is_not_found(client, editor):
                        content_type="application/json", **EMBED).status_code == 404
 
 
-def test_issued_stays_issued_when_a_task_is_taken_back_or_deleted(client, person, editor):
+def test_issued_stays_issued_when_a_task_is_taken_back_or_archived(client, person, editor):
     asked = an_ask(person, tasks=2)
     client.force_login(editor)
     issue(client, asked)
-    TaskClaim.objects.filter(user=person).update(completed_at=None)
-    Task.objects.first().delete()
+    TaskClaim.objects.filter(user=person).update(completed_at=None, points=None)
+    Task.objects.filter(pk=Task.objects.first().pk).update(active=False)
     client.force_login(person)
     got = row(client, "advocate")
     assert got["state"] == "issued"
@@ -392,7 +394,7 @@ def test_the_page_lists_who_asked_and_the_names_of_the_tasks(client, person, edi
     certificate = a_certificate(required=2)
     for title in ("Search for news about Khalid M.", "Write the report"):
         task = Task.objects.create(title=title, description="d", certificate=certificate)
-        TaskClaim.objects.create(user=person, task=task, completed_at=timezone.now())
+        TaskClaim.objects.create(user=person, task=task, completed_at=timezone.now(), points=1)
     Task.objects.create(title="Not counted", description="d")
     CertificateRequest.objects.create(user=person, certificate=certificate)
     client.force_login(editor)

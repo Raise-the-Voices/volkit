@@ -7,47 +7,27 @@ from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.contrib.auth.views import redirect_to_login
 from django.core.exceptions import PermissionDenied
+from django.http import Http404, HttpResponseNotAllowed
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 
+
 from ghost import client as ghost_client
 
-from . import amplify, events
+from . import amplify, events, linkedtrust
+from .event_steps import closed
+from .projects import active_projects
 from .cards import cards_for, load_dashboard
-from .cases import stale_cases
-from .certificates import certificate_progress, certificates, open_requests
-from .models import (CERT_LINK_MAX, App, CertificateRequest, CompanyAsk,
-                     OnboardingState, PostShare, ShareablePost, Task, TaskClaim)
+from .certificates import open_requests, toward
+from .models import (BoardClaim, CERT_LINK_MAX, CERT_REASON_MAX, LEVEL_LABELS, App, CertificateRequest,
+                     PostShare, ShareablePost, Task, TaskClaim)
 from .net import url_host, url_origin
+from .expiry import held_until, release_expired
 from .onboarding import onboarding
 from .people import BATCH_LIMIT, EXACT_EMAIL, add_person, board_on, crm_on, handoff_message, parse_emails
 from .session import name_of
-from .team import my_team
-from . import tasks as task_views
-from .tasks import board_url, past_due, standing
-
-
-def site_has_posts():
-    """Whether the site's own posts are there to read.
-
-    Ghost unset, or down, means there are none: the section then shows only
-    what this person has done. A Ghost that cannot be reached is not an error
-    on the page."""
-    try:
-        return bool(ghost_client.team_posts(4))
-    except (OSError, ValueError, KeyError):
-        return False
-
-
-def has_news_source(app_cards):
-    """Whether there is any news to show at all.
-
-    Two sources: this app's own site posts, and the other apps' own
-    components. The other apps' components decide for themselves what they
-    have — this app does not ask them, and does not call their backends — so
-    the column is mounted when one of them is there, and it hides itself if
-    nothing comes."""
-    return site_has_posts() or bool(app_cards)
+from .board import board_down
+from .tasks import board_is_on, board_url, open_to_all, past_due, standing, step_link
 
 
 def home(request):
@@ -89,53 +69,34 @@ def dashboard(request, dashboard="home"):
     apps = {a.slug: a for a in App.objects.order_by("name")}
     allowed = {url_origin(a.embed_url) for a in apps.values() if a.embed_url}
     side, cards, app_cards, scripts = cards_for(spec, dashboard, apps, allowed)
-    # The whole feed is a page of its own: it shows the news column whether or
-    # not there is anything in it yet. On the dashboard, the news column is one
-    # card among many, so it is there only when there is a source to read.
-    feed = dashboard == "activity"
+    # What the board and Ghost said on this request, so a card can tell "nothing"
+    # from "not set up" and from "cannot be reached". These two read first.
+    projects, posts = active_projects(), amplify.waiting()
     return render(request, "dashboard/dashboard.html", {
+        "board_off": not board_is_on(), "board_down": board_down(),
+        "ghost_down": ghost_client.content_down(),
+        "ghost_off": not ghost_client.content_on(),
         "dashboard": dashboard, "title": spec.get("title", dashboard),
         "cards": cards, "side_cards": side, "scripts": scripts,
         # The apps' own components that sit inside a section, each one found by
         # its id: the section renders them, with the app's own backend and page
         # on them.
         "app_cards": app_cards,
-        # The "Do this next" section: an editor sees it even with no tasks yet, so
-        # they can add one; a volunteer sees it only when there is something to do.
-        # "Something to do" is either list: the board's tasks or this app's own.
+        # No section leaves the page: one with nothing to show says so itself.
         "can_edit_tasks": request.user.is_staff,
-        "has_tasks": Task.objects.filter(active=True).exists() or bool(task_views.board_tasks()),
-        # The Amplify section: the same shape, with the posts there are to share.
+        # The Amplify section: the posts there are to share, for its count.
         "can_edit_posts": request.user.is_staff,
-        "post_count": amplify.waiting(),
-        # The "Upcoming events" card: the same shape, with the events to come.
+        "post_count": posts,
+        # The "Upcoming events" card.
         "can_edit_events": request.user.is_staff,
-        "event_count": events.waiting(),
-        # The "Ask a company to help" card inside the Amplify section: it is
-        # there only when there is an ask to put to a company.
-        "ask_count": CompanyAsk.objects.filter(active=True).count(),
-        # The cards that say what is waiting: the certificates this person has
-        # earned or is working toward, the cases that need a voice, and the
-        # team they are on. The server says which of them have something to
-        # show, so a card with nothing never flashes a placeholder and then
-        # goes.
-        "has_certificates": bool(certificates(request.user)),
+        # The "Active projects" card: the board's projects with open work, from
+        # the read "Do this next" already makes.
+        "active_projects": projects,
+        "board_url": board_url(),
         # What the staff have to do: the asks for a certificate nobody has issued.
         # Read for the staff only, so a volunteer's page makes no such query and
         # the card is not in their HTML at all.
         "cert_requests_waiting": open_requests() if request.user.is_staff else 0,
-        "has_cases": bool(stale_cases()),
-        # An editor keeps the team card with an empty team: the card is where
-        # the first member is put on it.
-        "has_team": bool(my_team(request)) or request.user.is_staff,
-        # The "What happened" section: it is there when there is something to
-        # read — the site's own posts, the other apps' own components, or
-        # something this person has done.
-        "has_news": feed or has_news_source(app_cards),
-        "has_activity": feed
-        or TaskClaim.objects.filter(user=request.user).exists()
-        or PostShare.objects.filter(user=request.user).exists()
-        or OnboardingState.objects.filter(user=request.user).exists(),
     })
 
 
@@ -145,7 +106,11 @@ def amplify_post(request, pk):
     It is public, because a post is made to be shared: the link has to work for
     whoever it is sent to, signed in or not. What it holds is the post's own
     facts and where the post points, and nothing of anybody else."""
-    post = get_object_or_404(ShareablePost, pk=pk, active=True)
+    # A link that was shared never turns into a bare error: a post that is off
+    # the board, or removed, says so and shows nothing of what it held.
+    post = ShareablePost.objects.filter(pk=pk).first()
+    if post is None or not post.active:
+        return render(request, "dashboard/amplify_gone.html", status=410 if post else 404)
     page_url = request.build_absolute_uri(reverse("amplify-post", args=[post.id]))
     return render(request, "dashboard/amplify_post.html", {
         "post": post,
@@ -190,8 +155,15 @@ def task_page(request, pk):
     if not request.user.is_authenticated:
         return redirect_to_login(request.get_full_path(), "/auth/login/")
     task = get_object_or_404(Task, pk=pk)
+    claim_days = release_expired()
     claims = list(TaskClaim.objects.filter(task=task).select_related("user"))
+    # An archived task is not offered any more. It opens only for someone who
+    # holds a claim on it, so they can still read what they did; for anyone
+    # else it is not there.
+    if not task.active and not any(c.user_id == request.user.id for c in claims):
+        raise Http404
     stand = standing(task, claims, request.user)
+    over = closed(task) and not stand["claimed"]
     group = task.capacity > 1
     # A task of one place says who holds it. A task of several says no name.
     claim = None if group else (claims[0] if claims else None)
@@ -205,21 +177,35 @@ def task_page(request, pk):
         "taken": stand["taken"],
         "done_count": stand["done_count"],
         "full": stand["full"],
+        # As many places as a task can have: the count is not shown.
+        "open_to_all": open_to_all(task),
         "overdue": stand["overdue"],
         "past_due": past_due(task),
         "holder_name": holder_name,
         "is_holder": is_holder,
         "is_held": claim is not None,
         "is_done": stand["completed"],
-        "status": (group_status(is_holder, stand["completed"], stand["full"]) if group
-                   else task_status(claim, holder_name, is_holder)),
+        "held_until": next((held_until(c.created_at, task.claim_days or claim_days) for c in claims
+                            if c.user_id == request.user.id and not c.completed_at), None),
+        "archived": not task.active,
+        "over": over,
+        # The reader's own claim: when they took it and when they finished.
+        "mine": next((c for c in claims if c.user_id == request.user.id), None),
+        "status": ("This task is archived. " if not task.active else "") + (
+            "This event is over; the task is closed." if over else
+            group_status(is_holder, stand["completed"], stand["full"]) if group
+            else task_status(claim, holder_name, is_holder)),
         "board_host": url_host(task.url),
         "board_url": board_url(),
-        # The certificate the task counts toward, and the volunteer's own
-        # progress on it: how many of its tasks they have done. Nobody else's
-        # progress is shown. A task with no certificate says nothing of one.
+        # An event's step: where the work is done, as the events card links it.
+        # Not for a closed step nobody here took: there is nothing left to do.
+        "step_link": None if over else step_link(task),
+        # The certificate the task counts toward, and how far the volunteer is
+        # from it, in the certificate's own terms: points to the next level, or
+        # how many of its tasks they have done. Nobody else's progress is
+        # shown. A task with no certificate says nothing of one.
         "certificate": certificate,
-        "progress": certificate_progress(request.user, certificate) if certificate else None,
+        "toward": toward(request.user, certificate) if certificate else "",
     })
 
 
@@ -262,27 +248,51 @@ def certificate_requests_page(request):
               .select_related("task").order_by("completed_at"))
     for claim in claims:
         finished.setdefault((claim.user_id, claim.task.certificate_id), []).append(claim.task.title)
+    # A level is earned by points in all, from any finished task: those are what is reviewed.
+    in_all = {}
+    for claim in (TaskClaim.objects
+                  .filter(completed_at__isnull=False, user__in={a.user_id for a in asked if a.level})
+                  .select_related("task").order_by("completed_at")):
+        in_all.setdefault(claim.user_id, []).append(
+            f"{claim.task.title} ({claim.points} point{'' if claim.points == 1 else 's'})")
+    # Work from the board earns points toward a level too, so the staff read it beside the rest.
+    for claim in (BoardClaim.objects
+                  .filter(done_at__isnull=False, user__in={a.user_id for a in asked if a.level})
+                  .order_by("done_at")):
+        in_all.setdefault(claim.user_id, []).append(
+            f"Task board: {claim.title} [{claim.item.removeprefix('board:')}] "
+            f"({claim.points} point{'' if claim.points == 1 else 's'})")
     rows = [{"request": a, "who": name_of(a.user), "by": name_of(a.issued_by) if a.issued_by else "",
-             "tasks": finished.get((a.user_id, a.certificate_id), [])} for a in asked]
+             "level": LEVEL_LABELS.get(a.level, ""),
+             "tasks": in_all.get(a.user_id, []) if a.level else finished.get((a.user_id, a.certificate_id), [])}
+            for a in asked]
     return render(request, "dashboard/certificate_requests.html", {
-        "open": [r for r in rows if not r["request"].issued_at],
+        "open": [r for r in rows if not r["request"].issued_at and not r["request"].rejected_at],
+        "rejected": sorted((r for r in rows if r["request"].rejected_at),
+                           key=lambda r: r["request"].rejected_at, reverse=True),
+        "reason_max": CERT_REASON_MAX,
         "issued": sorted((r for r in rows if r["request"].issued_at),
                          key=lambda r: r["request"].issued_at, reverse=True),
         "link_max": CERT_LINK_MAX,
+        "linkedtrust": linkedtrust.on(),
     })
 
 
 def completion_delete(request, pk):
-    """Take a task off the board: the staff's own way of removing a done task.
+    """Take a task off the board: the staff's own way of retiring a done task.
 
-    The task goes, and the claim with it. A form posts here; the page it comes
-    from is the staff's list of what has been done."""
+    The task is archived (`active=False`), not deleted: nobody is offered it any
+    more, and the claim stays, so what was finished still counts toward points
+    and a certificate. A form posts here; the page it comes from is the staff's
+    list of what has been done."""
     if not request.user.is_authenticated:
         return redirect_to_login(request.get_full_path(), "/auth/login/")
     if not request.user.is_staff:
         raise PermissionDenied
+    if request.method != "POST":
+        return HttpResponseNotAllowed(["POST"])
     claim = get_object_or_404(TaskClaim, pk=pk)
-    claim.task.delete()
+    Task.objects.filter(pk=claim.task_id).update(active=False)
     return redirect("task-completions")
 
 

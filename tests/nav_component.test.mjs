@@ -66,6 +66,21 @@ class Node {
 
   append(...nodes) { for (const node of nodes) this.appendChild(node); }
 
+  // Put a child in before another; with no other, at the end.
+  insertBefore(child, before) {
+    const at = before ? this.children.indexOf(before) : -1;
+    child.parentNode = this;
+    if (at < 0) this.children.push(child);
+    else this.children.splice(at, 0, child);
+    return child;
+  }
+
+  remove() {
+    if (!this.parentNode) return;
+    this.parentNode.children = this.parentNode.children.filter((c) => c !== this);
+    this.parentNode = null;
+  }
+
   replaceChildren(...nodes) {
     this.children = [];
     for (const node of nodes) this.appendChild(node);
@@ -129,6 +144,11 @@ function makePage({ nav, at = 'http://testserver/d/' } = {}) {
   // The root of the page. It carries the page's theme, so the bar can say
   // which page is on and change it.
   const root = new Node('html');
+  // What the page listens for, so a test can say it: a listener that was given
+  // a signal goes when the signal does, as in the browser.
+  const heard = {};
+  // What the backend answers with now; a test changes it between two reads.
+  const server = { nav, fails: false };
   const document = {
     currentScript: { src: 'http://testserver/static/embed/nav.js' },
     head,
@@ -141,8 +161,18 @@ function makePage({ nav, at = 'http://testserver/d/' } = {}) {
       return node;
     },
     getElementById: (id) => head.all().find((n) => n.getAttribute('id') === id) || null,
-    addEventListener() {},
-    dispatchEvent() { return true; },
+    addEventListener(name, fn, options) {
+      (heard[name] = heard[name] || []).push(fn);
+      if (options && options.signal) {
+        options.signal.addEventListener('abort', () => {
+          heard[name] = heard[name].filter((one) => one !== fn);
+        });
+      }
+    },
+    dispatchEvent(event) {
+      for (const fn of heard[event.type] || []) fn(event);
+      return true;
+    },
     querySelector: () => null,
   };
   class HTMLElement extends Node {
@@ -181,14 +211,15 @@ function makePage({ nav, at = 'http://testserver/d/' } = {}) {
     AbortController,
     fetch(url) {
       asked.push(url);
-      return Promise.resolve({ ok: true, json: () => Promise.resolve(nav) });
+      if (server.fails) return Promise.resolve({ ok: false, status: 503 });
+      return Promise.resolve({ ok: true, json: () => Promise.resolve(server.nav) });
     },
     setTimeout,
     clearTimeout,
   });
   context.globalThis = context;
   vm.runInContext(SOURCE, context, { filename: 'nav.js' });
-  return { context, document, defined, asked, head };
+  return { context, document, defined, asked, head, server };
 }
 
 // The bar as it stands on the page once it has answered.
@@ -386,5 +417,122 @@ test('a menu with no links is what it was: the note and Sign out', async () => {
     const menu = element.querySelector('.bn-menu');
     assert.deepEqual(menu.children.map((c) => c.className), ['bn-menu-note', '']);
     assert.equal(menu.querySelectorAll('a').length, 0);
+  }
+});
+
+
+// --- Points ---------------------------------------------------------------------
+
+const pointsOf = (element) => element.querySelector('.bn-points');
+
+test('the bar says how many points the person has, in the plural', async () => {
+  const { element } = await mounted({ ...NAV, me: { ...NAV.me, points: 3 } });
+  assert.equal(pointsOf(element).textContent, '3 points');
+});
+
+test('one point is said in the singular', async () => {
+  const { element } = await mounted({ ...NAV, me: { ...NAV.me, points: 1 } });
+  assert.equal(pointsOf(element).textContent, '1 point');
+});
+
+test('a person with no points has no chip', async () => {
+  const { element } = await mounted({ ...NAV, me: { ...NAV.me, points: 0 } });
+  assert.equal(pointsOf(element), null);
+});
+
+test('a server that does not send points gets no chip and no error', async () => {
+  const { element } = await mounted(NAV);
+  assert.equal(pointsOf(element), null);
+  assert.ok(element.querySelector('.bn-me'), 'the account is not drawn');
+});
+
+test('the points sit in the account, beside the name', async () => {
+  const { element } = await mounted({ ...NAV, me: { ...NAV.me, points: 5 } });
+  assert.equal(pointsOf(element).parentNode.className, 'bn-account');
+});
+
+test('points that are not a number are not shown', async () => {
+  for (const points of ['5', null, -2, NaN]) {
+    const { element } = await mounted({ ...NAV, me: { ...NAV.me, points } });
+    assert.equal(pointsOf(element), null, String(points));
+  }
+});
+
+
+// --- The points, after a task was finished on the page ----------------------------
+
+// A card says a task was finished, as the kit's `changed` says it.
+async function announce(page, name, type = 'points') {
+  page.document.dispatchEvent({ type: name, detail: { type, id: 'local:7' } });
+  await new Promise((resolve) => setImmediate(resolve));
+  await new Promise((resolve) => setImmediate(resolve));
+}
+
+test('the points are read again when a card says a task was finished', async () => {
+  for (const name of ['volkit-next:changed', 'volkit-task:changed', 'volkit-events:changed']) {
+    const page = await mounted({ ...NAV, me: { ...NAV.me, points: 3 } });
+    page.server.nav = { ...NAV, me: { ...NAV.me, points: 5 } };
+    await announce(page, name);
+    assert.deepEqual(page.asked, ['http://testserver/api/nav/', 'http://testserver/api/nav/'], name);
+    assert.equal(pointsOf(page.element).textContent, '5 points', name);
+    assert.equal(page.element.querySelectorAll('.bn-points').length, 1, name);
+  }
+});
+
+test('the first points a person earns bring the chip, before the round mark', async () => {
+  const page = await mounted({ ...NAV, me: { ...NAV.me, points: 0 } });
+  page.server.nav = { ...NAV, me: { ...NAV.me, points: 1 } };
+  await announce(page, 'volkit-next:changed');
+  assert.equal(pointsOf(page.element).textContent, '1 point');
+  const account = page.element.querySelector('.bn-account');
+  const names = account.children.map((c) => c.className);
+  assert.ok(names.indexOf('bn-points') < names.indexOf('bn-me'), names.join(' '));
+});
+
+test('a finish taken back to nothing takes the chip away', async () => {
+  const page = await mounted({ ...NAV, me: { ...NAV.me, points: 1 } });
+  page.server.nav = { ...NAV, me: { ...NAV.me, points: 0 } };
+  await announce(page, 'volkit-task:changed');
+  assert.equal(pointsOf(page.element), null);
+});
+
+test('reading the points again does not rebuild the bar', async () => {
+  const page = await mounted({ ...NAV, me: { ...NAV.me, points: 3 } });
+  const bar = page.element.querySelector('.bn-bar');
+  const menu = page.element.querySelector('.bn-menu');
+  page.element.querySelector('.bn-me').click();
+  page.server.nav = { ...NAV, me: { ...NAV.me, points: 4 } };
+  await announce(page, 'volkit-events:changed');
+  assert.equal(page.element.querySelector('.bn-bar'), bar);
+  assert.equal(menu.hidden, false, 'the open menu was closed');
+});
+
+test('a change that is not about points reads nothing', async () => {
+  const page = await mounted({ ...NAV, me: { ...NAV.me, points: 3 } });
+  await announce(page, 'volkit-next:changed', 'shared');
+  assert.equal(page.asked.length, 1);
+});
+
+test('a read that fails leaves the points as they were', async () => {
+  const page = await mounted({ ...NAV, me: { ...NAV.me, points: 3 } });
+  page.server.fails = true;
+  await announce(page, 'volkit-next:changed');
+  assert.equal(pointsOf(page.element).textContent, '3 points');
+});
+
+test('a bar taken off the page stops listening', async () => {
+  const page = await mounted({ ...NAV, me: { ...NAV.me, points: 3 } });
+  page.element.disconnectedCallback();
+  await announce(page, 'volkit-next:changed');
+  assert.equal(page.asked.length, 1);
+});
+
+test('the bar listens for the names the three cards say', () => {
+  // Each card's kit says `<its slug>:changed`; the bar names the three.
+  for (const [file, slug] of [['next.js', 'volkit-next'], ['task.js', 'volkit-task'], ['events.js', 'volkit-events']]) {
+    const source = readFileSync(join(ROOT, 'dashboard/static', file), 'utf8');
+    assert.ok(source.includes("var SLUG = '" + slug + "';"), file);
+    assert.ok(source.includes("kit.changed('points'"), file + ' never says the points changed');
+    assert.ok(SOURCE.includes("'" + slug + ":changed'"), slug);
   }
 });

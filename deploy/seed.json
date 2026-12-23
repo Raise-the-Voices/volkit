@@ -1,7 +1,7 @@
 {
   "apps": [
     {"slug": "cases", "name": "Cases",
-     "app_url": "https://cases.raisethevoices.org/",
+     "app_url": "https://cases.raisethevoices.org/testimonies/",
      "api_url": "https://cases.raisethevoices.org/",
      "embed_url": "https://cases.raisethevoices.org/embed/activity.js"}
   ],

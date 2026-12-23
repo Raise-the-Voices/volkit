@@ -58,3 +58,15 @@ Then:
 Not yours: "To do next" (Taiga) waits on baobab; cases stays a link. Framework problems: github.com/Cooperation-org/baobab, SCRATCH.md (format at its top).
 Done: a volunteer signs in at the hostname, registry pushed, URL on its own line in your last reply.
 ```
+
+## Going back
+
+Before it migrates, the deploy copies the database to `/opt/volkit/backups/` (the last ten are kept).
+`pg_dump` must be of the database server's version or newer: if the step fails, nothing was migrated.
+
+To go back to an earlier version: put the database back first, with the owner URL, then deploy the commit.
+
+```
+sudo pg_restore --clean --if-exists --no-owner --dbname="$OWNER_URL" /opt/volkit/backups/<file>.dump
+sudo /usr/local/sbin/update-volkit <sha>
+```

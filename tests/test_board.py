@@ -1338,3 +1338,61 @@ def test_a_dead_board_with_no_tag_is_remembered_under_the_projects_alone(clock):
         assert board.board_tasks() == []
         assert len(opener.seen) == asked
     assert cache.get(f"volkit:board:partial:{BOARD_URL}:6,8:") == []
+
+
+# --- a board whose name will not resolve -------------------------------------
+
+@override_settings(VOLKIT_TASK_BOARD_URL=BOARD_URL, VOLKIT_TASK_BOARD_PROJECT="6")
+def test_a_lookup_that_hangs_does_not_hold_the_request_past_the_budget():
+    """The timeout of a request does not cover the lookup of the board's name,
+    so a name that will not resolve held a worker past gunicorn's 30 seconds and
+    the page answered 502. The read now gives up when its budget is spent."""
+    import threading
+    import time
+    hang = threading.Event()
+
+    def stuck(req, timeout=None):
+        hang.wait(30)
+        raise OSError("name resolution")
+
+    started = time.monotonic()
+    with mock.patch.object(board, "READ_BUDGET", 0.3), \
+            mock.patch.object(board.urllib.request, "urlopen", stuck):
+        rows = board.board_tasks()
+    hang.set()
+    assert rows == []
+    assert time.monotonic() - started < 5
+
+
+@override_settings(VOLKIT_TASK_BOARD_URL=BOARD_URL, VOLKIT_TASK_BOARD_PROJECT="6")
+def test_a_board_that_hung_is_not_asked_again_at_once():
+    import threading
+    import time
+    hang = threading.Event()
+    asked = []
+
+    def stuck(req, timeout=None):
+        asked.append(req.full_url)
+        hang.wait(30)
+        raise OSError("name resolution")
+
+    with mock.patch.object(board, "READ_BUDGET", 0.3), \
+            mock.patch.object(board.urllib.request, "urlopen", stuck):
+        board.board_tasks()
+        first = len(asked)
+        started = time.monotonic()
+        rows = board.board_tasks()
+    hang.set()
+    assert rows == []
+    assert len(asked) == first
+    assert time.monotonic() - started < 0.2
+
+
+@override_settings(VOLKIT_TASK_BOARD_URL=BOARD_URL, VOLKIT_TASK_BOARD_PROJECT="6")
+def test_a_mistake_in_our_own_code_is_still_raised():
+    def broken(req, timeout=None):
+        raise RuntimeError("our own mistake")
+
+    with mock.patch.object(board.urllib.request, "urlopen", broken):
+        with pytest.raises(RuntimeError):
+            board.board_tasks()

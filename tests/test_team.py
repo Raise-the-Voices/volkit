@@ -14,6 +14,7 @@ from pathlib import Path
 from unittest import mock
 
 import pytest
+from django.core.cache import cache
 from django.test import override_settings
 
 from dashboard import team, views
@@ -31,17 +32,6 @@ def verified(client):
     session = client.session
     session[EMAIL_VERIFIED] = True
     session.save()
-
-
-@pytest.fixture
-def a_team_there(monkeypatch):
-    """The task board says the person is on a team.
-
-    The server reads the team before it writes the page, so that a card with
-    nothing to show is never on the page. The read is stubbed here, so the test
-    does not need the task board to be up."""
-    monkeypatch.setattr(views, "my_team",
-                        lambda request: {"name": "Sudan", "members": [], "next_call": None})
 
 
 @pytest.fixture(scope="module")
@@ -377,7 +367,7 @@ def test_an_editor_is_not_offered_the_add_when_the_write_is_closed(client, db, s
 # --- the section is on the page --------------------------------------------
 
 @override_settings(VOLKIT_TASK_BOARD_URL="https://tasks.example")
-def test_the_section_is_a_card_of_the_grid(client, started, a_team_there):
+def test_the_section_is_a_card_of_the_grid(client, started):
     """It brings its own heading and body, so it is a card of its own."""
     client.force_login(started)
     body = client.get("/").content.decode()
@@ -386,14 +376,11 @@ def test_the_section_is_a_card_of_the_grid(client, started, a_team_there):
 
 
 @override_settings(VOLKIT_TASK_BOARD_URL="https://tasks.example")
-def test_the_section_is_not_on_the_page_when_there_is_no_team(client, started):
-    """The server reads the team before it writes the page, so a card with
-    nothing to show is never on the page: it does not flash a placeholder and
-    then go."""
+def test_the_section_stays_on_the_page_when_there_is_no_team(client, started, settings):
+    settings.VOLKIT_TASK_BOARD_URL = "https://board.example"
     client.force_login(started)
     body = client.get("/").content.decode()
-    assert 'data-card="team"' not in body
-    assert "<volkit-team " not in body and "<volkit-team>" not in body
+    assert 'data-card="team"' in body and "<volkit-team" in body
 
 
 @override_settings(VOLKIT_TASK_BOARD_URL="https://tasks.example")
@@ -407,7 +394,7 @@ def test_an_editor_keeps_the_card_with_an_empty_team(client, editor):
 
 
 @override_settings(VOLKIT_TASK_BOARD_URL="https://tasks.example")
-def test_the_element_asks_this_app_for_the_team(client, started, a_team_there):
+def test_the_element_asks_this_app_for_the_team(client, started):
     client.force_login(started)
     body = client.get("/").content.decode()
     assert '<volkit-team data-up="http://testserver" data-skeleton="team"></volkit-team>' in body
@@ -420,14 +407,16 @@ def test_the_page_brings_the_component(client, started):
 
 
 def test_the_section_is_off_when_the_task_board_is_not_set(client, started, settings):
-    """An unset setting means the card is off, not an error."""
+    """An unset setting means the card is off, not an error: it says so."""
     settings.VOLKIT_TASK_BOARD_URL = ""
     client.force_login(started)
-    assert 'data-card="team"' not in client.get("/").content.decode()
+    page = client.get("/").content.decode()
+    assert 'data-card="team"' in page and "Not set up on this site yet." in page
+    assert "<volkit-team" not in page
 
 
 @override_settings(VOLKIT_TASK_BOARD_URL="https://tasks.example")
-def test_the_section_is_on_when_the_task_board_is_set(client, started, a_team_there):
+def test_the_section_is_on_when_the_task_board_is_set(client, started):
     client.force_login(started)
     assert 'data-card="team"' in client.get("/").content.decode()
 
@@ -516,7 +505,7 @@ def test_the_name_is_on_the_left_and_the_role_on_the_right():
     name = [d for s, d in rules(css) if s == ".team-name"][0]
     role = [d for s, d in rules(css) if s == ".team-role"][0]
     assert "flex:1" in name.replace(" ", "")
-    assert "text-align:right" in role.replace(" ", "")
+    assert "text-align:end" in role.replace(" ", "")
 
 
 def test_the_element_holds_its_parts_one_under_the_other():
@@ -586,3 +575,31 @@ def test_the_component_does_what_a_person_needs(component_tests):
     shows, the "You" beside the reader, the button that opens the rest of the
     list, and the card hiding when there is nothing to show."""
     assert component_tests is None
+
+
+def test_a_board_that_cannot_be_read_is_a_503_not_an_empty_team(client, started, settings, monkeypatch):
+    cache.clear()
+    settings.VOLKIT_TASK_BOARD_URL = "https://board.example"
+    monkeypatch.setattr("dashboard.team.email_verified", lambda request: True)
+    client.force_login(started)
+    with mock.patch("dashboard.team._fetch", side_effect=OSError("down")) as asked:
+        assert client.get("/api/team/").status_code == 503
+        assert client.get("/api/team/").status_code == 503
+    assert asked.call_count == 1
+
+
+def test_the_bar_names_no_team_on_an_unverified_email(client, person, settings):
+    settings.VOLKIT_TASK_BOARD_URL = "https://board.example"
+    client.force_login(person)
+    with mock.patch("dashboard.nav.team_for", return_value={"name": "Sudan", "members": []}) as asked:
+        assert "team" not in client.get("/api/nav/").json()["me"]
+    assert not asked.called
+
+
+def test_the_answer_says_why_something_is_missing(client, person, settings):
+    settings.VOLKIT_TASK_BOARD_URL = ""
+    person.is_staff = True
+    person.save()
+    client.force_login(person)
+    data = client.get("/api/team/").json()
+    assert data["unverified"] is True and data["add_closed"] is True

@@ -5,13 +5,13 @@
 //   </dashboard-grid>
 //
 // What a person can do: drag a card by its heading, drag its side to make it wider
-// or narrower, hide it (x), bring it back (Add a card), see one card at a time, and
-// reset to the page's default (with undo). Their arrangement is saved in the dashboard app
+// or narrower, hide it (x, with undo), bring it back (Add a card), see one card at a time, and
+// reset to the page's default (asked first, with undo). Their arrangement is saved in the dashboard app
 // (GET/PUT/DELETE /api/me/layouts/<dashboard>/) and only they change it.
 //
 // Cards come and go on their own: a card the page removes (not for this person) or
-// that sets itself `hidden` (nothing to show) leaves the grid and comes back if it
-// fills in. That is never saved as the person's choice.
+// that sets itself `hidden` leaves the grid and comes back if it is shown again.
+// That is never saved as the person's choice.
 //
 // Heights follow content. On a narrow screen the grid is one column in the saved
 // order, and nothing is dragged or saved there.
@@ -21,19 +21,29 @@
 
 import { el, button } from './dom.js';
 import { ensureStyles } from './styles.js';
-import { LayoutState, COLS, takesRow, rows as gridRows, holes as gridHoles, holeTops as gridHoleTops, rowHeights as gridRowHeights, rowFloor as gridRowFloor, cells as gridCells } from './state.js';
+import { LayoutState, COLS, takesRow, rows as gridRows, holes as gridHoles, holeTops as gridHoleTops, moved as gridMoved, rowHeights as gridRowHeights, rowFloor as gridRowFloor, cells as gridCells } from './state.js';
 import { LayoutApi } from './api.js';
 import { Toolbar } from './toolbar.js';
 import { ViewTabs } from './tabs.js';
 import { cardTitle, decorateHead } from './card.js';
 import { CardWatchers } from './watchers.js';
 import { Frame } from './frames.js';
+import { whenSettled, whenFonts } from './settle.js';
+import { Entrance } from './entrance.js';
+import { Notice } from './notice.js';
 
 // The directory the script was served from: the stylesheet and GridStack are there.
 var BASE = '';
 
 // Below this width the grid is one column.
 var NARROW = 760;
+
+// The longest the grid waits for its cards to answer and its fonts to load before
+// it brings the cards in anyway, in milliseconds.
+var SETTLE_MAX = 3500;
+
+// Where a hidden card waits. Said with the first card a person hides.
+var HIDDEN_HINT = 'Hidden cards wait under \u201cAdd a card\u201d, at the top of the page.';
 
 export function mount(base) {
   BASE = base;
@@ -63,6 +73,9 @@ class DashboardGrid extends HTMLElement {
   connectedCallback() {
     if (this._started) return;
     this._started = true;
+    // The page holds its placeholder until the cards are in (see arrive()).
+    this.dataset.state = 'pending';
+    this.entrance = new Entrance(this);
     ensureStyles(BASE);
     var self = this;
     this.up = (this.dataset.up || '').replace(/\/$/, '');
@@ -140,9 +153,14 @@ class DashboardGrid extends HTMLElement {
       self.gridEl.appendChild(item);
       c.item = item;
       c.content = content;
-      decorateHead(c, function (id) { self.hideCard(id); });
+      decorateHead(c, function (id) { self.hideCard(id); },
+        function (id, key) { self.moveCard(id, key); });
     });
     this.prepend(this.toolbar.el, this.tabs.el, this.gridEl);
+    // The line that says a card was hidden. It is on the page from the start,
+    // and empty, so what is put in it later is read out.
+    this.notice = new Notice();
+    this.appendChild(this.notice.el);
     // The page may want the row of controls in a row of its own, beside its
     // heading: it marks the place with data-grid-tools. Without a place, the
     // controls stay at the top of the grid, as they always were.
@@ -166,13 +184,13 @@ class DashboardGrid extends HTMLElement {
   // GridStack could not load: the cards stay where the page put them, as a plain
   // stack. Nothing to arrange, nothing lost.
   fallback() {
+    this.dataset.state = 'ready';
     this.toolbar.el.hidden = true;
     var self = this;
     this.cards.forEach(function (c) {
       if (c.node.parentNode === c.content) self.appendChild(c.node);
       // Nothing can be arranged without the grid, so there is nothing to hide.
-      var hide = c.node.querySelector('.bg-hide');
-      if (hide) hide.remove();
+      c.node.querySelectorAll('.bg-hide, .bg-move').forEach(function (b) { b.remove(); });
     });
     this.gridEl.remove();
   }
@@ -186,7 +204,7 @@ class DashboardGrid extends HTMLElement {
       // in a row.
       margin: 10,
       float: false,
-      animate: true,
+      animate: false,
       sizeToContent: true,
       handle: '.bg-handle',
       resizable: { handles: 'e,w' },
@@ -226,6 +244,32 @@ class DashboardGrid extends HTMLElement {
     this.grid.on('dragstop resizestop', function () { self.save(); self.syncStatic(); });
     this.renderAddList();
     this.setView(this.state.saved.view, false);
+    this.arrive();
+  }
+
+  disconnectedCallback() {
+    if (this.entrance) this.entrance.stop();
+  }
+
+  // The cards are in the grid and answering. The page is shown when they have
+  // answered and the fonts are in, or when SETTLE_MAX has passed: then the cards
+  // come in together.
+  arrive() {
+    var self = this;
+    Promise.all([
+      whenSettled(this.parentElement || this, SETTLE_MAX),
+      whenFonts(SETTLE_MAX),
+    ]).then(function () { self.unveil(); });
+  }
+
+  unveil() {
+    var items = this.grid.getGridItems().filter(function (item) {
+      return !item.classList.contains('bg-placeholder');
+    });
+    this.entrance.hold(items);
+    this.dataset.state = 'ready';
+    this.entrance.play(items);
+    this.grid.setAnimation(true);
   }
 
   // A card is on the grid when it is still in the page, not hidden by itself, and
@@ -242,17 +286,7 @@ class DashboardGrid extends HTMLElement {
       return c.node.isConnected && c.node.parentNode === c.content && !c.node.hidden;
     }
     return c.node.isConnected && c.node.parentNode === c.content && !c.node.hidden
-      && this.state.saved.hidden.indexOf(c.id) === -1 && !this.empty(c);
-  }
-
-  // A card marked data-autohide leaves the grid while everything in it besides its
-  // heading is hidden or empty (an app's card that has nothing for this person).
-  empty(c) {
-    if (!c.node.hasAttribute('data-autohide')) return false;
-    var parts = Array.prototype.filter.call(c.node.children, function (n) {
-      return !n.classList.contains('card-header');
-    });
-    return parts.every(function (n) { return n.hidden || !n.childNodes.length; });
+      && this.state.saved.hidden.indexOf(c.id) === -1;
   }
 
   syncCard(c) {
@@ -590,20 +624,59 @@ class DashboardGrid extends HTMLElement {
 
   put(layout) {
     var self = this;
+    // The person changed something else: the way back to the card they hid is
+    // no longer the way back.
+    this.notice.clear();
     if (!this.state.canSave) return Promise.resolve();
     this.toolbar.setNote('');
     return this.api.put(layout)
       .catch(function () { self.toolbar.setNote('This arrangement is not saved.'); });
   }
 
+  // An arrow key on a card's move button: the arrangement changes as it would by a
+  // drag, and is saved the same way.
+  moveCard(id, key) {
+    if (!this.grid || this.classList.contains('bg-static')) return;
+    var self = this;
+    var places = gridMoved(this.nodes().filter(function (n) { return !self.byId[n.id].band; }), id, key);
+    if (!places) return;
+    var button = document.activeElement;
+    this.state.saved.items = Object.assign(this.collect(), places);
+    this.relayout();
+    this.save();
+    if (button) button.focus();
+  }
+
   hideCard(id) {
     if (!this.grid) return;
     if (this.state.saved.hidden.indexOf(id) !== -1) return;
+    var self = this;
+    var card = this.byId[id];
+    // The pressed control leaves the page with its card. If the keyboard was on
+    // it, the keyboard would be nowhere.
+    var held = card.node.contains(document.activeElement);
     this.state.saved.items = this.collect();
     this.state.saved.hidden = this.state.saved.hidden.concat([id]);
-    this.syncCard(this.byId[id]);
+    this.syncCard(card);
     this.renderAddList();
     this.put(this.state.saved);
+    var undo = this.notice.say('\u201c' + cardTitle(card) + '\u201d is hidden.', HIDDEN_HINT,
+      function () { self.unhideCard(id); });
+    if (held) undo.focus();
+  }
+
+  // Undo on the line that said a card was hidden: the card is back where it was.
+  // Nothing else changed since (the line goes when something does), so the place
+  // kept when it was hidden is still its place. Saved as any change is.
+  unhideCard(id) {
+    if (!this.grid) return;
+    this.state.saved.hidden = this.state.saved.hidden.filter(function (h) { return h !== id; });
+    this.relayout();
+    this.renderAddList();
+    this.put(this.state.saved);
+    // The Undo button is gone, so the keyboard goes back to where it came from.
+    var hide = this.byId[id].node.querySelector('.bg-hide');
+    if (hide) hide.focus();
   }
 
   showCard(id) {
@@ -630,6 +703,7 @@ class DashboardGrid extends HTMLElement {
 
   reset() {
     var self = this;
+    this.notice.clear();
     var before = JSON.parse(JSON.stringify(this.state.snapshot(this.nodes())));
     this.applyLayout({ items: {}, hidden: [], view: 'grid', current: '' });
     this.toolbar.setNote('');

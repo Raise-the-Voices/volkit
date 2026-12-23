@@ -2,9 +2,15 @@
 // can change about it.
 //
 // actions: { view(view, persist), reset(), show(id) }.
+//
+// Reset throws the person's whole arrangement away, so it asks first, the way
+// the staff pages ask before they take something away. Declined: nothing is
+// called, so nothing changes and nothing is saved.
 
 import { el, button } from './dom.js';
 import { AddMenu } from './add-menu.js';
+
+export var RESET_QUESTION = 'Reset this page? The cards you moved or hid go back to where the page puts them.';
 
 export class Toolbar {
   constructor(actions) {
@@ -13,7 +19,9 @@ export class Toolbar {
     this.grid = button('All cards', function () { actions.view('grid', true); });
     this.one = button('One at a time', function () { actions.view('one', true); });
     this.add = new AddMenu(function (id) { actions.show(id); });
-    this.reset = button('Reset', function () { actions.reset(); });
+    this.reset = button('Reset', function () {
+      if (window.confirm(RESET_QUESTION)) actions.reset();
+    });
     this.el.append(this.note, this.grid, this.one, this.add.el, this.reset);
     this.el.hidden = true;
   }

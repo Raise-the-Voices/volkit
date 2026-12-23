@@ -48,9 +48,19 @@ def _content(params):
     return posts
 
 
+def content_on():
+    """Whether the Content API is set: the site's published posts."""
+    return bool(settings.VOLKIT_GHOST_URL and settings.VOLKIT_GHOST_CONTENT_KEY)
+
+
+def content_down():
+    """Whether a read of the Content API failed in the last 30 seconds."""
+    return bool(cache.get(CONTENT_FAILED_KEY))
+
+
 def team_posts(limit):
     """The newest published posts: [{title, url, published_at}]."""
-    if not (settings.VOLKIT_GHOST_URL and settings.VOLKIT_GHOST_CONTENT_KEY):
+    if not content_on():
         return None
     key = f"volkit:ghost:team:{limit}"
     posts = cache.get(key)
@@ -70,7 +80,7 @@ def public_posts(limit):
     own (custom_excerpt) when there is one, else Ghost's; `tags` are names.
     None when the Content API is off, and for 30 seconds after a read failed
     (the failure itself is raised once, to the caller that asked)."""
-    if not (settings.VOLKIT_GHOST_URL and settings.VOLKIT_GHOST_CONTENT_KEY):
+    if not content_on():
         return None
     key = f"volkit:ghost:public:{limit}"
     posts = cache.get(key)
@@ -104,21 +114,46 @@ def _admin_token():
                       bytes.fromhex(secret), algorithm="HS256", headers={"kid": kid})
 
 
+# The states of a post this app shows, in the order they are listed, and the
+# words for them. Ghost has no others that a person writes: a post of any other
+# state is not shown.
+STATES = {"draft": "Draft", "scheduled": "Scheduled", "published": "Published"}
+
+
 def my_posts(email, limit):
-    """Posts (any status) whose author is the Ghost staff user with this email:
-    [{title, status, edit_url, updated_at}]. None when the Admin API is off."""
+    """Posts whose author is the Ghost staff user with this email, drafts first,
+    then scheduled, then published, each newest change first, at most `limit`:
+    [{title, status, label, updated_at, edit_url, url}], or {"no_author": True} when no
+    Ghost staff user has this email. `url` (Ghost's public
+    address) is there only on a published post. None when the Admin API is off.
+
+    Two reads, so that a draft is not pushed out of the answer by newer
+    published posts: the unfinished posts, and the published ones, each asked
+    for `limit` at most and each newest change first."""
     if not (settings.VOLKIT_GHOST_URL and settings.VOLKIT_GHOST_ADMIN_KEY) or not email:
         return None
     auth = {"Authorization": f"Ghost {_admin_token()}"}
-    users = _get("/ghost/api/admin/users/", {"filter": f"email:'{email}'", "fields": "slug"}, auth)
+    users = _get("/ghost/api/admin/users/", {"filter": "email:'%s'" % email.replace("'", "\\'"), "fields": "slug"}, auth)
     if not users.get("users"):
-        return []
+        return {"no_author": True}
     slug = users["users"][0]["slug"]
-    data = _get("/ghost/api/admin/posts/", {
-        "filter": f"authors:{slug}", "limit": limit,
-        "fields": "id,title,status,updated_at", "order": "updated_at desc",
-    }, auth)
-    return [{
-        "title": p["title"], "status": p["status"], "updated_at": p["updated_at"],
-        "edit_url": f"{settings.VOLKIT_GHOST_URL}/ghost/#/editor/post/{p['id']}",
-    } for p in data.get("posts", [])]
+    rows = []
+    # Ghost's filter: `+` is "and", `[a,b]` is "in"; a slug needs no quotes.
+    for status in ("[draft,scheduled]", "published"):
+        data = _get("/ghost/api/admin/posts/", {
+            "filter": f"authors:{slug}+status:{status}", "limit": limit,
+            "fields": "id,title,status,updated_at,url", "order": "updated_at desc",
+        }, auth)
+        for p in data.get("posts", []):
+            if p["status"] not in STATES:
+                continue
+            row = {
+                "title": p["title"], "status": p["status"], "label": STATES[p["status"]],
+                "updated_at": p["updated_at"],
+                "edit_url": f"{settings.VOLKIT_GHOST_URL}/ghost/#/editor/post/{p['id']}",
+            }
+            if p["status"] == "published" and p.get("url"):
+                row["url"] = p["url"]
+            rows.append(row)
+    # Each read came newest first; the sort is stable, so that holds in each state.
+    return sorted(rows, key=lambda r: list(STATES).index(r["status"]))[:limit]

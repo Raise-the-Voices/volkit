@@ -11,7 +11,7 @@ from django.core.exceptions import ValidationError
 from django.utils import timezone
 
 from conftest import EMBED
-from dashboard.models import EVENT_SPEAKER_MAX, EVENT_TITLE_MAX, EVENT_URL_MAX, Event
+from dashboard.models import EVENT_PLACE_MAX, EVENT_SPEAKER_MAX, EVENT_TITLE_MAX, EVENT_URL_MAX, Event
 
 LIST = "/api/events/"
 ROOT = Path(__file__).resolve().parents[1]
@@ -73,8 +73,9 @@ def test_a_link_that_is_not_https_is_refused_by_the_model(field, link):
 
 @pytest.mark.django_db
 def test_the_links_the_speaker_and_the_title_are_held_to_their_limits():
-    event = make(title="x" * (EVENT_TITLE_MAX + 1), speaker="y" * (EVENT_SPEAKER_MAX + 1),
-                 url="https://x.example/" + "z" * EVENT_URL_MAX)
+    # Not saved: Postgres refuses a row this long before the model's check is asked.
+    event = Event(title="x" * (EVENT_TITLE_MAX + 1), speaker="y" * (EVENT_SPEAKER_MAX + 1),
+                  starts_at=timezone.now(), url="https://x.example/" + "z" * EVENT_URL_MAX)
     with pytest.raises(ValidationError) as caught:
         event.full_clean()
     assert {"title", "speaker", "url"} <= set(caught.value.message_dict)
@@ -96,7 +97,13 @@ def test_a_volunteer_reads_the_events_to_come(client, person):
     assert got["events"][0]["fundraiser_url"] == "https://fund.example/leyla"
 
 
-def test_an_event_that_has_begun_is_not_in_the_list(client, person):
+def test_an_event_stays_for_its_day_and_leaves_the_day_after(client, person):
+    midnight = timezone.localtime().replace(hour=0, minute=0, second=0, microsecond=0)
+    Event.objects.create(title="began today", starts_at=midnight)
+    Event.objects.create(title="yesterday", starts_at=midnight - timedelta(seconds=1))
+    client.force_login(person)
+    assert [e["title"] for e in client.get(LIST).json()["events"]] == ["began today"]
+    Event.objects.all().delete()
     make("past", days=-1)
     make("coming", days=1)
     client.force_login(person)
@@ -117,11 +124,11 @@ def test_the_list_is_soonest_first(client, person):
     assert [e["title"] for e in client.get(LIST).json()["events"]] == ["a", "b", "c"]
 
 
-def test_the_list_is_five_events_unless_asked_for_another_number(client, person):
+def test_the_list_holds_the_events_behind_read_more_unless_asked_for_fewer(client, person):
     for n in range(8):
         make(f"e{n}", days=n + 1)
     client.force_login(person)
-    assert len(client.get(LIST).json()["events"]) == 5
+    assert len(client.get(LIST).json()["events"]) == 8
     assert len(client.get(LIST + "?limit=2").json()["events"]) == 2
 
 
@@ -131,7 +138,7 @@ def test_the_list_is_never_more_than_twenty(client, person):
     client.force_login(person)
     assert len(client.get(LIST + "?limit=500").json()["events"]) == 20
     assert len(client.get(LIST + "?limit=0").json()["events"]) == 1
-    assert len(client.get(LIST + "?limit=many").json()["events"]) == 5
+    assert len(client.get(LIST + "?limit=many").json()["events"]) == 20
 
 
 def test_an_editor_is_told_they_may_edit(client, editor):
@@ -276,6 +283,7 @@ def test_the_forms_limits_are_the_models():
     assert found == {
         "titleMax": EVENT_TITLE_MAX,
         "speakerMax": EVENT_SPEAKER_MAX,
+        "placeMax": EVENT_PLACE_MAX,
         "urlMax": EVENT_URL_MAX,
     }
 
@@ -289,10 +297,10 @@ def test_the_page_has_the_card_when_an_event_is_to_come(client, started):
     assert "<volkit-events" in html
 
 
-def test_the_page_has_no_card_for_a_volunteer_when_nothing_is_to_come(client, started):
+def test_the_card_stays_for_a_volunteer_when_nothing_is_to_come(client, started):
     make("past", days=-2)
     client.force_login(started)
-    assert "<volkit-events" not in client.get("/").content.decode()
+    assert "<volkit-events" in client.get("/").content.decode()
 
 
 def test_an_editor_has_the_card_with_nothing_to_come_so_the_first_event_can_be_added(client, editor):
@@ -335,3 +343,15 @@ def test_an_editor_reads_past_and_switched_off_events_by_id(client, editor):
     client.force_login(editor)
     assert client.get(f"{LIST}{past.id}/").status_code == 200
     assert client.get(f"{LIST}{off.id}/").status_code == 200
+
+
+def test_the_steps_follow_a_new_name_and_a_new_day(client, editor):
+    event = make(url="https://x.example/e")
+    client.force_login(editor)
+    send(client, "post", f"{LIST}{event.id}/steps/", {})
+    later = soon(10)
+    assert send(client, "put", f"{LIST}{event.id}/",
+                body(title="New name", starts_at=later.isoformat())).status_code == 200
+    step = event.steps.get(order=1)
+    assert step.title == "Share the event: New name"
+    assert step.due_on == timezone.localtime(later).date() - timedelta(days=1)

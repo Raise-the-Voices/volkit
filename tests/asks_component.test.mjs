@@ -276,7 +276,13 @@ function makeKit(asks, { refuse } = {}) {
       }
       return Promise.resolve({ status: 200, data: body });
     },
-    hide(host) { host.replaceChildren(); host.hidden = true; },
+    empty(host, message) {
+      const line = host.ownerDocument.createElement('p');
+      line.className = 'vk-empty';
+      line.textContent = message;
+      host.replaceChildren(line);
+      host.hidden = false;
+    },
   };
   return kit;
 }
@@ -333,23 +339,25 @@ test('the card shows the ask it is given', async () => {
     'We are asking, politely and publicly, for your help.');
 });
 
-test('the card hides when there is no ask', async () => {
+test('the card stays and says so when there is no ask', async () => {
   const { host, card } = await mount({ asks: { asks: [] } });
-  assert.equal(card.hidden, true);
-  assert.equal(host.hidden, true);
+  assert.equal(card.hidden, false);
+  assert.equal(host.hidden, false);
+  assert.equal(host.querySelector('.vk-empty').textContent, 'No companies to ask right now.');
   assert.equal(host.querySelectorAll('.ask-item').length, 0);
 });
 
-test('the card hides when the asks cannot be read', async () => {
+test('the card stays and says so when the asks cannot be read', async () => {
   const { host, card } = await mount({ asks: new Error('down') });
-  assert.equal(card.hidden, true);
+  assert.equal(card.hidden, false);
+  assert.equal(host.querySelector('.vk-empty').textContent, 'The asks could not be loaded.');
   assert.equal(host.querySelectorAll('.ask-item').length, 0);
 });
 
 test('the three buttons are there', async () => {
   const { host } = await mount({ asks: { asks: [anAsk()] } });
   const names = host.querySelectorAll('.ask-btn').map((n) => n.textContent);
-  assert.deepEqual(names, ['Post to Bluesky', 'Post to X', 'Edit the draft']);
+  assert.deepEqual(names, ['Post to Bluesky', 'Post to X', 'Copy text', 'Edit the draft']);
 });
 
 test('the bluesky link carries the quote', async () => {
@@ -358,6 +366,22 @@ test('the bluesky link carries the quote', async () => {
   assert.ok(bluesky.href.startsWith('https://bsky.app/intent/compose?text='));
   assert.equal(decodeURIComponent(bluesky.href.split('?text=')[1]),
     'We are asking, politely and publicly, for your help.');
+});
+
+test('the way back to the suggested words is there only with words of your own', async () => {
+  const none = await mount({ asks: { asks: [anAsk()] } });
+  assert.equal(none.host.querySelectorAll('.ask-back').length, 0);
+  const mine = await mount({ asks: { asks: [anAsk({ draft: 'Mine.' })] } });
+  assert.equal(mine.host.querySelectorAll('.ask-back').length, 1);
+});
+
+test('a handle is mentioned under the words, once, and the card says so', async () => {
+  const ask = anAsk({ x_handle: 'acme', bluesky_handle: '@acme.com', quote: 'Hello @acme.com' });
+  const { host } = await mount({ asks: { asks: [ask] } });
+  const [bluesky, x] = links(host);
+  assert.equal(decodeURIComponent(bluesky.href.split('?text=')[1]), 'Hello @acme.com');
+  assert.equal(decodeURIComponent(x.href.split('?text=')[1]), 'Hello @acme.com\n\n@acme');
+  assert.match(host.querySelector('.ask-mentions').textContent, /@acme on X and @acme\.com on Bluesky/);
 });
 
 test('the x link carries the quote', async () => {
@@ -690,4 +714,37 @@ test('the new fields are written as text, never as markup', async () => {
   const { host } = await mount({ asks: { asks: [ask] } });
   assert.equal(host.querySelector('.ask-region').textContent, '<b>x</b>');
   assert.equal(host.querySelector('.ask-reason').children.length, 0);
+});
+
+test('the editor opens in the place of the pressed ask, and only one is open', async () => {
+  const { host } = await mount({
+    asks: { asks: [anAsk(), anAsk({ id: 2, quote: 'The second quote.' })] },
+  });
+  const edits = () => host.querySelectorAll('.ask-edit');
+  edits()[1].click();
+  let items = host.querySelectorAll('.ask-item');
+  assert.equal(items[0].querySelector('.ask-editor'), null);
+  assert.equal(items[1].querySelector('.ask-editor-field').value, 'The second quote.');
+
+  // Nothing written yet: the other ask's editor takes over, and the quote is back.
+  edits()[0].click();
+  items = host.querySelectorAll('.ask-item');
+  assert.equal(host.querySelectorAll('.ask-editor').length, 1);
+  assert.ok(items[0].querySelector('.ask-editor'));
+  assert.equal(items[1].querySelector('.ask-quote').textContent, 'The second quote.');
+
+  // Words not saved are kept, and no second editor opens.
+  items[0].querySelector('.ask-editor-field').value = 'My own words.';
+  edits()[1].click();
+  assert.equal(host.querySelectorAll('.ask-editor').length, 1);
+  assert.equal(host.querySelector('.ask-editor-field').value, 'My own words.');
+});
+
+test('a second press on Save while the first is on its way writes nothing more', async () => {
+  const { host, kit } = await mount({ asks: { asks: [anAsk()] } });
+  host.querySelector('.ask-edit').click();
+  host.querySelector('.ask-save').click();
+  host.querySelector('.ask-save').click();
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.equal(kit.written.length, 1);
 });

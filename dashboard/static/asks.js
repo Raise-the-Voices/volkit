@@ -6,8 +6,8 @@
 // words, and what they write is theirs alone — nobody else sees it, and it
 // never changes the ask other volunteers read.
 //
-// The card is inside the Amplify section. It is there only when there is an ask
-// to put to a company: with nothing to show, it leaves the page.
+// The card is inside the Amplify section. It stays with nothing to show, and
+// says so.
 //
 // It talks to this app's own backend, given as data-up. The two places an ask
 // can be posted to are links a person follows, not a backend this app reads.
@@ -37,6 +37,8 @@
     x: 'https://x.com/intent/post?text=',
   };
 
+  var ASKED = 'You asked this company.';
+
   function loadKit() {
     return new Promise(function (resolve, reject) {
       if (window.embedKits && window.embedKits[KIT]) return resolve(window.embedKits[KIT](SLUG));
@@ -46,6 +48,43 @@
       script.onerror = reject;
       document.head.appendChild(script);
     });
+  }
+
+  // Put the words on the clipboard: the way to post them anywhere with no link
+  // that takes text (LinkedIn, email). The old way when the browser refuses.
+  function writeClipboard(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(text);
+    }
+    return new Promise(function (resolve, reject) {
+      var field = document.createElement('textarea');
+      field.value = text;
+      field.setAttribute('readonly', 'readonly');
+      field.style.position = 'fixed';
+      field.style.opacity = '0';
+      document.body.appendChild(field);
+      field.select();
+      var copied = false;
+      try { copied = document.execCommand('copy'); } catch (error) { copied = false; }
+      field.remove();
+      if (copied) resolve();
+      else reject(new Error('the clipboard is not reachable'));
+    });
+  }
+
+  // "@name" for a handle written with or without the @; "" for none.
+  function at(handle) {
+    return handle ? '@' + String(handle).replace(/^@/, '') : '';
+  }
+
+  // The words with the company mentioned under them, unless they already are.
+  function mentioning(text, handle) {
+    var name = at(handle);
+    if (!name) return text;
+    // The whole handle only: "@acme" is not in "@acme.com" or "@acmecorp".
+    var there = new RegExp(name.replace(/[.]/g, '\\.') + '(?![A-Za-z0-9_-]|\\.[A-Za-z0-9])', 'i');
+    if (there.test(text)) return text;
+    return text + '\n\n' + name;
   }
 
   function line(cls, text) {
@@ -108,7 +147,7 @@
         }
         host.paint();
       }).catch(function () {
-        host.hide();
+        host.hide('The asks could not be loaded.');
       });
     }
 
@@ -203,7 +242,14 @@
         : 'A starting point. Change it in your own words.';
       li.appendChild(note);
 
+      // Which account each post will mention, so nothing is added unseen.
+      var mentions = [];
+      if (ask.x_handle) mentions.push(at(ask.x_handle) + ' on X');
+      if (ask.bluesky_handle) mentions.push(at(ask.bluesky_handle) + ' on Bluesky');
+      if (mentions.length) li.appendChild(line('ask-note ask-mentions', 'Your post will mention ' + mentions.join(' and ') + '.'));
+
       li.appendChild(this.actions(ask, text));
+      if (ask.asked) li.appendChild(line('ask-note ask-asked', ASKED));
       return li;
     }
 
@@ -217,19 +263,35 @@
 
       var bluesky = document.createElement('a');
       bluesky.className = 'ask-btn ask-primary';
-      bluesky.href = POSTS.bluesky + encodeURIComponent(text);
+      bluesky.href = POSTS.bluesky + encodeURIComponent(mentioning(text, ask.bluesky_handle));
       bluesky.target = '_blank';
       bluesky.rel = 'noopener noreferrer';
       bluesky.textContent = 'Post to Bluesky';
+      bluesky.addEventListener('click', function () { host.record(ask); });
       row.appendChild(bluesky);
 
       var x = document.createElement('a');
       x.className = 'ask-btn';
-      x.href = POSTS.x + encodeURIComponent(text);
+      x.href = POSTS.x + encodeURIComponent(mentioning(text, ask.x_handle));
       x.target = '_blank';
       x.rel = 'noopener noreferrer';
       x.textContent = 'Post to X';
+      x.addEventListener('click', function () { host.record(ask); });
       row.appendChild(x);
+
+      var copy = document.createElement('button');
+      copy.type = 'button';
+      copy.className = 'ask-btn ask-copy';
+      copy.textContent = 'Copy text';
+      copy.addEventListener('click', function () {
+        writeClipboard(text)
+          .then(function () {
+            host.say('The text is copied.');
+            host.record(ask);
+          })
+          .catch(function () { host.say('The text could not be copied.', true); });
+      });
+      row.appendChild(copy);
 
       var edit = document.createElement('button');
       edit.type = 'button';
@@ -238,13 +300,61 @@
       edit.addEventListener('click', function () { host.openEditor(ask, text); });
       row.appendChild(edit);
 
+      // With words of their own, the way back to the editor's starting point.
+      // Their words are deleted, so it takes a second press.
+      if (ask.draft) {
+        var back = document.createElement('button');
+        back.type = 'button';
+        back.className = 'ask-btn ask-back';
+        back.textContent = 'Back to the suggested words';
+        var sure = false;
+        back.addEventListener('click', function () {
+          if (!sure) {
+            sure = true;
+            back.textContent = 'Yes, remove my words';
+            return;
+          }
+          host.kit.request(host, 'DELETE', '/api/asks/' + ask.id + '/draft/')
+            .then(function () { return host.reload(); })
+            .catch(function () { host.say('Your words were not removed.', true); });
+        });
+        row.appendChild(back);
+      }
+
       return row;
+    }
+
+    // That this person put the ask to the company. The note is added where it
+    // stands: painting again would close an editor that is open.
+    record(ask) {
+      var host = this;
+      this.kit.request(this, 'POST', '/api/asks/' + ask.id + '/share/', {})
+        .then(function () {
+          ask.asked = true;
+          var li = host.querySelector('[data-ask="' + ask.id + '"]');
+          if (li && !li.querySelector('.ask-asked')) li.appendChild(line('ask-note ask-asked', ASKED));
+        })
+        .catch(function () {
+          // The words are on their way; a note that was not written is not
+          // worth interrupting for.
+        });
     }
 
     // The editor, in place of the quote: the person writes their own words
     // where the quote was, with Save and Cancel under it. No modal, no jump.
     openEditor(ask, text) {
       var host = this;
+      // One editor at a time. Words not yet saved are not thrown away: the
+      // person is sent back to them.
+      if (this.editor) {
+        var open = this.editor.querySelector('[name="text"]');
+        if (this.editing === ask || open.value !== this.editingText) {
+          if (this.editing !== ask) this.say('Save or cancel the draft you are writing first.', true);
+          open.focus();
+          return;
+        }
+        this.closeEditor();
+      }
       this.editing = ask;
       // The words the quote had when the editor opened. Cancel puts them back,
       // so the quote is as it was.
@@ -321,7 +431,8 @@
       box.appendChild(row);
 
       // The editor takes the quote's place: the box is where the quote was.
-      var quote = this.querySelector('.ask-quote');
+      var item = this.querySelector('[data-ask="' + ask.id + '"]');
+      var quote = item && item.querySelector('.ask-quote');
       if (quote) quote.replaceWith(box);
       else this.appendChild(box);
       this.editor = box;
@@ -363,7 +474,9 @@
     save() {
       var host = this;
       var ask = this.editing;
-      if (!ask || !this.editor) return;
+      if (!ask || !this.editor || this.saving) return;
+      this.saving = true;
+      var done = function () { host.saving = false; };
       var field = this.editor.querySelector('[name="text"]');
       var values = { text: field ? field.value : '' };
       this.schema().then(function (schema) {
@@ -373,7 +486,7 @@
           return;
         }
         host.clearErrors();
-        host.kit.request(host, 'POST', '/api/asks/' + ask.id + '/draft/', parsed.data)
+        return host.kit.request(host, 'POST', '/api/asks/' + ask.id + '/draft/', parsed.data)
           .then(function () {
             host.say('Your words are saved.');
             // The links carry what this person wrote, so the card is read again.
@@ -389,7 +502,7 @@
             }
             if (error.status === 400 && error.data) host.showErrors(error.data);
           });
-      });
+      }).then(done, done);
     }
 
     showErrors(messages) {
@@ -428,17 +541,13 @@
         });
     }
 
-    // Nothing to show: the element and the card it is in leave the page.
-    hide() {
+    // Nothing to show: the card stays, and says so in one quiet line.
+    hide(message) {
       if (this.kit) {
-        this.kit.busy(this, false);
-        this.kit.hide(this);
+        this.kit.empty(this, message || 'No companies to ask right now.');
       } else {
         this.replaceChildren();
-        this.hidden = true;
       }
-      var card = this.closest('.card');
-      if (card) card.hidden = true;
     }
 
     // What the card says under the asks. It does not stay there for ever: it

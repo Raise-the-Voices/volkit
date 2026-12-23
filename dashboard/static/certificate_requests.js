@@ -1,4 +1,5 @@
-// The staff's list of certificate requests: pasting the link and pressing Issue.
+// The staff's list of certificate requests: pasting the link and pressing Issue (or, with
+// LinkedTrust set up and no link, "Issue and publish").
 //
 // A form posts the link to this app's own issue endpoint with the page's CSRF
 // token. The server checks the link and who is asking; this only says what it
@@ -56,10 +57,60 @@
     });
   }
 
+  function reject(form) {
+    var button = form.querySelector('.creq-reject');
+    var why = form.querySelector('input[name="reason"]');
+    say(form, '');
+    if (!why.value.trim()) {
+      say(form, 'Write why it is rejected.');
+      why.focus();
+      return;
+    }
+    button.disabled = true;
+    fetch('/api/certificates/requests/' + encodeURIComponent(form.getAttribute('data-issue')) + '/reject/', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': token(form) },
+      body: JSON.stringify({ reason: why.value }),
+    }).then(function (response) {
+      if (response.ok) {
+        window.location.reload();
+        return;
+      }
+      say(form, 'It was not rejected. Reload the page and try again.');
+      button.disabled = false;
+    }).catch(function () {
+      say(form, 'It was not rejected. Try again.');
+      button.disabled = false;
+    });
+  }
+
+  // With LinkedTrust set up the button publishes when the link is empty, and issues
+  // when a link was pasted. The server decides; this only says which will happen.
+  function label(form) {
+    var button = form.querySelector('.creq-submit');
+    var link = form.querySelector('input[name="link"]');
+    button.textContent = link.value.trim() ? 'Issue' : 'Issue and publish';
+  }
+
+  // An issued certificate is not taken back, and a published claim is public.
+  function question(form) {
+    var publishes = form.hasAttribute('data-publish')
+      && !form.querySelector('input[name="link"]').value.trim();
+    return publishes
+      ? 'Issue this certificate and publish it on LinkedTrust? The claim is public.'
+      : 'Issue this certificate?';
+  }
+
   document.querySelectorAll('form[data-issue]').forEach(function (form) {
+    if (form.hasAttribute('data-publish')) {
+      form.querySelector('input[name="link"]').addEventListener('input', function () { label(form); });
+    }
+    var turnDown = form.querySelector('.creq-reject');
+    if (turnDown) turnDown.addEventListener('click', function () { reject(form); });
     form.addEventListener('submit', function (event) {
       event.preventDefault();
-      issue(form);
+      if (window.confirm(question(form))) issue(form);
     });
   });
 })();

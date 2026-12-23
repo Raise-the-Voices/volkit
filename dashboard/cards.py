@@ -2,15 +2,18 @@
 
 A dashboard is a file, dashboards/<name>.json: its cards in default order. A card is a
 template in this dashboard app, or a custom element: this dashboard app's own, an app's,
-or one from a library on an app's origin. A card may also bring its own section: the
+or one from a library on an app's origin. A card of an app may name a second file of
+that app by a relative "script" path. A card may also bring its own section: the
 heading and the body it needs, when the card's shape is not the usual one. A card with
-"requires" shows only while that setting is set. A card marked "sidebar" sits in the
+"requires" whose setting is unset, or of an app that is not under Apps, stays and says
+it is not set up. A card marked "sidebar" sits in the
 page's own column, beside the grid, and stays in view while the page scrolls. A card
 that cannot be shown is left out and logged. How each person arranges it is theirs."""
 
 import json
 import logging
 import re
+from urllib.parse import unquote, urljoin, urlsplit
 
 from django.conf import settings
 from django.http import Http404
@@ -71,6 +74,32 @@ def position(c, card_id):
     return {"x": x, "y": y}
 
 
+def app_script(app, script, allowed):
+    """The URL of a second component file of an app, or the reason it cannot be used.
+
+    A card names it by a relative path ("embed/my-cases.js"), and it is resolved
+    against the app's own address. An absolute URL, a host, a "..", a query or a
+    fragment is not a path; and the result has to stay on the app's origin, which
+    the page's script policy has to allow as well."""
+    if not isinstance(script, str) or not script or script != script.strip():
+        return None, "script is not a relative path"
+    if "\\" in script or any(ord(ch) < 32 for ch in script):
+        return None, f"script {script!r} is not a relative path"
+    parts = urlsplit(script)
+    if parts.scheme or parts.netloc or script.startswith("//") or "://" in script:
+        return None, f"script {script!r} is not a relative path (no scheme or host)"
+    if parts.query or parts.fragment or "?" in script or "#" in script:
+        return None, f"script {script!r} has a query or fragment"
+    if any(seg in ("..", ".") for seg in unquote(parts.path).split("/")):
+        return None, f"script {script!r} goes up a directory"
+    url = urljoin(app.app_url, script)
+    if url_origin(url) != url_origin(app.app_url):
+        return None, f"script {script!r} leaves the app's origin"
+    if url_origin(url) not in allowed:
+        return None, f"{url_origin(url)} has no component file under Apps, so its scripts are not allowed"
+    return url, None
+
+
 def build_card(c, apps, allowed):
     """One card from a dashboard file, or the reason it cannot be shown."""
     card = {"id": c.get("id"), "title": c.get("title", "")}
@@ -114,7 +143,14 @@ def build_card(c, apps, allowed):
         app = apps.get(c["app"])
         if app is None:
             return None, f"no app {c['app']!r} (add it under Apps in the admin)"
-        card.update(app=app, script=app.embed_url or None)
+        if "script" in c:
+            # An app's second component file, by a relative path on the app.
+            script, problem = app_script(app, c["script"], allowed)
+            if problem:
+                return None, problem
+            card.update(app=app, script=script)
+        else:
+            card.update(app=app, script=app.embed_url or None)
     elif "script" in c:
         if "://" in c["script"]:
             if url_origin(c["script"]) not in allowed:
@@ -140,6 +176,14 @@ def setting_is_on(card, dashboard):
                     dashboard, card.get("id"), name)
         return False
     return bool(getattr(settings, name))
+
+
+def off(c):
+    """The card as it shows while it is not set up: the same place on the page,
+    its title and one line. No script and no component."""
+    kept = {key: c[key] for key in ("id", "title", "w", "x", "y", "band", "band_title",
+                                    "band_sub", "sidebar") if key in c}
+    return {**kept, "section": "dashboard/off_card.html"}
 
 
 def cards_for(spec, dashboard, apps, allowed):
@@ -169,11 +213,25 @@ def cards_for(spec, dashboard, apps, allowed):
     bands = set()
     for c in spec.get("cards", []):
         if not setting_is_on(c, dashboard):
-            continue
+            # The setting is unset: the card stays and says it is not set up.
+            # A part inside a section, or a setting that does not exist, is left out.
+            if c.get("in_section") or not hasattr(settings, c["requires"]):
+                continue
+            c = off(c)
+        elif c.get("app") and c["app"] not in apps and not c.get("in_section"):
+            log.warning("dashboard %s: card %r is off: no app %r (add it under Apps in the admin)",
+                        dashboard, c.get("id"), c["app"])
+            c = off(c)
         card, problem = build_card(c, apps, allowed)
         if problem:
-            log.warning("dashboard %s: card %r left out: %s", dashboard, c.get("id"), problem)
-            continue
+            # A card with a mistake in it keeps its place too, when it has a name
+            # to show. A part inside a section, or a nameless entry, is left out.
+            keeps = c.get("id") and c.get("title") and not c.get("in_section")
+            log.warning("dashboard %s: card %r %s: %s", dashboard, c.get("id"),
+                        "is off" if keeps else "left out", problem)
+            if not keeps:
+                continue
+            card, _ = build_card(off(c), apps, allowed)
         if card.get("script") and card["script"] not in scripts:
             scripts.append(card["script"])
         if card.get("in_section"):

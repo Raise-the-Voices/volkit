@@ -1,9 +1,9 @@
 """VolKit's own onboarding list: the steps, and what the signed-in person has done
 of them. The list is `dashboard/onboarding.json`; the ticks are one row per person.
 
-The guide itself, and the certificate it promises, live at
-help.raisethevoices.org. The guide keeps its own checkboxes in the browser; this
-list is VolKit's own record of what the person says they have done."""
+The guide itself lives at help.raisethevoices.org. The guide keeps its own
+checkboxes in the browser; this list is VolKit's own record of what the person
+says they have done."""
 
 import json
 import logging
@@ -50,17 +50,17 @@ def ticks_of(user):
 
 
 def certificate_words(ready, remaining):
-    """What the certificate's state reads like, in words.
+    """What the list's state reads like, in words.
 
     The words live here, in the one place that knows what "done" means, so the
-    two cards that say it say the same thing. The certificate itself is issued
-    by the team in the volunteer Slack: nothing here says it has been issued.
+    two cards that say it say the same thing. Finishing is a mark for the person
+    themselves: nothing is issued for it, and nothing here says anything will be.
     """
     if ready:
-        return "All done. Tell us in the volunteer Slack and we'll issue your certificate."
+        return "All steps are done. Well done!"
     if remaining == 1:
-        return "One step remains. Finish it to receive your certificate."
-    return f"{remaining} steps remain. Finish it to receive your certificate."
+        return "One step remains."
+    return f"{remaining} steps remain."
 
 
 def onboarding(user):
@@ -105,16 +105,44 @@ class OnboardingView(APIView):
         if done:
             ticked.append(step)
         state.done = ticked
+        # A step keeps the time it was first ticked; unticking forgets it.
+        times = dict(state.ticked_at) if isinstance(state.ticked_at, dict) else {}
+        if done:
+            times.setdefault(step, timezone.now().isoformat())
+        else:
+            times.pop(step, None)
+        state.ticked_at = times
         # The moment the list is finished is written down once and kept. A later
         # tick or untick does not move it, and an untick does not take it away:
         # the person did finish, and that happened when it happened.
         finished = bool(steps) and {s["id"] for s in steps} == set(ticked)
         if finished and state.completed_at is None:
             state.completed_at = timezone.now()
-        state.save(update_fields=["done", "completed_at", "updated_at"])
+        state.save(update_fields=["done", "ticked_at", "completed_at", "updated_at"])
         return Response(onboarding(request.user))
+
+
+class TourView(APIView):
+    """Whether the person has seen the guided tour. The tour opens by itself once;
+    after that only the person's own button opens it. Only they change it."""
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        row = OnboardingState.objects.filter(user=request.user).only("tour_seen_at").first()
+        return Response({"seen": bool(row and row.tour_seen_at)})
+
+    def post(self, request):
+        # No body: the call says only "I have seen it". The first time is kept.
+        state, _ = OnboardingState.objects.get_or_create(user=request.user)
+        if state.tour_seen_at is None:
+            state.tour_seen_at = timezone.now()
+            # Not updated_at: the activity list dates the ticked steps by it.
+            state.save(update_fields=["tour_seen_at"])
+        return Response({"seen": True})
 
 
 urls = [
     path("me/onboarding/", OnboardingView.as_view()),
+    path("me/tour/", TourView.as_view()),
 ]

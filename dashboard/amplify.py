@@ -219,7 +219,9 @@ class PostDetailView(PostsMixin, APIView):
         return super().get_permissions()
 
     def get(self, request, pk):
-        post = get_object_or_404(ShareablePost, pk=pk)
+        # One not offered is the editors' alone.
+        shown = ShareablePost.objects.all() if request.user.is_staff else ShareablePost.objects.filter(active=True)
+        post = get_object_or_404(shown, pk=pk)
         context = self.post_context(request, [post])
         return Response(PostSerializer(post, context=context).data)
 
@@ -231,7 +233,11 @@ class PostDetailView(PostsMixin, APIView):
         return Response(serializer.data)
 
     def delete(self, request, pk):
-        get_object_or_404(ShareablePost, pk=pk).delete()
+        # Off the board, not out of the table: its link is out in the world, and
+        # who shared it is their own history.
+        post = get_object_or_404(ShareablePost, pk=pk)
+        post.active = False
+        post.save(update_fields=["active"])
         return Response(status=204)
 
 

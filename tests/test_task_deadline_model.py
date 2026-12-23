@@ -54,7 +54,7 @@ def test_a_task_with_no_date_cannot_be_saved_in_the_past(db):
 
 def form(**over):
     data = {"title": "A", "description": "B", "team": "", "tags": '["a"]', "minutes": 30,
-            "capacity": 1, "order": 0, "active": "on", "url": ""}
+            "capacity": 1, "points": 1, "order": 0, "active": "on", "url": ""}
     data.update(over)
     return data
 

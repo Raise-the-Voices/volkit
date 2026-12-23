@@ -65,7 +65,17 @@ TEMPLATES = [
 
 DATABASES = {"default": env.db("DATABASE_URL")}
 
-AUTH_PASSWORD_VALIDATORS = []
+# The only password in this app is a superuser's, for /admin/. Everyone else signs in with
+# LinkedTrust and has no usable password.
+AUTH_PASSWORD_VALIDATORS = [
+    {"NAME": f"django.contrib.auth.password_validation.{name}"}
+    for name in (
+        "UserAttributeSimilarityValidator",
+        "MinimumLengthValidator",
+        "CommonPasswordValidator",
+        "NumericPasswordValidator",
+    )
+]
 LANGUAGE_CODE = "en-us"
 TIME_ZONE = "UTC"
 USE_I18N = True
@@ -111,6 +121,16 @@ else:
         }
     }
 
+# Django's default prints nothing when DEBUG is off, so a 500 left no trace. To the console,
+# which the service's journal keeps.
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "handlers": {"console": {"class": "logging.StreamHandler"}},
+    "root": {"handlers": ["console"], "level": "WARNING"},
+    "loggers": {"django": {"handlers": ["console"], "level": "WARNING", "propagate": False}},
+}
+
 # Sessions: host-only, HttpOnly, Lax (CONTRACT.md section 5).
 SESSION_COOKIE_SECURE = not DEBUG
 CSRF_COOKIE_SECURE = not DEBUG
@@ -119,6 +139,9 @@ SESSION_COOKIE_SAMESITE = "Lax"
 SESSION_COOKIE_NAME = "volkit_session"
 CSRF_COOKIE_NAME = "volkit_csrftoken"
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+# HTTP Strict Transport Security, in seconds. Unset (0) means off: turn it on only once the whole
+# site answers over HTTPS, because a browser keeps the rule for that long.
+SECURE_HSTS_SECONDS = int(env("VOLKIT_HSTS_SECONDS", default="").strip() or 0)
 
 # --- Sign-in (CONTRACT.md section 1) ---
 OIDC_ISSUER = env("OIDC_ISSUER", default="https://live.linkedtrust.us").rstrip("/")
@@ -127,6 +150,11 @@ LINKEDTRUST_URL = OIDC_ISSUER
 LINKEDTRUST_CLIENT_ID = env("OIDC_CLIENT_ID")
 LINKEDTRUST_CLIENT_SECRET = env("OIDC_CLIENT_SECRET")
 LINKEDTRUST_SCOPES = "openid email profile trust"
+# Publishing a claim when staff issue a certificate (dashboard/linkedtrust.py). Off unless the
+# client id, the secret and the address are all set. The address falls back to the sign-in's.
+VOLKIT_LINKEDTRUST_CLIENT_ID = env("VOLKIT_LINKEDTRUST_CLIENT_ID", default="").strip()
+VOLKIT_LINKEDTRUST_CLIENT_SECRET = env("VOLKIT_LINKEDTRUST_CLIENT_SECRET", default="").strip()
+VOLKIT_LINKEDTRUST_URL = env("VOLKIT_LINKEDTRUST_URL", default="").strip().rstrip("/") or LINKEDTRUST_URL
 LOGIN_URL = "/auth/login/"
 
 # --- Pieces that embed this dashboard app's cards or read its API (CONTRACT.md section 5) ---

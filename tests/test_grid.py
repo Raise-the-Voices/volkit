@@ -27,8 +27,11 @@ PARTS = [
     "add-menu.js",
     "tabs.js",
     "card.js",
+    "notice.js",
     "watchers.js",
     "frames.js",
+    "settle.js",
+    "entrance.js",
     "dom.js",
     "styles.js",
 ]
@@ -54,7 +57,7 @@ def test_the_dashboard_page_brings_the_grid_and_its_styles(client, started):
     body = client.get("/").content.decode()
     assert '<link rel="stylesheet" href="/static/embed/grid/grid.css">' in body
     assert '<script src="/static/embed/grid.js" defer></script>' in body
-    assert '<dashboard-grid data-up="http://testserver" data-dashboard="home">' in body
+    assert '<dashboard-grid data-up="http://testserver" data-dashboard="home" data-state="pending">' in body
 
 
 def test_the_published_file_is_the_door_to_the_parts():
@@ -495,3 +498,56 @@ def test_a_narrow_screen_reads_each_band_under_its_own_name():
     assert json.loads(out.stdout) == [
         "band-one", "a", "b", "band-two", "c", "d",
     ], "a phone does not read each band under its own name"
+
+
+def method(source, name):
+    """The body of one method of the element, up to the next one."""
+    start = source.index("\n  %s(" % name)
+    return source[start:source.index("\n  }\n", start)]
+
+
+def test_hiding_a_card_is_said_with_the_way_back():
+    """A card that is hidden says so, by name, and offers Undo. The words where
+    the hidden cards wait are the ones on the control that brings them back."""
+    element = (GRID / "element.js").read_text()
+    hide = method(element, "hideCard")
+    assert "this.notice.say(" in hide, "a hidden card is not said"
+    assert "cardTitle(card)" in hide, "the card is not named"
+    assert "self.unhideCard(id)" in hide, "there is no way back"
+    hint = re.search(r"var HIDDEN_HINT = '([^']*)';", element).group(1)
+    control = re.search(r"button\('([^']*)'", (GRID / "add-menu.js").read_text()).group(1)
+    assert control in hint, "the hint names a control that is not there"
+
+
+def test_the_way_back_is_saved_as_any_change_is():
+    """Undo puts the card back where it was and saves it the way a drag is
+    saved: the same PUT, and no place of its own made up for the card."""
+    undo = method((GRID / "element.js").read_text(), "unhideCard")
+    assert "this.put(this.state.saved)" in undo
+    assert "defaultPos" not in undo and "delete this.state.saved.items" not in undo, \
+        "the card is not put back where it was"
+
+
+def test_another_change_takes_the_hidden_line_away():
+    """Undo is the way back only while nothing else changed. Every change is
+    saved through put(), and Reset through its own call."""
+    element = (GRID / "element.js").read_text()
+    assert "this.notice.clear()" in method(element, "put")
+    assert "this.notice.clear()" in method(element, "reset")
+
+
+def test_the_hidden_line_is_styled_from_the_theme():
+    declared = dict(rules(GRID_CSS.read_text()))
+    assert "position: fixed" in declared["dashboard-grid .bg-notice"]
+    line = declared["dashboard-grid .bg-notice-line"]
+    assert "var(--theme-surface" in line and "var(--theme-border" in line
+
+
+def test_reset_is_asked_about_before_anything_is_thrown_away():
+    """The question is the control's, so the element's reset() is reached only
+    by a person who said yes: it has no other caller."""
+    toolbar = (GRID / "toolbar.js").read_text()
+    assert "if (window.confirm(RESET_QUESTION)) actions.reset();" in toolbar
+    assert toolbar.count("actions.reset()") == 1
+    element = (GRID / "element.js").read_text()
+    assert element.count("self.reset()") == 1 and "this.reset()" not in element

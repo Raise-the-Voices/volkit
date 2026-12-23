@@ -1,6 +1,8 @@
-// The card's heading: the drag handle, and the control that hides the card.
+// The card's heading: the drag handle, the button that moves the card from the
+// keyboard, and the control that hides it.
 //
 // onHide: the card the person hid, by id.
+// onMove: the card and the arrow key the person pressed on it.
 
 import { el } from './dom.js';
 
@@ -10,7 +12,7 @@ export function cardTitle(card) {
   return t ? t.firstChild && t.firstChild.nodeType === 3 ? t.firstChild.textContent.trim() : t.textContent.trim() : card.id;
 }
 
-export function decorateHead(card, onHide) {
+export function decorateHead(card, onHide, onMove) {
   // A band heading is the name of the band of cards under it. It is part of the
   // page's frame, not a card the person arranges: there is nothing to drag it
   // by and nothing to hide it behind.
@@ -18,6 +20,17 @@ export function decorateHead(card, onHide) {
   var head = card.node.querySelector('.card-head, .card-header, h2');
   if (!head) return;
   head.classList.add('bg-handle');
+  var move = el('button', 'bg-move', '↕');
+  move.type = 'button';
+  move.title = 'Arrow keys move this card';
+  move.setAttribute('aria-label', 'Move ' + cardTitle(card));
+  move.addEventListener('mousedown', function (e) { e.stopPropagation(); });
+  move.addEventListener('keydown', function (e) {
+    if (e.key.indexOf('Arrow') !== 0) return;
+    e.preventDefault();
+    onMove(card.id, e.key);
+  });
+  head.appendChild(move);
   var hide = el('button', 'bg-hide', '×');
   hide.type = 'button';
   hide.setAttribute('aria-label', 'Hide ' + cardTitle(card));

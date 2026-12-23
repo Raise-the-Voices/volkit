@@ -4,8 +4,8 @@ shows.
 Two lists, and they are kept apart on purpose:
 
   * `/api/activity/mine/` is this app's own record of the person's own doings:
-    the tasks they took on, the posts they shared, the onboarding steps they
-    ticked. It is read from this app's tables and from nowhere else. A person's
+    the tasks they took on, the board tasks they finished, the posts they shared, the
+    onboarding steps they ticked. It is read from this app's tables and from nowhere else. A person's
     own doings are nobody else's business.
 
   * `/api/news/` is what is new: this app's own site posts (from Ghost) and
@@ -34,7 +34,7 @@ from rest_framework.views import APIView
 from ghost import client
 
 from .amplify import GHOST_AUTHOR, GHOST_PREFIX, GHOST_UNTITLED, LIST_MAX
-from .models import OnboardingState, PostShare, ShareablePost, TaskClaim
+from .models import BoardClaim, CompanyAskShare, OnboardingState, PostShare, ShareablePost, TaskClaim
 from .onboarding import onboarding_list
 
 # The kinds of thing that can be in the feed. The kind says what the entry is,
@@ -42,6 +42,9 @@ from .onboarding import onboarding_list
 KIND_CLAIMED = "claimed"
 KIND_SHARED = "shared"
 KIND_ONBOARDING = "onboarding"
+KIND_BOARD_DONE = "board-done"
+KIND_ASKED = "asked"
+KIND_DONE = "done"
 
 # What each kind is, in words. The card's badge says this, so the card needs no
 # vocabulary of its own. Another app's entries bring their own words.
@@ -49,6 +52,9 @@ KIND_LABELS = {
     KIND_CLAIMED: "Claimed a task",
     KIND_SHARED: "Shared a post",
     KIND_ONBOARDING: "Completed a step",
+    KIND_BOARD_DONE: "Finished a board task",
+    KIND_ASKED: "Asked a company",
+    KIND_DONE: "Finished a task",
 }
 
 # The most entries one list holds. A long list is not a page.
@@ -80,7 +86,7 @@ def limit_of(request, default=DEFAULT_LIMIT, most=MAX_LIMIT):
         return default
 
 
-def entries_of(user, limit):
+def entries_of(user, limit, address=lambda path: path):
     """What this person has done, newest first.
 
     Only this app's own tables are read: a claim, a share, a ticked onboarding
@@ -95,9 +101,15 @@ def entries_of(user, limit):
             f"claim-{claim.id}",
             claim.task.title,
             claim.task.team,
-            claim.task.url,
+            claim.task.url or address(f"/tasks/{claim.task_id}/"),
             claim.created_at.isoformat(),
         ))
+
+    for claim in (TaskClaim.objects.filter(user=user, completed_at__isnull=False)
+                  .select_related("task").order_by("-completed_at")[:limit]):
+        entries.append(entry(
+            KIND_DONE, f"done-{claim.id}", claim.task.title, claim.task.team,
+            claim.task.url or address(f"/tasks/{claim.task_id}/"), claim.completed_at.isoformat()))
 
     # A Ghost post's title is not kept here: it comes from the cached read of
     # Ghost while the post is still in it, and is a generic line after that.
@@ -114,6 +126,16 @@ def entries_of(user, limit):
         entries.append(entry(KIND_SHARED, f"share-{share.id}", title, detail, url,
                              share.created_at.isoformat()))
 
+    # A board task the person finished: titled from the row kept when they took it.
+    for done in (BoardClaim.objects.filter(user=user, done_at__isnull=False).order_by("-done_at")[:limit]):
+        entries.append(entry(KIND_BOARD_DONE, f"board-claim-{done.id}", done.title, "", "",
+                             done.done_at.isoformat()))
+
+    for asked in (CompanyAskShare.objects.filter(user=user)
+                  .select_related("ask").order_by("-created_at")[:limit]):
+        entries.append(entry(KIND_ASKED, f"ask-{asked.id}", asked.ask.company, "", asked.ask.link,
+                             asked.created_at.isoformat()))
+
     entries.extend(onboarding_entries(user, limit))
 
     entries.sort(key=lambda e: e["occurred_at"], reverse=True)
@@ -121,27 +143,18 @@ def entries_of(user, limit):
 
 
 def onboarding_entries(user, limit):
-    """The onboarding steps this person ticked, newest first.
-
-    The steps are ticked one at a time and the row holds no time of its own
-    beyond the last change, so every step shares the row's timestamp. The
-    person's last change is when the list they show was true."""
+    """The onboarding steps this person ticked, newest first, each dated by when
+    it was ticked. A step with no time of its own takes the row's."""
     state = OnboardingState.objects.filter(user=user).first()
     if not state or not isinstance(state.done, list):
         return []
     labels = {s["id"]: s["label"] for s in onboarding_list()[0]}
-    ticked = [s for s in state.done if isinstance(s, str)]
-    if not ticked:
-        return []
-    when = state.updated_at.isoformat()
-    return [entry(
-        KIND_ONBOARDING,
-        f"onboarding-{step}",
-        labels.get(step, step),
-        "",
-        "",
-        when,
-    ) for step in ticked[:limit]]
+    times = state.ticked_at if isinstance(state.ticked_at, dict) else {}
+    older = (state.completed_at or state.updated_at).isoformat()
+    entries = [entry(KIND_ONBOARDING, f"onboarding-{step}", labels.get(step, step), "", "",
+                     times.get(step) or older)
+               for step in state.done if isinstance(step, str)]
+    return sorted(entries, key=lambda e: e["occurred_at"], reverse=True)[:limit]
 
 
 class MyActivityView(APIView):
@@ -151,7 +164,7 @@ class MyActivityView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
-        return Response({"entries": entries_of(request.user, limit_of(request))})
+        return Response({"entries": entries_of(request.user, limit_of(request), request.build_absolute_uri)})
 
 
 urls = [

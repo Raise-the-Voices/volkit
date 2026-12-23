@@ -214,18 +214,22 @@ test('the section shows the cases it is given', async () => {
   assert.equal(host.query('.cases-why').textContent, 'Detained \u00b7 Port Sudan');
   assert.equal(host.query('.cases-stale').textContent, '94 days since last report');
   assert.equal(host.query('.cases-name').href, 'https://cases.example/persons/12/');
+  assert.equal(host.query('.cases-name').target, '_blank');
+  assert.equal(host.query('.cases-name').rel, 'noopener noreferrer');
 });
 
-test('the card hides when there is nothing to show', async () => {
+test('the card stays and says so when there is nothing to show', async () => {
   const { host, card } = await mount({ cases: { cases: [], total: 0 }, guide: GUIDE });
-  assert.equal(card.hidden, true);
-  assert.equal(host.hidden, true);
+  assert.equal(card.hidden, false);
+  assert.equal(host.hidden, false);
+  assert.equal(host.query('.vk-empty').textContent, 'No cases need a voice right now.');
   assert.equal(host.queryAll('.cases-row').length, 0);
 });
 
-test('the card hides when the cases app cannot be read', async () => {
+test('the card stays and says so when the cases app cannot be read', async () => {
   const { host, card } = await mount({ cases: new Error('down'), guide: GUIDE });
-  assert.equal(card.hidden, true);
+  assert.equal(card.hidden, false);
+  assert.equal(host.query('.vk-empty').textContent, 'The cases can\u2019t be loaded right now. Try again later.');
   assert.equal(host.queryAll('.cases-row').length, 0);
 });
 
@@ -434,15 +438,15 @@ test('a turn never scrolls the page', async () => {
 
 test('the pager is under the list, right under the last row', async () => {
   const { host } = await mount({ cases: nCases(25), guide: GUIDE });
-  assert.equal(host.children.length, 2);
-  assert.equal(host.children[0].classList.contains('cases-list'), true, 'the list is not the first thing in the card');
-  assert.equal(host.children[1].classList.contains('cases-pager'), true, 'the pager is not right under the list');
+  const names = host.children.map((c) => c.className.split(' ').pop());
+  assert.deepEqual(names, ['cases-search', 'cases-none', 'cases-list', 'cases-pager', 'cases-how']);
 });
 
-test('with six cases or fewer there is no pager, and the list is all there is', async () => {
+test('with six cases or fewer there is no pager: the list, and the guide under it', async () => {
   const { host } = await mount({ cases: nCases(6), guide: GUIDE });
-  assert.equal(host.children.length, 1);
+  assert.equal(host.children.length, 2);
   assert.equal(host.children[0].classList.contains('cases-list'), true);
+  assert.equal(host.children[1].classList.contains('cases-how'), true);
 });
 
 test('nothing holds the height of the list, on the first page or after any turn', async () => {
@@ -468,7 +472,7 @@ test('a list that is shorter than the page the person was on shows the last page
   const { host } = await mount({ cases: nCases(25), guide: GUIDE });
   for (let i = 0; i < 4; i += 1) buttons(host).next.click();
   assert.equal(range(host), '25\u201325 of 25');
-  host.cases = host.cases.slice(0, 8);
+  host.found = host.cases.slice(0, 8);
   host.fill();
   assert.equal(range(host), '7\u20138 of 8');
   assert.equal(host.queryAll('.cases-row').length, 2);
@@ -486,15 +490,44 @@ test('the row offers the one thing a volunteer can do', async () => {
   const { host } = await mount({ cases: { cases: [aCase()], total: 1 }, guide: GUIDE });
   const acts = host.queryAll('.cases-act').map((a) => a.textContent);
   assert.deepEqual(acts, ['Search for news']);
+  assert.match(host.queryAll('.cases-act')[0].getAttribute('aria-label'), /^Search for news: ./);
 });
 
-test('the search link is a page of the guide this app names', async () => {
+test('"Search for news" goes to the case\'s own page, in a tab of its own', async () => {
+  const one = aCase({ href: 'https://cases.example/persons/7' });
+  const { host } = await mount({ cases: { cases: [one], total: 1 }, guide: GUIDE });
+  const news = host.queryAll('.cases-act').find((a) => a.textContent === 'Search for news');
+  assert.equal(news.href, 'https://cases.example/persons/7');
+  assert.equal(news.target, '_blank');
+  assert.equal(news.rel, 'noopener noreferrer');
+});
+
+test('a case with no page of its own has no action', async () => {
+  const { host } = await mount({ cases: { cases: [aCase({ href: '' })], total: 1 }, guide: GUIDE });
+  assert.equal(host.queryAll('.cases-act').length, 0);
+});
+
+test('the guide is linked once, under the list, whatever the number of rows', async () => {
   const { host } = await mount({
-    cases: { cases: [aCase()], total: 1 },
+    cases: nCases(25),
     guide: { guide_url: 'https://help.raisethevoices.org/onboarding/' },
   });
-  const news = host.queryAll('.cases-act').find((a) => a.textContent === 'Search for news');
-  assert.equal(news.href, 'https://help.raisethevoices.org/onboarding/#/work/active-cases');
+  const how = host.queryAll('.cases-guide');
+  assert.equal(how.length, 1);
+  assert.equal(how[0].textContent, 'How to search and report');
+  assert.equal(how[0].href, 'https://help.raisethevoices.org/onboarding/#/work/active-cases');
+  assert.equal(host.children[host.children.length - 1].className, 'cases-how');
+});
+
+test('a place that is only the word "unknown" is left out, and the status stays', async () => {
+  const one = aCase({ status_label: 'Unknown', location: { country: '', display: 'unknown' } });
+  const two = aCase({ id: 2, status_label: 'Unknown', location: { country: 'Unknown', display: '' } });
+  const named = aCase({ id: 3, status_label: 'Unknown', location: { country: 'Syria', display: 'Syria' } });
+  const { host } = await mount({ cases: { cases: [one, two, named], total: 3 }, guide: GUIDE });
+  const lines = host.queryAll('.cases-why').map((w) => w.children.map((c) => c.textContent).join(''));
+  assert.equal(lines[0], 'Unknown');
+  assert.equal(lines[1], 'Unknown');
+  assert.match(lines[2], /^Unknown.+Syria$/);
 });
 
 test('with no guide the cases still show, and the link to it is left out', async () => {
@@ -503,7 +536,9 @@ test('with no guide the cases still show, and the link to it is left out', async
   });
   assert.equal(card.hidden, false);
   assert.equal(host.queryAll('.cases-row').length, 1);
-  assert.deepEqual(host.queryAll('.cases-act').map((a) => a.textContent), []);
+  assert.deepEqual(host.queryAll('.cases-act').map((a) => a.textContent), ['Search for news']);
+  assert.equal(host.queryAll('.cases-guide').length, 0);
+  assert.equal(host.queryAll('.cases-how').length, 0);
 });
 
 test('the text of a case is written as text, never as markup', async () => {
@@ -535,6 +570,39 @@ test('a case that has gone a long time without a report says so in colour', asyn
   assert.ok(!stale[0].classList.contains('cases-stale-warn'), 'a fresh case is marked stale');
   assert.ok(stale[1].classList.contains('cases-stale-warn'), 'a stale case is not marked');
   assert.ok(stale[2].classList.contains('cases-stale-urgent'), 'an urgent case is not marked');
+});
+
+test('a case never reported, with the cases app\'s word serious, is urgent', async () => {
+  const { host } = await mount({
+    cases: { cases: [aCase({ days_since_last_report: null, severity: 'serious' })], total: 1 },
+    guide: GUIDE,
+  });
+  const stale = host.query('.cases-stale');
+  assert.equal(stale.textContent, 'No report yet');
+  assert.ok(stale.classList.contains('cases-stale-urgent'));
+  assert.ok(host.query('.cases-dot').classList.contains('cases-dot-urgent'));
+});
+
+test('the cases app\'s word wins over the days', async () => {
+  const { host } = await mount({
+    cases: {
+      cases: [
+        aCase({ id: 1, days_since_last_report: 200, severity: 'ok' }),
+        aCase({ id: 2, days_since_last_report: 2, severity: 'serious' }),
+        aCase({ id: 3, days_since_last_report: 2, severity: 'warn' }),
+      ],
+      total: 3,
+    },
+    guide: GUIDE,
+  });
+  const stale = host.queryAll('.cases-stale');
+  const dots = host.queryAll('.cases-dot');
+  assert.ok(!stale[0].classList.contains('cases-stale-urgent'));
+  assert.ok(dots[0].classList.contains('cases-dot-none'));
+  assert.ok(stale[1].classList.contains('cases-stale-urgent'));
+  assert.ok(dots[1].classList.contains('cases-dot-urgent'));
+  assert.ok(stale[2].classList.contains('cases-stale-warn'));
+  assert.ok(dots[2].classList.contains('cases-dot-warn'));
 });
 
 // --- mixed Arabic and English ---------------------------------------------
@@ -596,4 +664,73 @@ test('the days are their own bdi and read the same', async () => {
   assert.equal(text.tagName, 'BDI');
   assert.equal(text.getAttribute('dir'), 'auto');
   assert.equal(stale.textContent, '94 days since last report');
+});
+
+// --- the search -------------------------------------------------------------
+
+function type(host, text) {
+  const input = host.query('.cases-search');
+  input.value = text;
+  for (const fn of input.listeners.input || []) fn({});
+}
+
+function shownNames(host) { return host.queryAll('.cases-name').map((n) => n.textContent); }
+
+function manyCases() {
+  const data = nCases(14);
+  data.cases[12] = aCase({ id: 13, display_name: 'Leyla A.', status_label: 'Disappeared',
+    location: { country: 'Sudan', display: 'Khartoum' } });
+  data.cases[13] = aCase({ id: 14, display_name: '\u0623\u062d\u0645\u062f' });
+  return data;
+}
+
+test('the search finds a case on any page, by name, status or place', async () => {
+  const { host } = await mount({ cases: manyCases(), guide: GUIDE });
+  buttons(host).next.click();
+  for (const words of ['leyla', 'KHARTOUM', 'disappeared khar']) {
+    type(host, words);
+    assert.deepEqual(shownNames(host), ['Leyla A.'], words);
+  }
+  assert.equal(host.query('.cases-pager').hidden, true);
+  type(host, '\u0627\u062d\u0645\u062f');
+  assert.deepEqual(shownNames(host), ['\u0623\u062d\u0645\u062f']);
+});
+
+test('the search finds a case by its country when the row shows only the place', async () => {
+  const data = manyCases();
+  // The others are elsewhere, one has no location and one an odd one.
+  data.cases.forEach((one) => { one.location = { country: 'Syria', display: 'Homs' }; });
+  delete data.cases[0].location;
+  data.cases[1].location = { country: null, display: 'Homs' };
+  data.cases[11] = aCase({ id: 12, display_name: 'Deng M.',
+    location: { country: 'Sudan', display: '8am - Juba, Jaborona residential area' } });
+  data.cases[12].location = { country: 'Sudan', display: 'Khartoum' };
+  const { host } = await mount({ cases: data, guide: GUIDE });
+  for (const words of ['sudan', 'SUDAN', 'deng sudan', 'juba sudan']) {
+    type(host, words);
+    assert.ok(shownNames(host).includes('Deng M.'), words);
+  }
+  type(host, 'sudan');
+  assert.deepEqual(shownNames(host).sort(), ['Deng M.', 'Leyla A.']);
+  // The row still shows what the case publishes, and no more.
+  assert.doesNotMatch(host.queryAll('.cases-row').map((r) => r.text).join(' '), /Sudan/);
+  // A country is searched as a name is: every word typed has to be there.
+  type(host, 'deng syria');
+  assert.deepEqual(shownNames(host), []);
+});
+
+test('a search that finds nothing says so, and clearing it brings the list back', async () => {
+  const { host } = await mount({ cases: manyCases(), guide: GUIDE });
+  type(host, 'nobody at all');
+  assert.equal(host.queryAll('.cases-row').length, 0);
+  assert.equal(host.query('.cases-none').textContent, 'No case matches your search.');
+  type(host, '');
+  assert.equal(range(host), '1\u20136 of 14');
+  assert.equal(host.query('.cases-pager').hidden, false);
+  assert.equal(host.query('.cases-none').hidden, true);
+});
+
+test('a list of one page has no search box', async () => {
+  const { host } = await mount({ cases: nCases(6), guide: GUIDE });
+  assert.equal(host.query('.cases-search'), null);
 });

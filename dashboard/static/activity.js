@@ -21,8 +21,8 @@
 //
 // Every entry says what it is and when it was, and points at where it is. An
 // entry with no link, or a link that is not https, is left out: a card never
-// shows a broken row. With nothing to show, the column it is in hides itself
-// — heading, list and all — so no empty box is left on the page.
+// shows a broken row. With nothing to show, the column it is in stays, with its
+// heading, and says so in one quiet line.
 
 (function () {
   'use strict';
@@ -31,7 +31,8 @@
   var KIT = new URL('embed/kit.js', HERE).href;
   var SLUG = 'volkit-activity';
 
-  // The most entries one group holds. A long group stretches the page down.
+  // The most entries one group holds on a card. A long group stretches the page
+  // down. The whole feed's own page shows every one.
   var VISIBLE = 6;
 
   // The placeholder for an entry: the words of it, and the time on the right.
@@ -148,6 +149,18 @@
     return buckets;
   }
 
+  // A link to another site opens in a tab of its own, so the dashboard stays
+  // where the person left it; a link to a page of this site stays in the tab.
+  function away(a) {
+    try {
+      if (new URL(a.href, location.href).origin !== location.origin) {
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+      }
+    } catch (e) { /* an address that cannot be read is left as it is */ }
+    return a;
+  }
+
   // The words of an entry: what it is, and the detail that goes with it.
   function words(entry) {
     var text = document.createElement('span');
@@ -156,6 +169,7 @@
       var link = document.createElement('a');
       link.className = 'act-title';
       link.href = entry.url;
+      away(link);
       link.textContent = entry.title;
       text.appendChild(link);
     } else {
@@ -254,7 +268,33 @@
   // The list of entries, in its groups. The two lists draw their rows
   // differently: the news keeps the mock's dot and its time on the right, the
   // person's own list puts the date on the left and the badge on the right.
-  function paint(host, entries, drawRow) {
+  // The rest of a group, and the button that opens and closes it. Which groups
+  // are open is kept on the host, so a list that is drawn again stays as it was.
+  function restOf(host, name, items, drawRow) {
+    var rest = document.createElement('div');
+    rest.className = 'vk-list-rest' + (host.open[name] ? ' vk-list-open' : '');
+    var list = document.createElement('ul');
+    list.className = 'act-list vk-list-rows';
+    items.forEach(function (entry) { list.appendChild(drawRow(entry)); });
+    rest.appendChild(list);
+    var button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'act-more';
+    function say() {
+      button.textContent = host.open[name] ? 'Show fewer' : 'Read more (' + items.length + ' more)';
+      button.setAttribute('aria-expanded', host.open[name] ? 'true' : 'false');
+    }
+    button.addEventListener('click', function () {
+      host.open[name] = !host.open[name];
+      rest.className = 'vk-list-rest' + (host.open[name] ? ' vk-list-open' : '');
+      say();
+    });
+    say();
+    return [rest, button];
+  }
+
+  function paint(host, entries, drawRow, most) {
+    host.open = host.open || {};
     var buckets = group(entries);
     var parts = [];
     Object.keys(GROUP_LABELS).forEach(function (name) {
@@ -268,20 +308,21 @@
       block.appendChild(heading);
       var list = document.createElement('ul');
       list.className = 'act-list';
-      items.slice(0, VISIBLE).forEach(function (entry) { list.appendChild(drawRow(entry)); });
+      items.slice(0, most).forEach(function (entry) { list.appendChild(drawRow(entry)); });
       block.appendChild(list);
+      if (items.length > most) {
+        restOf(host, name, items.slice(most), drawRow).forEach(function (el) { block.appendChild(el); });
+      }
       parts.push(block);
     });
     host.replaceChildren.apply(host, parts);
   }
 
-  // Nothing to show: the column this element is in goes away — the heading, the
-  // list, and the link under it. A card with nothing to show hides.
-  function hideColumn(host) {
-    var column = host.closest('.activity-card');
-    if (column) column.hidden = true;
-    host.replaceChildren();
-    host.hidden = true;
+  // Nothing to show: the column this element is in stays, with its heading, and
+  // says so in one quiet line.
+  function emptyColumn(host) {
+    if (host.kit) host.kit.empty(host, host.problem);
+    else host.replaceChildren();
   }
 
   // The column this element is in comes back: something came after all.
@@ -311,7 +352,7 @@
     return MERGED[name];
   }
 
-  // One of the two lists: read it, show it, or hide the column it is in.
+  // One of the two lists: read it, show it, or say the column is empty.
   //
   // The news list is more than this app's own posts: the other apps' own
   // components read their own backends and say what they found, on an event
@@ -326,6 +367,7 @@
         if (this.started) return;
         this.started = true;
         this.own = [];
+        this.whole = !!this.closest('.activity-all');
         this.others = mergeFrom ? mergedFrom(mergeFrom).slice() : [];
         if (mergeFrom) {
           LISTENERS[mergeFrom].push(function () {
@@ -340,11 +382,16 @@
           host.replaceChildren(kit.skeleton(host, kit.shapeOf(host, PLACEHOLDER)));
           kit.busy(host, true);
           showColumn(host);
-          return kit.getJSON(host, path).then(function (data) {
+          // The whole feed asks for all the server will give.
+          return kit.getJSON(host, host.whole ? path + '?limit=100' : path).then(function (data) {
             host.own = clean(data && data.entries).map(toEntry).filter(Boolean);
             host.paint();
           });
-        }).catch(function () {
+        }).catch(function (error) {
+          // 404 is a source that is not set up; anything else could not be read.
+          host.problem = error && error.message === 'http 404'
+            ? 'This source is not set up yet.'
+            : 'This can\u2019t be loaded right now.';
           host.paint();
         });
       }
@@ -353,10 +400,17 @@
         var entries = clean(this.own.concat(this.others));
         if (!entries.length) {
           if (this.kit) this.kit.busy(this, false);
-          hideColumn(this);
+          emptyColumn(this);
           return;
         }
-        paint(this, entries, drawRow);
+        paint(this, entries, drawRow, this.whole ? entries.length : VISIBLE);
+        // Other apps' entries are here but this app's own could not be read.
+        if (this.problem) {
+          var note = document.createElement('p');
+          note.className = 'act-problem';
+          note.textContent = this.problem;
+          this.appendChild(note);
+        }
         if (this.kit) this.kit.busy(this, false);
         showColumn(this);
       }

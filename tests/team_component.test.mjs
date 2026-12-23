@@ -318,17 +318,30 @@ test('the component calls only methods a browser has', async () => {
     'the card stayed empty, so the component called something the page does not have');
 });
 
-test('the card hides when there is no team', async () => {
+test('the card stays and says so when there is no team', async () => {
   const { host, card } = await mount({ team: { team: null } });
-  assert.equal(card.hidden, true);
-  assert.equal(host.hidden, true);
+  assert.equal(card.hidden, false);
+  assert.equal(host.hidden, false);
+  assert.equal(host.querySelector('.vk-empty').textContent, 'No team to show yet.');
   assert.equal(host.querySelectorAll('.team-row').length, 0);
 });
 
-test('the card hides when the task board cannot be read', async () => {
+test('the card stays and says so when the task board cannot be read', async () => {
   const { host, card } = await mount({ team: new Error('down') });
-  assert.equal(card.hidden, true);
+  assert.equal(card.hidden, false);
+  assert.equal(host.querySelector('.vk-empty').textContent, 'Your team could not be loaded.');
   assert.equal(host.querySelectorAll('.team-row').length, 0);
+});
+
+test('an unverified email is said, not shown as having no team', async () => {
+  const { host } = await mount({ team: { team: null, unverified: true } });
+  assert.match(host.querySelector('.vk-empty').textContent, /not verified yet/);
+});
+
+test('an editor with adding closed is told why there is no button', async () => {
+  const { host } = await mount({ team: { team: null, can_edit: false, add_closed: true } });
+  const notes = host.querySelectorAll('.team-note').map((n) => n.textContent);
+  assert.deepEqual(notes, ['Adding members from this card is not set up on this site yet.']);
 });
 
 test('the person reading the card is marked "You"', async () => {
@@ -632,6 +645,13 @@ test('a wrong address is refused before anything is sent', async () => {
   assert.equal(error.textContent, 'That is not an email address.');
 });
 
+test('the address is typed in an email field, the name in a text field', async () => {
+  const { host } = await mount({ team: aTeam([], true) });
+  host.querySelector('.team-add').click();
+  assert.equal(host.fields.email.type, 'email');
+  assert.equal(host.fields.name.type, 'text');
+});
+
 test('a good address is written, with the name and no role', async () => {
   const { host, written } = await mount({
     team: aTeam([], true),
@@ -826,4 +846,19 @@ test('the link is put away while the form is open', async () => {
   const { host } = await mount({ team: aTeam([], true) });
   host.querySelector('.team-add').click();
   assert.equal(host.querySelector('.team-people').hidden, true);
+});
+
+test('a second press on "Add them" while the first is on its way writes nothing more', async () => {
+  const { host, written } = await mount({
+    team: aTeam([], true),
+    write: () => ({ members: [], added: {} }),
+  });
+  host.querySelector('.team-add').click();
+  host.fields.email.value = 'muthoni@example.org';
+  const save = host.querySelector('.team-editor-row').children[0];
+  save.click();
+  save.click();
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.equal(written.length, 1);
 });

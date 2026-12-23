@@ -84,7 +84,7 @@ function anAnswer(steps) {
     certificate: {
       ready: false,
       remaining: 1,
-      words: 'One task remains. Finish it to receive your certificate.',
+      words: 'One step remains.',
     },
     guide_url: 'https://help.raisethevoices.org/onboarding/',
   };
@@ -110,7 +110,7 @@ function aFinishedAnswer() {
   answer.certificate = {
     ready: true,
     remaining: 0,
-    words: "All done. Tell us in the volunteer Slack and we'll issue your certificate.",
+    words: "All steps are done. Well done!",
   };
   return answer;
 }
@@ -333,7 +333,7 @@ test('a finished list says the certificate comes from the team', async () => {
   const { host } = await mount({ answer: aFinishedAnswer() });
   const hint = host.querySelector('.gs-hint');
   assert.equal(hint.textContent,
-    "All done. Tell us in the volunteer Slack and we'll issue your certificate.");
+    "All steps are done. Well done!");
 });
 
 // --- the tick ---------------------------------------------------------------
@@ -386,6 +386,8 @@ test('a save that fails puts the mark back where it was', async () => {
   assert.equal(box.checked, false, 'the tick stayed on after the server said no');
   assert.equal(slot.classList.contains('gs-tree-slot-done'), false,
     'the tree kept the leaf after the server said no');
+  assert.equal(host.querySelector('[role="alert"]').textContent,
+    'That tick was not saved. Try again.');
 });
 
 test('a second tick unticks the step', async () => {
@@ -543,7 +545,7 @@ test('the celebration says congratulations when the last step is done', async ()
     /Congratulations/);
 });
 
-test('the celebration says what the certificate is', async () => {
+test('the celebration promises no certificate', async () => {
   const answer = ONE_STEP;
   const { host } = await mount({
     answer,
@@ -551,11 +553,7 @@ test('the celebration says what the certificate is', async () => {
   });
   host.querySelector('.gs-box').tick();
   await settle();
-  const words = host.querySelector('.gs-celebration-cert').textContent;
-  assert.match(words, /volunteer Slack/,
-    'the celebration does not say who issues the certificate');
-  assert.match(words, /issued by the team/,
-    'the celebration does not say the certificate is the team\'s to give');
+  assert.doesNotMatch(host.querySelector('.gs-celebration').textContent, /certificate|Slack/i);
 });
 
 test('the celebration says where to go next', async () => {
@@ -743,4 +741,41 @@ test('a volunteer who leaves does not get the dashboard afterwards', async () =>
   await new Promise((resolve) => setTimeout(resolve, 5200));
   assert.deepEqual(page.went, [],
     'the dashboard came into a page the volunteer had left');
+});
+
+// --- where to start ----------------------------------------------------------
+
+test('a reference says where to start: the first step not done, with its link', async () => {
+  const answer = anAnswer([
+    aStep({ id: 'team-chat', label: 'Join the team chat', done: true }),
+    aStep({ id: 'meet-team', label: 'Meet your team', url: 'https://help.raisethevoices.org/meet' }),
+    aStep({ id: 'case-tools', label: 'Learn the case tools' }),
+  ]);
+  const { host } = await mount({ answer, mode: 'reference' });
+  const start = host.querySelectorAll('.gs-start');
+  assert.equal(start.length, 1, 'the start line is not there');
+  assert.ok(start[0].text.startsWith('Start here: '), start[0].text);
+  assert.ok(start[0].text.includes('Meet your team'), 'it names a step that is done or a later one');
+  assert.ok(!start[0].text.includes('Join the team chat'));
+});
+
+test('a person who has done every step gets no start line', async () => {
+  const { host } = await mount({ answer: aFinishedAnswer(), mode: 'reference' });
+  assert.equal(host.querySelectorAll('.gs-start').length, 0);
+});
+
+test('the celebration counts the steps the list has', async () => {
+  const answer = anAnswer([
+    aStep({ id: 'team-chat', done: true }),
+    aStep({ id: 'meet-team', done: true }),
+    aStep({ id: 'case-tools' }),
+  ]);
+  const { host } = await mount({
+    answer,
+    post: (body) => Promise.resolve(afterWrite(answer, body)),
+  });
+  host.querySelectorAll('.gs-box')[2].tick();
+  await settle();
+  assert.equal(host.querySelector('.gs-celebration-title').textContent,
+    'Congratulations. All 3 steps are done.');
 });

@@ -1,10 +1,12 @@
 {% extends "dashboard/base.html" %}
+{% load static %}
 {% comment %}
 What the staff can see: the tasks that have been done, and who did them.
 
 The staff of this app read this and act on it: a task that is done and no longer
-needed goes off the board, from here. The form is a plain post — the page needs
-no script, and the browser's own protection is on it.
+needed is taken off the board, from here: it is archived, and what was finished
+stays on record. The form is a plain post, with the browser's own protection on it;
+completions.js only asks before it is sent.
 {% endcomment %}
 {% block title %}What has been done · {{ site_name }}{% endblock %}
 {% block content %}
@@ -17,13 +19,17 @@ no script, and the browser's own protection is on it.
     {% for row in rows %}
     <li class="dones-row">
       <span class="dones-who">{{ row.who }}</span>
-      <a class="dones-what" href="{% url 'task-page' pk=row.claim.task.id %}">{{ row.claim.task.title }}</a>
+      {% if row.claim.task.active %}<a class="dones-what" href="{% url 'task-page' pk=row.claim.task.id %}">{{ row.claim.task.title }}</a>{% else %}<span class="dones-what">{{ row.claim.task.title }}</span>{% endif %}
       {% if row.claim.task.team %}<span class="dones-team">{{ row.claim.task.team }}</span>{% endif %}
       <time class="dones-when" datetime="{{ row.claim.completed_at|date:'c' }}">{{ row.claim.completed_at|date:'j M Y' }}</time>
+      {% if row.claim.task.active %}
       <form class="dones-delete" method="post" action="{% url 'task-completion-delete' pk=row.claim.id %}">
         {% csrf_token %}
-        <button type="submit" class="dones-remove">Delete this task</button>
+        <button type="submit" class="dones-remove">Take this task off the board</button>
       </form>
+      {% else %}
+      <span class="dones-team">Off the board</span>
+      {% endif %}
     </li>
     {% endfor %}
   </ul>
@@ -31,4 +37,7 @@ no script, and the browser's own protection is on it.
   <p class="dones-empty">No task has been marked as done yet.</p>
   {% endif %}
 </section>
+{% endblock %}
+{% block scripts %}
+<script src="{% static 'completions.js' %}" defer></script>
 {% endblock %}

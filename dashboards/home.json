@@ -5,13 +5,17 @@
     {"id": "cert-requests-waiting", "sidebar": true, "title": "Certificate requests", "section": "dashboard/cert_requests_waiting.html"},
     {"id": "do-this-next", "w": 7, "band": "next", "band_title": "Do this next", "band_sub": "and what it earns you", "band_title_in_card": true, "title": "Do this next", "section": "dashboard/next.html", "skeleton": "tasks"},
     {"id": "certificates", "w": 5, "band": "next", "title": "Your certificates", "section": "dashboard/certificates.html", "skeleton": "certificates"},
-    {"id": "cases", "w": 7, "band": "cases", "band_title": "Cases that need a voice", "band_sub": "from the cases database, and who works them with you", "title": "Cases that need a voice", "section": "dashboard/cases.html", "requires": "VOLKIT_CASES_URL", "skeleton": "cases"},
+    {"id": "cases", "w": 7, "band": "cases", "band_title": "Cases that need a voice", "band_sub": "from the cases database", "title": "Cases that need a voice", "section": "dashboard/cases.html", "requires": "VOLKIT_CASES_URL", "skeleton": "cases"},
     {"id": "team", "w": 5, "band": "cases", "title": "Your team", "section": "dashboard/team.html", "requires": "VOLKIT_TASK_BOARD_URL", "skeleton": "team"},
+    {"id": "my-cases", "w": 12, "band": "cases", "title": "Cases you follow", "tag": "rtv-my-cases", "app": "cases", "script": "embed/my-cases.js"},
     {"id": "amplify-posts", "w": 7, "band": "amplify", "band_title": "Amplify", "band_sub": "the link and the facts — you write your own words", "title": "Posts you can share", "section": "dashboard/amplify_posts.html", "skeleton": "posts"},
     {"id": "ask", "w": 5, "band": "amplify", "title": "Ask a company to help", "section": "dashboard/ask.html", "skeleton": "asks"},
+    {"id": "events", "w": 12, "title": "Upcoming events", "section": "dashboard/events.html", "skeleton": "activity"},
     {"id": "activity-news", "w": 7, "band": "happened", "band_title": "What happened", "band_sub": "Updates from Raise the Voices and your team", "title": "News", "section": "dashboard/activity_news.html", "skeleton": "activity"},
     {"id": "activity-mine", "w": 5, "band": "happened", "title": "Your activity", "section": "dashboard/activity_mine.html", "skeleton": "activity"},
-    {"id": "events", "w": 12, "title": "Upcoming events", "section": "dashboard/events.html", "skeleton": "activity"},
+    {"id": "projects", "w": 12, "title": "Active projects", "section": "dashboard/projects.html", "requires": "VOLKIT_TASK_BOARD_URL"},
+    {"id": "your-articles", "w": 12, "title": "Your articles", "section": "dashboard/your_articles.html", "requires": "VOLKIT_GHOST_ADMIN_KEY", "skeleton": "activity"},
+    {"id": "your-articles-component", "in_section": true, "tag": "volkit-my-articles", "script": "embed/volkit.js", "requires": "VOLKIT_GHOST_ADMIN_KEY"},
     {"id": "cases_activity", "in_section": true, "tag": "rtv-activity", "app": "cases", "attrs": {"data-merge": "1"}}
   ]
 }

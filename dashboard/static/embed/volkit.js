@@ -1,5 +1,5 @@
 // VolKit cards. Vanilla custom elements: no framework, no build step, no shadow
-// DOM. Each hides itself when it has nothing to show.
+// DOM. Each says so, in one quiet line, when it has nothing to show.
 //
 //   <volkit-team-articles data-up="<VolKit>">
 //     The newest published articles (max 4), each a link to read and share.
@@ -47,7 +47,8 @@
 
   // The cards' own stylesheet, unless the page brought it already.
   function ensureStyles() {
-    if (document.querySelector('link[href$="volkit.css"]')) return;
+    // The page's own link may name the file with a hash: volkit.1a2b3c.css.
+    if (document.querySelector('link[href*="/volkit."][href*=".css"]')) return;
     var link = document.createElement('link');
     link.rel = 'stylesheet';
     link.href = CSS;
@@ -70,14 +71,14 @@
     return typeof url === 'string' && /^https?:\/\//i.test(url);
   }
 
-  // A list card: GET <path>, one row per item from row(item), hide when empty.
-  function defineList(kit, tag, path, row) {
+  // A list card: GET <path>, one row per item from row(item), a quiet line when empty.
+  function defineList(kit, tag, path, row, more) {
     if (customElements.get(tag)) return;
     customElements.define(tag, class extends HTMLElement {
       connectedCallback() {
         // The grid moves a card when it arranges the page, and a card that moves
         // is connected again. The work is done once: the list is already there
-        // the second time, and a card that hid itself stays hidden. Without
+        // the second time, and a card that said it was empty stays so. Without
         // this, every move built the skeleton and asked for the list again, and
         // the change of height made the grid move the card once more.
         if (this.started) return;
@@ -87,18 +88,38 @@
         // that is coming: the page does not jump when it arrives.
         host.replaceChildren(kit.skeleton(host, ARTICLE_PLACEHOLDER));
         kit.busy(host, true);
+        // A card with nothing to show stays, with its heading, and says so.
+        function leave() {
+          kit.empty(host);
+        }
+        // 404 is a Ghost that is not set up; any other failure is said as one.
+        function fail(error) {
+          if (error && error.message === 'http 404') {
+            return kit.empty(host, 'Ghost is not set up on this site yet.');
+          }
+          if (error && error.message === 'http 403') {
+            return kit.empty(host, 'These are found by your email, and it is not verified yet. '
+              + 'Verify it with LinkedTrust, then sign out and in again.');
+          }
+          kit.empty(host, 'This list can\u2019t be loaded right now.');
+        }
         kit.getJSON(host, '/api' + path).then(function (items) {
-          if (!Array.isArray(items)) return kit.hide(host);
+          if (items && items.no_author) {
+            return kit.empty(host, 'No Ghost author uses your email, so there are no articles to show.');
+          }
+          if (!Array.isArray(items)) return leave();
           var list = document.createElement('ul');
           items.forEach(function (item) {
             var li = row(item);
             if (li) list.appendChild(li);
           });
-          if (!list.children.length) return kit.hide(host);
+          if (!list.children.length) return leave();
           host.replaceChildren(list);
+          var after = more && more(items);
+          if (after) host.appendChild(after);
           kit.busy(host, false);
           host.hidden = false;
-        }).catch(function () { kit.hide(host); });
+        }).catch(fail);
       }
     });
   }
@@ -107,6 +128,18 @@
     var a = document.createElement('a');
     a.textContent = text;
     a.href = href;
+    return a;
+  }
+
+  // A link to another site opens in a tab of its own, so the dashboard stays
+  // where the person left it; a link to a page of this site stays in the tab.
+  function away(a) {
+    try {
+      if (new URL(a.href, location.href).origin !== location.origin) {
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+      }
+    } catch (e) { /* an address that cannot be read is left as it is */ }
     return a;
   }
 
@@ -143,19 +176,34 @@
       if (t) li.appendChild(t);
       return li;
     });
+    // The person's own posts in Ghost: the server says the order and the words
+    // for each state; the title opens Ghost's editor.
     defineList(kit, 'volkit-my-articles', '/articles/mine/', function (post) {
       if (!safeUrl(post.edit_url)) return null;
       var li = document.createElement('li');
       li.appendChild(link(post.title || '(untitled)', post.edit_url));
-      if (post.status) {
+      if (safeUrl(post.url)) {
+        var view = link('View', post.url);
+        view.className = 'view';
+        li.appendChild(view);
+      }
+      if (post.label) {
         var status = document.createElement('span');
         status.className = 'badge';
-        status.textContent = post.status;
+        status.textContent = post.label;
         li.appendChild(status);
       }
       var t = when(post.updated_at);
       if (t) li.appendChild(t);
       return li;
+    }, function (posts) {
+      // The card shows the newest few; Ghost holds the rest.
+      var from = posts.filter(function (post) { return safeUrl(post.edit_url) && post.edit_url.indexOf('#/editor/') !== -1; })[0];
+      if (!from) return null;
+      var line = document.createElement('p');
+      line.className = 'vk-all';
+      line.appendChild(link('All your posts in Ghost \u2192', from.edit_url.split('#')[0] + '#/posts'));
+      return line;
     });
     defineGettingStarted(kit);
   }
@@ -180,9 +228,9 @@
         host.replaceChildren(kit.skeleton(host, STEP_PLACEHOLDER));
         kit.busy(host, true);
         kit.getJSON(host, '/api/me/onboarding/').then(function (data) {
-          if (!data || !Array.isArray(data.steps) || !data.steps.length) return kit.hide(host);
+          if (!data || !Array.isArray(data.steps) || !data.steps.length) return kit.empty(host);
           paintGettingStarted(host, data, kit);
-        }).catch(function () { kit.hide(host); });
+        }).catch(function () { kit.empty(host, 'Getting started can\u2019t be loaded right now.'); });
       }
 
       // The grid re-connects a card when it rearranges the page. A running
@@ -195,7 +243,7 @@
     });
   }
 
-  // Which of the two renderings this is. The same four steps are a checklist to
+  // Which of the two renderings this is. The same steps are a checklist to
   // work through on the onboarding page, and a list to read on the dashboard.
   // A page that says neither keeps the checklist, so a page already loading
   // this file sees no change.
@@ -210,12 +258,14 @@
       // A reference is only the list: the steps and their links, to be read.
       // The tree is the checklist's mark and the certificate is the checklist's
       // row; a reference carries neither.
-      host.replaceChildren(parts.list);
+      var start = startHere(data);
+      if (start) host.replaceChildren(start, parts.list);
+      else host.replaceChildren(parts.list);
     } else {
       host.replaceChildren(parts.tree, parts.list, parts.certificate.block);
     }
     if (safeUrl(data.guide_url)) {
-      var guide = link('Open the onboarding guide →', data.guide_url);
+      var guide = away(link('Open the onboarding guide →', data.guide_url));
       guide.className = 'gs-guide';
       host.appendChild(guide);
     }
@@ -223,6 +273,26 @@
     host.hidden = false;
     countIn(host, countDone(parts), parts.steps.length);
     foldIn(host);
+  }
+
+  // The line that tells a new volunteer where to begin: the first step that is
+  // not done, said in words and linked to where it goes. A person who has done
+  // every step gets no line. It stays on screen when the card is folded.
+  function startHere(data) {
+    var next = null;
+    for (var i = 0; i < data.steps.length; i++) {
+      if (!data.steps[i].done) { next = data.steps[i]; break; }
+    }
+    if (!next) return null;
+    var line = document.createElement('p');
+    line.className = 'gs-start';
+    var lead = document.createElement('span');
+    lead.className = 'gs-start-lead';
+    lead.textContent = 'Start here: ';
+    line.appendChild(lead);
+    if (safeUrl(next.url)) line.appendChild(link(next.label, next.url));
+    else line.appendChild(document.createTextNode(next.label));
+    return line;
   }
 
   // The card's parts, and the handles on them. The card is built once, and a
@@ -248,7 +318,7 @@
       li.className = 'gs-step';
       var text = document.createElement('span');
       text.className = 'gs-text';
-      if (safeUrl(step.url)) text.appendChild(link(step.label, step.url));
+      if (safeUrl(step.url)) text.appendChild(away(link(step.label, step.url)));
       else text.textContent = step.label;
       var box = null;
       if (!settled && mode !== 'reference') {
@@ -303,6 +373,7 @@
     // The box is held still while the write is on its way, so a second click
     // cannot write twice. It is let go again as soon as the server has said.
     one.box.disabled = true;
+    if (parts.failed) parts.failed.remove();
     kit.post(host, '/api/me/onboarding/', { step: one.id, done: done })
       .then(function (fresh) {
         one.box.disabled = false;
@@ -336,6 +407,13 @@
         one.count.textContent = done ? '0/1' : '1/1';
         one.box.disabled = false;
         countIn(host, countDone(parts), parts.steps.length);
+        if (!parts.failed) {
+          parts.failed = document.createElement('p');
+          parts.failed.className = 'gs-hint';
+          parts.failed.setAttribute('role', 'alert');
+          parts.failed.textContent = 'That tick was not saved. Try again.';
+        }
+        host.appendChild(parts.failed);
       });
   }
 
@@ -386,8 +464,7 @@
     return tree;
   }
 
-  // The certificate row and what it says. The guide issues the certificate once
-  // the volunteer says they are done in the volunteer Slack.
+  // The closing row under the steps: a check mark, and where the list stands.
   function certificateBlock(data) {
     var cert = data.certificate || {};
     var block = document.createDocumentFragment();
@@ -397,7 +474,7 @@
     seal.className = cert.ready ? 'gs-seal gs-done' : 'gs-seal gs-sprout';
     var title = document.createElement('span');
     title.className = 'gs-cert-title';
-    title.textContent = 'Onboarding certificate';
+    title.textContent = 'Onboarding';
     row.appendChild(seal);
     row.appendChild(title);
     var hint = document.createElement('p');
@@ -421,11 +498,9 @@
   // sees the steps they just ticked and then the words: the tree's last leaf
   // opening is the moment.
   //
-  // It says four things and no more: that the steps are done, that they are
-  // ready to start on the project, where to go next, and that the certificate
-  // is issued by the team in the volunteer Slack. It does not say a
-  // certificate was issued and it shows no seal with a date on it: the
-  // certificate is the team's to give, not this page's to hand out.
+  // It says three things and no more: that the steps are done, that they are
+  // ready to start on the project, and where to go next. Nothing is issued for
+  // finishing, so it promises nothing.
   //
   // The dashboard comes by itself after a few seconds. The button is there from
   // the first moment, so nobody is held against their will.
@@ -441,7 +516,10 @@
 
     var title = document.createElement('h2');
     title.className = 'gs-celebration-title';
-    title.textContent = 'Congratulations. The four steps are done.';
+    var total = parts.steps.length;
+    title.textContent = total === 1
+      ? 'Congratulations. The step is done.'
+      : 'Congratulations. All ' + total + ' steps are done.';
     block.appendChild(title);
 
     var said = document.createElement('p');
@@ -449,12 +527,6 @@
     said.textContent =
       'You are ready to start on the project. The tasks waiting for you are on the dashboard, under “Do this next”.';
     block.appendChild(said);
-
-    var cert = document.createElement('p');
-    cert.className = 'gs-celebration-cert';
-    cert.textContent =
-      'Your onboarding certificate is issued by the team in the volunteer Slack. Tell them you are done.';
-    block.appendChild(cert);
 
     // The countdown is said, not shown as a bar: a bar would be a preview of
     // what is about to happen, and the flow asks for none.

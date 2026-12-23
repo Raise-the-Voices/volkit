@@ -10,13 +10,14 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from . import points
 from .board import board_tasks
 from .cases import stale_cases
 from .certificates import open_requests
 from .models import NavPlace
 from .navtools import row
 from .net import login_url
-from .session import name_of
+from .session import email_verified, name_of
 from .team import team_for
 
 
@@ -80,7 +81,7 @@ def notes_for(user, team):
     places that already show them. A place with nothing waiting says nothing:
     there is no number to put on a place that has none."""
     open_tasks = open_for_me(user)
-    attention = len(stale_cases())
+    attention = len(stale_cases() or [])
     return {
         "board": f"{open_tasks} open for you" if open_tasks else "",
         "cases": f"{attention} need attention" if attention else "",
@@ -106,7 +107,8 @@ class NavView(APIView):
         tools = row() if signed_in else []
         me = me_of(u) if signed_in else None
         if signed_in:
-            team = team_for(u.email)
+            # The roster is found by email, so only a verified one, as the team card does.
+            team = team_for(u.email) if email_verified(request) else None
             notes = notes_for(u, team)
             for tool in tools:
                 note = notes.get(tool.get("kind", ""), "")
@@ -117,6 +119,7 @@ class NavView(APIView):
             if team and team.get("name"):
                 me["team"] = team["name"]
             me["links"] = links_for(u, request)
+            me["points"] = points.total(u)
         return Response({
             "site": {"name": settings.SITE_NAME, "url": request.build_absolute_uri("/")},
             "places": places,

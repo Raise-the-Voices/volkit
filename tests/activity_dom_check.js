@@ -35,6 +35,8 @@ class Node {
     if (this.children.length) return this.children.map((c) => c.textContent).join('');
     return this._text || '';
   }
+  addEventListener(type, handler) { (this.handlers = this.handlers || {})[type] = handler; }
+  click() { this.handlers.click(); }
   appendChild(child) {
     child.parentNode = this;
     this.children.push(child);
@@ -186,7 +188,13 @@ vm.runInContext(KIT_SOURCE, kitContext);
 const kit = kitContext.window.embedKits['http://volkit.test/static/embed/kit.js']('volkit-activity');
 // The kit's getJSON answers from the table above.
 kit.getJSON = (host, path) => Promise.resolve(ANSWERS[path]);
-kit.hide = (host) => { host.replaceChildren(); host.hidden = true; };
+kit.empty = (host, message) => {
+  const line = new Element('p');
+  line.className = 'vk-empty';
+  line.textContent = message || 'Nothing here yet.';
+  host.replaceChildren(line);
+  host.hidden = false;
+};
 
 context.window.embedKits = { 'http://volkit.test/static/embed/kit.js': () => kit };
 context.document.currentScript = { src: 'http://volkit.test/static/activity.js' };
@@ -277,8 +285,22 @@ async function run() {
   {
     const { card, element } = mount('volkit-news', '/api/news/', []);
     await new Promise((r) => setTimeout(r, 30));
-    check('the column is hidden', card.hidden === true);
-    check('nothing is left on the page', element.read().trim() === '');
+    check('the column stays', card.hidden === false);
+    check('it says so, in one quiet line', element.read().trim() === 'Nothing here yet.');
+  }
+
+  console.log('a group with more than six');
+  {
+    const many = Array.from({ length: 9 }, (_, i) => (
+      { kind: 'post', id: 'm' + i, title: 'Post ' + i, detail: '', url: '', occurred_at: now(24 * 40 + i) }));
+    const { element } = mount('volkit-news', '/api/news/', many);
+    await new Promise((r) => setTimeout(r, 30));
+    const [, shown, rest, button] = element.children[0].children;
+    check('six are on show', shown.children.length === 6);
+    check('the rest are kept, not dropped', rest.children[0].children.length === 3);
+    check('the button says how many', button.textContent === 'Read more (3 more)', button.textContent);
+    button.click();
+    check('it opens', rest.className.includes('vk-list-open') && button.textContent === 'Show fewer');
   }
 
   console.log('the activity column');
@@ -308,8 +330,8 @@ async function run() {
   {
     const { card, element } = mount('volkit-my-activity', '/api/activity/mine/', []);
     await new Promise((r) => setTimeout(r, 30));
-    check('the column is hidden', card.hidden === true);
-    check('nothing is left on the page', element.read().trim() === '');
+    check('the column stays', card.hidden === false);
+    check('it says so, in one quiet line', element.read().trim() === 'Nothing here yet.');
   }
 
   console.log('an entry with nothing to badge');

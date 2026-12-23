@@ -113,7 +113,9 @@ def test_an_editor_deletes_a_post(client, editor):
                                         source_url="https://raisethevoices.org/leyla")
     client.force_login(editor)
     assert client.delete(LIST + f"{post.id}/", **EMBED).status_code == 204
-    assert not ShareablePost.objects.exists()
+    post.refresh_from_db()
+    assert post.active is False
+    assert client.get(LIST).json()["posts"] == []
 
 
 def test_a_post_that_is_wrong_is_refused_with_the_field(client, editor):
@@ -273,7 +275,13 @@ def test_the_page_points_at_the_source(client, post):
 def test_a_post_that_is_not_offered_has_no_page(client, post):
     post.active = False
     post.save()
-    assert client.get(PAGE + f"{post.id}/").status_code == 404
+    gone = client.get(PAGE + f"{post.id}/")
+    assert gone.status_code == 410
+    assert "no longer offered" in gone.content.decode()
+    assert post.summary not in gone.content.decode()
+    removed = client.get(PAGE + "999999/")
+    assert removed.status_code == 404
+    assert "no longer offered" in removed.content.decode()
 
 
 def test_the_page_says_that_this_person_shared_it(client, person, post):

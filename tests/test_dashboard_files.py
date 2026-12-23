@@ -1,5 +1,5 @@
 """The files the dashboard app ships with: the card list of the home dashboard, and
-the example of one in the README.
+the example of one in the technical reference (docs/reference.md).
 
 They are read as files, so a card that cannot work is found here rather than by a
 person on a page.
@@ -14,7 +14,7 @@ from django.conf import settings
 
 ROOT = Path(__file__).resolve().parents[1]
 HOME = ROOT / "dashboards" / "home.json"
-README = ROOT / "README.md"
+README = ROOT / "docs" / "reference.md"
 TEMPLATES = ROOT / "dashboard" / "templates"
 STATIC = ROOT / "dashboard" / "static"
 TAG = re.compile(r"^[a-z][a-z0-9]*-[a-z0-9-]+$")
@@ -34,7 +34,14 @@ def test_every_card_has_its_own_id(cards):
 def test_every_card_is_shaped_like_a_card(cards):
     for c in cards:
         kinds = [k for k in ("template", "section", "app", "script") if k in c]
-        assert len(kinds) == 1, f"{c['id']}: needs exactly one of template, section, app, script"
+        if kinds == ["app", "script"]:
+            # The one allowed pair: an app's component, by a relative path on the app.
+            script = c["script"]
+            assert not re.match(r"^([a-z][a-z0-9+.-]*:|/)", script) and ".." not in script.split("/"), (
+                f"{c['id']}: with an app, script is a relative path"
+            )
+        else:
+            assert len(kinds) == 1, f"{c['id']}: needs exactly one of template, section, app, script"
         if c.get("sidebar") or c.get("in_section"):
             # A card in the sidebar: the page's own column gives it its width.
             # A card inside a section: the section gives it its place.
@@ -61,6 +68,8 @@ def test_every_card_names_files_that_exist(cards):
             path = TEMPLATES / c["template"]
         elif "section" in c:
             path = TEMPLATES / c["section"]
+        elif "app" in c:
+            continue  # an app's component; the App row, or a path on the app, names the file
         elif "script" in c:
             script = c["script"]
             if "://" in script:
@@ -147,12 +156,14 @@ def test_the_rows_of_the_dashboard_are_the_ones_the_mock_has(cards):
         row.append(c["id"])
         x += w
     rows.append(row)
-    assert rows[:4] == [
+    assert rows[:6] == [
         ["do-this-next", "certificates"],
         ["cases", "team"],
+        ["my-cases"],
         ["amplify-posts", "ask"],
+        ["events"],
         ["activity-news", "activity-mine"],
-    ], f"the rows are not the ones the mock has: {rows[:4]}"
+    ], f"the rows are not the ones the mock has: {rows[:6]}"
 
 
 def test_a_band_is_a_row_of_its_own(cards):

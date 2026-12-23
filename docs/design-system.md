@@ -24,8 +24,9 @@ Two rules put the dark half in place:
 - `@media (prefers-color-scheme: dark)` with `:root:not([data-theme="light"])` — the reader's
   own system asks for the dark page and the person has not said otherwise.
 
-So the dark page follows the reader's system until the person chooses, and a choice is kept
-whatever the system asks for afterwards. The choice is held in the browser's own storage and
+A page of this app loads `theme.js`, which shows the light page until the person chooses;
+only a page without it follows the reader's system. A choice is kept whatever the system asks
+for afterwards. The choice is held in the browser's own storage and
 read before the page is painted, so there is no flash of the light page on the way to the
 dark one.
 
@@ -43,7 +44,7 @@ names `--theme-bg` is a rule that reads whichever page is on, and a rule that na
 | `--theme-surface` | `#ffffff` | `#2a211b` | a card on it |
 | `--theme-ink` | `#1f1a16` | `#f5eee5` | the text on a card |
 | `--theme-ink-2` | `#4a423a` | `#c8c1b6` | the text that is not the darkest |
-| `--theme-muted` | `#6d6459` | `#a49b8d` | the grey of the meta text (dates, counts, hints) |
+| `--theme-muted` | `#564d43` | `#a49b8d` | the grey of the meta text (dates, counts, hints) |
 | `--theme-border` | `rgba(31, 26, 22, 0.12)` | `rgba(243, 239, 233, 0.12)` | a border that is barely there |
 | `--theme-border-strong` | `#e8e1d6` | `#322c26` | a border you can see |
 | `--theme-neutral-soft` | `#f2ede4` | `#2a2521` | the ground of a pressed row, a skeleton's bar |
@@ -140,6 +141,15 @@ beside the row too, so they are a mark and not the whole of the meaning.
 | `--theme-cert-seal-bg` | `#eeeaf4` | `#372b2f` | the ground of the round mark |
 | `--theme-cert-seal-line` | `#c5b6d9` | `#524156` | the hairline round it |
 | `--theme-cert-seal-dash` | `#c8c5c0` | `#4a3a2f` | the same, on the seal not earned yet |
+| `--theme-level-silver-bg` | `#eceef0` | `#3a3d42` | the ground of the pill, for Silver |
+| `--theme-level-silver-ink` | `#4a5058` | `#d5d9de` | the word in it, for Silver |
+| `--theme-level-silver-line` | `#b9bec5` | `#6a7078` | the hairline round it, for Silver |
+| `--theme-level-gold-bg` | `#f8ecc8` | `#4a3a14` | the ground of the pill, for Gold |
+| `--theme-level-gold-ink` | `#6b4d00` | `#f0d58a` | the word in it, for Gold |
+| `--theme-level-gold-line` | `#d9b858` | `#8a6f2c` | the hairline round it, for Gold |
+| `--theme-level-platinum-bg` | `#e6e3f2` | `#3a3358` | the ground of the pill, for Platinum |
+| `--theme-level-platinum-ink` | `#3f3470` | `#d4cdf0` | the word in it, for Platinum |
+| `--theme-level-platinum-line` | `#b0a7d6` | `#6b6196` | the hairline round it, for Platinum |
 | `--theme-ok` / `--theme-warn` / `--theme-bad` | `#1d7a16` `#80690d` `#bf3c2e` | `#2cba22` `#bf9d13` `#fc7147` | done, stale, wrong |
 
 ## Type
@@ -165,10 +175,10 @@ A ladder: the steps go down, one step per job. A rule names the job, not the siz
 | `--theme-size-body` | 14.5px | the page's text |
 | `--theme-size-row` | 13.5px | a row's text |
 | `--theme-size-nav` | 13px | the nav bar, the grid's tabs |
-| `--theme-size-control` | 12.5px | a control's label, a small chip |
-| `--theme-size-meta` | 12px | dates, counts, hints |
-| `--theme-size-label` | 11.5px | an eyebrow, a small caption |
-| `--theme-size-badge` | 11px | a badge |
+| `--theme-size-control` | 13px | a control's label, a small chip |
+| `--theme-size-meta` | 13px | dates, counts, hints |
+| `--theme-size-label` | 12.5px | an eyebrow, a small caption |
+| `--theme-size-badge` | 12px | a badge |
 
 Weights: `--theme-weight-bold` 700, `--theme-weight-medium` 600, `--theme-weight-regular` 400.
 Tracking: `--theme-track-tight` -0.01em, `--theme-track-eyebrow` 0.06em.
@@ -225,6 +235,7 @@ wherever it is used.
 | `--theme-width-cases-why` | 110px | the status column of a case's row |
 | `--theme-width-menu` | 12rem | the add menu of the grid's controls |
 | `--theme-width-menu-account` | 9rem | the menu under the person's own initials |
+| `--theme-width-tour` | 34rem | the guided tour's card, fixed at the foot of the page |
 | `--theme-height-bar` | 48px | the nav bar's height |
 | `--theme-height-tools` | 22px | the row of the grid's own controls |
 | `--theme-height-step` | 44px | a row of the getting-started list |
@@ -263,6 +274,7 @@ when they arrive.
 | `--theme-height-skeleton-posts` | 85.1px | the placeholder a card of posts holds |
 | `--theme-height-skeleton-asks` | 147.2px | the placeholder a card of asks holds |
 | `--theme-height-skeleton-activity` | 63px | the placeholder a card of the feed holds |
+| `--theme-height-boot` | 60vh | the room the grid holds while its cards answer |
 
 ## Motion
 
@@ -273,6 +285,10 @@ when they arrive.
 | `--theme-duration-grow` | 400ms | a leaf takes to open |
 | `--theme-duration-mark` | 2.6s | a task that was just saved |
 | `--theme-skeleton-pulse` | 1.6s | the placeholder's breathing |
+| `--theme-duration-enter` | 500ms | a card takes to come in |
+| `--theme-stagger` | 70ms | the wait between one card and the next |
+| `--theme-enter-distance` | 14px | how far under its place a card starts |
+| `--theme-boot-limit` | 6s | the longest the page stays behind its placeholder |
 | `--theme-ease` | `cubic-bezier(0.2, 0, 0,  1)` | how a change moves |
 
 ## The mock's own shapes

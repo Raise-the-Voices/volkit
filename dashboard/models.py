@@ -3,6 +3,7 @@ each person arranged each dashboard, and the tasks a volunteer can pick up. Noth
 lives here (CONTRACT.md section 8).
 Who may see what is decided by each app's own backend, never here."""
 
+import re
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator
@@ -21,6 +22,14 @@ MINUTES_MIN = 1
 MINUTES_MAX = 480
 CAPACITY_MIN = 1
 CAPACITY_MAX = 500
+POINTS_MIN = 1
+POINTS_MAX = 100
+# How many days an unfinished claim is held.
+CLAIM_DAYS_MIN = 1
+CLAIM_DAYS_MAX = 365
+CLAIM_DAYS_DEFAULT = 5
+# Why a certificate request was turned down.
+CERT_REASON_MAX = 300
 CERT_SLUG_MAX = 50
 
 # The limits a post has. They are written down once here, and the browser's form
@@ -51,6 +60,7 @@ DRAFT_MAX = 1200
 # two together.
 EVENT_TITLE_MAX = 120
 EVENT_SPEAKER_MAX = 80
+EVENT_PLACE_MAX = 200
 EVENT_URL_MAX = 200
 
 
@@ -61,6 +71,12 @@ CERT_DESCRIPTION_MAX = 200
 CERT_TASKS_MIN = 1
 CERT_TASKS_MAX = 100
 CERT_LINK_MAX = 300
+CERT_POINTS_MIN = 1
+CERT_POINTS_MAX = 10000
+# The levels of a certificate, lowest first. The names and their order are code; the
+# points each one takes are the admin's (Certificate.silver_points and the others).
+LEVELS = ("silver", "gold", "platinum")
+LEVEL_LABELS = {"silver": "Silver", "gold": "Gold", "platinum": "Platinum"}
 
 
 def https_only(value):
@@ -87,6 +103,16 @@ def facts_are_small(value):
             raise ValidationError(f"A fact is one to {FACT_MAX} characters.")
 
 
+def x_handle_is_valid(value):
+    if value and not re.fullmatch(r"@?[A-Za-z0-9_]{1,15}", value):
+        raise ValidationError("An X handle is up to 15 letters, digits or _.")
+
+
+def bluesky_handle_is_valid(value):
+    if value and not re.fullmatch(r"@?([A-Za-z0-9-]+\.)+[A-Za-z]{2,}", value):
+        raise ValidationError("A Bluesky handle looks like name.bsky.social or company.com.")
+
+
 def ask_facts_are_small(value):
     """The facts of an ask: a few short labels."""
     if not isinstance(value, list) or len(value) > ASK_FACTS_MAX:
@@ -110,6 +136,8 @@ class Identity(models.Model):
     sub = models.CharField(max_length=255)
 
     class Meta:
+        verbose_name = "sign-in identity"
+        verbose_name_plural = "Sign-in identities"
         constraints = [models.UniqueConstraint(fields=["issuer", "sub"], name="uniq_identity")]
 
     def __str__(self):
@@ -126,6 +154,10 @@ class App(models.Model):
     api_url = models.URLField(help_text="Handed to its web components as data-up.")
     embed_url = models.URLField(blank=True, help_text="Its web components file, e.g. https://crm.example/embed/crm.js")
 
+    class Meta:
+        verbose_name = "connected app"
+        verbose_name_plural = "Connected apps"
+
     def __str__(self):
         return self.name
 
@@ -138,6 +170,8 @@ class NavPlace(models.Model):
     order = models.PositiveSmallIntegerField(default=0)
 
     class Meta:
+        verbose_name = "nav bar place"
+        verbose_name_plural = "Nav bar places"
         ordering = ["order", "id"]
 
     def __str__(self):
@@ -153,6 +187,8 @@ class DashLayout(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
+        verbose_name = "saved dashboard layout"
+        verbose_name_plural = "Saved dashboard layouts"
         constraints = [models.UniqueConstraint(fields=["user", "dashboard"], name="uniq_dash_layout")]
 
 
@@ -165,7 +201,18 @@ class OnboardingState(models.Model):
     completed_at = models.DateTimeField(
         null=True, blank=True,
         help_text="When the person finished the list. It is set once and kept.")
+    ticked_at = models.JSONField(
+        default=dict, blank=True,
+        help_text="When each ticked step was ticked: step id to ISO time.")
+    tour_seen_at = models.DateTimeField(
+        null=True, blank=True,
+        help_text="When the person finished or skipped the guided tour. Set once; the tour "
+                  "does not open by itself again.")
     updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "onboarding progress"
+        verbose_name_plural = "Onboarding progress"
 
     def __str__(self):
         return f"onboarding for {self.user}"
@@ -182,15 +229,61 @@ class Certificate(models.Model):
     tasks_required = models.PositiveSmallIntegerField(
         default=5,
         validators=[MinValueValidator(CERT_TASKS_MIN), MaxValueValidator(CERT_TASKS_MAX)],
-        help_text="How many of its tasks a volunteer finishes before they can ask for it.")
+        help_text="How many of its tasks a volunteer finishes before they can ask for it. "
+                  "Not used when the certificate has levels.")
+    silver_points = models.PositiveSmallIntegerField(
+        null=True, blank=True,
+        validators=[MinValueValidator(CERT_POINTS_MIN), MaxValueValidator(CERT_POINTS_MAX)],
+        help_text="Points a volunteer has in all for Silver. Set Silver, Gold and Platinum together, "
+                  "each higher than the one before, or leave all three empty.")
+    gold_points = models.PositiveSmallIntegerField(
+        null=True, blank=True,
+        validators=[MinValueValidator(CERT_POINTS_MIN), MaxValueValidator(CERT_POINTS_MAX)],
+        help_text="Points in all for Gold.")
+    platinum_points = models.PositiveSmallIntegerField(
+        null=True, blank=True,
+        validators=[MinValueValidator(CERT_POINTS_MIN), MaxValueValidator(CERT_POINTS_MAX)],
+        help_text="Points in all for Platinum.")
     active = models.BooleanField(default=True, help_text="Whether it is offered at all.")
     order = models.PositiveSmallIntegerField(default=0, help_text="The order the certificates are shown in.")
 
     class Meta:
+        verbose_name = "certificate"
+        verbose_name_plural = "Certificates"
         ordering = ["order", "id"]
+        constraints = [
+            # Levels come all together or not at all, and climb.
+            models.CheckConstraint(
+                condition=(models.Q(silver_points__isnull=True, gold_points__isnull=True, platinum_points__isnull=True)
+                           | (models.Q(silver_points__isnull=False, gold_points__isnull=False,
+                                       platinum_points__isnull=False,
+                                       silver_points__gte=CERT_POINTS_MIN, silver_points__lte=CERT_POINTS_MAX,
+                                       gold_points__gt=models.F("silver_points"),
+                                       platinum_points__gt=models.F("gold_points"),
+                                       platinum_points__lte=CERT_POINTS_MAX))),
+                name="certificate_levels_all_or_none_ascending"),
+        ]
 
     def __str__(self):
         return self.name
+
+    @property
+    def thresholds(self):
+        """[(level, points)] lowest first, or [] when the certificate has no levels."""
+        if self.silver_points is None:
+            return []
+        return [("silver", self.silver_points), ("gold", self.gold_points),
+                ("platinum", self.platinum_points)]
+
+    def clean(self):
+        super().clean()
+        values = [self.silver_points, self.gold_points, self.platinum_points]
+        if all(v is None for v in values):
+            return
+        if any(v is None for v in values):
+            raise ValidationError("Set Silver, Gold and Platinum together, or leave all three empty.")
+        if not self.silver_points < self.gold_points < self.platinum_points:
+            raise ValidationError("Each level takes more points than the one before: Silver, then Gold, then Platinum.")
 
 
 class Task(models.Model):
@@ -211,6 +304,15 @@ class Task(models.Model):
         default=1,
         validators=[MinValueValidator(CAPACITY_MIN), MaxValueValidator(CAPACITY_MAX)],
         help_text="How many people can take it. 1: one person at a time.")
+    points = models.PositiveSmallIntegerField(
+        default=1,
+        validators=[MinValueValidator(POINTS_MIN), MaxValueValidator(POINTS_MAX)],
+        help_text="What finishing it is worth. Each person who finishes it is credited this many.")
+    claim_days = models.PositiveSmallIntegerField(
+        null=True, blank=True,
+        validators=[MinValueValidator(CLAIM_DAYS_MIN), MaxValueValidator(CLAIM_DAYS_MAX)],
+        help_text="How many days a claim of this task is held before it is free again. "
+                  "Empty: the number in Points rule.")
     due_on = models.DateField(
         null=True, blank=True,
         help_text="The day it is due. Required when a task is written or changed; "
@@ -222,11 +324,24 @@ class Task(models.Model):
         "Certificate", null=True, blank=True, on_delete=models.SET_NULL, related_name="tasks",
         help_text="The certificate this task counts toward. Empty: it counts toward none.")
     url = models.URLField(blank=True, validators=[https_only], help_text="Where the work is done.")
+    good_first = models.BooleanField(
+        default=False,
+        help_text="A good first task: it is marked so, and a volunteer who has finished "
+                  "nothing yet sees it before the other tasks.")
     order = models.PositiveSmallIntegerField(default=0, help_text="The order the tasks are offered in.")
     active = models.BooleanField(default=True, help_text="Whether it is offered at all.")
+    # Empty for a task written before this was kept: the day is not made up.
+    created_at = models.DateTimeField(null=True, blank=True, editable=False, help_text="When it was added.")
     updated_at = models.DateTimeField(auto_now=True)
 
+    def save(self, *args, **kwargs):
+        if self._state.adding and self.created_at is None:
+            self.created_at = timezone.now()
+        super().save(*args, **kwargs)
+
     class Meta:
+        verbose_name = "task"
+        verbose_name_plural = "Tasks"
         # The order the editor gives a task comes first; the newest of the rest
         # comes next, so a task that was just written is the one on offer.
         ordering = ["order", "-id"]
@@ -284,22 +399,149 @@ class TaskClaim(models.Model):
     and task. The holder's name is shown to the others when the capacity is 1.
 
     A claim that has been finished carries the time it was finished at. That is
-    what the staff read: who did what, and when."""
+    what the staff read: who did what, and when.
+
+    A task that has a claim cannot be deleted (PROTECT): the claim is the record
+    of the work, and points and certificate progress are read from it. A task
+    that is no longer wanted is archived (`active=False`), never deleted."""
 
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="task_claims")
-    task = models.ForeignKey(Task, on_delete=models.CASCADE, related_name="claims")
+    task = models.ForeignKey(Task, on_delete=models.PROTECT, related_name="claims")
     created_at = models.DateTimeField(auto_now_add=True)
     completed_at = models.DateTimeField(null=True, blank=True, default=None,
                                         help_text="When the holder marked the task as done.")
+    points = models.PositiveSmallIntegerField(
+        null=True, blank=True, default=None,
+        help_text="What the task was worth when this was finished. Empty while it is not done.")
 
     class Meta:
+        verbose_name = "task claim"
+        verbose_name_plural = "Task claims"
         constraints = [
             models.UniqueConstraint(fields=["user", "task"], name="uniq_task_claim"),
+            # Points are credited once, when the claim is finished, and never change after:
+            # editing the task's points later does not touch a finished claim.
+            models.CheckConstraint(
+                condition=(models.Q(completed_at__isnull=True, points__isnull=True)
+                           | (models.Q(completed_at__isnull=False) & models.Q(points__isnull=False))),
+                name="claim_points_iff_done"),
         ]
         ordering = ["-created_at"]
 
     def __str__(self):
         return f"{self.user} claimed {self.task}"
+
+
+BOARD_ITEM_MAX = 200
+BOARD_TITLE_MAX = 300
+
+
+class PointsRule(models.Model):
+    """What a finished piece of work from the board is worth. One row, pk=1.
+
+    Edited in the admin only: no add, no delete. A board claim keeps the value this
+    held when it was finished, so changing it never changes what was earned."""
+
+    board_task_points = models.PositiveSmallIntegerField(
+        default=1,
+        validators=[MinValueValidator(POINTS_MIN), MaxValueValidator(POINTS_MAX)],
+        help_text="What finishing a task or story from the board is worth.")
+    claim_days = models.PositiveSmallIntegerField(
+        default=CLAIM_DAYS_DEFAULT,
+        validators=[MinValueValidator(CLAIM_DAYS_MIN), MaxValueValidator(CLAIM_DAYS_MAX)],
+        help_text="How many days a claimed task is held, if it is not finished, before it is "
+                  "free again. A task of this site may carry its own number.")
+
+    class Meta:
+        verbose_name = "points rule"
+        verbose_name_plural = "Points rule"
+        constraints = [
+            models.CheckConstraint(condition=models.Q(pk=1), name="points_rule_single_row"),
+            models.CheckConstraint(
+                condition=models.Q(board_task_points__gte=POINTS_MIN, board_task_points__lte=POINTS_MAX),
+                name="points_rule_in_range"),
+        ]
+
+    def __str__(self):
+        return "Points rule"
+
+    @classmethod
+    def current(cls):
+        """What a finished board task is worth now, read without writing: the row's
+        value, or the default when the row has not been made yet."""
+        value = cls.objects.filter(pk=1).values_list("board_task_points", flat=True).first()
+        return value if value is not None else cls._meta.get_field("board_task_points").default
+
+    @classmethod
+    def current_claim_days(cls):
+        """How long a claim is held now, read without writing."""
+        value = cls.objects.filter(pk=1).values_list("claim_days", flat=True).first()
+        return value if value is not None else cls._meta.get_field("claim_days").default
+
+    @classmethod
+    def load(cls):
+        """The one row, made with its defaults the first time it is asked for."""
+        return cls.objects.get_or_create(pk=1)[0]
+
+
+class ClaimRule(models.Model):
+    """How many tasks one person may take on. One row, pk=1, edited in the admin only.
+
+    Counted over this app's tasks and the board's together. A step of an event is not
+    counted: it is a small share anyone may do, and it holds no place from anyone."""
+
+    per_day = models.PositiveSmallIntegerField(
+        default=1, help_text="Tasks one person may take in a day. 0: no limit.")
+    per_week = models.PositiveSmallIntegerField(
+        default=3, help_text="Tasks one person may take in 7 days, today included. 0: no limit.")
+
+    class Meta:
+        verbose_name = "claim limit"
+        verbose_name_plural = "Claim limits"
+        constraints = [models.CheckConstraint(condition=models.Q(pk=1), name="claim_rule_single_row")]
+
+    def __str__(self):
+        return "Claim limits"
+
+    @classmethod
+    def load(cls):
+        """The one row, made with its defaults the first time it is asked for."""
+        return cls.objects.get_or_create(pk=1)[0]
+
+
+class BoardClaim(models.Model):
+    """That one person took a task or story of the task board on, and whether it is done.
+
+    The board keeps the work; this keeps only who took it, when, what it was called
+    then, and what finishing it earned. `item` is the row id of the task list
+    (`board:<slug>:<kind>:<ref>`). One holder per item, held by the database. A
+    finished claim is the record of the work: only the account's deletion removes it."""
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="board_claims")
+    item = models.CharField(max_length=BOARD_ITEM_MAX, help_text="board:<project>:<task|story>:<number>")
+    title = models.CharField(max_length=BOARD_TITLE_MAX, help_text="What the board called it when it was taken.")
+    claimed_at = models.DateTimeField(auto_now_add=True)
+    done_at = models.DateTimeField(null=True, blank=True, default=None,
+                                   help_text="When the board showed it closed and the holder finished it here.")
+    points = models.PositiveSmallIntegerField(
+        null=True, blank=True, default=None,
+        help_text="What it was worth when it was finished. Empty while it is not done.")
+
+    class Meta:
+        verbose_name = "task board claim"
+        verbose_name_plural = "Task board claims"
+        constraints = [
+            models.UniqueConstraint(fields=["item"], name="uniq_board_claim_item"),
+            models.CheckConstraint(
+                condition=(models.Q(done_at__isnull=True, points__isnull=True)
+                           | (models.Q(done_at__isnull=False) & models.Q(points__isnull=False))),
+                name="board_claim_points_iff_done"),
+        ]
+        indexes = [models.Index(fields=["user", "done_at"], name="board_claim_user_done")]
+        ordering = ["-claimed_at"]
+
+    def __str__(self):
+        return f"{self.user} took {self.item}"
 
 
 def web_link(value):
@@ -311,27 +553,49 @@ def web_link(value):
 class CertificateRequest(models.Model):
     """That one person asked for one certificate, and whether the staff issued it.
 
-    One row per person and certificate. It is open until the staff issue it: the
+    One row per person, certificate and level (a certificate without levels has the
+    one level ""). It is open until the staff issue it: the
     issue is the time and the person who did it, and the link to the certificate
     wherever it lives. Nothing is uploaded or copied here, only the link. An
     issued row is a recorded fact: it is read, never worked out again."""
 
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="certificate_requests")
-    certificate = models.ForeignKey(Certificate, on_delete=models.CASCADE, related_name="requests")
+    certificate = models.ForeignKey(Certificate, on_delete=models.PROTECT, related_name="requests")
     requested_at = models.DateTimeField(auto_now_add=True)
     issued_at = models.DateTimeField(null=True, blank=True, default=None)
     issued_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
                                   related_name="certificates_issued")
     link = models.URLField(max_length=CERT_LINK_MAX, blank=True, validators=[web_link],
                            help_text="Where the certificate is. Set when it is issued.")
+    rejected_at = models.DateTimeField(
+        null=True, blank=True, default=None,
+        help_text="When the team turned the request down. Asking again clears it.")
+    rejected_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+                                    related_name="certificates_rejected")
+    reject_reason = models.CharField(
+        max_length=CERT_REASON_MAX, blank=True, default="",
+        help_text="Why it was turned down. The person who asked reads it.")
+    level = models.CharField(
+        max_length=len(max(LEVELS, key=len)), blank=True, default="",
+        choices=[(name, LEVEL_LABELS[name]) for name in LEVELS],
+        help_text="The level asked for, when the certificate has levels. Empty when it has none.")
+    linkedtrust_claim_id = models.CharField(
+        max_length=64, blank=True, default="",
+        help_text="The id of the public claim LinkedTrust holds for this certificate. Empty when "
+                  "it was not published there.")
 
     class Meta:
+        verbose_name = "certificate request"
+        verbose_name_plural = "Certificate requests"
         constraints = [
-            models.UniqueConstraint(fields=["user", "certificate"], name="uniq_certificate_request"),
+            models.UniqueConstraint(fields=["user", "certificate", "level"], name="uniq_certificate_level_request"),
             models.CheckConstraint(
                 condition=(models.Q(issued_at__isnull=True, link="")
                            | (models.Q(issued_at__isnull=False) & ~models.Q(link=""))),
                 name="certificate_issued_iff_link"),
+            models.CheckConstraint(
+                condition=models.Q(issued_at__isnull=True) | models.Q(rejected_at__isnull=True),
+                name="certificate_not_issued_and_rejected"),
         ]
         ordering = ["-requested_at"]
 
@@ -371,6 +635,8 @@ class ShareablePost(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
+        verbose_name = "post to share"
+        verbose_name_plural = "Posts to share"
         # The newest post is the one on offer: it is what is new to share.
         ordering = ["-created_at", "-id"]
 
@@ -404,6 +670,8 @@ class PostShare(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
+        verbose_name = "post share"
+        verbose_name_plural = "Post shares"
         constraints = [
             models.UniqueConstraint(fields=["user", "post"], name="uniq_post_share"),
             models.UniqueConstraint(fields=["user", "ghost_id"], name="uniq_ghost_share"),
@@ -436,6 +704,10 @@ class CompanyAsk(models.Model):
                            help_text="Where the facts came from. Optional.")
     region = models.CharField(max_length=REGION_MAX, blank=True,
                               help_text="Where the company operates, for example a city or a country.")
+    x_handle = models.CharField("X handle", max_length=16, blank=True, validators=[x_handle_is_valid],
+                                help_text="The company's account on X. A post to X mentions it. Optional.")
+    bluesky_handle = models.CharField(max_length=254, blank=True, validators=[bluesky_handle_is_valid],
+                                      help_text="The company's account on Bluesky. A post there mentions it. Optional.")
     reason = models.TextField(max_length=REASON_MAX, blank=True,
                               help_text="Why we ask this company, in your own plain words. It is "
                                         "context for the volunteer, never words to post.")
@@ -448,6 +720,8 @@ class CompanyAsk(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
+        verbose_name = "company ask"
+        verbose_name_plural = "Company asks"
         # The order the editor gives an ask comes first; the newest of the rest
         # comes next, so an ask that was just written is the one on offer.
         ordering = ["order", "-id"]
@@ -471,12 +745,33 @@ class CompanyAskDraft(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
+        verbose_name = "company ask draft"
+        verbose_name_plural = "Company ask drafts"
         constraints = [models.UniqueConstraint(fields=["user", "ask"],
                                                 name="uniq_company_ask_draft")]
         ordering = ["-updated_at"]
 
     def __str__(self):
         return f"{self.user} drafted {self.ask}"
+
+
+class CompanyAskShare(models.Model):
+    """That one person put an ask to its company: pressed to post it, or copied
+    the words. Their own history, and nobody else's business."""
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
+                             related_name="company_ask_shares")
+    ask = models.ForeignKey(CompanyAsk, on_delete=models.CASCADE, related_name="shares")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = "company ask sent"
+        verbose_name_plural = "Company asks sent"
+        constraints = [models.UniqueConstraint(fields=["user", "ask"], name="uniq_company_ask_share")]
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"{self.user} asked {self.ask}"
 
 
 class Event(models.Model):
@@ -494,12 +789,16 @@ class Event(models.Model):
                           help_text="Where to read about the event. Optional.")
     speaker = models.CharField(max_length=EVENT_SPEAKER_MAX, blank=True,
                                help_text="Who speaks. Optional.")
+    place = models.CharField(max_length=EVENT_PLACE_MAX, blank=True,
+                             help_text="Where it is: an address, or the meeting's https link. Optional.")
     fundraiser_url = models.URLField(max_length=EVENT_URL_MAX, blank=True, validators=[https_only],
                                      help_text="The speaker's fundraiser or donation page. Optional.")
     active = models.BooleanField(default=True, help_text="Whether it is offered at all.")
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
+        verbose_name = "event"
+        verbose_name_plural = "Events"
         # The next one to happen comes first.
         ordering = ["starts_at", "id"]
 

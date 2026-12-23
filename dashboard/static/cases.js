@@ -5,9 +5,10 @@
 // keeps the records and masks what it sends; this file shows what it is given
 // and decides nothing about what may be seen.
 //
-// The two things a volunteer has to learn before they can do the work — reading
-// up on a case, and raising it as a question — are taught on the volunteer
-// guide. The guide's address is asked of this app's own backend, so this file
+// A row's "Search for news" goes to the case's own page in the cases app: the
+// place where what a volunteer finds is written down. How to search and report
+// is taught on the volunteer guide, and the card links to it once, under the
+// list. The guide's address is asked of this app's own backend, so this file
 // names no host of its own.
 
 (function () {
@@ -46,12 +47,14 @@
     news: '#/work/active-cases',
   };
 
-  // A case that has not been reported on for this long is stale, and one that
-  // has not been reported on for longer than this is urgent. These are the
-  // cases app's own steps, from its attention endpoint, so the card and the
-  // app that holds the case say the same thing about it.
+  // How stale a case is comes from the cases app as a word (`severity`), and
+  // the card shows that word. The two steps below are only for a row that
+  // carries no word: they are the cases app's own steps, copied for that case
+  // alone, so the card and the app that holds the case say the same thing.
   var STALE_DAYS = 30;
   var URGENT_DAYS = 90;
+  // The cases app's words, and the class each one gets.
+  var LEVELS = { ok: 'none', warn: 'warn', serious: 'urgent' };
 
   function loadKit() {
     return new Promise(function (resolve, reject) {
@@ -91,6 +94,10 @@
   // their own direction and the separator stays between them, instead of the
   // whole line being reordered as one run of text. The separator is outside
   // the parts.
+  //
+  // A place the cases app could not name comes as the word "unknown". It is not
+  // a place, so it is left out as a withheld one is: "Unknown \u00b7 unknown"
+  // said the same nothing twice. The status is the case's own word and stays.
   function whyParts(one) {
     var status = one.status_label || one.status || '';
     var place = '';
@@ -98,6 +105,7 @@
     if (location && typeof location === 'object') {
       place = location.display || location.country || '';
     }
+    if (typeof place !== 'string' || place.trim().toLowerCase() === 'unknown') place = '';
     return [status, place].filter(Boolean);
   }
 
@@ -129,6 +137,29 @@
     return days + ' days since last report';
   }
 
+  // A text as the search compares it: no case, and no marks over or under the
+  // letters, so a name is found however it was typed.
+  function plain(text) {
+    return String(text).normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase();
+  }
+
+  // The country of a case, as the cases app sends it. The row shows the place
+  // the case publishes, which often leaves the country unsaid ("Juba, Jaborona
+  // residential area"), and a person looks for a case by its country.
+  function countryOf(one) {
+    var location = one.location;
+    return location && typeof location === 'object' && typeof location.country === 'string'
+      ? location.country : '';
+  }
+
+  // Whether a case answers the search: every word typed is in what its row
+  // shows, the name, the status or the place, or in the country of that
+  // place. Nothing else is searched.
+  function matches(one, words) {
+    var text = plain([one.display_name].concat(whyParts(one), countryOf(one)).filter(Boolean).join(' '));
+    return words.every(function (word) { return text.indexOf(word) !== -1; });
+  }
+
   customElements.define('volkit-cases', class extends HTMLElement {
     connectedCallback() {
       // The grid moves a card when it arranges the page, and a card that moves
@@ -138,6 +169,8 @@
       this.started = true;
       var host = this;
       this.cases = [];
+      // The cases the search leaves, all of them when nothing is typed.
+      this.found = [];
       // The page the person is on, counted from 0. It lives on the element and
       // nowhere else: a reload starts again at the first page.
       this.page = 0;
@@ -168,15 +201,16 @@
         }
         host.paint();
       }).catch(function () {
-        // The cases app is down, or the answer was not read. The card hides:
-        // it is not shown broken.
-        host.hide();
+        // The cases app is down, or the answer was not read: that is not the same
+        // as no cases, and the card says so.
+        host.hide('The cases can\u2019t be loaded right now. Try again later.');
       });
     }
 
     // What the server said: the cases there are, in the order it gave them.
     take(data) {
       this.cases = (data && Array.isArray(data.cases)) ? data.cases : [];
+      this.found = this.cases;
     }
 
     // The cases, one page of them under the other. Only the rows of the page
@@ -196,26 +230,57 @@
       this.list = list;
       var parts = [list];
       this.pager = null;
+      this.none = null;
+      // A list of more than a page gets the search and the pager.
       if (this.cases.length > PAGE) {
+        this.none = document.createElement('p');
+        this.none.className = 'cases-none';
+        this.none.setAttribute('aria-live', 'polite');
         this.pager = this.makePager();
-        parts.push(this.pager.root);
+        parts = [this.makeSearch(), this.none, list, this.pager.root];
       }
+      var how = this.howTo();
+      if (how) parts.push(how);
       this.fill();
       this.replaceChildren.apply(this, parts);
       if (this.kit) this.kit.busy(this, false);
       this.show();
     }
 
+    // The box above the list. It searches the cases already here: typing asks
+    // nothing of any server. The box is made once, so it keeps the keyboard.
+    makeSearch() {
+      var host = this;
+      var input = document.createElement('input');
+      input.type = 'search';
+      input.className = 'field-input cases-search';
+      input.setAttribute('aria-label', 'Search the cases');
+      input.setAttribute('aria-controls', this.listId);
+      input.setAttribute('placeholder', 'Search by name, place or status');
+      input.addEventListener('input', function () { host.search(input.value); });
+      return input;
+    }
+
+    // Keep the cases that answer, and start again at their first page.
+    search(typed) {
+      var words = plain(typed || '').split(/\s+/).filter(Boolean);
+      this.found = words.length
+        ? this.cases.filter(function (one) { return matches(one, words); })
+        : this.cases;
+      this.page = 0;
+      this.fill();
+    }
+
     // The last page there is, counted from 0.
     lastPage() {
-      return Math.max(0, Math.ceil(this.cases.length / PAGE) - 1);
+      return Math.max(0, Math.ceil(this.found.length / PAGE) - 1);
     }
 
     // The rows of the current page, in the list. The pager is not touched.
     showRows() {
       var host = this;
       var first = this.page * PAGE;
-      var shown = this.cases.slice(first, first + PAGE);
+      var shown = this.found.slice(first, first + PAGE);
       this.list.replaceChildren.apply(this.list, shown.map(function (one) { return host.item(one); }));
       return shown;
     }
@@ -230,7 +295,10 @@
       var first = this.page * PAGE;
       var shown = this.showRows();
       if (!this.pager) return;
-      var total = this.cases.length;
+      var total = this.found.length;
+      this.none.textContent = total ? '' : 'No case matches your search.';
+      this.none.hidden = total > 0;
+      this.pager.root.hidden = total <= PAGE;
       // The range, with an en dash: "7\u201312 of 165".
       this.pager.range.textContent = (first + 1) + '\u2013' + (first + shown.length) + ' of ' + total;
       this.pager.prev.disabled = this.page === 0;
@@ -302,7 +370,12 @@
       name.className = 'cases-name';
       name.setAttribute('dir', 'auto');
       name.textContent = one.display_name || 'Unnamed case';
-      if (isWebLink(one.href)) name.href = one.href;
+      if (isWebLink(one.href)) {
+        // The cases app is another place: its page opens in a tab of its own.
+        name.href = one.href;
+        name.target = '_blank';
+        name.rel = 'noopener noreferrer';
+      }
       li.appendChild(name);
 
       var why = document.createElement('span');
@@ -325,11 +398,20 @@
     // The colour of the dot on the rail: the same colour the days are written
     // in, so the row says the same thing twice in the same way.
     staleMark(one) {
+      return 'cases-dot-' + this.level(one);
+    }
+
+    // How much a case needs attention: 'urgent', 'warn' or 'none'. The cases
+    // app's word wins, a case with no days included. Only a row with no word
+    // is read from its days.
+    level(one) {
+      var word = LEVELS[one.severity];
+      if (word) return word;
       var days = one.days_since_last_report;
-      if (typeof days !== 'number' || !isFinite(days)) return 'cases-dot-none';
-      if (days >= URGENT_DAYS) return 'cases-dot-urgent';
-      if (days >= STALE_DAYS) return 'cases-dot-warn';
-      return 'cases-dot-none';
+      if (typeof days !== 'number' || !isFinite(days)) return 'none';
+      if (days >= URGENT_DAYS) return 'urgent';
+      if (days >= STALE_DAYS) return 'warn';
+      return 'none';
     }
 
     // How long ago the case was last reported on, in the colour that says how
@@ -338,13 +420,13 @@
       var span = document.createElement('span');
       span.className = 'cases-stale';
       var days = one.days_since_last_report;
+      var level = this.level(one);
       if (typeof days !== 'number' || !isFinite(days)) {
-        span.classList.add('cases-stale-none');
+        span.classList.add('cases-stale-' + level);
         span.textContent = 'No report yet';
         return span;
       }
-      if (days >= URGENT_DAYS) span.classList.add('cases-stale-urgent');
-      else if (days >= STALE_DAYS) span.classList.add('cases-stale-warn');
+      if (level !== 'none') span.classList.add('cases-stale-' + level);
       // The clock is drawn, not a character: the reader's own fonts may not
       // have the mark.
       var clock = document.createElement('span');
@@ -357,46 +439,57 @@
     }
 
     // The one thing a volunteer can do with a case from here: look for what
-    // has been reported about it. The case's own page is where the case is
-    // kept, and a question is a thing a volunteer writes, not a link.
+    // has been reported about it, and say what they found. That is done on the
+    // case's own page, in the cases app, so the link goes there, in a tab of
+    // its own: the dashboard stays where it was. A case with no page of its
+    // own has no action.
     actions(one) {
       var row = document.createElement('span');
       row.className = 'cases-actions';
 
-      var news = this.guideLink('Search for news', GUIDE.news);
-      if (news) row.appendChild(news);
+      if (isWebLink(one.href)) {
+        var news = document.createElement('a');
+        news.className = 'cases-act';
+        news.href = one.href;
+        news.target = '_blank';
+        news.rel = 'noopener noreferrer';
+        news.textContent = 'Search for news';
+        // Every row has the same words; the case's name tells them apart.
+        news.setAttribute('aria-label', 'Search for news: ' + (one.display_name || 'Unnamed case'));
+        row.appendChild(news);
+      }
 
       return row;
     }
 
-    // A page of the volunteer guide: the place where the thing is taught.
-    guideLink(text, path) {
+    // Where the work is taught: one link to the volunteer guide, under the
+    // list, and not one a row. No guide, no link.
+    howTo() {
       if (!this.guide) return null;
+      var line = document.createElement('p');
+      line.className = 'cases-how';
       var link = document.createElement('a');
-      link.className = 'cases-act';
-      link.href = this.guide + path;
-      link.textContent = text;
-      return link;
+      link.className = 'cases-guide';
+      link.href = this.guide + GUIDE.news;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      link.textContent = 'How to search and report';
+      line.appendChild(link);
+      return line;
     }
 
-    // Nothing to show: the element and the card it is in leave the page.
-    hide() {
+    // Nothing to show: the card stays, and says so in one quiet line.
+    hide(message) {
       if (this.kit) {
-        this.kit.busy(this, false);
-        this.kit.hide(this);
+        this.kit.empty(this, message || 'No cases need a voice right now.');
       } else {
         this.replaceChildren();
-        this.hidden = true;
       }
-      var card = this.closest('.card');
-      if (card) card.hidden = true;
     }
 
-    // There is something to show: the card comes back to the page.
+    // There is something to show: the element is drawn again.
     show() {
       this.hidden = false;
-      var card = this.closest('.card');
-      if (card) card.hidden = false;
     }
   });
 })();

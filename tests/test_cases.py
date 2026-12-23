@@ -12,26 +12,17 @@ import subprocess
 from pathlib import Path
 
 import pytest
+from unittest import mock
+from django.core.cache import cache
 from django.test import override_settings
 
-from dashboard import views
+from dashboard.cases import stale_cases
 
 ROOT = Path(__file__).resolve().parents[1]
 STATIC = ROOT / "dashboard" / "static"
 HOME = ROOT / "dashboards" / "home.json"
 CASES_JS = STATIC / "cases.js"
 CASES_TEMPLATE = ROOT / "dashboard" / "templates" / "dashboard" / "cases.html"
-
-
-@pytest.fixture
-def cases_there(monkeypatch):
-    """The cases app says there are cases waiting for a voice.
-
-    The server reads the cases before it writes the page, so that a card with
-    nothing to show is never on the page. The read is stubbed here, so the test
-    does not need the cases app to be up."""
-    monkeypatch.setattr(views, "stale_cases",
-                        lambda: [{"id": 1, "display_name": "A case"}])
 
 
 @pytest.fixture(scope="module")
@@ -48,7 +39,7 @@ def component_tests():
 # --- the section is on the page --------------------------------------------
 
 @override_settings(VOLKIT_CASES_URL="https://cases.example")
-def test_the_section_is_a_card_of_the_grid(client, started, cases_there):
+def test_the_section_is_a_card_of_the_grid(client, started):
     """It brings its own body, so it is a card of its own. Its name is on the
     rail above it, in the band's heading, so the card does not say it again."""
     client.force_login(started)
@@ -59,14 +50,14 @@ def test_the_section_is_a_card_of_the_grid(client, started, cases_there):
 
 
 @override_settings(VOLKIT_CASES_URL="https://cases.example")
-def test_the_section_says_where_the_cases_come_from(client, started, cases_there):
+def test_the_section_says_where_the_cases_come_from(client, started):
     client.force_login(started)
     body = client.get("/").content.decode()
-    assert "from the cases database, and who works them with you" in body
+    assert "from the cases database" in body
 
 
 @override_settings(VOLKIT_CASES_URL="https://cases.example")
-def test_the_section_says_what_a_report_does(client, started, cases_there):
+def test_the_section_says_what_a_report_does(client, started):
     """The note under the list: what a report does for a case."""
     client.force_login(started)
     body = client.get("/").content.decode()
@@ -74,18 +65,15 @@ def test_the_section_says_what_a_report_does(client, started, cases_there):
 
 
 @override_settings(VOLKIT_CASES_URL="https://cases.example")
-def test_the_section_is_not_on_the_page_when_there_are_no_cases(client, started):
-    """The server reads the cases before it writes the page, so a card with
-    nothing to show is never on the page: it does not flash a placeholder and
-    then go."""
+def test_the_section_stays_when_there_are_no_cases(client, started):
+    cache.set("volkit:cases:stale:https://cases.example", [])
     client.force_login(started)
     body = client.get("/").content.decode()
-    assert 'data-card="cases"' not in body
-    assert "<volkit-cases" not in body
+    assert 'data-card="cases"' in body and "<volkit-cases" in body
 
 
 @override_settings(VOLKIT_CASES_URL="https://cases.example")
-def test_the_section_is_on_the_page_when_there_are_cases(client, started, cases_there):
+def test_the_section_is_on_the_page_when_there_are_cases(client, started):
     client.force_login(started)
     body = client.get("/").content.decode()
     assert 'data-card="cases"' in body
@@ -93,7 +81,7 @@ def test_the_section_is_on_the_page_when_there_are_cases(client, started, cases_
 
 
 @override_settings(VOLKIT_CASES_URL="https://cases.example")
-def test_the_element_asks_this_app_for_the_cases(client, started, cases_there):
+def test_the_element_asks_this_app_for_the_cases(client, started):
     client.force_login(started)
     body = client.get("/").content.decode()
     assert '<volkit-cases data-up="http://testserver" data-skeleton="cases"></volkit-cases>' in body
@@ -229,7 +217,7 @@ def test_the_row_of_a_case_is_three_lines_when_the_card_is_narrow():
         "the name, the status and the footer do not share the second column"
     actions = [d for s, d in rules(css) if s == ".cases-actions"][0]
     assert "justify-content: flex-end" in actions
-    assert "margin-left: auto" in actions, "the action does not sit at the end of its line"
+    assert "margin-inline-start: auto" in actions, "the action does not sit at the end of its line"
 
 
 def test_no_size_or_colour_of_the_section_is_written_outside_the_theme():
@@ -405,3 +393,12 @@ def test_the_card_keeps_the_list_and_the_pager_together_at_the_top():
     css = (STATIC / "dashboard.css").read_text()
     card = [d for s, d in rules(css) if s == "volkit-cases"][0]
     assert "align-content: start" in card, "the list and the pager can spread apart"
+
+
+def test_a_dead_cases_app_is_asked_once_not_on_every_page(settings):
+    cache.clear()
+    settings.VOLKIT_CASES_URL = "https://cases.down.example"
+    with mock.patch("urllib.request.urlopen", side_effect=OSError("down")) as asked:
+        assert stale_cases() is None
+        assert stale_cases() is None
+    assert asked.call_count == 1

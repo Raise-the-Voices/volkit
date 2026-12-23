@@ -31,6 +31,9 @@
   // the page down; the rest is one click away.
   var VISIBLE = 4;
 
+  var UNVERIFIED = 'Your team is found by your email, and it is not verified yet. '
+    + 'Verify it with LinkedTrust, then sign out and in again.';
+
   // The list's own id, so the button that opens it can point at it.
   var COUNT = 0;
 
@@ -139,19 +142,19 @@
         return kit.getJSON(host, '/api/team/');
       }).then(function (data) {
         host.take(data);
-        if (!host.members.length && !host.canEdit) {
+        if (!host.members.length && !host.canEdit && !host.addClosed) {
           // Nobody on the team, and this person may not put anyone on it: the
-          // card has nothing to show, and it leaves the page.
-          host.hide();
+          // card has nothing to show, and says so, and why when there is a why.
+          host.hide(host.unverified ? UNVERIFIED : '');
           return;
         }
         // An editor whose team is empty still gets the card: the button to
         // put the first person on it is what the card is for.
         host.paint();
       }).catch(function () {
-        // The task board is down, or the answer was not read. The card hides:
-        // it is not shown broken.
-        host.hide();
+        // The task board is down, or the answer was not read. The card says
+        // so: it is not shown broken, and not as if there were no team.
+        host.hide('Your team could not be loaded.');
       });
     }
 
@@ -161,6 +164,8 @@
       // Whether this person may put someone on the team. The server is the
       // gate; the button is a convenience.
       this.canEdit = !!(data && data.can_edit);
+      this.unverified = !!(data && data.unverified);
+      this.addClosed = !!(data && data.add_closed);
       if (!team) {
         this.members = [];
         this.name = '';
@@ -188,7 +193,7 @@
     // down. With nobody to show, the card leaves the page.
     paint() {
       var host = this;
-      var list = document.createElement('ul');
+      var list = document.createElement('div');
       list.className = 'team-list';
       list.id = this.listId;
       // The people who are on show are always there. The rest is a group of
@@ -196,6 +201,7 @@
       // smoothly rather than snapping between two sets of rows.
       var shown = document.createElement('div');
       shown.className = 'vk-list-rows';
+      shown.setAttribute('role', 'list');
       this.members.slice(0, VISIBLE).forEach(function (one, i) { shown.appendChild(host.item(one, i)); });
       list.appendChild(shown);
       if (this.members.length > VISIBLE) {
@@ -203,12 +209,16 @@
         rest.className = 'vk-list-rest';
         var restRows = document.createElement('div');
         restRows.className = 'vk-list-rows';
+        restRows.setAttribute('role', 'list');
         this.members.slice(VISIBLE).forEach(function (one, i) { restRows.appendChild(host.item(one, VISIBLE + i)); });
         rest.appendChild(restRows);
         if (this.expanded) rest.classList.add('vk-list-open');
         list.appendChild(rest);
       }
       var parts = [list];
+      // What is missing and why, so nothing is gone without a word.
+      if (this.unverified) parts.push(this.note(UNVERIFIED));
+      if (this.addClosed) parts.push(this.note('Adding members from this card is not set up on this site yet.'));
       if (this.members.length > VISIBLE) parts.push(this.moreButton());
       if (this.call) parts.push(this.callChip());
       // The editor, when it is open: it stands where the list was, so the
@@ -232,6 +242,13 @@
       if (this.kit) this.kit.busy(this, false);
       this.heading();
       this.show();
+    }
+
+    note(text) {
+      var line = document.createElement('p');
+      line.className = 'team-note';
+      line.textContent = text;
+      return line;
     }
 
     // The button that opens the form for putting someone on the team. It is
@@ -306,7 +323,7 @@
           label.className = 'team-editor-label';
           label.textContent = one[1];
           var field = document.createElement('input');
-          field.type = 'text';
+          field.type = one[0] === 'email' ? 'email' : 'text';
           field.className = 'team-editor-field';
           field.name = one[0];
           field.setAttribute('data-field', one[0]);
@@ -401,7 +418,9 @@
     // the board is asked to write the membership.
     save() {
       var host = this;
-      if (!this.fields) return;
+      if (!this.fields || this.saving) return;
+      this.saving = true;
+      var done = function () { host.saving = false; };
       var values = {
         email: this.fields.email ? this.fields.email.value : '',
         name: this.fields.name ? this.fields.name.value : '',
@@ -415,7 +434,7 @@
           return;
         }
         host.say('');
-        host.kit.post(host, '/api/members/', parsed.data)
+        return host.kit.post(host, '/api/members/', parsed.data)
           .then(function (answer) {
             // The roster that came back is the roster now: the card is painted
             // from it, so the person is on the list at once.
@@ -451,7 +470,7 @@
             }
             host.say('They were not added. Try again in a moment.', true);
           });
-      });
+      }).then(done, done);
     }
 
     // The button that opens the rest of the list, and closes it again. It says
@@ -506,6 +525,7 @@
     // carries "You" on theirs, in a colour of their own.
     item(one, index) {
       var li = document.createElement('li');
+      li.setAttribute('role', 'listitem');
       li.className = 'team-row';
 
       var badge = document.createElement('span');
@@ -527,24 +547,18 @@
       return li;
     }
 
-    // Nothing to show: the element and the card it is in leave the page.
-    hide() {
+    // Nothing to show: the card stays, and says so in one quiet line.
+    hide(message) {
       if (this.kit) {
-        this.kit.busy(this, false);
-        this.kit.hide(this);
+        this.kit.empty(this, message || 'No team to show yet.');
       } else {
         this.replaceChildren();
-        this.hidden = true;
       }
-      var card = this.closest('.card');
-      if (card) card.hidden = true;
     }
 
-    // There is something to show: the card comes back to the page.
+    // There is something to show: the element is drawn again.
     show() {
       this.hidden = false;
-      var card = this.closest('.card');
-      if (card) card.hidden = false;
     }
   });
 })();

@@ -18,16 +18,19 @@ rest is not read. And an answer that is incomplete, or empty because the board
 failed, is remembered for INCOMPLETE_SECONDS, so the next calls do not ask a
 board that has just failed.
 
-A row is not a task of this app's own. It has no page here, no claim and no
-completion: those belong to the board, and the row says so by carrying the
-board's own page for it where the board has one. This app's own list is for the
-extra, urgent task that the board does not carry.
+A row is not a task of this app's own, and the work stays on the board. A volunteer
+may take a row on here (`BoardClaim`) and finish it here, but only after one fresh
+read of that item (`board_item`) shows it closed on the board: nothing is awarded on
+doubt. This module is still the only place that talks to the board, and it still
+never writes to it. This app's own list is for the extra, urgent task that the board
+does not carry.
 """
 
 import html
 import json
 import logging
 import re
+import threading
 import time
 import urllib.parse
 import urllib.request
@@ -55,6 +58,10 @@ PAGE_SIZE = 100
 MAX_DETAILS = 30  # the most items whose own page is read in one read
 BY_SLUG_PATH = "/api/v1/projects/by_slug"
 PROJECT_ID_SECONDS = 3600  # a project's id does not change; an hour is plenty
+BY_REF_PATHS = {"task": "/api/v1/tasks/by_ref", "story": "/api/v1/userstories/by_ref"}
+# The id of a row: board:<project slug>:<task|story>:<number>. Checked strictly,
+# so nothing else is ever put into an address sent to the board.
+ITEM_ID = re.compile(r"\Aboard:([a-z0-9][a-z0-9_-]{0,99}):(task|story):([1-9][0-9]{0,9})\Z")
 
 # The board's description is HTML: a paragraph or two, with the odd link in it.
 # The card shows the words, not the markup, so the tags come off and the
@@ -89,6 +96,36 @@ class Budget:
         if self.expired():
             raise TimeoutError("no time left for the request")
         return min(TIMEOUT, self.deadline - time.monotonic())
+
+
+def _within(seconds, call):
+    """Run `call()` and give up on it after `seconds`: TimeoutError.
+
+    The timeout a request is given does not cover the lookup of the board's
+    name: the system's resolver has no timeout of its own, so a name that will
+    not resolve holds the request far longer than the budget, and a worker that
+    is kept longer than gunicorn's 30 seconds is killed (the page answers 502
+    for everyone). So the read runs on a thread of its own and this waits for
+    it only as long as the budget allows. A read that is still going is left to
+    end by itself and its answer is dropped. What `call` raises is raised here
+    as it was: a mistake in this app's own code is not hidden."""
+    box = []
+
+    def run():
+        try:
+            box.append((True, call()))
+        except BaseException as error:  # handed to the caller, not swallowed
+            box.append((False, error))
+
+    thread = threading.Thread(target=run, daemon=True)
+    thread.start()
+    thread.join(seconds)
+    if not box:
+        raise TimeoutError(f"the board did not answer in {seconds} seconds")
+    ok, value = box[0]
+    if ok:
+        return value
+    raise value
 
 
 def _timeout(budget):
@@ -191,6 +228,14 @@ def _project_id(entry, budget=None):
         raise ValueError("the board did not answer a project with a number")
     cache.set(f"volkit:board:project-id:{_base()}:{quoted}", found, PROJECT_ID_SECONDS)
     return found
+
+
+def item_id(row):
+    """The id of a row: `board:<project slug>:<task|story>:<number>`.
+
+    The one place that builds it. It is this app's own, never a link, and it is
+    what a claim on the item is kept under."""
+    return f"board:{row.get('project_slug') or ''}:{row.get('kind')}:{row.get('ref')}"
 
 
 def _initials(name):
@@ -466,6 +511,19 @@ def _complete_key(ids, tag):
     return f"volkit:board:tasks:{_base()}:{','.join(str(i) for i in sorted(set(ids)))}:{tag.lower()}"
 
 
+def board_down():
+    """Whether the last read of the board was not whole: down, slow or unreadable.
+    Asked after `board_tasks()`; it asks the board nothing."""
+    entries = projects()
+    if not settings.VOLKIT_TASK_BOARD_URL or not entries:
+        return False
+    return cache.get(_partial_key(entries, _tag())) is not None
+
+
+def _partial_key(entries, tag):
+    return f"volkit:board:partial:{_base()}:{','.join(sorted(set(entries)))}:{tag.lower()}"
+
+
 def board_tasks():
     """The board's tasks, as this app shows them. An empty list when there are
     none, or when the board cannot be read.
@@ -488,8 +546,7 @@ def board_tasks():
     tag = _tag()
     if not settings.VOLKIT_TASK_BOARD_URL or not entries:
         return []
-    partial_key = (f"volkit:board:partial:{_base()}:"
-                   f"{','.join(sorted(set(entries)))}:{tag.lower()}")
+    partial_key = _partial_key(entries, tag)
     known = _ids_without_asking(entries)
     if known is not None:
         cached = cache.get(_complete_key(known, tag))
@@ -498,6 +555,20 @@ def board_tasks():
     cached = cache.get(partial_key)
     if cached is not None:
         return cached
+    try:
+        return _within(READ_BUDGET + 1, lambda: _read_board(entries, tag, known, partial_key))
+    except TimeoutError:
+        # The board did not answer at all, not even to say no: the lookup of its
+        # name, or a connection, is hanging. Say so once, and do not ask again
+        # for a while.
+        log.warning("board read did not answer in time")
+        cache.set(partial_key, [], INCOMPLETE_SECONDS)
+        return []
+
+
+def _read_board(entries, tag, known, partial_key):
+    """One whole read of the board, for `board_tasks()`: the projects, their
+    tasks and stories, the descriptions. It keeps its answer in the cache."""
     budget = Budget()
     complete = True
     ids = []
@@ -534,3 +605,76 @@ def board_tasks():
     else:
         cache.set(partial_key, rows, INCOMPLETE_SECONDS)
     return rows
+
+
+def parse_item(item_id):
+    """The project slug, kind and number in a row id, or None when it is not a row id."""
+    match = ITEM_ID.match(item_id) if isinstance(item_id, str) else None
+    return (match.group(1), match.group(2), int(match.group(3))) if match else None
+
+
+def item_allowed(item_id):
+    """Whether a row id names an item of a project this app reads.
+
+    The board is read for the projects in the setting and for no other. A slug in
+    the setting is matched as written; when the setting holds ids, the slug is
+    looked up (kept an hour) and compared with them. Unset board: nothing is allowed."""
+    parsed = parse_item(item_id)
+    entries = projects()
+    if parsed is None or not settings.VOLKIT_TASK_BOARD_URL or not entries:
+        return False
+    slug = parsed[0]
+    if slug in entries:
+        return True
+    ids = {int(entry) for entry in entries if entry.isascii() and entry.isdigit()}
+    if not ids:
+        return False
+    try:
+        return _within(TIMEOUT + 1, lambda: _project_id(slug, Budget(TIMEOUT))) in ids
+    except (OSError, ValueError, KeyError) as error:
+        log.warning("board project lookup failed for %r: %s", slug, error)
+        return False
+
+
+def board_item(item_id):
+    """One item as the board says it is right now, or None when that cannot be said.
+
+    A fresh read, never cached, of that one item: no credentials, at most TIMEOUT
+    seconds in all, the answer projected to the title and whether it is closed (the
+    description is never read or logged). It is held to what was asked: the answer
+    must be the same project, number and kind, or it is not trusted. None covers
+    every doubt: the board unset or down, slow, 404, an unreadable answer, a project
+    that is not read here. A caller never awards on None.
+
+    Closed is `is_closed` true, or the status's own `is_closed` true; anything else,
+    including a missing field, is not closed."""
+    if not item_allowed(item_id):
+        return None
+    slug, kind, ref = parse_item(item_id)
+    budget = Budget(TIMEOUT)
+
+    def fetch():
+        project_id = _project_id(slug, budget)
+        query = urllib.parse.urlencode({"ref": ref, "project": project_id})
+        req = urllib.request.Request(
+            f"{_base()}{BY_REF_PATHS[kind]}?{query}", headers={"Accept": "application/json"})
+        with urllib.request.urlopen(req, timeout=budget.timeout()) as r:
+            return project_id, json.load(r)
+
+    try:
+        project_id, data = _within(TIMEOUT + 1, fetch)
+    except (OSError, ValueError, KeyError) as error:
+        log.warning("board %s read failed: %s", kind, error)
+        return None
+    if not isinstance(data, dict):
+        return None
+    got_ref, got_project = data.get("ref"), data.get("project")
+    if (isinstance(got_ref, bool) or got_ref != ref
+            or isinstance(got_project, bool) or got_project != project_id):
+        return None
+    status = data.get("status_extra_info")
+    status = status if isinstance(status, dict) else {}
+    return {
+        "title": _text(data.get("subject")),
+        "is_closed": data.get("is_closed") is True or status.get("is_closed") is True,
+    }

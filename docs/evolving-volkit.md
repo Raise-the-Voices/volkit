@@ -28,7 +28,7 @@ Not used: workers.vc, GovKit, proxies.
 1. **Run it.** README, "Run it".
 2. **Look and feel.** `theme.css`: the RTV volunteer dashboard mock's palette and type,
    [the mock](https://demos.linkedtrust.us/i/rtv-volunteer-dash/) (Taiga `#1`). Newsreader for
-   the headings, Inter for the text, a teal accent, a hairline between things, a soft shadow
+   the headings, Inter for the text, a purple accent, a hairline between things, a soft shadow
    under a card, dark mode with the reader's system. The mock's panels are VolKit's card slots,
    in the same order.
 3. **Nav.** `deploy/seed.json`: the cases app, tasks, and the onboarding guide. Rows that
@@ -40,9 +40,8 @@ Not used: workers.vc, GovKit, proxies.
 5. **Getting started card.** VolKit's own onboarding list, `dashboard/onboarding.json`: the
    guide's steps, each a link into the guide at help.raisethevoices.org. The person's ticks
    are one row each (`OnboardingState`); the counts and the certificate's state follow from
-   them. The guide keeps its own checkboxes in the browser, and the team issues the
-   certificate after the volunteer says they are done in the volunteer Slack
-   (`finish/certificate.md`): the card says so, it does not promise an automatic issue.
+   them. The guide keeps its own checkboxes in the browser. Finishing is a mark of the person's
+   own progress: nothing is issued for it, and the card promises no certificate.
    A step that another system can report moves to that system's card when it has one.
 
 ## Waiting on others

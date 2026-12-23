@@ -1,0 +1,82 @@
+"""The page coming in: the pieces that have to hold together.
+
+The page is held behind a placeholder until its cards have answered, then the
+cards come in together. The parts are in four files; each names the same
+things, and a name that drifts in one of them leaves a page that never shows.
+"""
+
+import re
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+STATIC = ROOT / "dashboard" / "static"
+TEMPLATES = ROOT / "dashboard" / "templates" / "dashboard"
+CSS = (STATIC / "dashboard.css").read_text()
+ELEMENT = (STATIC / "embed" / "grid" / "element.js").read_text()
+GRID_CSS = (STATIC / "embed" / "grid" / "grid.css").read_text()
+THEME = (STATIC / "embed" / "theme.css").read_text()
+
+
+def test_the_grid_is_pending_when_the_page_is_sent(client, started):
+    client.force_login(started)
+    body = client.get("/").content.decode()
+    assert 'data-state="pending"' in body
+    assert '<div class="dash-boot" aria-hidden="true">' in body
+
+
+def test_the_placeholder_has_two_cards_beside_three():
+    page = (TEMPLATES / "dashboard.html").read_text()
+    side = re.search(r'dash-boot-side">(.*?)</div>', page, re.S).group(1)
+    main = re.search(r'dash-boot-main">(.*?)</div>', page, re.S).group(1)
+    assert side.count("_boot_card.html") == 2
+    assert main.count("_boot_card.html") == 3
+
+
+def test_the_placeholder_card_is_bars_and_no_words():
+    card = (TEMPLATES / "_boot_card.html").read_text()
+    assert "vk-bar-title" in card
+    assert card.count('class="vk-bar') >= 5
+    card = re.sub(r"{% comment %}.*?{% endcomment %}", "", card, flags=re.S)
+    text = re.sub(r"{%.*?%}|<[^>]*>", "", card, flags=re.S).strip()
+    assert text == "", "the placeholder says something"
+
+
+def test_the_grid_says_when_it_is_ready():
+    """CSS holds the page while data-state is pending; the grid sets it to ready."""
+    assert "dataset.state = 'pending'" in ELEMENT
+    assert ELEMENT.count("dataset.state = 'ready'") == 2, \
+        "ready is set when the cards come in and when the grid could not load"
+
+
+def test_the_page_lets_go_on_its_own():
+    """A card that never answers must not hold the page: the hold ends by the
+    clock in the stylesheet, whatever the script does."""
+    assert "animation: dash-unmask 0s linear var(--theme-boot-limit) forwards" in CSS
+    assert "animation: dash-boot-gone 0s linear var(--theme-boot-limit) forwards" in CSS
+    assert "--theme-boot-limit" in THEME
+
+
+def test_the_hold_is_for_a_page_with_scripting():
+    hidden = CSS.index('body:has(dashboard-grid[data-state="pending"])')
+    opened = CSS.rindex("@media (scripting: enabled)", 0, hidden)
+    assert "\n}" not in CSS[opened:hidden], "the hold is outside the scripting query"
+
+
+def test_the_coming_in_is_left_out_for_less_motion():
+    assert "@media (scripting: enabled) and (prefers-reduced-motion: no-preference)" in CSS
+    assert "prefers-reduced-motion: reduce" in GRID_CSS
+
+
+def test_the_grid_and_the_page_read_the_same_tokens():
+    for name in ("--theme-duration-enter", "--theme-stagger", "--theme-enter-distance",
+                 "--theme-boot-limit", "--theme-height-boot"):
+        assert re.search(re.escape(name) + r":", THEME), f"{name} is not in the theme"
+        assert name in CSS or name in GRID_CSS, f"nothing reads {name}"
+
+
+def test_the_grid_waits_no_longer_than_the_page_does():
+    """The script's wait is shorter than the stylesheet's hold, so the cards
+    come in before the placeholder lets go."""
+    wait = int(re.search(r"var SETTLE_MAX = (\d+);", ELEMENT).group(1))
+    hold = float(re.search(r"--theme-boot-limit: ([\d.]+)s", THEME).group(1)) * 1000
+    assert wait < hold

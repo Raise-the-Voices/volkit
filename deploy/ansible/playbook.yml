@@ -48,6 +48,13 @@
     # The shared secret with the board, for putting a person on a team.
     # Unset: nobody may be added to a team.
     volkit_task_board_token: ""
+    # Publishing a claim when staff issue a certificate. Off unless the id and the
+    # secret are both set. The address, when empty, is the sign-in issuer's.
+    volkit_linkedtrust_client_id: ""
+    volkit_linkedtrust_client_secret: ""
+    volkit_linkedtrust_url: ""
+    # HSTS, in seconds. Empty = off; set it once the whole site answers over HTTPS.
+    volkit_hsts_seconds: ""
     # First-deploy data (apps, nav). Existing rows are never changed.
     # Empty = deploy/seed.json in the repo. Set it in vars.yml to override.
     volkit_seed: {}
@@ -57,7 +64,7 @@
       # has its own timeout: apt-get update against a slow mirror otherwise
       # hangs here with no output until the whole deploy times out.
       apt:
-        name: [git, python3-venv, nginx, redis-server]
+        name: [git, python3-venv, nginx, redis-server, postgresql-client]
         state: present
         update_cache: true
         cache_valid_time: 86400
@@ -79,6 +86,8 @@
 
     - name: Settings
       template: {src: env.j2, dest: "{{ volkit_dir }}/app/.env", owner: "{{ volkit_user }}", mode: "0600"}
+      # .env holds secrets: a run with --diff must not print them.
+      diff: false
       notify: restart volkit
 
     - name: Seed file
@@ -90,6 +99,29 @@
 
     # The app role can read and write rows but not create tables; the owner role runs
     # the migrations (cobox create-app-db.sh). Its URL never goes into .env.
+    # A copy of the database as it is, before a migration changes it. INSTALL.md says how to
+    # put one back.
+    - name: Backup folder
+      file: {path: "{{ volkit_dir }}/backups", state: directory, owner: "{{ volkit_user }}", mode: "0700"}
+
+    - name: Migrations to apply
+      command: "{{ volkit_dir }}/venv/bin/python manage.py migrate --plan"
+      args: {chdir: "{{ volkit_dir }}/app"}
+      become_user: "{{ volkit_user }}"
+      environment: {DATABASE_URL: "{{ volkit_database_url_owner }}"}
+      register: volkit_plan
+      changed_when: false
+
+    - name: Back up the database
+      shell: >-
+        pg_dump --format=custom --file="{{ volkit_dir }}/backups/$(date +%Y%m%d-%H%M%S).dump" "$DB_URL"
+        && ls -1t {{ volkit_dir }}/backups/*.dump | tail -n +11 | xargs -r rm --
+      become_user: "{{ volkit_user }}"
+      environment: {DB_URL: "{{ volkit_database_url_owner }}"}
+      when: "'No planned migration operations' not in volkit_plan.stdout"
+      # The address holds the password: it is not printed.
+      no_log: true
+
     - name: Migrate
       command: "{{ volkit_dir }}/venv/bin/python manage.py migrate --noinput"
       args: {chdir: "{{ volkit_dir }}/app"}

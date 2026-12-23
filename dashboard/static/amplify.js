@@ -80,6 +80,7 @@
     return [
       { name: 'Bluesky', href: 'https://bsky.app/intent/compose?text=' + encodeURIComponent(link) },
       { name: 'X', href: 'https://x.com/intent/tweet?url=' + encodeURIComponent(link) },
+      { name: 'LinkedIn', href: 'https://www.linkedin.com/sharing/share-offsite/?url=' + encodeURIComponent(link) },
       { name: 'WhatsApp', href: 'https://api.whatsapp.com/send?text=' + encodeURIComponent(link) },
     ];
   }
@@ -152,6 +153,8 @@
         go.target = '_blank';
         go.rel = 'noopener noreferrer';
         go.textContent = target.name;
+        // Every post has the same three links; the post's name tells them apart.
+        if (title) go.setAttribute('aria-label', target.name + ': ' + (title.length > 80 ? title.slice(0, 80) + '…' : title));
         // The person has the link and is on their way with it: it is written
         // down that they shared the post.
         go.addEventListener('click', function () { host.record(); });
@@ -162,8 +165,15 @@
       copy.type = 'button';
       copy.className = 'amp-share-btn amp-copy';
       copy.textContent = 'Copy link';
-      copy.addEventListener('click', function () { host.copy(copy, link); });
+      copy.addEventListener('click', function () { host.copy(link); });
       this.appendChild(copy);
+
+      // On the page before anything is copied: a screen reader reads a change to
+      // a status it already knows, and may miss one that arrives with its words.
+      this.copied = document.createElement('span');
+      this.copied.className = 'amp-copied';
+      this.copied.setAttribute('role', 'status');
+      this.appendChild(this.copied);
     }
 
     // The share button: the phone's own share sheet where there is one, and
@@ -184,14 +194,11 @@
     }
 
     // The copy button: the link, and a word that says it worked.
-    copy(button, link) {
+    copy(link) {
       var host = this;
       writeClipboard(link).then(function () {
-        var note = document.createElement('span');
-        note.className = 'amp-copied';
-        note.textContent = 'Copied ✓';
-        button.after(note);
-        setTimeout(function () { note.remove(); }, 1600);
+        host.copied.textContent = 'Copied ✓';
+        setTimeout(function () { host.copied.textContent = ''; }, 1600);
         host.record();
       }).catch(function () {
         host.say('The link could not be copied.', true);
@@ -299,6 +306,11 @@
         host.take(data);
         host.paint();
       }).catch(function () {
+        // The line takes the placeholder's place: the card is not still waiting.
+        host.replaceChildren(host.status);
+        host.removeAttribute('aria-busy');
+        if (host.kit) host.kit.busy(host, false);
+        host.count(0);  // nothing to count that can be seen
         host.say('The posts could not be loaded.', true);
       });
     }
@@ -334,7 +346,7 @@
       if (this.fresh && !this.posts.slice(0, VISIBLE).some(function (post) { return post.id === host.fresh; })) {
         this.expanded = true;
       }
-      var list = document.createElement('ul');
+      var list = document.createElement('div');
       list.className = 'amp-list';
       list.id = this.listId;
       // The posts that are on show are always there. The rest is a group of
@@ -342,6 +354,7 @@
       // smoothly rather than snapping between two sets of rows.
       var shown = document.createElement('div');
       shown.className = 'vk-list-rows';
+      shown.setAttribute('role', 'list');
       this.posts.slice(0, VISIBLE).forEach(function (post) { shown.appendChild(host.item(post)); });
       list.appendChild(shown);
       if (this.posts.length > VISIBLE) {
@@ -349,6 +362,7 @@
         rest.className = 'vk-list-rest';
         var restRows = document.createElement('div');
         restRows.className = 'vk-list-rows';
+        restRows.setAttribute('role', 'list');
         this.posts.slice(VISIBLE).forEach(function (post) { restRows.appendChild(host.item(post)); });
         rest.appendChild(restRows);
         if (this.expanded) rest.classList.add('vk-list-open');
@@ -422,6 +436,7 @@
     // person can do with it.
     item(post) {
       var li = document.createElement('li');
+      li.setAttribute('role', 'listitem');
       li.className = 'amp-post';
       li.setAttribute('data-post', post.id);
       if (this.fresh === post.id) li.classList.add('amp-post-new');
@@ -609,7 +624,7 @@
     }
 
     askDelete() {
-      this.setTitle('Delete the post', 'This post goes off the board for good.');
+      this.setTitle('Delete the post', 'It goes off the board, and its link says it is no longer offered.');
       this.form.querySelector('.amplify-fields').hidden = true;
       this.form.querySelector('.amplify-dialog-actions').hidden = true;
       this.confirm.hidden = false;
@@ -642,6 +657,9 @@
 
     save() {
       var host = this;
+      if (this.saving) return;
+      this.saving = true;
+      var done = function () { host.saving = false; };
       var values = readForm(this.form);
       this.schema().then(function (schema) {
         var parsed = schema.postSchema.safeParse(values);
@@ -652,7 +670,7 @@
         host.clearErrors();
         var editing = host.editing;
         var path = editing ? '/api/amplify/' + editing.id + '/' : '/api/amplify/';
-        host.kit.request(host, editing ? 'PUT' : 'POST', path, parsed.data)
+        return host.kit.request(host, editing ? 'PUT' : 'POST', path, parsed.data)
           .then(function (answer) {
             host.closeForm();
             host.say(editing ? 'The post was changed.' : 'The post was added.');
@@ -663,7 +681,7 @@
             host.say('The post was not saved.', true);
             if (error.status === 400 && error.data) host.showErrors(error.data);
           });
-      });
+      }).then(done, done);
     }
 
     // The rules of the form, fetched the first time an editor needs them.

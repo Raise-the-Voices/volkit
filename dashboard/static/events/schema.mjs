@@ -10,6 +10,7 @@ import { z } from '../vendor/zod.mjs';
 export const LIMITS = {
   titleMax: 120,
   speakerMax: 80,
+  placeMax: 200,
   urlMax: 200,
 };
 
@@ -44,6 +45,10 @@ export const eventSchema = z.object({
   speaker: z.string()
     .trim()
     .max(LIMITS.speakerMax, `At most ${LIMITS.speakerMax} characters.`),
+  place: z.string()
+    .trim()
+    .max(LIMITS.placeMax, `At most ${LIMITS.placeMax} characters.`)
+    .optional(),
   url: link(),
   fundraiser_url: link(),
 });

@@ -20,6 +20,12 @@
   'use strict';
   if (window.customElements && customElements.get('site-nav')) return;
 
+  // What a card on the page says when a task was finished or a finish taken
+  // back: the points beside the name are older than that, so the bar reads
+  // them again. These are the cards' own names for their kit's `changed`; a
+  // page that has none of them never says it, and the bar is as it was.
+  var POINTS_CHANGED = ['volkit-next:changed', 'volkit-task:changed', 'volkit-events:changed'];
+
   // Counts the bars, so each bar's places have an id of their own. Two bars on
   // one page each need an id the button can name.
   var SEQ = 0;
@@ -103,7 +109,7 @@
       'site-nav .bn-tool:focus-visible { outline: var(--theme-focus-ring, 2px) solid var(--theme-accent, #6b3fa0); outline-offset: var(--theme-focus-ring, 2px); }',
       // The note of a place, beside its name: how much of it is waiting, or
       // who to ask. It says so quietly, so the name is what the eye goes to.
-      'site-nav .bn-tool-note { color: var(--theme-muted, #6d6459); font-weight: var(--theme-weight-regular, 400); font-size: var(--theme-size-meta, 12px); }',
+      'site-nav .bn-tool-note { color: var(--theme-muted, #564d43); font-weight: var(--theme-weight-regular, 400); font-size: var(--theme-size-meta, 13px); }',
       // The note sits beside the name, so a place says what it is and what it
       // is for on one line, and the row of places stays one line.
       'site-nav .bn-tool-text { display: inline-flex; align-items: baseline; gap: var(--theme-space-8, 8px); line-height: var(--theme-leading-tight, 1.3); }',
@@ -113,18 +119,20 @@
       // so the account asks for no room of its own: asking twice would push
       // the places into a corner.
       'site-nav .bn-account { position: relative; flex: none; width: max-content; display: flex; align-items: center; gap: var(--theme-space-8, 8px); }',
-      'site-nav .bn-since { order: -1; padding: var(--theme-space-4, 4px) var(--theme-space-12, 12px); border-radius: var(--theme-radius-pill, 999px); background: var(--theme-chip-ground, #f1e8dc); color: var(--theme-ink-2, #4a423a); font: var(--theme-weight-regular, 400) var(--theme-size-nav, 13px)/1 var(--theme-font-body, system-ui, sans-serif); white-space: nowrap; }',
+      'site-nav .bn-since, site-nav .bn-points { order: -1; padding: var(--theme-space-4, 4px) var(--theme-space-12, 12px); border-radius: var(--theme-radius-pill, 999px); background: var(--theme-chip-ground, #f1e8dc); color: var(--theme-ink-2, #4a423a); font: var(--theme-weight-regular, 400) var(--theme-size-nav, 13px)/1 var(--theme-font-body, system-ui, sans-serif); white-space: nowrap; }',
       // The team the person is on, on the same ground as the month they
       // joined. It sits before the month, the way the mock puts it.
       'site-nav .bn-team { order: -2; padding: var(--theme-space-4, 4px) var(--theme-space-12, 12px); border-radius: var(--theme-radius-pill, 999px); background: var(--theme-chip-ground, #f1e8dc); color: var(--theme-ink-2, #4a423a); font: var(--theme-weight-regular, 400) var(--theme-size-nav, 13px)/1 var(--theme-font-body, system-ui, sans-serif); white-space: nowrap; }',
-      'site-nav .bn-me { display: inline-flex; align-items: center; justify-content: center; width: var(--theme-shape-badge, 26px); height: var(--theme-shape-badge, 26px); flex: none; font-family: var(--theme-font-body, system-ui, sans-serif); font-size: var(--theme-size-label, 11.5px); font-weight: var(--theme-weight-bold, 700); color: var(--theme-accent-deep, #5b2d91); background: var(--theme-surface, #ffffff); border: var(--theme-hairline-strong, 1.5px) solid var(--theme-accent, #6b3fa0); border-radius: 50%; padding: 0; cursor: pointer; white-space: nowrap; transition: background-color var(--theme-duration-quick, 150ms) var(--theme-ease, cubic-bezier(0.2, 0, 0, 1)); }',
+      'site-nav .bn-me { display: inline-flex; align-items: center; justify-content: center; width: var(--theme-shape-badge, 26px); height: var(--theme-shape-badge, 26px); flex: none; font-family: var(--theme-font-body, system-ui, sans-serif); font-size: var(--theme-size-label, 12.5px); font-weight: var(--theme-weight-bold, 700); color: var(--theme-accent-deep, #5b2d91); background: var(--theme-surface, #ffffff); border: var(--theme-hairline-strong, 1.5px) solid var(--theme-accent, #6b3fa0); border-radius: 50%; padding: 0; cursor: pointer; white-space: nowrap; transition: background-color var(--theme-duration-quick, 150ms) var(--theme-ease, cubic-bezier(0.2, 0, 0, 1)); }',
+      'site-nav .bn-me { position: relative; }',
+      'site-nav .bn-me::after { content: ""; position: absolute; inset: calc(var(--theme-space-8, 8px) * -1); }',
       'site-nav .bn-me:hover { background: var(--theme-accent-soft, #efe6f7); }',
       'site-nav .bn-me:focus-visible { outline: var(--theme-focus-ring, 2px) solid var(--theme-accent, #6b3fa0); outline-offset: var(--theme-focus-ring, 2px); }',
       'site-nav .bn-menu { position: absolute; right: 0; top: 100%; z-index: 50; min-width: var(--theme-width-menu-account, 9rem); padding: var(--theme-space-4, 4px) 0; background: var(--theme-surface, #ffffff); border: var(--theme-hairline, 1px) solid var(--theme-border, rgba(31, 26, 22, 0.12)); border-radius: var(--theme-radius, 7px); box-shadow: var(--theme-shadow-menu, 0 6px 20px rgba(31, 26, 22, 0.10)); }',
       'site-nav .bn-menu[hidden] { display: none; }',
-      'site-nav .bn-menu-note { padding: var(--theme-space-8, 8px) var(--theme-space-12, 12px); font: var(--theme-size-meta, 12px)/1.4 var(--theme-font-body, system-ui, sans-serif); color: var(--theme-muted, #6d6459); border-bottom: var(--theme-hairline, 1px) solid var(--theme-border, rgba(31, 26, 22, 0.12)); }',
+      'site-nav .bn-menu-note { padding: var(--theme-space-8, 8px) var(--theme-space-12, 12px); font: var(--theme-size-meta, 13px)/1.4 var(--theme-font-body, system-ui, sans-serif); color: var(--theme-muted, #564d43); border-bottom: var(--theme-hairline, 1px) solid var(--theme-border, rgba(31, 26, 22, 0.12)); }',
       'site-nav .bn-menu button { display: block; width: 100%; text-align: left; font-family: inherit; font-size: inherit; font-weight: inherit; color: var(--theme-ink, #1f1a16); background: none; border: 0; padding: var(--theme-space-8, 8px) var(--theme-space-12, 12px); cursor: pointer; }',
-      'site-nav .bn-menu-head { padding: var(--theme-space-8, 8px) var(--theme-space-12, 12px) var(--theme-space-4, 4px); font: var(--theme-weight-medium, 600) var(--theme-size-meta, 12px)/1.4 var(--theme-font-body, system-ui, sans-serif); color: var(--theme-muted, #6d6459); }',
+      'site-nav .bn-menu-head { padding: var(--theme-space-8, 8px) var(--theme-space-12, 12px) var(--theme-space-4, 4px); font: var(--theme-weight-medium, 600) var(--theme-size-meta, 13px)/1.4 var(--theme-font-body, system-ui, sans-serif); color: var(--theme-muted, #564d43); }',
       'site-nav .bn-menu-link { display: block; padding: var(--theme-space-8, 8px) var(--theme-space-12, 12px); color: var(--theme-ink, #1f1a16); white-space: nowrap; }',
       'site-nav .bn-menu-link:hover { background: var(--theme-neutral-soft, #f2ede4); color: var(--theme-ink, #1f1a16); }',
       'site-nav .bn-menu-link:focus-visible { outline: var(--theme-focus-ring, 2px) solid var(--theme-accent, #6b3fa0); outline-offset: calc(var(--theme-focus-ring, 2px) * -1); }',
@@ -231,10 +239,46 @@
       var up = this.up = (this.dataset.up || ORIGIN).replace(/\/$/, '');
       var self = this;
       if (!up) return;
-      fetch(up + '/api/nav/', { credentials: 'include' })
-        .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
-        .then(function (nav) { self.render(nav); })
-        .catch(function () {});
+      this.read().then(function (nav) { self.render(nav); }).catch(function () {});
+      POINTS_CHANGED.forEach(function (name) {
+        document.addEventListener(name, function (event) {
+          if (event && event.detail && event.detail.type === 'points') self.rereadPoints();
+        }, { signal: self.abort.signal });
+      });
+    }
+
+    // What the dashboard app says about the bar, now.
+    read() {
+      return fetch(this.up + '/api/nav/', { credentials: 'include' })
+        .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); });
+    }
+
+    // The points, read again after a task was finished on the page. Only the
+    // chip is touched: the bar is not rebuilt, so an open menu stays open. Only
+    // the newest read counts, and a read that fails leaves the chip as it was.
+    rereadPoints() {
+      var self = this;
+      var turn = this.pointsTurn = (this.pointsTurn || 0) + 1;
+      this.read().then(function (nav) {
+        if (turn === self.pointsTurn && nav && nav.me) self.paintPoints(self.querySelector('.bn-account'), nav.me.points);
+      }).catch(function () {});
+    }
+
+    // The chip that says what the finished tasks were worth. A person with
+    // none, or a server that does not say, gets no chip.
+    paintPoints(wrap, value) {
+      if (!wrap) return;
+      var chip = wrap.querySelector('.bn-points');
+      if (!(typeof value === 'number' && value > 0)) {
+        if (chip) chip.remove();
+        return;
+      }
+      if (!chip) {
+        chip = document.createElement('span');
+        chip.className = 'bn-points';
+        wrap.insertBefore(chip, wrap.querySelector('.bn-me'));
+      }
+      chip.textContent = value + (value === 1 ? ' point' : ' points');
     }
 
     disconnectedCallback() {
@@ -475,9 +519,23 @@
       var out = document.createElement('button');
       out.type = 'button';
       out.textContent = 'Sign out';
-      out.addEventListener('click', function () {
+      var failed = null;
+      out.addEventListener('click', function (e) {
+        // The menu stays open, so a failure is said where the press was.
+        e.stopPropagation();
+        if (failed) { failed.remove(); failed = null; }
         fetch(up + '/api/logout/', { method: 'POST', credentials: 'include', headers: { 'X-Embed': '1' } })
-          .then(function () { location.assign(home); });
+          .then(function (r) {
+            if (!r.ok) throw new Error(r.status);
+            location.assign(home);
+          })
+          .catch(function () {
+            failed = document.createElement('div');
+            failed.className = 'bn-menu-head';
+            failed.setAttribute('role', 'alert');
+            failed.textContent = 'Sign out did not work. Try again.';
+            menu.appendChild(failed);
+          });
       });
       menu.appendChild(out);
       toggle.addEventListener('click', function (e) {
@@ -490,7 +548,15 @@
         menu.hidden = true;
         toggle.setAttribute('aria-expanded', 'false');
       }, { signal: this.abort.signal });
+      document.addEventListener('keydown', function (e) {
+        if (e.key !== 'Escape' || menu.hidden) return;
+        menu.hidden = true;
+        toggle.setAttribute('aria-expanded', 'false');
+        toggle.focus();
+      }, { signal: this.abort.signal });
       wrap.append(toggle, menu);
+      // The points go in beside the name, before the round mark.
+      this.paintPoints(wrap, me.points);
       return wrap;
     }
   }
