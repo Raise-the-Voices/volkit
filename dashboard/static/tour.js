@@ -43,7 +43,7 @@
     { card: 'getting-started', title: 'Start here',
       body: 'The short list of first steps. Tick them off as you go. When it is finished you are set up as a volunteer.' },
     { card: 'do-this-next', title: 'Do this next',
-      body: 'The work waiting for you: tasks from the task board and tasks added here. Take one, finish it, and it counts toward your points.' },
+      body: 'The work waiting for you: tasks from the task board and tasks added here. Take one, finish it, and it counts toward your points. When there is a limit on how many you can take in a day, the card says so.' },
     { card: 'certificates', title: 'Your certificates',
       body: 'What you have earned and how far you are from the next level. Ask for a certificate here when you reach it.' },
     { card: 'cases', title: 'Cases that need a voice',
@@ -61,6 +61,11 @@
     { card: 'projects', title: 'Active projects',
       body: 'The projects that have open work right now, and how many items each has.' },
   ];
+
+  // The page's own control that shows one card at a time, by the name the grid
+  // gives it. It is easy to miss, so the last step says where it is.
+  var ONE = 'One at a time';
+  var ONE_LINE = '"' + ONE + '", at the top of the page, shows one card at a time.';
 
   function loadKit() {
     return new Promise(function (resolve, reject) {
@@ -82,6 +87,14 @@
     if (!node) return false;
     if (typeof node.getClientRects === 'function') return node.getClientRects().length > 0;
     return true;
+  }
+
+  // Is that control on the page now? It is not there for a page whose
+  // arrangement cannot be kept, and the tour does not point at what is not.
+  function oneAtATime() {
+    return Array.prototype.some.call(document.querySelectorAll('.bg-tools button'), function (b) {
+      return b.textContent === ONE && shown(b);
+    });
   }
 
   function cardOf(id) {
@@ -203,6 +216,7 @@
       row.className = 'tour-actions';
 
       var focus;
+      var more = null;
       if (index < 0) {
         count.textContent = 'Welcome';
         title.textContent = 'Take a quick tour?';
@@ -227,11 +241,16 @@
           if (task) host.land(task);
         });
         focus = next;
+        if (index === last && oneAtATime()) {
+          more = document.createElement('p');
+          more.className = 'tour-body';
+          more.textContent = ONE_LINE;
+        }
         add(row, [button('Skip tour', 'btn team-quiet tour-skip', function () { host.finish(); }), back, next]);
         this.light(cardOf(step.card));
       }
       if (index < 0) this.light(null);
-      add(panel, [count, title, body, row]);
+      add(panel, more ? [count, title, body, more, row] : [count, title, body, row]);
       if (this.panel) this.panel.replaceWith(panel); else document.body.appendChild(panel);
       this.panel = panel;
       focus.focus();

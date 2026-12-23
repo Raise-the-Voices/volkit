@@ -16,7 +16,8 @@ const settle = async () => { for (let i = 0; i < 4; i++) await new Promise((r) =
 
 // A page with some cards on it. `gone` lists the cards that are hidden, and
 // `bare` the ones whose component said it has nothing to show.
-async function mount({ seen, cards, gone = [], bare = [] }) {
+// `tools` are the names of the grid's controls on the page.
+async function mount({ seen, cards, gone = [], bare = [], tools = ['All cards', 'One at a time'] }) {
   const posted = [];
   const kit = {
     getJSON: () => Promise.resolve({ seen }),
@@ -35,6 +36,8 @@ async function mount({ seen, cards, gone = [], bare = [] }) {
     part.appendChild(element('ul'));
   }
   page.document.querySelector = (sel) => nodes[/"(.+)"/.exec(sel)[1]] || null;
+  const controls = tools.map((name) => { const b = element('button'); b.textContent = name; return b; });
+  page.document.querySelectorAll = (sel) => (sel === '.bg-tools button' ? controls : []);
   const body = element('body');
   page.document.body = body;
   page.document.removeEventListener = () => {};
@@ -44,7 +47,7 @@ async function mount({ seen, cards, gone = [], bare = [] }) {
   await settle();
   // The real kit draws the quiet line, so the tour is held to what it leaves.
   for (const id of bare) kit.empty(nodes[id].children[1], 'Nothing to show yet.');
-  return { host, body, nodes, posted, page };
+  return { host, body, nodes, posted, page, controls };
 }
 
 const text = (n) => n.text;
@@ -213,4 +216,38 @@ test('with every card bare there is nothing to walk', async () => {
   const { host, body } = await mount({ seen: true, cards: ['team'], bare: ['team'] });
   host.children[0].click();
   assert.equal(body.children.length, 0);
+});
+
+test('the step on the tasks says the card tells the day\'s limit, and names no number', async () => {
+  const { host, body } = await mount({ seen: true, cards: ['do-this-next', 'cases'] });
+  host.children[0].click();
+  const words = text(body.children[0].querySelector('.tour-body'));
+  assert.match(words, /When there is a limit on how many you can take in a day, the card says so\./);
+  // The number is the admin's, and it can be none at all.
+  assert.doesNotMatch(words, /\d/);
+});
+
+test('the last step says where "One at a time" is, and only the last', async () => {
+  const { host, body } = await mount({ seen: true, cards: ['getting-started', 'cases'] });
+  host.children[0].click();
+  assert.doesNotMatch(text(body.children[0]), /One at a time/);
+  body.children[0].querySelector('.tour-next').click();
+  assert.match(text(body.children[0]),
+    /"One at a time", at the top of the page, shows one card at a time\./);
+});
+
+test('the tour does not point at "One at a time" when the page does not offer it', async () => {
+  const none = await mount({ seen: true, cards: ['cases'], tools: [] });
+  none.host.children[0].click();
+  assert.doesNotMatch(text(none.body.children[0]), /One at a time/);
+  const hidden = await mount({ seen: true, cards: ['cases'] });
+  hidden.controls[1].hidden = true;
+  hidden.host.children[0].click();
+  assert.doesNotMatch(text(hidden.body.children[0]), /One at a time/);
+});
+
+test('the tour calls the control what the grid calls it', () => {
+  const toolbar = readFileSync(join(ROOT, 'dashboard/static/embed/grid/toolbar.js'), 'utf8');
+  const name = /var ONE = '([^']+)'/.exec(SOURCE)[1];
+  assert.ok(toolbar.includes("button('" + name + "'"), name);
 });

@@ -907,6 +907,11 @@ each hold only the kit's quiet line (one `<p class="<prefix>-empty">`, what `kit
 asked once, when the walk starts; a card that is still coming (busy, or holding its placeholder) is kept.
 A test holds the ids to `dashboards/home.json`.
 
+Two things the page does not explain are said in the walk. The "Do this next" step says the card tells when
+there is a limit on tasks in a day; it names no number, which is the admin's and may be none. The last step,
+whichever card it is, adds a line that "One at a time", at the top of the page, shows one card at a time,
+only while the grid offers that control; a test holds the name to the grid's own.
+
 The walk ends where the work starts. With "Do this next" on the page and not hidden, the last
 step's button is "Take your first task": it finishes the tour as "Done" does, then brings that card into
 view and gives it the keyboard (no glide when less motion is asked for). Without that card it is "Done".
