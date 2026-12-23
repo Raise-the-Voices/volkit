@@ -86,6 +86,7 @@ copies their text, so the words are written once, here.
     data-taken="{{ taken }}"
     data-done-count="{{ done_count }}"
     data-full="{% if full %}1{% else %}0{% endif %}"
+    data-open-to-all="{% if open_to_all %}1{% else %}0{% endif %}"
     {% if task.due_on %}data-due="{{ task.due_on|date:'Y-m-d' }}"
     data-overdue="{% if overdue %}1{% else %}0{% endif %}"
     data-past-due="{% if past_due %}1{% else %}0{% endif %}"{% endif %}></volkit-task-actions>

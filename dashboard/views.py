@@ -27,7 +27,7 @@ from .onboarding import onboarding
 from .people import BATCH_LIMIT, EXACT_EMAIL, add_person, board_on, crm_on, handoff_message, parse_emails
 from .session import name_of
 from .board import board_down
-from .tasks import board_is_on, board_url, past_due, standing, step_link
+from .tasks import board_is_on, board_url, open_to_all, past_due, standing, step_link
 
 
 def home(request):
@@ -177,6 +177,8 @@ def task_page(request, pk):
         "taken": stand["taken"],
         "done_count": stand["done_count"],
         "full": stand["full"],
+        # As many places as a task can have: the count is not shown.
+        "open_to_all": open_to_all(task),
         "overdue": stand["overdue"],
         "past_due": past_due(task),
         "holder_name": holder_name,

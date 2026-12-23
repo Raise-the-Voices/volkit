@@ -345,6 +345,11 @@ server refuses to let it go (409), the holder can undo a done they marked by mis
 after, each in the model's order. Each list shows one task to begin with, so a long list does not
 stretch the page, and "Read more (N more)" opens the rest of both.
 
+A task with as many places as a task can have (`capacity` at `CAPACITY_MAX`, which is how an event's
+steps are made) is open to everyone: the server says so (`open_to_all` on the row, `data-open-to-all` on
+the page) and the count of places is not drawn. "Full" still shows if it ever fills. The scripts hold no
+number for it.
+
 An event's step with no link to give (`event_steps.is_offered`: Ghost unset, no fundraiser) is left out of
 `GET /api/tasks/`, as the events card leaves it out, so the two agree. Whoever holds or finished it still
 gets its row: a claim is never lost from sight. Its page still opens; only the list leaves it out.

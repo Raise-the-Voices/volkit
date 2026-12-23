@@ -85,9 +85,10 @@
   }
 
   // How many places a task of several has taken, and how many are done. A task
-  // of one place says nothing here: its holder is named instead.
+  // of one place says nothing here: its holder is named instead. Nor does a
+  // task the server says is open to everyone: its count tells nobody anything.
   function places(task) {
-    if (!(task.capacity > 1)) return '';
+    if (!(task.capacity > 1) || task.open_to_all) return '';
     var text = (task.taken || 0) + ' of ' + task.capacity + ' taken';
     if (task.done_count > 0) text += ' · ' + task.done_count + ' done';
     return text;

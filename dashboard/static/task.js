@@ -42,7 +42,7 @@
   // What the page says about the task, as the element was given it: the
   // names of its own data-* attributes.
   var FACTS = ['claimed', 'held', 'completed', 'holder', 'capacity', 'taken', 'doneCount', 'full',
-    'due', 'overdue', 'pastDue'];
+    'openToAll', 'due', 'overdue', 'pastDue'];
 
   // The task's own page, read again: the server's words as they are now. It is
   // parsed into a document of its own that is never shown and runs nothing;
@@ -113,6 +113,8 @@
       this.taken = Number(this.dataset.taken) || 0;
       this.doneCount = Number(this.dataset.doneCount) || 0;
       this.full = this.dataset.full === '1';
+      // Open to everyone, the server says: the count of places is not shown.
+      this.openToAll = this.dataset.openToAll === '1';
       // The day it is due, as the server wrote it, and whether it is overdue.
       this.due = this.dataset.due || '';
       this.overdue = this.dataset.overdue === '1';
@@ -123,7 +125,7 @@
     // draw the same row.
     drawn() {
       return JSON.stringify([this.gone, this.claimed, this.completed, this.holder, this.held,
-        this.capacity, this.taken, this.doneCount, this.full, this.due, this.overdue]);
+        this.capacity, this.taken, this.doneCount, this.full, this.openToAll, this.due, this.overdue]);
     }
 
     // After a press: bring the page up to date with what the server says now.
@@ -173,8 +175,9 @@
       this.row.replaceChildren();
       if (this.gone) return;
       this.buttons();
-      // The counts of a task of several places stand last in the row.
-      if (this.capacity > 1) this.row.appendChild(this.placesNote());
+      // The counts of a task of several places stand last in the row. A task
+      // open to everyone has none: its count tells nobody anything.
+      if (this.capacity > 1 && !this.openToAll) this.row.appendChild(this.placesNote());
       if (dueLabel(this.due)) this.row.appendChild(this.dueNote());
     }
 

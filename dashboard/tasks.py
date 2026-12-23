@@ -82,6 +82,13 @@ def step_link(task):
     return {"url": url, "label": STEP_LINK_LABELS.get(step["order"], STEP_LINK_LABEL)}
 
 
+def open_to_all(task):
+    """Whether the task is open to everyone: it has as many places as a task can
+    have (`CAPACITY_MAX`), which is how an event's steps are made. Its count of
+    places tells a volunteer nothing, so the page and the row leave it out."""
+    return task.capacity >= CAPACITY_MAX
+
+
 def not_offered(task):
     """Whether this is an event's step with no link to give: the events card
     leaves it out (`is_offered`), and so does the list, so the two agree."""
@@ -144,16 +151,17 @@ class TaskSerializer(serializers.ModelSerializer):
     held_until = serializers.SerializerMethodField()
     claim_limited = serializers.SerializerMethodField()
     step_link = serializers.SerializerMethodField()
+    open_to_all = serializers.SerializerMethodField()
 
     class Meta:
         model = Task
         fields = ["id", "source", "title", "description", "team", "tags", "minutes", "capacity", "points",
                   "due_on", "overdue", "past_due", "certificate", "certificate_name", "url", "order", "active", "claimed",
                   "claimed_by", "completed", "completed_by", "taken", "done_count", "full",
-                  "page_url", "held_until", "claim_limited", "step_link"]
+                  "page_url", "held_until", "claim_limited", "step_link", "open_to_all"]
         read_only_fields = ["id", "source", "certificate_name", "order", "active", "claimed", "claimed_by",
                             "completed", "completed_by", "taken", "done_count", "full", "overdue", "past_due", "page_url", "held_until",
-                            "claim_limited", "step_link"]
+                            "claim_limited", "step_link", "open_to_all"]
 
     def validate_due_on(self, value):
         """A deadline is required and is not in the past: the model's own words."""
@@ -243,6 +251,10 @@ class TaskSerializer(serializers.ModelSerializer):
         """Whether taking this task counts toward the day's and the week's limit:
         an event's step does not (the claim view's own rule)."""
         return counts_toward_limit(task)
+
+    def get_open_to_all(self, task):
+        """True for a task with every place a task can have: no count is shown."""
+        return open_to_all(task)
 
     def get_step_link(self, task):
         """Where an event's step is done (`url`, `label`), or nothing."""

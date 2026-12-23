@@ -86,7 +86,7 @@ function standOn(host, live) {
 // Mount the element and let it finish its work. `fresh` is what the task's page
 // says when it is read again: a page, an Error, or a function that answers with
 // one. Left out, the read never answers, and the test sees the press alone.
-async function mount({ claimed = false, completed = false, holder = '', answer, capacity = 1, taken = 0, doneCount = 0, full = false, due = '', overdue = false, pastDue = false, fresh, live } = {}) {
+async function mount({ claimed = false, completed = false, holder = '', answer, capacity = 1, taken = 0, doneCount = 0, full = false, openToAll = false, due = '', overdue = false, pastDue = false, fresh, live } = {}) {
   const kit = makeKit(answer);
   const page = makePage({ source: SOURCE, name: 'task', kit });
   const read = [];
@@ -113,6 +113,7 @@ async function mount({ claimed = false, completed = false, holder = '', answer, 
   host.dataset.taken = String(taken);
   host.dataset.doneCount = String(doneCount);
   host.dataset.full = full ? '1' : '0';
+  if (openToAll) host.dataset.openToAll = '1';
   if (due) {
     host.dataset.due = due;
     host.dataset.overdue = overdue ? '1' : '0';
@@ -620,4 +621,31 @@ test('a claim says nothing of the points', async () => {
   buttonNamed(host, 'Claim this task').click();
   await settle();
   assert.equal(pointsSaid(page), 0);
+});
+
+
+// --- A task that is open to everyone -------------------------------------------
+
+test('a task open to everyone says nothing of places', async () => {
+  const { host } = await mount({ capacity: 500, taken: 0, openToAll: true });
+  assert.equal(note(host), null);
+  assert.ok(buttonNamed(host, 'Claim this task'));
+});
+
+test('a task open to everyone says nothing of places once it is taken and done', async () => {
+  const { host } = await mount({ capacity: 500, taken: 3, doneCount: 1, claimed: true, completed: true, openToAll: true });
+  assert.equal(note(host), null);
+});
+
+test('a task open to everyone still says Full if it ever fills', async () => {
+  const { host } = await mount({ capacity: 500, taken: 500, full: true, openToAll: true });
+  assert.equal(buttonNamed(host, 'Full').disabled, true);
+  assert.equal(note(host), null);
+});
+
+test('a page that says nothing of it keeps the count, whatever the number', async () => {
+  // The rule is the server's: no number is written in this file.
+  const { host } = await mount({ capacity: 500, taken: 2 });
+  assert.equal(note(host).textContent, '2 of 500 taken');
+  assert.equal(/\b500\b/.test(SOURCE), false, 'the file holds a number of its own');
 });

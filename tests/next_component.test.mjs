@@ -1779,3 +1779,24 @@ test('a step link that is not https is not a link', async () => {
     assert.equal(linkNamed(host, 'Support the speaker'), null, String(url));
   }
 });
+
+
+// --- A task that is open to everyone -------------------------------------------
+
+test('a task open to everyone shows no count of places', async () => {
+  const { host } = await mount({ answer: anAnswer([aTask({ capacity: 500, taken: 0, open_to_all: true })]) });
+  assert.equal(placesOf(host, 'local:7'), null);
+  assert.ok(buttonNamed(host, 'Claim this task'));
+});
+
+test('a task open to everyone still says Full if it ever fills', async () => {
+  const { host } = await mount({ answer: anAnswer([aTask({ capacity: 500, taken: 500, full: true, open_to_all: true })]) });
+  assert.equal(placesOf(host, 'local:7'), null);
+  assert.equal(buttonNamed(host, 'Full').disabled, true);
+});
+
+test('a server that says nothing of it keeps the count, whatever the number', async () => {
+  // The rule is the server's: the card holds no number of its own for it.
+  const { host } = await mount({ answer: anAnswer([aTask({ capacity: 500, taken: 2 })]) });
+  assert.equal(placesOf(host, 'local:7').textContent, '2 of 500 taken');
+});
