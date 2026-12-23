@@ -29,6 +29,16 @@ server {
     gzip_min_length 512;
     gzip_types application/json;
 
+    # The app itself is not answering (a restart, most often). An error the app answers with is
+    # the app's own and passes through as it is.
+    error_page 502 504 @not_answering;
+    location @not_answering {
+        default_type text/html;
+        add_header Cache-Control no-store always;
+        add_header Retry-After 30 always;
+        return 502 '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Back in a moment</title><body style="font:1.1rem/1.5 system-ui,sans-serif;max-width:32rem;margin:20vh auto;padding:0 1rem"><h1>Back in a moment</h1><p>The site is restarting. Wait a minute, then reload this page.</p></body></html>';
+    }
+
     location = /admin/login/ {
         limit_req zone=volkit_admin_guess burst=10 nodelay;
         limit_req_status 429;
