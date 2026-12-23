@@ -1750,3 +1750,32 @@ test('claiming and letting go say nothing of the points', async () => {
   await settle();
   assert.deepEqual(pointsSaid(page), []);
 });
+
+
+// --- An event's step: its link ------------------------------------------------
+
+test('an event`s step offers its link, in a new tab, under the card`s own words', async () => {
+  const { host } = await mount({ answer: anAnswer([aTask({
+    step_link: { url: 'https://fund.example/leyla', label: 'Support the speaker' } })]) });
+  const link = linkNamed(host, 'Support the speaker');
+  assert.ok(link, 'the row has no link for the step');
+  assert.equal(link.href, 'https://fund.example/leyla');
+  assert.equal(link.target, '_blank');
+  assert.equal(link.rel, 'noopener noreferrer');
+  assert.equal(link.getAttribute('aria-label'), 'Support the speaker: Write the report');
+  assert.ok(linkNamed(host, 'open the task'), 'the way to the page is gone');
+});
+
+test('a task with no step link has none, and a server that says nothing of one too', async () => {
+  for (const over of [{ step_link: null }, {}]) {
+    const { host } = await mount({ answer: anAnswer([aTask(over)]) });
+    assert.deepEqual(links(host).map((a) => a.textContent), ['open the task']);
+  }
+});
+
+test('a step link that is not https is not a link', async () => {
+  for (const url of ['javascript:alert(1)', 'http://fund.example/', '', 7]) {
+    const { host } = await mount({ answer: anAnswer([aTask({ step_link: { url, label: 'Support the speaker' } })]) });
+    assert.equal(linkNamed(host, 'Support the speaker'), null, String(url));
+  }
+});

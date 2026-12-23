@@ -21,6 +21,10 @@ copies their text, so the words are written once, here.
   <h1 class="task-title">{{ task.title }}</h1>
 
   <p class="task-desc">{{ task.description }}</p>
+  {# An event's step: the link the events card gives it, where the work is done. #}
+  {% if step_link %}
+  <p class="amp-source"><a class="amp-source-link" href="{{ step_link.url }}" target="_blank" rel="noopener noreferrer">{{ step_link.label }}</a></p>
+  {% endif %}
 
   <dl class="task-facts">
     {% if task.team %}

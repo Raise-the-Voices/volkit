@@ -691,6 +691,20 @@
       if (closed) row.appendChild(this.noteLine(closed));
       if (task.note && task.note !== closed) row.appendChild(this.noteLine(task.note));
 
+      // An event's step: where its work is done, the link the events card gives
+      // it, under the same words. It opens in its own tab.
+      var step = task.step_link;
+      if (step && typeof step.url === 'string' && /^https:\/\/\S+$/i.test(step.url) && step.label) {
+        var go = document.createElement('a');
+        go.className = 'next-alt';
+        go.href = step.url;
+        go.target = '_blank';
+        go.rel = 'noopener noreferrer';
+        go.textContent = step.label;
+        if (task.title) go.setAttribute('aria-label', step.label + ': ' + task.title);
+        row.appendChild(go);
+      }
+
       // The task's own page: what it is, how long it takes, what it earns, and
       // who holds it. The board is one click from there.
       if (task.page_url) {

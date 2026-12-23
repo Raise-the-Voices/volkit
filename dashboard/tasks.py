@@ -35,7 +35,7 @@ from rest_framework.views import APIView
 from .board import board_tasks, item_id, parse_item
 from .boardclaims import assigned_elsewhere, board_is_on
 from .claimlimits import check_limit, state as claim_limit_state
-from .event_steps import closed
+from .event_steps import closed, is_offered, link_of, step_for
 from .expiry import held_until, release_expired
 from django.core.exceptions import ValidationError
 
@@ -57,6 +57,29 @@ class Conflict(APIException):
     status_code = 409
     default_detail = "This task is taken by another volunteer."
     default_code = "conflict"
+
+
+# What the link of an event's step is called: the words the events card puts on
+# the same link (events.js), which a test holds these to. The first two steps are
+# share buttons there; here they are the event's own link.
+STEP_LINK_LABELS = {4: "Support the speaker", 5: "Write in Ghost"}
+STEP_LINK_LABEL = "Open the event"
+
+
+def step_link(task):
+    """The link an event's step offers, and what it is called: where the work of
+    the step is done. Nothing for a task that is no step, or a step with no link
+    to give. Read from the event each time and never stored, so it is never
+    older than the event; https only, as every link a person follows is."""
+    if not task.event_id:
+        return None
+    step = step_for(task)
+    if not is_offered(task.event, step):
+        return None
+    url = link_of(task.event, step)
+    if not url.startswith("https://"):
+        return None
+    return {"url": url, "label": STEP_LINK_LABELS.get(step["order"], STEP_LINK_LABEL)}
 
 
 def task_page(request, task):
@@ -111,16 +134,17 @@ class TaskSerializer(serializers.ModelSerializer):
     page_url = serializers.SerializerMethodField()
     held_until = serializers.SerializerMethodField()
     claim_limited = serializers.SerializerMethodField()
+    step_link = serializers.SerializerMethodField()
 
     class Meta:
         model = Task
         fields = ["id", "source", "title", "description", "team", "tags", "minutes", "capacity", "points",
                   "due_on", "overdue", "past_due", "certificate", "certificate_name", "url", "order", "active", "claimed",
                   "claimed_by", "completed", "completed_by", "taken", "done_count", "full",
-                  "page_url", "held_until", "claim_limited"]
+                  "page_url", "held_until", "claim_limited", "step_link"]
         read_only_fields = ["id", "source", "certificate_name", "order", "active", "claimed", "claimed_by",
                             "completed", "completed_by", "taken", "done_count", "full", "overdue", "past_due", "page_url", "held_until",
-                            "claim_limited"]
+                            "claim_limited", "step_link"]
 
     def validate_due_on(self, value):
         """A deadline is required and is not in the past: the model's own words."""
@@ -210,6 +234,10 @@ class TaskSerializer(serializers.ModelSerializer):
         """Whether taking this task counts toward the day's and the week's limit:
         an event's step does not (the claim view's own rule)."""
         return counts_toward_limit(task)
+
+    def get_step_link(self, task):
+        """Where an event's step is done (`url`, `label`), or nothing."""
+        return step_link(task)
 
     def get_page_url(self, task):
         """Where the task's own page is."""

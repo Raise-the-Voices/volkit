@@ -27,7 +27,7 @@ from .onboarding import onboarding
 from .people import BATCH_LIMIT, EXACT_EMAIL, add_person, board_on, crm_on, handoff_message, parse_emails
 from .session import name_of
 from .board import board_down
-from .tasks import board_is_on, board_url, past_due, standing
+from .tasks import board_is_on, board_url, past_due, standing, step_link
 
 
 def home(request):
@@ -195,6 +195,9 @@ def task_page(request, pk):
             else task_status(claim, holder_name, is_holder)),
         "board_host": url_host(task.url),
         "board_url": board_url(),
+        # An event's step: where the work is done, as the events card links it.
+        # Not for a closed step nobody here took: there is nothing left to do.
+        "step_link": None if over else step_link(task),
         # The certificate the task counts toward, and how far the volunteer is
         # from it, in the certificate's own terms: points to the next level, or
         # how many of its tasks they have done. Nobody else's progress is

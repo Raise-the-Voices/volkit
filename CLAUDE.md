@@ -399,6 +399,10 @@ it earns — and the actions are the volunteer's own: claim it, let it go, or ma
 "Full" when no place is left. With a deadline it says "Due 14 Jan 2027" and, beside it, "Overdue"
 when the server says the task is past its day and the reader has not finished it. A task with
 no date says nothing of one.
+A task that is an event's step gives the step's link (`tasks.step_link`: `url`, `label`), read from the
+event each time and never stored, under the words the events card uses, in a new tab: on the page under
+the description, and on its row in "Do this next" (`step_link` on `/api/tasks/` rows, `null` for any other
+task). A test holds the words to `events.js`.
 `dashboard/static/task.js` is the row of buttons under them. An act has one name: the buttons are
 "Claim this task", "I finished it", "Let it go" and "undo done", words the list in "Do this next"
 writes too, and a test holds the page's words to `next.js`.
