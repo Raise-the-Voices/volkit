@@ -173,7 +173,6 @@ class EventDetailView(APIView):
         with transaction.atomic():
             serializer.save()
             event_steps.follow_event(event, event.title != title, event.starts_at != starts_at)
-            event_steps.sync_step_activity(event)
         return Response(serializer.data)
 
     def delete(self, request, pk):

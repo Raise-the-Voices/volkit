@@ -373,7 +373,8 @@ class EventAdmin(admin.ModelAdmin):
         # The admin's change view runs in one transaction, so the event and its
         # steps change together.
         super().save_model(request, obj, form, change)
-        event_steps.sync_step_activity(obj)
+        if "active" in form.changed_data:
+            event_steps.sync_step_activity(obj)
         event_steps.follow_event(obj, "title" in form.changed_data, "starts_at" in form.changed_data)
 
     def delete_model(self, request, obj):

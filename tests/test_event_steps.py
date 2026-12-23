@@ -282,6 +282,20 @@ def test_deleting_an_event_over_the_api_keeps_the_steps_off(client, editor, pers
     assert TaskClaim.objects.count() == 1
 
 
+@pytest.mark.django_db
+def test_changing_an_event_leaves_an_archived_step_archived(client, editor):
+    event = make()
+    event_steps.create_event_steps(event)
+    event.steps.filter(order=2).update(active=False)
+    client.force_login(editor)
+    answer = client.put(f"/api/events/{event.id}/", {
+        "title": "Moved", "starts_at": event.starts_at.isoformat(), "url": URL},
+        content_type="application/json", **EMBED)
+    assert answer.status_code == 200
+    assert list(event.steps.filter(active=False).values_list("order", flat=True)) == [2]
+    assert event.steps.get(order=1).title.endswith("Moved")
+
+
 # --- the admin ----------------------------------------------------------------
 
 @pytest.fixture
@@ -319,6 +333,21 @@ def test_deleting_an_event_in_the_admin_switches_its_steps_off(client, boss):
     client.post(f"/admin/dashboard/event/{event.id}/delete/", {"post": "yes"})
     assert not Event.objects.exists()
     assert Task.objects.filter(active=False, event__isnull=True).count() == 5
+
+
+@pytest.mark.django_db
+def test_changing_an_event_in_the_admin_leaves_an_archived_step_archived(client, boss):
+    event = make()
+    event_steps.create_event_steps(event)
+    event.steps.filter(order=2).update(active=False)
+    client.force_login(boss)
+    client.post(f"/admin/dashboard/event/{event.id}/change/", {
+        "title": "Moved", "starts_at_0": event.starts_at.date().isoformat(),
+        "starts_at_1": event.starts_at.time().strftime("%H:%M:%S"), "url": event.url,
+        "speaker": event.speaker, "fundraiser_url": event.fundraiser_url, "active": "on"})
+    event.refresh_from_db()
+    assert event.title == "Moved"
+    assert list(event.steps.filter(active=False).values_list("order", flat=True)) == [2]
 
 
 @pytest.mark.django_db

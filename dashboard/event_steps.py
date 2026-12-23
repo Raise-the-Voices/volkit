@@ -135,7 +135,9 @@ def closed(task):
 
 
 def sync_step_activity(event):
-    """The steps are offered only while the event is."""
+    """The steps are offered only while the event is. Call it when the event is
+    switched on or off, and only then: a step an editor archived stays archived
+    through any other change."""
     event.steps.exclude(active=event.active).update(active=event.active)
 
 
