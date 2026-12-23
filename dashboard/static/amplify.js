@@ -651,7 +651,7 @@
           host.reload();
         })
         .catch(function () {
-          host.say('The post was not deleted.', true);
+          host.notSaved('The post was not deleted.');
         });
     }
 

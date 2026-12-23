@@ -586,3 +586,29 @@ test('a save the server did not take says so in the form as well', async () => {
   await settle();
   assert.equal(slot.textContent, 'The event was not saved.');
 });
+
+test('a delete the server did not take says so in the form as well', async () => {
+  const { host, page } = await mount({ events: [], can_edit: true });
+  host.kit.request = () => Promise.reject(Object.assign(new Error('http 500'), { status: 500 }));
+  const form = page.document.createElement('form');
+  const slot = page.document.createElement('p');
+  slot.setAttribute('data-error', 'form');
+  form.appendChild(slot);
+  host.form = form;
+  host.editing = { id: 7 };
+  host.remove();
+  await settle();
+  assert.equal(slot.textContent, 'The event was not deleted.');
+});
+
+test('an event that was kept is not said to be deleted', async () => {
+  const { host } = await mount({ events: [], can_edit: true });
+  host.kit.request = () => Promise.resolve({ status: 200, data: { id: 7, archived: true } });
+  host.closeForm = () => {};
+  const said = [];
+  host.say = (text) => said.push(text);
+  host.editing = { id: 7 };
+  host.remove();
+  await settle();
+  assert.deepEqual(said, ['The event was taken off the board. What was finished stays on record.']);
+});

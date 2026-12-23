@@ -528,15 +528,17 @@
       if (!event || this.removing) return;
       this.removing = true;
       this.kit.request(this, 'DELETE', '/api/events/' + event.id + '/')
-        .then(function () {
+        .then(function (answer) {
           host.removing = false;
           host.closeForm();
-          host.say('The event was deleted.');
+          var archived = answer && answer.data && answer.data.archived;
+          host.say(archived ? 'The event was taken off the board. What was finished stays on record.'
+                            : 'The event was deleted.');
           host.reload();
         })
         .catch(function () {
           host.removing = false;
-          host.say('The event was not deleted.', true);
+          host.notSaved('The event was not deleted.');
         });
     }
 

@@ -43,7 +43,7 @@ another system owns is shown there and linked to by URL.
 | `dashboard/static/cases.js` | The "Cases that need a voice" element (`<volkit-cases>`) |
 | `dashboard/static/asks.js`, `dashboard/static/ask/schema.mjs` | The "Ask a company to help" element (`<volkit-company-ask>`), and the rules of its form (Zod) |
 | `dashboard/static/activity.js` | The "What happened" elements (`<volkit-news>`, `<volkit-my-activity>`): the groups, the times, and the merge with the other apps' components |
-| `dashboard/templates/dashboard/` | `base.html`, `landing.html`, `login.html`, `dashboard.html`, `next.html`, `cases.html`, `amplify.html`, `amplify_post.html`, `activity.html`, `activity_all.html`, `cards/` |
+| `dashboard/templates/dashboard/` | `base.html`, `landing.html`, `login.html`, `dashboard.html`, `next.html`, `cases.html`, `amplify.html`, `amplify_post.html`, `activity.html`, `activity_all.html`, `_pager.html` (the staff lists' pages), `cards/` |
 | `dashboard/templates/dashboard/_footer.html` | The page's footer: what the page is, and the places it goes to |
 | `dashboard/templates/403.html` | The page a refused person gets (`PermissionDenied`): the nav, the footer, one sentence that the page is for the team's editors, and "Back to the dashboard". Nothing of what the page holds. A staff page refuses by raising `PermissionDenied`; an `/api/` endpoint keeps its JSON |
 | `dashboards/home.json` | The cards of the home dashboard, in default order |
@@ -152,7 +152,8 @@ different things, both are wanted, and unsetting one does not unset the other.
   page), and whatever `attrs` the dashboard file adds. The grid is the one with parts, in
   `dashboard/static/embed/grid/` (see [The grid](docs/cards.md)).
 - A form's rules (`schema.mjs`) are fetched on the first save. A fetch that fails is said in the form,
-  forgotten, and tried again under an address of its own (`?retry=N`) on the next press.
+  forgotten, and tried again under an address of its own (`?retry=N`) on the next press. A form
+  in a dialog says what failed in its own `data-error="form"` line: the open dialog covers the card's.
 - Build the DOM with `textContent` and `document.createElement`, never `innerHTML`.
 - `kit.js` holds the shared kit: `getJSON`, `post`, `request`, `empty`, `changed`; `kit.empty(host, message)` draws the card's one quiet line.
 - Look and feel lives in `theme.css` as `--theme-*` variables, the one place the values are

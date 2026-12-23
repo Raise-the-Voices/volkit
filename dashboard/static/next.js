@@ -1202,7 +1202,7 @@
         })
         .catch(function () {
           host.removing = false;
-          host.say('The task was not taken off the board.', true);
+          host.notSaved('The task was not taken off the board.');
         });
     }
 
