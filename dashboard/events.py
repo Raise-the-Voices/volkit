@@ -8,6 +8,7 @@ The list is the events of today and after, soonest first. An event stays through
 its own day; one from an earlier day, or switched off, is not in it. A volunteer reads; an editor — the staff
 of this app — adds, changes and takes away."""
 
+from django.db import transaction
 from django.shortcuts import get_object_or_404
 from django.urls import path
 from django.utils import timezone
@@ -24,6 +25,10 @@ from .security import IsEditor
 # never more. The card shows five and opens the rest on request.
 DEFAULT_LIMIT = 20
 MAX_LIMIT = 20
+
+# What an editor reads when the start is already past. The form's rule
+# (static/events/schema.mjs) says the same words.
+PAST_START = "Pick a start in the future. Past events are not shown on the card."
 
 
 def limit_of(request):
@@ -53,6 +58,15 @@ class EventSerializer(serializers.ModelSerializer):
         model = Event
         fields = ["id", "title", "starts_at", "url", "speaker", "place", "fundraiser_url", "active"]
         read_only_fields = ["id", "active"]
+
+    def validate_starts_at(self, value):
+        """A new event, or a changed start, is not in the past: the card shows
+        only events to come, so such an event would vanish from it. A start left
+        as it is stays allowed, so an old row can still be saved."""
+        unchanged = self.instance is not None and value == self.instance.starts_at
+        if value < timezone.now() and not unchanged:
+            raise serializers.ValidationError(PAST_START)
+        return value
 
 
 def step_data(event, task, done):
@@ -144,15 +158,22 @@ class EventDetailView(APIView):
         return super().get_permissions()
 
     def get(self, request, pk):
-        return Response(EventSerializer(get_object_or_404(Event, pk=pk, active=True)).data)
+        # A volunteer reads the events the list holds, and no others. An editor
+        # reads any event, so a past or switched-off one can still be opened.
+        events = Event.objects.all() if request.user.is_staff else Event.objects.filter(
+            active=True, starts_at__gte=from_today())
+        return Response(EventSerializer(get_object_or_404(events, pk=pk)).data)
 
     def put(self, request, pk):
         event = get_object_or_404(Event, pk=pk)
         title, starts_at = event.title, event.starts_at
         serializer = EventSerializer(event, data=request.data)
         serializer.is_valid(raise_exception=True)
-        serializer.save()
-        event_steps.follow_event(event, event.title != title, event.starts_at != starts_at)
+        # The event and its steps change together, or not at all.
+        with transaction.atomic():
+            serializer.save()
+            event_steps.follow_event(event, event.title != title, event.starts_at != starts_at)
+            event_steps.sync_step_activity(event)
         return Response(serializer.data)
 
     def delete(self, request, pk):

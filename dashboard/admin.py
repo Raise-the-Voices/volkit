@@ -5,6 +5,7 @@ from django.contrib import admin, messages
 from django.contrib.auth import get_user_model
 from django.contrib.auth.admin import UserAdmin
 from django.core.exceptions import ValidationError
+from django.forms import BaseModelFormSet
 from django.http import HttpResponse
 from django.urls import reverse
 from django.utils import timezone
@@ -167,6 +168,33 @@ class DeadlineFilter(admin.SimpleListFilter):
         return queryset
 
 
+class TaskListForm(forms.ModelForm):
+    """One row of the task list, edited in place. The list shows no event, so
+    Django would skip the (event, order) rule for it; the event is kept in the
+    check, and a place another step of the event holds is a form error."""
+
+    def _get_validation_exclusions(self):
+        return super()._get_validation_exclusions() - {"event"}
+
+
+class TaskListFormSet(BaseModelFormSet):
+    """The rows of the task list. Two rows given the same place in one event
+    pass the check against the database one by one, so they are compared here."""
+
+    def clean(self):
+        super().clean()
+        seen = set()
+        for form in self.forms:
+            if not form.is_valid() or not form.has_changed():
+                continue
+            event_id, order = form.instance.event_id, form.cleaned_data.get("order")
+            if event_id is None:
+                continue
+            if (event_id, order) in seen:
+                raise ValidationError("Two steps of one event cannot take the same place.")
+            seen.add((event_id, order))
+
+
 @admin.register(Task)
 class TaskAdmin(KeptRecordMixin, admin.ModelAdmin):
     kept_message = ("A task that someone took is kept, so what they finished stays on record. "
@@ -177,6 +205,13 @@ class TaskAdmin(KeptRecordMixin, admin.ModelAdmin):
         return list(TaskClaim.objects.filter(task__in=objs).select_related("user", "task"))
 
     form = TaskForm
+
+    def get_changelist_form(self, request, **kwargs):
+        return super().get_changelist_form(request, form=TaskListForm, **kwargs)
+
+    def get_changelist_formset(self, request, **kwargs):
+        return super().get_changelist_formset(request, formset=TaskListFormSet, **kwargs)
+
     list_display = ("title", "team", "event", "certificate", "minutes", "capacity", "points", "due_on",
                     "good_first", "order", "active")
     list_editable = ("order", "active")
@@ -335,6 +370,8 @@ class EventAdmin(admin.ModelAdmin):
         self.message_user(request, f"{made} steps made.")
 
     def save_model(self, request, obj, form, change):
+        # The admin's change view runs in one transaction, so the event and its
+        # steps change together.
         super().save_model(request, obj, form, change)
         event_steps.sync_step_activity(obj)
         event_steps.follow_event(obj, "title" in form.changed_data, "starts_at" in form.changed_data)
