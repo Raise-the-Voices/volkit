@@ -127,8 +127,7 @@ class TaskSerializer(serializers.ModelSerializer):
         max_length=TAGS_MAX,
         required=False,
     )
-    minutes = serializers.IntegerField(min_value=MINUTES_MIN, max_value=MINUTES_MAX,
-                                       required=False, allow_null=True)
+    minutes = serializers.IntegerField(min_value=MINUTES_MIN, max_value=MINUTES_MAX, required=False)
     capacity = serializers.IntegerField(min_value=CAPACITY_MIN, max_value=CAPACITY_MAX, required=False)
     points = serializers.IntegerField(min_value=POINTS_MIN, max_value=POINTS_MAX, required=False)
     good_first = serializers.BooleanField(required=False)
