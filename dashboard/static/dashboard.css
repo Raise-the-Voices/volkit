@@ -311,6 +311,8 @@ volkit-do-this-next { display: grid; gap: var(--theme-space-8); }
 .next-chip-team { color: var(--theme-chip-team-ink); background: var(--theme-chip-team-bg); border-color: var(--theme-chip-team-bg); }
 .next-chip-time { color: var(--theme-chip-time-ink); background: var(--theme-chip-time-bg); border-color: var(--theme-chip-time-line); }
 .next-chip-certificate { color: var(--theme-chip-cert-ink); background: var(--theme-chip-cert-bg); border-color: var(--theme-chip-cert-line); }
+/* What a task earns stands out among the chips: the gold of a level. */
+.next-chip-points { color: var(--theme-level-gold-ink); background: var(--theme-level-gold-bg); border-color: var(--theme-level-gold-line); font-weight: var(--theme-weight-medium); }
 .next-chip-first { color: var(--theme-chip-team-ink); background: var(--theme-chip-team-bg); border-color: var(--theme-chip-team-line); font-weight: var(--theme-weight-medium); }
 .next-chip-tag { color: var(--theme-ink-2); background: var(--theme-chip-sand); border-color: var(--theme-chip-time-line); }
 /* The row of what a person can do with a task. The button and the link sit on
@@ -999,7 +1001,12 @@ a.act-title:hover { text-decoration: underline; }
 .task-release { color: var(--theme-accent-deep); }
 /* The quiet line under the row: what happened. */
 .task-status-line { min-height: 1em; margin: 0; font: var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
-.next-due, .task-due { font: var(--theme-weight-medium) var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
+/* A deadline is read before the chips are: the day in the ink, and the clock a case's row draws. */
+.next-due, .task-due { font: var(--theme-weight-bold) var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink); }
+.next-due { align-items: center; }
+.next-due-clock { flex: none; position: relative; width: var(--theme-shape-clock); height: var(--theme-shape-clock); border: var(--theme-hairline) solid currentColor; border-radius: 50%; margin-inline-end: calc(var(--theme-space-4) * -1); }
+.next-due-clock::before { content: ""; position: absolute; left: 50%; bottom: 50%; width: var(--theme-hairline); height: var(--theme-space-4); background: currentColor; }
+.next-due-clock::after { content: ""; position: absolute; left: 50%; top: 50%; width: var(--theme-space-4); height: var(--theme-hairline); background: currentColor; }
 .next-due { margin: 0; display: flex; gap: var(--theme-space-8); flex-wrap: wrap; }
 .task-due { display: inline-flex; gap: var(--theme-space-8); }
 .next-overdue, .task-overdue { font-weight: var(--theme-weight-bold); color: var(--theme-bad); }

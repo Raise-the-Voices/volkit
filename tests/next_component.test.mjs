@@ -1023,15 +1023,24 @@ test('a task with no date draws no deadline line', async () => {
 
 test('a task with a date says when it is due, in English, with no Overdue', async () => {
   const { host } = await mount({ answer: anAnswer([aTask({ due_on: '2027-01-14' })]) });
-  assert.equal(dueOf(host, 'local:7').children[0].textContent, 'Due 14 Jan 2027');
+  assert.equal(dueOf(host, 'local:7').querySelector('.next-due-day').textContent, 'Due 14 Jan 2027');
   assert.equal(host.querySelector('.next-overdue'), null);
+});
+
+test('the deadline has a drawn clock before the day, hidden from a screen reader', async () => {
+  const { host } = await mount({ answer: anAnswer([aTask({ due_on: '2027-01-14' })]) });
+  const due = dueOf(host, 'local:7');
+  assert.equal(due.children[0].className, 'next-due-clock');
+  assert.equal(due.children[0].getAttribute('aria-hidden'), 'true');
+  assert.equal(due.children[0].textContent, '');
+  assert.equal(due.children[1].className, 'next-due-day');
 });
 
 test('the day is not moved by a clock: the first and the last of the year', async () => {
   const first = await mount({ answer: anAnswer([aTask({ due_on: '2027-01-01' })]) });
-  assert.equal(dueOf(first.host, 'local:7').children[0].textContent, 'Due 1 Jan 2027');
+  assert.equal(dueOf(first.host, 'local:7').querySelector('.next-due-day').textContent, 'Due 1 Jan 2027');
   const last = await mount({ answer: anAnswer([aTask({ due_on: '2026-12-31' })]) });
-  assert.equal(dueOf(last.host, 'local:7').children[0].textContent, 'Due 31 Dec 2026');
+  assert.equal(dueOf(last.host, 'local:7').querySelector('.next-due-day').textContent, 'Due 31 Dec 2026');
 });
 
 test('an overdue task says Overdue beside the day, and can still be claimed', async () => {
@@ -1049,7 +1058,7 @@ test('finishing an overdue task drops the label, and undoing brings it back', as
   buttonNamed(host, 'I finished it').click();
   await settle();
   assert.equal(host.querySelector('.next-overdue'), null);
-  assert.equal(dueOf(host, 'local:7').children[0].textContent, 'Due 1 Dec 2026');
+  assert.equal(dueOf(host, 'local:7').querySelector('.next-due-day').textContent, 'Due 1 Dec 2026');
   buttonNamed(host, 'undo done').click();
   await settle();
   assert.ok(host.querySelector('.next-overdue'));

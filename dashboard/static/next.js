@@ -505,7 +505,13 @@
       if (!isBoard && dueLabel(task.due_on)) {
         var due = document.createElement('p');
         due.className = 'next-due';
+        // The clock is drawn, as on a case's row: not a character, not a picture.
+        var clock = document.createElement('span');
+        clock.className = 'next-due-clock';
+        clock.setAttribute('aria-hidden', 'true');
+        due.appendChild(clock);
         var when = document.createElement('span');
+        when.className = 'next-due-day';
         when.textContent = dueLabel(task.due_on);
         due.appendChild(when);
         if (task.overdue) {
