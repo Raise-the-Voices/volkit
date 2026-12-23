@@ -1298,7 +1298,8 @@ test('the Read more count counts these rows with the others', async () => {
       board_tasks: [aBoardTask({ claim: null, points: 1 }), unlistedRow(), unlistedRow({ id: 'board:sudan:task:10', claim: { id: 45, holder: 'Ann', mine: true, done: false } })],
     }),
   });
-  const more = buttonNamed(host, 'Read more (2 more)');
+  // Both rows are the reader's own, so both are on show; one board row waits.
+  const more = buttonNamed(host, 'Read more (1 more)');
   assert.ok(more, 'the count does not match the rows held back: ' + host.querySelectorAll('button').map((b) => b.textContent).join(' / '));
   more.click();
   assert.equal(rows(host).length, 4);
@@ -1455,4 +1456,82 @@ test('letting a task go takes the limit`s note off the other rows', async () => 
   buttonNamed(rowOf(host, 'local:1'), 'release it').click();
   await settle();
   assert.equal(rowOf(host, 'local:2').querySelector('.next-note'), null);
+});
+
+// --- a task the reader holds is never behind "Read more" ---------------------
+
+function behindReadMore(row) {
+  return row.parentNode.parentNode.className.includes('vk-list-rest');
+}
+
+const yours = { claimed: true, claimed_by: { name: 'Ann', is_you: true } };
+
+test('a task I hold is on show, wherever it is in the list', async () => {
+  const { host } = await mount({ answer: anAnswer([
+    aTask({ id: 'local:1', title: 'One' }), aTask({ id: 'local:2', title: 'Two' }),
+    aTask(Object.assign({ id: 'local:3', title: 'Mine' }, yours)),
+  ]) });
+  assert.equal(behindReadMore(rowOf(host, 'local:3')), false, 'my task is behind Read more');
+  assert.equal(rows(host)[0].getAttribute('data-task'), 'local:3', 'my task is not the first row');
+  assert.equal(behindReadMore(rowOf(host, 'local:1')), true);
+  assert.ok(buttonNamed(host, 'Read more (2 more)'), 'the count is not the rows held back');
+});
+
+test('every task I hold is on show, and the count is only the hidden ones', async () => {
+  const { host } = await mount({ answer: anAnswer([
+    aTask({ id: 'local:1' }),
+    aTask(Object.assign({ id: 'local:2' }, yours)),
+    aTask({ id: 'local:3' }),
+    aTask(Object.assign({ id: 'local:4' }, yours)),
+  ], { board_tasks: [
+    aBoardTask({ id: 'board:s:task:1', claim: null }),
+    aBoardTask({ id: 'board:s:task:2', claim: { id: 5, holder: 'Ann', mine: true, done: false } }),
+  ] }) });
+  for (const id of ['local:2', 'local:4', 'board:s:task:2']) {
+    assert.equal(behindReadMore(rowOf(host, id)), false, id + ' is behind Read more');
+  }
+  let hidden = 0;
+  for (const rest of host.querySelectorAll('.vk-list-rest')) hidden += rest.querySelectorAll('.next-item').length;
+  assert.equal(hidden, 3);
+  assert.ok(buttonNamed(host, 'Read more (3 more)'));
+});
+
+test('a task I finished, or one somebody else holds, is folded like any other', async () => {
+  const { host } = await mount({ answer: anAnswer([
+    aTask({ id: 'local:1' }),
+    aTask({ id: 'local:2', claimed_by: { name: 'Sam', is_you: false } }),
+    aTask(Object.assign({ id: 'local:3', completed: true, completed_by: { name: 'Ann', is_you: true } }, yours)),
+  ], { board_tasks: [
+    aBoardTask({ id: 'board:s:task:1', claim: null }),
+    aBoardTask({ id: 'board:s:task:2', claim: { id: null, holder: 'Sam', mine: false, done: false } }),
+  ] }) });
+  for (const id of ['local:2', 'local:3', 'board:s:task:2']) {
+    assert.equal(behindReadMore(rowOf(host, id)), true, id + ' is on show');
+  }
+  assert.ok(buttonNamed(host, 'Read more (3 more)'));
+});
+
+test('a task taken from behind Read more stays on show when the list is closed', async () => {
+  const { host } = await mount({
+    answer: anAnswer([aTask({ id: 'local:1' }), aTask({ id: 'local:2' }), aTask({ id: 'local:3' })]),
+  });
+  buttonNamed(host, 'Read more (2 more)').click();
+  buttonNamed(rowOf(host, 'local:3'), 'Claim this task').click();
+  await settle();
+  assert.equal(behindReadMore(rowOf(host, 'local:3')), false);
+  buttonNamed(host, 'Show fewer').click();
+  assert.ok(buttonNamed(host, 'Read more (2 more)'), 'the count is not the rows held back');
+  // Let go, it is one of the others again.
+  buttonNamed(rowOf(host, 'local:3'), 'release it').click();
+  await settle();
+  assert.equal(behindReadMore(rowOf(host, 'local:3')), true);
+  assert.equal(behindReadMore(rowOf(host, 'local:1')), false);
+});
+
+test('someone who holds nothing sees the list as it was: the first of each group', async () => {
+  const { host } = await mount({ answer: anAnswer(
+    [aTask({ id: 'local:1' }), aTask({ id: 'local:2' })],
+    { board_tasks: [aBoardTask({ id: 'board:s:task:1', claim: null }), aBoardTask({ id: 'board:s:task:2', claim: null })] }) });
+  assert.deepEqual(rows(host).map((r) => r.getAttribute('data-task') + ':' + behindReadMore(r)),
+    ['board:s:task:1:false', 'board:s:task:2:true', 'local:1:false', 'local:2:true']);
 });

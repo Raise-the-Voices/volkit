@@ -199,6 +199,29 @@ def test_the_listed_rows_keep_their_order_behind_the_claim_rows(client, person):
     assert [r["id"] for r in got] == ["board:sudan:task:99", "board:sudan:task:7", "board:sudan:task:8"]
 
 
+def test_a_listed_row_the_reader_holds_comes_before_the_other_listed_ones(client, person, other):
+    BoardClaim.objects.create(user=person, item="board:sudan:task:8", title="t")
+    BoardClaim.objects.create(user=person, item="board:sudan:task:99", title="t")
+    board = [listed(ref=7, id=7, modified_date="2026-05-18T00:00:00Z"), listed(ref=9, id=9, modified_date="2026-05-17T23:00:00Z"),
+             listed(ref=8, id=8)]
+    # Somebody who holds nothing reads the board's own order.
+    client.force_login(other)
+    assert [r["id"] for r in rows(client, board)] == [
+        "board:sudan:task:7", "board:sudan:task:9", "board:sudan:task:8"]
+    # The holder: the claim the board no longer lists, the listed one they hold, then the rest in order.
+    client.force_login(person)
+    assert [r["id"] for r in rows(client, board)] == [
+        "board:sudan:task:99", "board:sudan:task:8", "board:sudan:task:7", "board:sudan:task:9"]
+
+
+def test_a_listed_row_the_reader_finished_keeps_its_place(client, person):
+    BoardClaim.objects.create(user=person, item="board:sudan:task:8", title="t",
+                              done_at=timezone.now(), points=1)
+    client.force_login(person)
+    got = rows(client, [listed(ref=7, id=7, modified_date="2026-05-18T00:00:00Z"), listed(ref=8, id=8)])
+    assert [r["id"] for r in got] == ["board:sudan:task:7", "board:sudan:task:8"]
+
+
 def test_nobody_else_s_claim_gets_a_row(client, person, other):
     BoardClaim.objects.create(user=other, item=ITEM, title="t")
     client.force_login(person)

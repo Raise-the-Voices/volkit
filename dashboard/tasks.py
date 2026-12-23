@@ -343,6 +343,11 @@ def board_claims_of(rows, viewer=None):
     return by_item, unlisted
 
 
+def holds(claim, viewer):
+    """Whether this claim on a board item is the viewer's own and not finished."""
+    return claim is not None and claim.user_id == viewer.id and claim.done_at is None
+
+
 def unlisted_row(claim):
     """A board row made from a claim, for an item the board no longer lists as open.
 
@@ -409,13 +414,18 @@ class TaskListView(APIView):
         # A past event's step stays only for the people who took it.
         tasks = [t for t in tasks
                  if not closed(t) or any(c.user_id == request.user.id for c in holders.get(t.id, []))]
-        # What is next stays on top: the open tasks first, the done ones after,
-        # each part in the model's own order. A task is done for the reader the
-        # way the row says: the holder's finish, or their own for a group task.
+        # What is next stays on top: the tasks the reader holds and has not
+        # finished first (their own work is never behind the others'), then the
+        # other open tasks, the done ones after, each part in the model's own
+        # order. A task is done for the reader the way the row says: the holder's
+        # finish, or their own for a group task; held is the reader's own claim.
         # This is the one place that decides the order; the browser keeps the
         # order it is given.
-        finished = {t.id: standing(t, holders.get(t.id, []), request.user)["completed"] for t in tasks}
-        tasks = ([t for t in tasks if not finished[t.id]]
+        stands = {t.id: standing(t, holders.get(t.id, []), request.user) for t in tasks}
+        finished = {t.id: stands[t.id]["completed"] for t in tasks}
+        held = {t.id: stands[t.id]["claimed"] and not finished[t.id] for t in tasks}
+        tasks = ([t for t in tasks if held[t.id]]
+                 + [t for t in tasks if not held[t.id] and not finished[t.id]]
                  + [t for t in tasks if finished[t.id]])
         local = TaskSerializer(tasks, many=True, context={
             "request": request,
@@ -428,6 +438,10 @@ class TaskListView(APIView):
         on = board_is_on()
         claims, unlisted = board_claims_of(rows, request.user) if on else ({}, [])
         extra = [row for row in map(unlisted_row, unlisted) if row is not None]
+        # The listed items the reader holds and has not finished come next, in the
+        # board's order, then the rest as the board gave them.
+        rows = ([r for r in rows if holds(claims.get(item_id(r)), request.user)]
+                + [r for r in rows if not holds(claims.get(item_id(r)), request.user)])
         board = BoardTaskSerializer(extra + rows, many=True, context={
             "viewer": request.user,
             "board_claims": {**claims, **{c.item: c for c in unlisted}},

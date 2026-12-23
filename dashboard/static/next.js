@@ -252,7 +252,7 @@
       }
       // The task that was just saved is on top of the list. If it is not among
       // the ones on show, the list opens: it is there to be read.
-      if (this.fresh && !this.tasks.slice(0, VISIBLE).some(function (task) { return task.id === host.fresh; })) {
+      if (this.fresh && !this.split(this.tasks, false).shown.some(function (task) { return task.id === host.fresh; })) {
         this.expanded = true;
       }
       var parts = [];
@@ -274,23 +274,37 @@
     // How many tasks are waiting behind the ones on show.
     //
     // It is the count of the tasks that are hidden, and it is counted from the
-    // groups themselves: each group shows VISIBLE of its tasks and keeps the
-    // rest back. So the number is the tasks of every group less the ones on
-    // show. A group that shows all of its tasks adds nothing.
+    // groups themselves: each group keeps some of its tasks back (split), and
+    // the number is those. A group that shows all of its tasks adds nothing.
     waitingCount() {
-      var groups = [];
-      if (this.boardTasks.length) groups.push(this.boardTasks);
-      if (this.tasks.length) groups.push(this.tasks);
-      var waiting = 0;
-      for (var i = 0; i < groups.length; i++) {
-        waiting += Math.max(0, groups[i].length - VISIBLE);
+      return this.split(this.boardTasks, true).rest.length + this.split(this.tasks, false).rest.length;
+    }
+
+    // Whether the reader holds this task and has not finished it: their own
+    // claim, never somebody else's.
+    holds(task, isBoard) {
+      return isBoard ? !!(task.claim && task.claim.mine && !task.claim.done)
+        : !!(task.claimed && !task.completed);
+    }
+
+    // A group's tasks in two parts: the ones on show, and the rest behind
+    // "Read more". A task the reader holds and has not finished is always on
+    // show, however many there are: it is their own work, and it is never
+    // folded away. A group where they hold nothing shows its first VISIBLE.
+    // Each part keeps the order the server gave.
+    split(tasks, isBoard) {
+      var host = this;
+      var held = tasks.filter(function (task) { return host.holds(task, isBoard); });
+      if (held.length >= VISIBLE) {
+        return { shown: held, rest: tasks.filter(function (task) { return !host.holds(task, isBoard); }) };
       }
-      return waiting;
+      return { shown: tasks.slice(0, VISIBLE), rest: tasks.slice(VISIBLE) };
     }
 
     // One group of tasks under a heading of its own.
     //
-    // Each group shows one task to begin with, and the rest is one click away.
+    // Each group shows one task to begin with (and every task the reader holds),
+    // and the rest is one click away.
     // The board's task is a fact, read here and acted on there; this app's own
     // task is claimed here.
     group(label, tasks, isBoard) {
@@ -307,17 +321,18 @@
       var shown = document.createElement('div');
       shown.className = 'vk-list-rows';
       shown.setAttribute('role', 'list');
-      tasks.slice(0, VISIBLE).forEach(function (task) {
+      var parts = this.split(tasks, isBoard);
+      parts.shown.forEach(function (task) {
         shown.appendChild(host.item(task, isBoard));
       });
       list.appendChild(shown);
-      if (tasks.length > VISIBLE) {
+      if (parts.rest.length) {
         var rest = document.createElement('div');
         rest.className = 'vk-list-rest';
         var restRows = document.createElement('div');
         restRows.className = 'vk-list-rows';
         restRows.setAttribute('role', 'list');
-        tasks.slice(VISIBLE).forEach(function (task) { restRows.appendChild(host.item(task, isBoard)); });
+        parts.rest.forEach(function (task) { restRows.appendChild(host.item(task, isBoard)); });
         rest.appendChild(restRows);
         if (this.expanded) rest.classList.add('vk-list-open');
         list.appendChild(rest);

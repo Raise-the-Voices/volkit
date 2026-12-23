@@ -199,11 +199,12 @@ and draws nothing, but asks for one the next time it is saved. Claiming, finishi
 letting go do not need a date. A task past its day is only labelled: it shows "Due 14 Jan 2027"
 and "Overdue", and stays on the list, open and claimable, in the same order. Overdue means past
 its day and not finished by the reader (with one place, not finished by anyone); the server works
-it out. The holder can take back a done they marked by mistake. Open tasks come first, done ones after. The newest
+it out. The holder can take back a done they marked by mistake. Open tasks come first, done ones after, and among the open ones the tasks the reader holds and has not finished are first. The newest
 task is first, unless the editor has given an order.
 
 The list shows one task to begin with, so a long list does not stretch the page down.
-"Read more (N more)" opens the rest and "Show fewer" closes it again.
+"Read more (N more)" opens the rest and "Show fewer" closes it again. A task the reader holds
+and has not finished is always on show, never behind the button, in both lists.
 
 The card brings its own section (`"section": "dashboard/next.html"` in the dashboard file),
 so it can have a heading of its own and the editor's button in the same row.

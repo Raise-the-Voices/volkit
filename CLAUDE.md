@@ -304,7 +304,7 @@ they finished it (see "Board claims" below). `dashboard/board.py` is the read:
   holder only) and `points`. A person's finished claims show in `/api/activity/mine/` as
   "Finished a board task".
 - The board lists open items only, so an item the holder closed leaves the list. The viewer's own
-  unfinished claims whose item is not in the list still get a row (before the listed ones, so it is never behind "Read more"): id =
+  unfinished claims whose item is not in the list still get a row (before the listed ones; the listed rows they hold unfinished come next): id =
   the claim's item, title = the title kept, `claim` as for a held row, `points` the rule's value,
   `not_listed: true`; project and kind are read from the id, nothing from the board. Never another
   person's claim, never a finished one. The row says the board no longer lists it as open and that
@@ -333,6 +333,14 @@ done: with one place everyone sees "Done by <name>", the
 server refuses to let it go (409), the holder can undo a done they marked by mistake (the task stays theirs and is open again), and the list puts the open tasks first and the done ones
 after, each in the model's order. Each list shows one task to begin with, so a long list does not
 stretch the page, and "Read more (N more)" opens the rest of both.
+
+**A task the reader holds comes first, and is never folded away.** In both lists the server
+(`TaskListView`) puts the reader's own unfinished claims first, in the order they had, then the
+rest as before; for a task of several places that is the reader's own claim, nobody else's. A
+person who holds nothing gets the order unchanged. In `next.js` (`split`) every row the reader
+holds unfinished is on show while the list is closed, however many there are; a group where
+they hold nothing shows its first row. The button counts the rows behind it, so it is the tasks
+less the ones on show.
 
 A task has a deadline (`Task.due_on`): required whenever a task is written or changed (the
 form, the API, the admin form), never in the past on a new or changed date, by the server's own

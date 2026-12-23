@@ -474,6 +474,35 @@ def test_a_task_taken_and_not_done_keeps_its_place(client, person):
     assert ids(client) == ["a", "b", "c"]
 
 
+def test_a_task_the_reader_holds_comes_first(client, person, other):
+    a, b, c, d = make_tasks("a", "b", "c", "d")
+    client.force_login(person)
+    for task in (d, b):
+        client.post(LIST + f"{task.id}/claim/", {}, content_type="application/json", **EMBED)
+    # Their own two first, in the model's order, then the others as they were.
+    assert ids(client) == ["b", "d", "a", "c"]
+    # Nobody else's list moves: a task somebody holds keeps its place for them.
+    client.force_login(other)
+    assert ids(client) == ["a", "b", "c", "d"]
+
+
+def test_a_held_task_that_is_finished_goes_with_the_done_ones(client, person):
+    a, b, c = make_tasks("a", "b", "c")
+    finish(client, person, b)
+    client.post(LIST + f"{c.id}/claim/", {}, content_type="application/json", **EMBED)
+    assert ids(client) == ["c", "a", "b"]
+
+
+def test_a_place_of_a_group_task_is_held_only_by_the_reader_who_took_it(client, person, other):
+    a, b = make_tasks("a", "b")
+    Task.objects.filter(pk=b.pk).update(capacity=5)
+    client.force_login(other)
+    client.post(LIST + f"{b.id}/claim/", {}, content_type="application/json", **EMBED)
+    assert ids(client) == ["b", "a"]
+    client.force_login(person)
+    assert ids(client) == ["a", "b"]
+
+
 def test_with_no_done_task_the_order_is_the_models(client, person):
     make_tasks("a", "b", "c")
     client.force_login(person)
@@ -1152,7 +1181,8 @@ def test_the_list_shows_one_of_each_kind_to_begin_with():
     assert cap == 1, "the list shows %d tasks of each kind to begin with" % cap
     assert "From the task board" in js, "the board's tasks have no list of their own"
     assert "Added here" in js, "this app's own tasks have no list of their own"
-    assert "tasks.length > VISIBLE" in js, "the button shows even with nothing to open"
+    # The rest is drawn, and counted, only when a group holds something back.
+    assert "if (parts.rest.length)" in js, "the button shows even with nothing to open"
     assert "Read more (" in js, "the button does not say how many are waiting"
 
 
