@@ -5,6 +5,10 @@
 // seen it (`/api/me/tour/`), so a second device or a second visit does not
 // open it again. Finishing it and skipping it both count as seen.
 //
+// The walk that opens by itself is the short one: the cards a new volunteer
+// uses first (the tasks, the certificates, the cases). The button walks the
+// whole page.
+//
 // The walk ends where the work starts: with "Do this next" on the page, the
 // last step's button is "Take your first task", and it leaves the person at
 // that card. Without that card it is "Done", and the page is left as it was.
@@ -38,15 +42,16 @@
   // The card the walk ends at: where a volunteer takes a task.
   var FIRST_TASK = 'do-this-next';
 
-  // The walk, in the order a person reads the page.
+  // The walk, in the order a person reads the page. `first` marks the cards a
+  // new volunteer uses first: the walk that opens by itself holds only those.
   var STEPS = [
     { card: 'getting-started', title: 'Start here',
       body: 'The short list of first steps. Tick them off as you go. When it is finished you are set up as a volunteer.' },
-    { card: 'do-this-next', title: 'Do this next',
+    { card: 'do-this-next', title: 'Do this next', first: true,
       body: 'The work waiting for you: tasks from the task board and tasks added here. Take one, finish it, and it counts toward your points. When there is a limit on how many you can take in a day, the card says so.' },
-    { card: 'certificates', title: 'Your certificates',
+    { card: 'certificates', title: 'Your certificates', first: true,
       body: 'What you have earned and how far you are from the next level. Ask for a certificate here when you reach it.' },
-    { card: 'cases', title: 'Cases that need a voice',
+    { card: 'cases', title: 'Cases that need a voice', first: true,
       body: 'Cases waiting for a report. Search for news about one and tell the team what you find.' },
     { card: 'team', title: 'Your team',
       body: 'The people you work with, and who to ask when you are stuck.' },
@@ -132,11 +137,16 @@
 
   // The steps whose cards are on the page now, with something in them. It is
   // asked once, when the walk starts: the cards have answered by then.
-  function plan() {
-    return STEPS.filter(function (step) {
+  function plan(short) {
+    var there = STEPS.filter(function (step) {
       var card = cardOf(step.card);
       return shown(card) && !bare(card);
     });
+    if (!short) return there;
+    // The short walk: the first cards only. With none of them on the page the
+    // whole walk is better than no walk.
+    var first = there.filter(function (step) { return step.first; });
+    return first.length ? first : there;
   }
 
   // Has the reader asked for less motion? Then nothing glides.
@@ -185,11 +195,12 @@
       });
     }
 
-    // Open the walk. `welcome` opens with a question first, for the first visit;
-    // the button goes straight to the first card.
+    // Open the walk. `welcome` opens with a question first, for the first visit,
+    // and walks the short way; the button goes straight to the first card and
+    // walks the whole page.
     start(welcome) {
       if (this.panel) return;
-      this.steps = plan();
+      this.steps = plan(!!welcome);
       if (!this.steps.length) return;
       this.keys = this.keys || this.onKey.bind(this);
       document.addEventListener('keydown', this.keys);
@@ -220,7 +231,7 @@
       if (index < 0) {
         count.textContent = 'Welcome';
         title.textContent = 'Take a quick tour?';
-        body.textContent = 'It takes a minute and shows what each part of this page is for. You can open it again any time with "Take the tour".';
+        body.textContent = 'It takes a minute and shows the parts of this page you will use first. "Take the tour" walks the whole page, any time.';
         focus = button('Start the tour', 'btn tour-next', function () { host.show(0); });
         add(row, [button('Not now', 'btn team-quiet tour-skip', function () { host.finish(); }), focus]);
       } else {

@@ -903,7 +903,9 @@ page's heading row, and a panel fixed at the foot of the page that walks the car
 of 6", Back, Next, Skip). It opens by itself once; `OnboardingState.tour_seen_at` (`GET`/`POST
 /api/me/tour/`, no body, the first time is kept) says whether the person has seen it, so it does not
 come back on another visit or device. Finishing, skipping and "Not now" all count as seen; the button
-always opens it. A step names a card by its `data-card` id, and a card that is hidden or not on the page
+always opens it. The walk that opens by itself is the short one: only the steps marked `first` in
+`tour.js` (the tasks, the certificates, the cases), and the welcome says so; the button walks the whole
+page. With none of those cards on the page the first walk is the whole one. A step names a card by its `data-card` id, and a card that is hidden or not on the page
 is left out of the walk and the count. So is a card with nothing to show: one whose components on show
 each hold only the kit's quiet line (one `<p class="<prefix>-empty">`, what `kit.empty` leaves). That is
 asked once, when the walk starts; a card that is still coming (busy, or holding its placeholder) is kept.

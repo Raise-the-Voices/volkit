@@ -251,3 +251,41 @@ test('the tour calls the control what the grid calls it', () => {
   const name = /var ONE = '([^']+)'/.exec(SOURCE)[1];
   assert.ok(toolbar.includes("button('" + name + "'"), name);
 });
+
+test('the walk that opens by itself holds only the first cards', async () => {
+  const cards = ['getting-started', 'do-this-next', 'certificates', 'cases', 'team', 'ask'];
+  const { host, body } = await mount({ seen: false, cards });
+  host.start(true);
+  body.children[0].querySelector('.tour-next').click();
+  assert.match(text(body.children[0]), /Step 1 of 3/);
+  assert.match(text(body.children[0]), /Do this next/);
+  body.children[0].querySelector('.tour-next').click();
+  assert.match(text(body.children[0]), /Your certificates/);
+  body.children[0].querySelector('.tour-next').click();
+  assert.match(text(body.children[0]), /Step 3 of 3/);
+  assert.match(text(body.children[0]), /Cases that need a voice/);
+  assert.equal(text(body.children[0].querySelector('.tour-next')), 'Take your first task');
+});
+
+test('the button still walks the whole page', async () => {
+  const cards = ['getting-started', 'do-this-next', 'certificates', 'cases', 'team', 'ask'];
+  const { host, body } = await mount({ seen: true, cards });
+  host.children[0].click();
+  assert.match(text(body.children[0]), /Step 1 of 6/);
+  assert.match(text(body.children[0]), /Start here/);
+});
+
+test('with none of the first cards on the page, the first walk is the whole one', async () => {
+  const { host, body } = await mount({ seen: false, cards: ['getting-started', 'team'] });
+  host.start(true);
+  body.children[0].querySelector('.tour-next').click();
+  assert.match(text(body.children[0]), /Step 1 of 2/);
+  assert.match(text(body.children[0]), /Start here/);
+});
+
+test('the welcome says the first walk is the short one', async () => {
+  const { host, body } = await mount({ seen: false, cards: ['do-this-next'] });
+  host.start(true);
+  assert.match(text(body.children[0]), /the parts of this page you will use first/);
+  assert.match(text(body.children[0]), /"Take the tour" walks the whole page/);
+});
