@@ -303,17 +303,31 @@
     // One line for each level that is not locked, in the order the server gave them:
     // a button to ask for a level that is ready, "Asked for" while the team has it, and
     // a link to the certificate once it is issued. A locked level has no line: the meter
-    // already says how far the next one is. With no line to show, nothing.
+    // already says how far the next one is. The one locked level that has a line is one
+    // the person asked for whose points went back down (`asked`): the ask is kept, and
+    // the line says what it waits for. With no line to show, nothing.
     levelLines(one, li, levels) {
       var host = this;
       var list = document.createElement('ul');
       list.className = 'cert-levels';
       levels.forEach(function (entry) {
-        if (entry.state !== 'ready' && entry.state !== 'requested' && entry.state !== 'issued') return;
+        var held = entry.state === 'locked' && entry.asked === true;
+        if (entry.state !== 'ready' && entry.state !== 'requested' && entry.state !== 'issued' && !held) return;
         var item = document.createElement('li');
         item.className = 'cert-levels-item';
         item.setAttribute('data-level', entry.level);
-        if (entry.state === 'ready') {
+        if (held) {
+          var kept = document.createElement('span');
+          kept.className = 'cert-levels-label';
+          kept.textContent = entry.level_label + ': ';
+          var why = document.createElement('span');
+          why.className = 'cert-status';
+          var need = Number(entry.points);
+          why.textContent = 'Asked for. It needs ' + need + (need === 1 ? ' point' : ' points')
+            + ' again before the team can issue it.';
+          item.appendChild(kept);
+          item.appendChild(why);
+        } else if (entry.state === 'ready') {
           item.appendChild(host.requestControl(one, li, entry.level, entry.level_label, entry.rejected));
         } else if (entry.state === 'requested') {
           var waiting = document.createElement('span');

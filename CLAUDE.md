@@ -505,7 +505,8 @@ tasks. Issue is unchanged, per request. The row adds `level`, `level_label`, `ne
 `issued`, else `in_progress`; `issued_at` and `link` are the highest issued level's. `progress` and `target` are
 points, counted toward `next_level`: the first level above the highest one held, never one below it. The note of a
 `ready` row names every level that can be asked for ("You can ask for Silver and Gold now."). The card has a line for each level that is not locked (its own button, "Asked for", or a link) and the
-counter to the next; it writes the level's name as text; its
+counter to the next; a locked level the person asked for (`asked` on the entry: the points went back down) keeps a
+line too, "Asked for. It needs N points again before the team can issue it.", so an ask never vanishes unsaid; it writes the level's name as text; its
 colours are `--theme-level-*`. There is one certificate, Case Advocate, and it has the levels: migration 0030 starts its row at Silver 2, Gold 3, Platinum 5, only when the row has no levels, and the admin changes the three numbers whenever they like. The badge beside the name is the highest level the team has *issued*, and nothing before.
 
 Staff also get a card in the sidebar under Getting started: "N certificate requests waiting"

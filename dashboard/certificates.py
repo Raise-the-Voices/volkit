@@ -178,6 +178,10 @@ def _level_certificate(certificate, total, asked):
             entry["link"] = asked[name].link
         elif name in asked and asked[name].rejected_at:
             entry["rejected"] = {"reason": asked[name].reject_reason}
+        elif entry["state"] == "locked" and name in asked:
+            # An open ask whose points went back down: the ask is kept, and the card says
+            # so, or the person sees their request vanish with no word of why.
+            entry["asked"] = True
         levels.append(entry)
     unlocked = [e["level"] for e in levels if total >= e["points"] or e["state"] == "issued"]
     level = unlocked[-1] if unlocked else None
