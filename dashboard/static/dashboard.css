@@ -351,7 +351,7 @@ volkit-do-this-next { display: grid; gap: var(--theme-space-8); }
 /* Alone in its row, the link has nothing above it to keep apart from: the
    card's own gap is the room, as it is above a task's first button. */
 .next-actions > .next-board-link:only-child { margin-top: 0; }
-/* "Mark as done": quiet, like the card's other buttons, so it does not
+/* "I finished it": quiet, like the card's other buttons, so it does not
    compete with the claim the volunteer came here for. */
 .next-done { color: var(--theme-accent-deep); background: transparent; border-color: var(--theme-border-strong); }
 .next-done:hover { background: var(--theme-neutral-soft); border-color: var(--theme-accent); }

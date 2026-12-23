@@ -616,13 +616,13 @@
         row.appendChild(done);
         if (!task.completed) {
           // A task that is done stays done: only an open one can be let go.
-          var release = quietButton('release it', function () { host.release(task); });
+          var release = quietButton('Let it go', function () { host.release(task); });
           release.classList.add('next-release');
           row.appendChild(release);
           var finish = document.createElement('button');
           finish.type = 'button';
           finish.className = 'btn next-done';
-          finish.textContent = 'Mark as done';
+          finish.textContent = 'I finished it';
           finish.addEventListener('click', function () { host.complete(task); });
           row.appendChild(finish);
         } else {

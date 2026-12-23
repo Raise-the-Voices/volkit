@@ -81,7 +81,7 @@ def test_an_editor_adds_a_task_and_a_volunteer_finishes_it(open_as):
 
     volunteer = open_as("v")
     volunteer.get_by_role("button", name="Claim this task").click()
-    volunteer.get_by_role("button", name="Mark as done").click()
+    volunteer.get_by_role("button", name="I finished it").click()
     expect(volunteer.locator("volkit-do-this-next")).to_contain_text("The task is done.")
     assert Task.objects.get().claims.get().completed_at
 
@@ -230,8 +230,8 @@ def test_the_keyboard_stays_on_the_row_after_an_action(open_as):
     page = open_as("v")
     row = page.locator("volkit-do-this-next .next-item")
     row.get_by_role("button", name="Claim this task").press("Enter")
-    expect(row.get_by_role("button", name="release it")).to_be_focused()
-    row.get_by_role("button", name="Mark as done").press("Enter")
+    expect(row.get_by_role("button", name="Let it go")).to_be_focused()
+    row.get_by_role("button", name="I finished it").press("Enter")
     expect(row.get_by_role("button", name="undo done")).to_be_focused()
 
 

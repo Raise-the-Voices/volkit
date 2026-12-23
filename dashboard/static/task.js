@@ -186,7 +186,7 @@
           var done = document.createElement('button');
           done.type = 'button';
           done.className = 'btn next-done';
-          done.textContent = 'Mark as done';
+          done.textContent = 'I finished it';
           done.addEventListener('click', function () { host.complete(); });
           this.row.appendChild(done);
         } else {
@@ -201,7 +201,7 @@
         }
         if (!this.completed) {
           // A task that is done stays done: only an open one can be let go.
-          var release = quietButton('release it', function () { host.release(); });
+          var release = quietButton('Let it go', function () { host.release(); });
           release.classList.add('task-release');
           this.row.appendChild(release);
         }

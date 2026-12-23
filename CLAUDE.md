@@ -397,7 +397,9 @@ it earns — and the actions are the volunteer's own: claim it, let it go, or ma
 "Full" when no place is left. With a deadline it says "Due 14 Jan 2027" and, beside it, "Overdue"
 when the server says the task is past its day and the reader has not finished it. A task with
 no date says nothing of one.
-`dashboard/static/task.js` is the row of buttons under them.
+`dashboard/static/task.js` is the row of buttons under them. An act has one name: the buttons are
+"Claim this task", "I finished it", "Let it go" and "undo done", words the list in "Do this next"
+writes too, and a test holds the page's words to `next.js`.
 
 The description keeps its lines, as it does in the list (one rule in `dashboard.css` for both):
 a line break and a blank line are shown as written. It is text and stays text: no markup is

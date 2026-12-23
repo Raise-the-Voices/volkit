@@ -293,13 +293,13 @@ test('a task held by somebody with no name says another volunteer', async () => 
 
 test('the holder of a task can mark it as done', async () => {
   const { host } = await mount({ answer: anAnswer([aTask({ claimed: true })]) });
-  const done = buttonNamed(host, 'Mark as done');
+  const done = buttonNamed(host, 'I finished it');
   assert.ok(done, 'there is no done button');
 });
 
 test('marking the task as done asks the server', async () => {
   const { host, kit } = await mount({ answer: anAnswer([aTask({ claimed: true })]) });
-  buttonNamed(host, 'Mark as done').click();
+  buttonNamed(host, 'I finished it').click();
   await settle();
   assert.equal(kit.written.length, 1);
   assert.equal(kit.written[0].method, 'POST');
@@ -310,7 +310,7 @@ test('a task that is done says so, with nothing more to press', async () => {
   const { host } = await mount({
     answer: anAnswer([aTask({ claimed: true, completed: true })]),
   });
-  assert.equal(buttonNamed(host, 'Mark as done'), null, 'there is a done button');
+  assert.equal(buttonNamed(host, 'I finished it'), null, 'there is a done button');
   const note = host.querySelector('.next-done-note');
   assert.ok(note, 'the row does not say the task is done');
   assert.equal(note.textContent, 'Done');
@@ -318,7 +318,7 @@ test('a task that is done says so, with nothing more to press', async () => {
 
 test('the holder of a task can let it go', async () => {
   const { host, kit } = await mount({ answer: anAnswer([aTask({ claimed: true })]) });
-  const release = buttonNamed(host, 'release it');
+  const release = buttonNamed(host, 'Let it go');
   assert.ok(release, 'there is no release button');
   release.click();
   await settle();
@@ -340,7 +340,7 @@ test('a task another volunteer finished says who did it, not who took it', async
   assert.equal(note.textContent, 'Done by Sam Lee');
   assert.equal(host.querySelector('.next-taken'), null, 'the row still says taken');
   assert.equal(buttonNamed(host, 'Claim this task'), null);
-  assert.equal(buttonNamed(host, 'release it'), null);
+  assert.equal(buttonNamed(host, 'Let it go'), null);
 });
 
 test('a task another volunteer finished with no name says only done', async () => {
@@ -358,27 +358,27 @@ test('the holder of a done task has no release button and keeps the done note', 
   const { host } = await mount({
     answer: anAnswer([aTask({ claimed: true, completed: true })]),
   });
-  assert.equal(buttonNamed(host, 'release it'), null, 'there is a release button');
+  assert.equal(buttonNamed(host, 'Let it go'), null, 'there is a release button');
   assert.equal(host.querySelector('.next-release'), null);
   assert.equal(host.querySelector('.next-done-note').textContent, 'Done');
 });
 
 test('after marking a task as done the release button goes', async () => {
   const { host } = await mount({ answer: anAnswer([aTask({ claimed: true })]) });
-  assert.ok(buttonNamed(host, 'release it'), 'there is no release button to begin with');
-  buttonNamed(host, 'Mark as done').click();
+  assert.ok(buttonNamed(host, 'Let it go'), 'there is no release button to begin with');
+  buttonNamed(host, 'I finished it').click();
   await settle();
-  assert.equal(buttonNamed(host, 'release it'), null, 'the release button stayed');
+  assert.equal(buttonNamed(host, 'Let it go'), null, 'the release button stayed');
   assert.equal(host.querySelector('.next-done-note').textContent, 'Done');
 });
 
 test('a release the server refuses as done says so and keeps the state', async () => {
   const { host, kit } = await mount({ answer: anAnswer([aTask({ claimed: true })]) });
   kit.request = () => Promise.reject({ status: 409, data: { completed: 'True' } });
-  buttonNamed(host, 'release it').click();
+  buttonNamed(host, 'Let it go').click();
   await settle();
   assert.equal(host.status.textContent, 'The task is done and stays done.');
-  assert.ok(buttonNamed(host, 'Mark as done'), 'the state changed in memory');
+  assert.ok(buttonNamed(host, 'I finished it'), 'the state changed in memory');
   assert.ok(buttonNamed(host, 'Claimed by you'));
 });
 
@@ -400,15 +400,15 @@ test('the holder of a done task can take the done back', async () => {
   });
   assert.ok(buttonNamed(host, 'undo done'), 'there is no undo button');
   assert.equal(host.querySelector('.next-done-note').textContent, 'Done');
-  assert.equal(buttonNamed(host, 'release it'), null);
+  assert.equal(buttonNamed(host, 'Let it go'), null);
   buttonNamed(host, 'undo done').click();
   await settle();
   assert.equal(kit.written.length, 1);
   assert.equal(kit.written[0].method, 'DELETE');
   assert.equal(kit.written[0].path, '/api/tasks/7/complete/');
   assert.equal(host.status.textContent, 'The task is not marked as done any more.');
-  assert.ok(buttonNamed(host, 'release it'), 'no release after the undo');
-  assert.ok(buttonNamed(host, 'Mark as done'), 'no done button after the undo');
+  assert.ok(buttonNamed(host, 'Let it go'), 'no release after the undo');
+  assert.ok(buttonNamed(host, 'I finished it'), 'no done button after the undo');
   assert.equal(buttonNamed(host, 'undo done'), null, 'the undo stayed');
 });
 
@@ -551,7 +551,7 @@ test('a task from the board has nothing to press', async () => {
     answer: anAnswer([], { board_tasks: [aBoardTask()] }),
   });
   assert.equal(buttonNamed(host, 'Claim this task'), null, 'there is a claim button');
-  assert.equal(buttonNamed(host, 'Mark as done'), null, 'there is a done button');
+  assert.equal(buttonNamed(host, 'I finished it'), null, 'there is a done button');
   assert.equal(buttonNamed(host, 'Edit this task'), null, 'there is an edit button');
   assert.equal(linkNamed(host, 'open the task'), null, 'there is a link to a task of this app`s own');
 });
@@ -896,8 +896,8 @@ test('a holder of a full group task keeps their own buttons', async () => {
                               claimed_by: { name: 'Me', is_you: true } })]),
   });
   assert.equal(buttonNamed(host, 'Full'), null);
-  assert.ok(buttonNamed(host, 'Mark as done'));
-  assert.ok(buttonNamed(host, 'release it'));
+  assert.ok(buttonNamed(host, 'I finished it'));
+  assert.ok(buttonNamed(host, 'Let it go'));
 });
 
 test('claiming the last place turns the count up and keeps the holder`s buttons', async () => {
@@ -905,7 +905,7 @@ test('claiming the last place turns the count up and keeps the holder`s buttons'
   buttonNamed(host, 'Claim this task').click();
   await settle();
   assert.equal(placesOf(host, 'local:7').textContent, '2 of 2 taken');
-  assert.ok(buttonNamed(host, 'Mark as done'));
+  assert.ok(buttonNamed(host, 'I finished it'));
   assert.equal(buttonNamed(host, 'Full'), null, 'the holder is not shut out');
 });
 
@@ -923,13 +923,13 @@ test('letting go and finishing move the counts', async () => {
   const { host } = await mount({
     answer: anAnswer([aTask({ capacity: 3, taken: 2, claimed: true })]),
   });
-  buttonNamed(host, 'Mark as done').click();
+  buttonNamed(host, 'I finished it').click();
   await settle();
   assert.equal(placesOf(host, 'local:7').textContent, '2 of 3 taken \u00b7 1 done');
   buttonNamed(host, 'undo done').click();
   await settle();
   assert.equal(placesOf(host, 'local:7').textContent, '2 of 3 taken');
-  buttonNamed(host, 'release it').click();
+  buttonNamed(host, 'Let it go').click();
   await settle();
   assert.equal(placesOf(host, 'local:7').textContent, '1 of 3 taken');
 });
@@ -987,7 +987,7 @@ test('finishing an overdue task drops the label, and undoing brings it back', as
   const { host } = await mount({
     answer: anAnswer([aTask({ claimed: true, due_on: '2026-12-01', overdue: true, past_due: true })]),
   });
-  buttonNamed(host, 'Mark as done').click();
+  buttonNamed(host, 'I finished it').click();
   await settle();
   assert.equal(host.querySelector('.next-overdue'), null);
   assert.equal(dueOf(host, 'local:7').children[0].textContent, 'Due 1 Dec 2026');
@@ -1453,7 +1453,7 @@ test('letting a task go takes the limit`s note off the other rows', async () => 
   buttonNamed(rowOf(host, 'local:2'), 'Claim this task').click();
   await settle();
   assert.ok(rowOf(host, 'local:2').querySelector('.next-note'));
-  buttonNamed(rowOf(host, 'local:1'), 'release it').click();
+  buttonNamed(rowOf(host, 'local:1'), 'Let it go').click();
   await settle();
   assert.equal(rowOf(host, 'local:2').querySelector('.next-note'), null);
 });
@@ -1522,7 +1522,7 @@ test('a task taken from behind Read more stays on show when the list is closed',
   buttonNamed(host, 'Show fewer').click();
   assert.ok(buttonNamed(host, 'Read more (2 more)'), 'the count is not the rows held back');
   // Let go, it is one of the others again.
-  buttonNamed(rowOf(host, 'local:3'), 'release it').click();
+  buttonNamed(rowOf(host, 'local:3'), 'Let it go').click();
   await settle();
   assert.equal(behindReadMore(rowOf(host, 'local:3')), true);
   assert.equal(behindReadMore(rowOf(host, 'local:1')), false);
@@ -1606,8 +1606,8 @@ test('the limit closes nothing but the claim: my own task keeps its buttons, a f
   ], { claim_limit: reached(), board_tasks: [
     claimable(mine()), claimable(null, { id: 'board:sudan:task:5', assigned_elsewhere: true }),
   ] }) });
-  assert.ok(buttonNamed(rowOf(host, 'local:1'), 'Mark as done'));
-  assert.ok(buttonNamed(rowOf(host, 'local:1'), 'release it'));
+  assert.ok(buttonNamed(rowOf(host, 'local:1'), 'I finished it'));
+  assert.ok(buttonNamed(rowOf(host, 'local:1'), 'Let it go'));
   assert.ok(buttonNamed(rowOf(host, 'local:2'), 'Full'));
   assert.ok(buttonNamed(boardRow(host), 'I finished it'));
   assert.equal(host.querySelectorAll('.next-limited').length, 0);
@@ -1624,13 +1624,13 @@ test('taking a task asks the server for the limit again and closes the other row
   await settle();
   await settle();
   // The row keeps what the press did; only the limit was taken from the answer.
-  assert.ok(buttonNamed(rowOf(host, 'local:1'), 'Mark as done'));
+  assert.ok(buttonNamed(rowOf(host, 'local:1'), 'I finished it'));
   const other = rowOf(host, 'local:2');
   assert.ok(buttonNamed(other, 'Claim this task').disabled);
   assert.equal(other.querySelector('.next-note').textContent, LIMIT);
   // Let go, and the server says the day is open again.
   said = open();
-  buttonNamed(rowOf(host, 'local:1'), 'release it').click();
+  buttonNamed(rowOf(host, 'local:1'), 'Let it go').click();
   await settle();
   await settle();
   assert.equal(host.querySelectorAll('.next-claim').length, 2);

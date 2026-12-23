@@ -169,14 +169,14 @@ test('claiming the task asks the server', async () => {
 test('a claimed task is the holder`s, with a way to let it go', async () => {
   const { host } = await mount({ claimed: true });
   assert.equal(buttonNamed(host, 'Claim this task'), null, 'there is a claim button');
-  const release = buttonNamed(host, 'release it');
+  const release = buttonNamed(host, 'Let it go');
   assert.ok(release, 'there is no release button');
   assert.ok(release.className.includes('next-alt'), 'the release button is not a quiet button');
 });
 
 test('a task that is done has no way to let it go', async () => {
   const { host } = await mount({ claimed: true, completed: true });
-  assert.equal(buttonNamed(host, 'release it'), null, 'there is a release button');
+  assert.equal(buttonNamed(host, 'Let it go'), null, 'there is a release button');
   assert.equal(row(host).children[0].textContent, 'Done');
 });
 
@@ -188,15 +188,15 @@ test('a task another volunteer finished says who did it', async () => {
 test('the holder of a done task can take the done back', async () => {
   const { host, kit } = await mount({ claimed: true, completed: true });
   assert.equal(row(host).children[0].textContent, 'Done');
-  assert.equal(buttonNamed(host, 'release it'), null);
+  assert.equal(buttonNamed(host, 'Let it go'), null);
   buttonNamed(host, 'undo done').click();
   await settle();
   assert.equal(kit.written.length, 1);
   assert.equal(kit.written[0].method, 'DELETE');
   assert.equal(kit.written[0].path, '/api/tasks/7/complete/');
   assert.equal(host.children[1].textContent, 'The task is not marked as done any more.');
-  assert.ok(buttonNamed(host, 'release it'));
-  assert.ok(buttonNamed(host, 'Mark as done'));
+  assert.ok(buttonNamed(host, 'Let it go'));
+  assert.ok(buttonNamed(host, 'I finished it'));
   assert.equal(buttonNamed(host, 'undo done'), null);
 });
 
@@ -218,7 +218,7 @@ test('a task another volunteer finished has no undo button', async () => {
 
 test('letting the task go asks the server', async () => {
   const { host, kit } = await mount({ claimed: true });
-  buttonNamed(host, 'release it').click();
+  buttonNamed(host, 'Let it go').click();
   await settle();
   assert.equal(kit.written.length, 1);
   assert.equal(kit.written[0].method, 'DELETE');
@@ -227,14 +227,14 @@ test('letting the task go asks the server', async () => {
 
 test('the holder can mark the task as done', async () => {
   const { host } = await mount({ claimed: true });
-  const done = buttonNamed(host, 'Mark as done');
+  const done = buttonNamed(host, 'I finished it');
   assert.ok(done, 'there is no done button');
   assert.equal(done.className, 'btn next-done');
 });
 
 test('marking the task as done asks the server', async () => {
   const { host, kit } = await mount({ claimed: true });
-  buttonNamed(host, 'Mark as done').click();
+  buttonNamed(host, 'I finished it').click();
   await settle();
   assert.equal(kit.written.length, 1);
   assert.equal(kit.written[0].method, 'POST');
@@ -243,7 +243,7 @@ test('marking the task as done asks the server', async () => {
 
 test('a task that is done says so, and offers nothing more', async () => {
   const { host } = await mount({ claimed: true, completed: true });
-  assert.equal(buttonNamed(host, 'Mark as done'), null, 'there is a done button');
+  assert.equal(buttonNamed(host, 'I finished it'), null, 'there is a done button');
   const note = row(host).children.find((n) => n.className === 'next-done-note');
   assert.ok(note, 'there is no note');
   assert.equal(note.textContent, 'Done');
@@ -335,8 +335,8 @@ test('taking a place moves the count, and letting go moves it back', async () =>
   buttonNamed(host, 'Claim this task').click();
   await settle();
   assert.equal(note(host).textContent, '2 of 2 taken');
-  assert.ok(buttonNamed(host, 'Mark as done'));
-  buttonNamed(host, 'release it').click();
+  assert.ok(buttonNamed(host, 'I finished it'));
+  buttonNamed(host, 'Let it go').click();
   await settle();
   assert.equal(note(host).textContent, '1 of 2 taken');
   assert.ok(buttonNamed(host, 'Claim this task'));
@@ -377,7 +377,7 @@ test('an overdue task says Overdue beside the day and keeps its claim button', a
 
 test('finishing drops Overdue and undoing brings it back', async () => {
   const { host } = await mount({ claimed: true, due: '2026-12-01', overdue: true, pastDue: true });
-  buttonNamed(host, 'Mark as done').click();
+  buttonNamed(host, 'I finished it').click();
   await settle();
   assert.equal(dueNote(host).children.length, 1);
   buttonNamed(host, 'undo done').click();
@@ -432,7 +432,7 @@ test('marking it done brings the finish and the certificate`s count', async () =
       facts: { claimed: '1', held: '1', completed: '1', capacity: '1', taken: '1', doneCount: '1', full: '0' },
     }),
   });
-  buttonNamed(host, 'Mark as done').click();
+  buttonNamed(host, 'I finished it').click();
   await settle();
   assert.equal(slots.status.textContent, 'You finished this task.');
   assert.equal(slots.finished.textContent, '22 Dec 2026, 14:09');
@@ -456,7 +456,7 @@ test('undoing a done takes the finish off the page', async () => {
   assert.equal(slots.finished.textContent, '');
   assert.equal(slots.finished.parentNode.hidden, true, 'the finish is still on the page');
   assert.equal(slots.took.parentNode.hidden, false);
-  assert.ok(buttonNamed(host, 'Mark as done'));
+  assert.ok(buttonNamed(host, 'I finished it'));
 });
 
 test('letting go clears the reader`s own facts', async () => {
@@ -465,7 +465,7 @@ test('letting go clears the reader`s own facts', async () => {
     live: { ...FREE, status: 'You have this task.', until: 'Yours until 27 Dec 2026. After that it is free for others.', took: '22 Dec 2026, 14:05' },
     fresh: freshPage({ live: FREE, facts: { claimed: '0', held: '0', completed: '0', capacity: '1', taken: '0', doneCount: '0', full: '0' } }),
   });
-  buttonNamed(host, 'release it').click();
+  buttonNamed(host, 'Let it go').click();
   await settle();
   assert.equal(slots.status.textContent, FREE.status);
   assert.equal(slots.until.hidden, true);
@@ -520,7 +520,7 @@ test('a page that offers no actions any more takes the buttons away', async () =
     live: { status: 'You have this task.' },
     fresh: freshPage({ live: { status: 'This task is archived. You finished this task.' }, facts: null }),
   });
-  buttonNamed(host, 'Mark as done').click();
+  buttonNamed(host, 'I finished it').click();
   await settle();
   assert.equal(slots.status.textContent, 'This task is archived. You finished this task.');
   assert.equal(row(host).children.length, 0);
@@ -531,7 +531,7 @@ test('a page that cannot be read again keeps the buttons true and says to reload
     const { host, slots } = await mount({ live: FREE, fresh });
     buttonNamed(host, 'Claim this task').click();
     await settle();
-    assert.ok(buttonNamed(host, 'Mark as done'), 'the press was lost');
+    assert.ok(buttonNamed(host, 'I finished it'), 'the press was lost');
     assert.equal(host.children[1].textContent, 'The task is yours. Reload the page to see it above.');
     assert.equal(slots.status.textContent, FREE.status);
   }
@@ -546,14 +546,14 @@ test('only the newest read of the page counts', async () => {
       ? new Promise((resolve) => { late = resolve; })
       : freshPage({ live: { status: 'You have this task.' }, facts: { claimed: '1', held: '1', completed: '0', capacity: '1' } })),
   });
-  buttonNamed(host, 'Mark as done').click();
+  buttonNamed(host, 'I finished it').click();
   await settle();
   buttonNamed(host, 'undo done').click();
   await settle();
   late(freshPage({ live: { status: 'You finished this task.' }, facts: { claimed: '1', held: '1', completed: '1', capacity: '1' } }));
   await settle();
   assert.equal(slots.status.textContent, 'You have this task.');
-  assert.ok(buttonNamed(host, 'Mark as done'));
+  assert.ok(buttonNamed(host, 'I finished it'));
 });
 
 test('the page`s words are copied as text, never as markup', async () => {
@@ -566,4 +566,31 @@ test('the page`s words are copied as text, never as markup', async () => {
   assert.equal(slots.status.textContent, 'Taken by <img src=x onerror=alert(1)>.');
   assert.equal(slots.status.children.length, 0);
   assert.ok(!/importNode|adoptNode|cloneNode|outerHTML/.test(SOURCE), 'a node of the read page was put on this one');
+});
+
+
+// --- One name for one act ---------------------------------------------------------
+//
+// The list on the dashboard and the task's own page offer the same acts, so a
+// volunteer reads the same words on both.
+
+const LIST = readFileSync(join(ROOT, 'dashboard/static/next.js'), 'utf8');
+
+test('the page names its actions with the list`s own words', async () => {
+  const open = await mount({ claimed: true });
+  const done = await mount({ claimed: true, completed: true });
+  const free = await mount({});
+  const full = await mount({ capacity: 2, taken: 2, full: true });
+  const words = [open, done, free, full]
+    .flatMap(({ host }) => row(host).children.filter((n) => n.tagName === 'BUTTON'))
+    .map((button) => button.textContent);
+  assert.deepEqual(words, ['I finished it', 'Let it go', 'undo done', 'Claim this task', 'Full']);
+  for (const word of words) {
+    assert.ok(LIST.includes("'" + word + "'"), 'the list has no "' + word + '"');
+  }
+});
+
+test('the old names are gone from the page', () => {
+  assert.ok(!SOURCE.includes("'Mark as done'"));
+  assert.ok(!SOURCE.includes("'release it'"));
 });

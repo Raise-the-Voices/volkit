@@ -50,9 +50,10 @@ Tasks you can take. Each one says what it is, how long it takes and what it earn
 
 1. Press **Claim this task**. Others see that it is taken.
 2. Do the work. A task from the board is done on the board; use the link on the row.
-3. Press **Mark as done** (a board task: **I finished it**, which checks the board). Points are added once the task is done.
+3. Press **I finished it** (for a board task this checks the board first). Points are added once the task is done.
 
-"Open the task" shows the full description, the team, the time, the points and the deadline.
+"Open the task" shows the full description, the team, the time, the points and the deadline. On that page
+the buttons are **I finished it** and **Let it go**.
 
 ![A task's page](docs/images/9-task-page.png)
 
