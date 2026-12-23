@@ -32,6 +32,7 @@ from django.conf import settings
 from django.contrib.auth import get_user_model
 
 from .board import projects
+from .net import open_secret
 
 log = logging.getLogger(__name__)
 
@@ -236,7 +237,7 @@ def _taiga(method, path, payload=None):
         "x-disable-pagination": "1",
     })
     try:
-        with urllib.request.urlopen(req, timeout=TIMEOUT) as r:
+        with open_secret(req, TIMEOUT) as r:
             return json.load(r)
     except urllib.error.HTTPError as e:
         raise RuntimeError(f"task board answered {e.code}: {e.read()[:200].decode(errors='replace')}")

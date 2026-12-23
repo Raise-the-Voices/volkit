@@ -194,7 +194,7 @@ def test_the_secret_is_sent_with_the_write(client, editor, settings):
 
     client.force_login(editor)
     with mock.patch.object(members.urllib.request, "Request", FakeRequest), \
-            mock.patch.object(members.urllib.request, "urlopen") as opened:
+            mock.patch.object(members, "open_secret") as opened:
         opened.return_value.__enter__.return_value = mock.MagicMock()
         opened.return_value.__enter__.return_value.read.return_value = b'{"team": {}}'
         client.post(URL, {"email": "m@example.org"})
