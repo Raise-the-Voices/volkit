@@ -2,9 +2,13 @@ import csv
 
 from django import forms
 from django.contrib import admin, messages
+from django.contrib.admin.models import LogEntry
 from django.contrib.auth import get_user_model
 from django.contrib.auth.admin import UserAdmin
+from django.contrib.contenttypes.models import ContentType
 from django.core.exceptions import ValidationError
+from django.db import transaction
+from django.db.models import CASCADE
 from django.forms import BaseModelFormSet
 from django.http import HttpResponse
 from django.urls import reverse
@@ -464,6 +468,24 @@ class PointsRuleAdmin(admin.ModelAdmin):
 admin.site.unregister(get_user_model())
 
 
+def forget_in_history(people):
+    """Take these people's names out of the admin's history, before they are deleted.
+
+    The history keeps the text of each record it is about: an account's is its username,
+    made from the email, and so is a claim's. What was done, when and by whom stays."""
+    User = get_user_model()
+    ids = list(people.values_list("pk", flat=True))
+    about = [(User, ids)]
+    for link in User._meta.related_objects:
+        if link.on_delete is CASCADE and link.related_model is not LogEntry:
+            rows = link.related_model._base_manager.filter(**{f"{link.field.name}__in": ids})
+            about.append((link.related_model, list(rows.values_list("pk", flat=True))))
+    for model, pks in about:
+        LogEntry.objects.filter(content_type=ContentType.objects.get_for_model(model),
+                                object_id__in=[str(pk) for pk in pks],
+                                ).update(object_repr="a deleted account", change_message="")
+
+
 @admin.register(get_user_model())
 class PersonAdmin(KeptRecordMixin, UserAdmin):
     """Django's own page for an account, with two things said in plain words:
@@ -496,6 +518,17 @@ class PersonAdmin(KeptRecordMixin, UserAdmin):
         # these people's, and they go with the account; any other refusal stands.
         lacking = lacking - {TaskClaim._meta.verbose_name, BoardClaim._meta.verbose_name}
         return to_delete, counts, lacking, protected
+
+    # Django writes "deleted <username>" in the history before it calls either of these.
+    @transaction.atomic
+    def delete_model(self, request, obj):
+        forget_in_history(get_user_model().objects.filter(pk=obj.pk))
+        super().delete_model(request, obj)
+
+    @transaction.atomic
+    def delete_queryset(self, request, queryset):
+        forget_in_history(queryset)
+        super().delete_queryset(request, queryset)
 
     def add_view(self, request, form_url="", extra_context=None):
         if request.method == "GET":

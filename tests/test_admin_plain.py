@@ -6,7 +6,9 @@ import re
 
 import pytest
 from django.contrib import admin
+from django.contrib.admin.models import CHANGE, DELETION, LogEntry
 from django.contrib.auth.models import Permission
+from django.contrib.contenttypes.models import ContentType
 from django.utils import timezone
 
 from dashboard import models
@@ -253,3 +255,24 @@ def test_the_database_still_refuses_levels_that_do_not_climb():
     from django.db import IntegrityError, transaction
     with pytest.raises(IntegrityError), transaction.atomic():
         models.Certificate.objects.create(name="Bad", slug="bad", silver_points=5, gold_points=3, platinum_points=9)
+
+
+# --- What the admin's history keeps of a deleted account ---
+
+@pytest.mark.parametrize("from_the_list", [False, True])
+def test_the_history_forgets_who_a_deleted_account_was(client, root, django_user_model, from_the_list):
+    person = django_user_model.objects.create_user("ana@example.com", email="ana@example.com", password="x")
+    other = django_user_model.objects.create_user("bo@example.com", email="bo@example.com", password="x")
+    claim = models.TaskClaim.objects.create(user=person, task=task())
+    for thing in (person, claim, other):
+        LogEntry.objects.create(user=root, content_type=ContentType.objects.get_for_model(thing), object_id=str(thing.pk),
+                                object_repr=str(thing), action_flag=CHANGE, change_message=str(thing))
+    if from_the_list:
+        client.post("/admin/auth/user/", {"action": "delete_selected", "_selected_action": [person.pk], "post": "yes"})
+    else:
+        client.post(f"/admin/auth/user/{person.pk}/delete/", {"post": "yes"})
+    assert not django_user_model.objects.filter(pk=person.pk).exists()
+    kept = " ".join(f"{e.object_repr} {e.change_message}" for e in LogEntry.objects.all())
+    assert "ana" not in kept and "bo@example.com" in kept
+    deleted = LogEntry.objects.get(action_flag=DELETION)
+    assert (deleted.object_repr, deleted.user) == ("a deleted account", root)

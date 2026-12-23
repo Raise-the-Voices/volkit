@@ -123,7 +123,8 @@ they finished it (see "Board claims" below). `dashboard/board.py` is the read:
 - No undo. The holder may let go of an unfinished claim (the row is deleted); a finished claim is
   deleted by nobody, only by the account's deletion (the admin refuses too). A superuser deletes
   an account in the admin, its claims with it, finished or not: a person may ask for that. The page
-  says first that the finished work goes too. For other staff an account with finished work is kept.
+  says first that the finished work goes too. The admin's history keeps that an account was deleted,
+  when and by whom, and not whose it was. For other staff an account with finished work is kept.
 - Points: `PointsRule.board_task_points` (one row, pk=1, 1 to 100, default 1, admin change only).
   A claim keeps the value it had when finished. `points.total` = finished `TaskClaim` +
   finished `BoardClaim`.
