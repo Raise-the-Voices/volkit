@@ -884,6 +884,8 @@
             ? 'Done. ' + worth(data.points).replace('Worth', 'You earned') + '.'
             : 'Done.');
           host.paint();
+          // The points beside the name are older than this finish: the bar reads them again.
+          host.kit.changed('points', task.id);
         })
         .catch(function (error) {
           task.pending = false;
@@ -945,6 +947,7 @@
           task.done_count = (task.done_count || 0) + 1;
           host.say('The task is done.');
           host.paint();
+          host.kit.changed('points', task.id);
         })
         .catch(function (error) {
           task.pending = false;
@@ -965,6 +968,7 @@
           task.done_count = Math.max(0, (task.done_count || 0) - 1);
           host.say('The task is not marked as done any more.');
           host.paint();
+          host.kit.changed('points', task.id);
         })
         .catch(function (error) {
           task.pending = false;

@@ -20,6 +20,12 @@
   'use strict';
   if (window.customElements && customElements.get('site-nav')) return;
 
+  // What a card on the page says when a task was finished or a finish taken
+  // back: the points beside the name are older than that, so the bar reads
+  // them again. These are the cards' own names for their kit's `changed`; a
+  // page that has none of them never says it, and the bar is as it was.
+  var POINTS_CHANGED = ['volkit-next:changed', 'volkit-task:changed', 'volkit-events:changed'];
+
   // Counts the bars, so each bar's places have an id of their own. Two bars on
   // one page each need an id the button can name.
   var SEQ = 0;
@@ -233,10 +239,46 @@
       var up = this.up = (this.dataset.up || ORIGIN).replace(/\/$/, '');
       var self = this;
       if (!up) return;
-      fetch(up + '/api/nav/', { credentials: 'include' })
-        .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
-        .then(function (nav) { self.render(nav); })
-        .catch(function () {});
+      this.read().then(function (nav) { self.render(nav); }).catch(function () {});
+      POINTS_CHANGED.forEach(function (name) {
+        document.addEventListener(name, function (event) {
+          if (event && event.detail && event.detail.type === 'points') self.rereadPoints();
+        }, { signal: self.abort.signal });
+      });
+    }
+
+    // What the dashboard app says about the bar, now.
+    read() {
+      return fetch(this.up + '/api/nav/', { credentials: 'include' })
+        .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); });
+    }
+
+    // The points, read again after a task was finished on the page. Only the
+    // chip is touched: the bar is not rebuilt, so an open menu stays open. Only
+    // the newest read counts, and a read that fails leaves the chip as it was.
+    rereadPoints() {
+      var self = this;
+      var turn = this.pointsTurn = (this.pointsTurn || 0) + 1;
+      this.read().then(function (nav) {
+        if (turn === self.pointsTurn && nav && nav.me) self.paintPoints(self.querySelector('.bn-account'), nav.me.points);
+      }).catch(function () {});
+    }
+
+    // The chip that says what the finished tasks were worth. A person with
+    // none, or a server that does not say, gets no chip.
+    paintPoints(wrap, value) {
+      if (!wrap) return;
+      var chip = wrap.querySelector('.bn-points');
+      if (!(typeof value === 'number' && value > 0)) {
+        if (chip) chip.remove();
+        return;
+      }
+      if (!chip) {
+        chip = document.createElement('span');
+        chip.className = 'bn-points';
+        wrap.insertBefore(chip, wrap.querySelector('.bn-me'));
+      }
+      chip.textContent = value + (value === 1 ? ' point' : ' points');
     }
 
     disconnectedCallback() {
@@ -474,14 +516,6 @@
         since.textContent = 'Volunteer since ' + monthYear(me.since);
         wrap.appendChild(since);
       }
-      if (typeof me.points === 'number' && me.points > 0) {
-        // What the tasks they finished were worth. A person with none, or a server
-        // that does not say, gets no chip.
-        var points = document.createElement('span');
-        points.className = 'bn-points';
-        points.textContent = me.points + (me.points === 1 ? ' point' : ' points');
-        wrap.appendChild(points);
-      }
       var out = document.createElement('button');
       out.type = 'button';
       out.textContent = 'Sign out';
@@ -521,6 +555,8 @@
         toggle.focus();
       }, { signal: this.abort.signal });
       wrap.append(toggle, menu);
+      // The points go in beside the name, before the round mark.
+      this.paintPoints(wrap, me.points);
       return wrap;
     }
   }

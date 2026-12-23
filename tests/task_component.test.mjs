@@ -122,7 +122,7 @@ async function mount({ claimed = false, completed = false, holder = '', answer, 
   // The kit arrives on its own promise.
   await new Promise((resolve) => setTimeout(resolve, 0));
   await new Promise((resolve) => setTimeout(resolve, 0));
-  return { host, kit, read, slots };
+  return { host, kit, read, slots, page };
 }
 
 // The row of buttons: the first child of the element.
@@ -593,4 +593,31 @@ test('the page names its actions with the list`s own words', async () => {
 test('the old names are gone from the page', () => {
   assert.ok(!SOURCE.includes("'Mark as done'"));
   assert.ok(!SOURCE.includes("'release it'"));
+});
+
+
+// --- The points in the nav bar ---------------------------------------------
+
+const pointsSaid = (page) => page.document.said
+  .filter((event) => /:changed$/.test(event.type) && event.detail.type === 'points').length;
+
+test('finishing the task says the points changed, so the bar reads them again', async () => {
+  const { host, page } = await mount({ claimed: true });
+  buttonNamed(host, 'I finished it').click();
+  await settle();
+  assert.equal(pointsSaid(page), 1);
+});
+
+test('taking the finish back says the points changed', async () => {
+  const { host, page } = await mount({ claimed: true, completed: true });
+  buttonNamed(host, 'undo done').click();
+  await settle();
+  assert.equal(pointsSaid(page), 1);
+});
+
+test('a claim says nothing of the points', async () => {
+  const { host, page } = await mount({});
+  buttonNamed(host, 'Claim this task').click();
+  await settle();
+  assert.equal(pointsSaid(page), 0);
 });

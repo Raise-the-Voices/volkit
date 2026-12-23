@@ -388,6 +388,8 @@
         host.markDone(step, button);
         if (after) after();
         host.say('');
+        // A step is a task: the points beside the name are older than this press.
+        host.kit.changed('points', step.id);
       }).catch(function () {
         host.say('The step was not saved. Try again.', true);
       }).then(function () {

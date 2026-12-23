@@ -188,7 +188,8 @@ their own, finishes it and takes the finish back for themselves, and everybody s
 task stays on the list. The capacity cannot be set below the number of people who already hold the
 task. A task has **points** (1 to 100, 1 by default), set by the editor beside the capacity. Each person who
 finishes it is credited its points at that moment; a later change of the task's points does not change
-what was credited, and taking the finish back removes it. The nav bar shows a person's total.
+what was credited, and taking the finish back removes it. The nav bar shows a person's total, and reads it again
+when a task is finished or a finish taken back on the page.
 A task that is done stays done: with one place everyone sees it is done and who did it, and
 it cannot be let go.
 

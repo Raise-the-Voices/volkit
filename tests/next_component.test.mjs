@@ -114,7 +114,7 @@ async function mount({ answer, canEdit = false, banded = false, respond = null }
   await new Promise((resolve) => setTimeout(resolve, 0));
   await new Promise((resolve) => setTimeout(resolve, 0));
   await new Promise((resolve) => setTimeout(resolve, 0));
-  return { host, kit, section, band };
+  return { host, kit, section, band, page };
 }
 
 // The rows of the list.
@@ -1696,4 +1696,57 @@ test('a server that says nothing of a limit is not asked again after a claim', a
   buttonNamed(host, 'Claim this task').click();
   await settle();
   assert.equal(reads, 1);
+});
+
+
+// --- The points in the nav bar ---------------------------------------------
+
+// What the card said on the page about the points (the kit's `changed`).
+const pointsSaid = (page) => page.document.said
+  .filter((event) => /:changed$/.test(event.type) && event.detail.type === 'points')
+  .map((event) => event.detail.id);
+
+test('finishing a task says the points changed, so the bar reads them again', async () => {
+  const { host, page } = await mount({ answer: anAnswer([aTask({ claimed: true })]) });
+  assert.deepEqual(pointsSaid(page), []);
+  buttonNamed(host, 'I finished it').click();
+  await settle();
+  assert.deepEqual(pointsSaid(page), ['local:7']);
+});
+
+test('taking a finish back says the points changed', async () => {
+  const { host, page } = await mount({ answer: anAnswer([aTask({ claimed: true, completed: true })]) });
+  buttonNamed(host, 'undo done').click();
+  await settle();
+  assert.deepEqual(pointsSaid(page), ['local:7']);
+});
+
+test('finishing a board task says the points changed', async () => {
+  const { host, page } = await mount({
+    answer: anAnswer([], { board_tasks: [aBoardTask({
+      claim: { id: 3, holder: 'Maya', mine: true, done: false }, points: 1 })] }),
+    respond: () => Promise.resolve({ status: 200, data: { points: 1 } }),
+  });
+  buttonNamed(host, 'I finished it').click();
+  await settle();
+  assert.deepEqual(pointsSaid(page), ['board:sudan:task:4']);
+});
+
+test('a finish the server refuses says nothing of the points', async () => {
+  const { host, page } = await mount({
+    answer: anAnswer([aTask({ claimed: true })]),
+    respond: () => refused(500),
+  });
+  buttonNamed(host, 'I finished it').click();
+  await settle();
+  assert.deepEqual(pointsSaid(page), []);
+});
+
+test('claiming and letting go say nothing of the points', async () => {
+  const { host, page } = await mount({ answer: anAnswer([aTask()]) });
+  buttonNamed(host, 'Claim this task').click();
+  await settle();
+  buttonNamed(host, 'Let it go').click();
+  await settle();
+  assert.deepEqual(pointsSaid(page), []);
 });

@@ -342,6 +342,8 @@
           host.doneCount += 1;
           host.say('The task is done.');
           host.paint();
+          // The points beside the name are older than this finish: the bar reads them again.
+          host.kit.changed('points', host.id);
           host.refresh();
         })
         .catch(function () {
@@ -358,6 +360,7 @@
           host.doneCount = Math.max(0, host.doneCount - 1);
           host.say('The task is not marked as done any more.');
           host.paint();
+          host.kit.changed('points', host.id);
           host.refresh();
         })
         .catch(function (error) {

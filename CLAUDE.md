@@ -386,7 +386,9 @@ in the same transaction as `completed_at`; undo clears both; a database check (`
 holds the two together. A later edit of the task's points does not touch a finished claim. A person's total
 is `points.total(user)`, the sum of their finished claims, worked out on read and never stored; archived
 tasks count, onboarding gives none. `/api/nav/` adds `me.points` (an integer) and `nav.js` shows it beside
-the name, hidden at 0. Levels and certificates do not read it.
+the name, hidden at 0. After a finish or an undo on the page (`next.js`, `task.js`, `events.js`) the card says
+`kit.changed('points', id)`, and the bar reads `/api/nav/` again and repaints the chip only; where no card
+says it, the bar is as it was. Levels and certificates do not read it.
 
 ## A task's own page
 
