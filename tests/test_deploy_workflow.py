@@ -26,3 +26,10 @@ def test_every_workflow_gets_a_token_that_only_reads():
         text = path.read_text()
         assert "\npermissions:\n  contents: read\n\n" in text, path.name
         assert ": write" not in text, path.name
+
+
+def test_an_advisory_never_holds_back_a_deploy():
+    """The deploy waits for the workflow called CI, so the audit is not in it."""
+    assert "workflows: [CI]" in DEPLOY.read_text()
+    assert "pip-audit" not in (WORKFLOWS / "ci.yml").read_text()
+    assert "\nname: Audit\n" in (WORKFLOWS / "audit.yml").read_text()
