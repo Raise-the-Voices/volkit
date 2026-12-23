@@ -629,3 +629,17 @@ def test_a_link_is_held_to_its_limit():
     assert got["longLink"]["ok"] is False
     assert got["longLink"]["field"] == "source_url"
     assert got["longLink"]["message"] == f"At most {URL_MAX} characters."
+
+
+def test_the_form_says_the_post_is_public(client, editor):
+    """The facts go on a public page and into its link preview, so the form says so
+    where they are typed, and its example names no person."""
+    client.force_login(editor)
+    page = client.get("/").content.decode()
+    dialog = re.search(r"<dialog class=\"amplify-dialog\".*?</dialog>", page, re.S).group(0)
+    hint = re.search(r'<p class="amplify-dialog-sub" id="amplify-hint-public">(.*?)</p>', dialog).group(1)
+    assert "This post is public." in hint and "Leave out private case details." in hint
+    for field in ("summary", "facts"):
+        tag = re.search(rf'<\w+ [^>]*id="amplify-field-{field}"[^>]*>', dialog).group(0)
+        assert "amplify-hint-public" in re.search(r'aria-describedby="([^"]*)"', tag).group(1).split()
+    assert 'placeholder="Sudan, open petition, 2 minutes to read"' in dialog

@@ -43,6 +43,7 @@ the title, the button and the dialog inside it.
         <div class="amplify-dialog-heading">
           <h2 class="amplify-dialog-title" id="amplify-dialog-title">Add a post</h2>
           <p class="amplify-dialog-sub" data-amplify-sub>The link and the facts. The words are the volunteer's.</p>
+          <p class="amplify-dialog-sub" id="amplify-hint-public"><strong>This post is public.</strong> Leave out private case details.</p>
         </div>
         <button type="button" class="amplify-close" data-amplify-close aria-label="Close">&times;</button>
       </div>
@@ -77,7 +78,7 @@ the title, the button and the dialog inside it.
         <label class="field-label" for="amplify-field-summary">The post</label>
         <textarea class="field-input field-text" id="amplify-field-summary" name="summary"
                   rows="3" maxlength="300" required aria-label="The post"
-                  aria-describedby="amplify-hint-summary amplify-error-summary"
+                  aria-describedby="amplify-hint-public amplify-hint-summary amplify-error-summary"
                   placeholder="What the post is about: the facts, not words to post"></textarea>
         <p class="field-hint" id="amplify-hint-summary">Facts, not words to post: the volunteer writes their own.</p>
         <p class="field-error" id="amplify-error-summary" data-error="summary" role="alert" hidden></p>
@@ -87,7 +88,7 @@ the title, the button and the dialog inside it.
         <label class="field-label" for="amplify-field-facts">Facts</label>
         <input class="field-input" id="amplify-field-facts" name="facts" type="text"
                maxlength="200" autocomplete="off" aria-label="Facts"
-               aria-describedby="amplify-hint-facts amplify-error-facts" placeholder="Leyla A., Khartoum, 41 days">
+               aria-describedby="amplify-hint-public amplify-hint-facts amplify-error-facts" placeholder="Sudan, open petition, 2 minutes to read">
         <p class="field-hint" id="amplify-hint-facts">A few short labels, separated by commas.</p>
         <p class="field-error" id="amplify-error-facts" data-error="facts" role="alert" hidden></p>
       </div>

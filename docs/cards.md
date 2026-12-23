@@ -390,6 +390,9 @@ begin with; "Read more (N more)" opens the rest, as in "Do this next". `dashboar
 `LIMITS`, which a test holds to the model's own limits; the vendored Zod checks the form
 before it is sent, and the server checks it again.
 
+The form says that a post is public and to leave out private case details, and the example in the
+facts field names no person: the facts go on the public page and into its link preview.
+
 Every post has a page of its own, `/amplify/<id>/`, and that is the link the share buttons
 (Share…, Bluesky, X, LinkedIn, WhatsApp, Copy link) carry: a real page, with the facts on it and
 where the post points, and the Open Graph tags a link preview needs. The page is public,

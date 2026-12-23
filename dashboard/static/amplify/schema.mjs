@@ -18,7 +18,7 @@ export const LIMITS = {
 };
 
 // A fact: letters, numbers, spaces and the punctuation a fact carries
-// ("Leyla A.", "disappeared, Khartoum"). Nothing that could carry a meaning.
+// ("2 min. read", "Sudan: open petition"). Nothing that could carry a meaning.
 const FACT = /^[\p{L}\p{N}][\p{L}\p{N} .,':()\-\/&]*$/u;
 
 // The letters on the badge: the author's own initials.
