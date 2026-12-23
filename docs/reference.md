@@ -80,7 +80,7 @@ LinkedTrust sign-in cannot be published; the link is pasted.
 | `/d/<dashboard>/` | Another dashboard |
 | `/onboarding/` | The steps of getting started, on a page of their own |
 | `/amplify/<id>/` | One post's own page: public, and the link a volunteer shares |
-| `/robots.txt` | What a search engine may read: the front page and the shared posts, nothing else. Every other page also says `noindex` |
+| `/robots.txt` | What a robot may read: the front page and the shared posts, nothing else. Every page but the front page also says `noindex` |
 | `/tasks/completions/` | The staff's list of finished tasks: who did what and when, and the way to take a task off the board (staff only). 50 a page (`?page=N`), newest first |
 | `/certificates/requests/` | The staff's list of certificate requests: who asked, for which level, the tasks they finished, and the link to issue with (staff only). 50 a page (`?page=N`), what waits first |
 | `/auth/login/?next=` | Sign in; `next` may be a path here or a URL on an origin in `EMBED_ORIGINS` |
@@ -390,7 +390,9 @@ Each group (Today, Yesterday, This week, Earlier) shows six, and "Read more" ope
 
 `base.html` gives every page a description, the Open Graph title, description and site name, and
 the leaf as its icon (`static/favicon.svg`, its colours copied from `theme.css`). A page is
-`noindex` unless it empties the `robots` block: only the front page and `/amplify/<id>/` do. A page
+`noindex` unless it empties the `robots` block: only the front page does. A shared post
+(`/amplify/<id>/`) may name a person, so it is kept out of search; `robots.txt` still lets it be read, for the
+previews of the places it is shared to, and so the `noindex` on it is seen. A page
 with a preview of its own replaces the `about` block whole, as `amplify_post.html` does.
 
 ## Why something is missing

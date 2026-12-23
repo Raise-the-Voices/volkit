@@ -47,7 +47,8 @@ def home(request):
 
 
 # The public pages, and the files they are drawn with. Everything else is closed in one
-# line, so no other address is named here.
+# line, so no other address is named here. A shared post is open to be read, for the previews
+# of the places it is shared to, and so its own "noindex" is seen: it is kept out of search.
 ROBOTS = """User-agent: *
 Allow: /$
 Allow: /amplify/
@@ -57,7 +58,7 @@ Disallow: /
 
 
 def robots(request):
-    """What a search engine may read: the front page and the shared posts."""
+    """What a robot may read: the front page and the shared posts."""
     return HttpResponse(ROBOTS, content_type="text/plain; charset=utf-8")
 
 

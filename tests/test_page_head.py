@@ -35,12 +35,11 @@ def test_a_shared_post_has_its_own_preview_and_no_tag_twice(client, db):
     assert len(names) == len(set(names)), names
 
 
-def test_only_the_public_pages_may_be_indexed(client, started):
+def test_only_the_front_page_may_be_indexed(client, started):
     post = ShareablePost.objects.create(author="The team", summary="A petition.")
     off = ShareablePost.objects.create(author="The team", summary="Off.", active=False)
     assert NOINDEX not in head(client, "/")
-    assert NOINDEX not in head(client, f"/amplify/{post.id}/")
-    for path in ("/auth/login/?error=1", "/no-such-page/", f"/amplify/{off.id}/"):
+    for path in (f"/amplify/{post.id}/", "/auth/login/?error=1", "/no-such-page/", f"/amplify/{off.id}/"):
         assert NOINDEX in head(client, path), path
     client.force_login(started)
     for path in ("/", "/onboarding/", "/people/"):

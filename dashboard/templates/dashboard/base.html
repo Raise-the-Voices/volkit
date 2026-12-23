@@ -6,7 +6,7 @@
 <title>{% block title %}{{ site_name }}{% endblock %}</title>
 {% comment %}
 What a search engine and a link preview read. A page is left out of search unless it says
-otherwise: only the front page and a shared post empty the "robots" block. A page with words
+otherwise: only the front page empties the "robots" block. A page with words
 of its own for a preview replaces the "about" block whole, so no tag is there twice.
 {% endcomment %}
 {% block robots %}<meta name="robots" content="noindex">
