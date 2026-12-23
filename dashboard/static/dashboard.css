@@ -311,6 +311,7 @@ volkit-do-this-next { display: grid; gap: var(--theme-space-8); }
 .next-chip-team { color: var(--theme-chip-team-ink); background: var(--theme-chip-team-bg); border-color: var(--theme-chip-team-bg); }
 .next-chip-time { color: var(--theme-chip-time-ink); background: var(--theme-chip-time-bg); border-color: var(--theme-chip-time-line); }
 .next-chip-certificate { color: var(--theme-chip-cert-ink); background: var(--theme-chip-cert-bg); border-color: var(--theme-chip-cert-line); }
+.next-chip-first { color: var(--theme-chip-team-ink); background: var(--theme-chip-team-bg); border-color: var(--theme-chip-team-line); font-weight: var(--theme-weight-medium); }
 .next-chip-tag { color: var(--theme-ink-2); background: var(--theme-chip-sand); border-color: var(--theme-chip-time-line); }
 /* The row of what a person can do with a task. The button and the link sit on
    one line of text: their baselines meet. */

@@ -81,6 +81,10 @@ async function mount({ answer, canEdit = false, banded = false, respond = null }
   const points = page.document.createElement('input');
   points.setAttribute('name', 'points');
   fields.appendChild(points);
+  const goodFirst = page.document.createElement('input');
+  goodFirst.setAttribute('name', 'good_first');
+  goodFirst.checked = false;
+  fields.appendChild(goodFirst);
   const dueOn = page.document.createElement('input');
   dueOn.setAttribute('name', 'due_on');
   fields.appendChild(dueOn);
@@ -1109,6 +1113,30 @@ test('the editor`s form carries the points: one for a new task, the task`s own f
   assert.equal(input.value, 6);
 });
 
+// --- a good first task -------------------------------------------------------
+
+test('a task the editor marked says "Good first task", first among its chips', async () => {
+  const { host } = await mount({ answer: anAnswer([aTask({ good_first: true, team: 'Sudan team' })]) });
+  const chips = chipsOf(host);
+  assert.equal(chips[0], 'Good first task');
+  assert.ok(host.querySelector('.next-chip-first'));
+});
+
+test('a task that is not marked, or says nothing of it, has no such chip', async () => {
+  for (const over of [{ good_first: false }, {}, { good_first: 'yes' }]) {
+    const { host } = await mount({ answer: anAnswer([aTask(over)]) });
+    assert.ok(!chipsOf(host).includes('Good first task'));
+  }
+});
+
+test('the editor`s form carries the tick: off for a new task, the task`s own for an old one', async () => {
+  const { host } = await mount({ answer: anAnswer([aTask({ good_first: true })], { can_edit: true }) });
+  const box = host.form.querySelector('[name="good_first"]');
+  host.openForm(null);
+  assert.equal(box.checked, false);
+  host.openForm(host.tasks[0]);
+  assert.equal(box.checked, true);
+});
 
 // --- claiming a task of the board ------------------------------------------
 

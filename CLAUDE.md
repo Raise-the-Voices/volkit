@@ -367,6 +367,14 @@ holds unfinished is on show while the list is closed, however many there are; a 
 they hold nothing shows its first row. The button counts the rows behind it, so it is the tasks
 less the ones on show.
 
+**A good first task.** `Task.good_first` (off by default) is the editor's word that a task is a place
+to begin; it is set where the capacity is set: the form (a tick), the API, the admin. A marked row says
+"Good first task" to everyone, first among its chips, and the task's page says it beside "Task". A reader
+who has finished nothing yet (`points.total(user) == 0`) gets the marked tasks before the other open
+ones, after the tasks they hold, so the tour's "Take your first task" lands on one; anyone with a
+finished task gets the order as it was. It is this app's own tasks only: the board's rows are read, not
+written, so none of them can be marked.
+
 A task has a deadline (`Task.due_on`): required whenever a task is written or changed (the
 form, the API, the admin form), never in the past on a new or changed date, by the server's own
 date (`timezone.localdate()`); a save that keeps the date the task already has is allowed. The

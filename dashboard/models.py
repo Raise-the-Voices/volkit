@@ -324,6 +324,10 @@ class Task(models.Model):
         "Certificate", null=True, blank=True, on_delete=models.SET_NULL, related_name="tasks",
         help_text="The certificate this task counts toward. Empty: it counts toward none.")
     url = models.URLField(blank=True, validators=[https_only], help_text="Where the work is done.")
+    good_first = models.BooleanField(
+        default=False,
+        help_text="A good first task: it is marked so, and a volunteer who has finished "
+                  "nothing yet sees it before the other tasks.")
     order = models.PositiveSmallIntegerField(default=0, help_text="The order the tasks are offered in.")
     active = models.BooleanField(default=True, help_text="Whether it is offered at all.")
     # Empty for a task written before this was kept: the day is not made up.

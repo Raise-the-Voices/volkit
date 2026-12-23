@@ -37,6 +37,7 @@ from .boardclaims import assigned_elsewhere, board_is_on
 from .claimlimits import check_limit, state as claim_limit_state
 from .event_steps import closed, is_offered, link_of, step_for
 from .expiry import held_until, release_expired
+from . import points
 from django.core.exceptions import ValidationError
 
 from .models import (BoardClaim, PointsRule, CAPACITY_MAX, CAPACITY_MIN, MINUTES_MAX, MINUTES_MIN, POINTS_MAX, POINTS_MIN, TAG_MAX,
@@ -130,6 +131,7 @@ class TaskSerializer(serializers.ModelSerializer):
                                        required=False, allow_null=True)
     capacity = serializers.IntegerField(min_value=CAPACITY_MIN, max_value=CAPACITY_MAX, required=False)
     points = serializers.IntegerField(min_value=POINTS_MIN, max_value=POINTS_MAX, required=False)
+    good_first = serializers.BooleanField(required=False)
     due_on = serializers.DateField(
         error_messages={"required": "Choose a deadline.", "null": "Choose a deadline.",
                         "invalid": "Choose a deadline.", "blank": "Choose a deadline."})
@@ -156,7 +158,7 @@ class TaskSerializer(serializers.ModelSerializer):
     class Meta:
         model = Task
         fields = ["id", "source", "title", "description", "team", "tags", "minutes", "capacity", "points",
-                  "due_on", "overdue", "past_due", "certificate", "certificate_name", "url", "order", "active", "claimed",
+                  "due_on", "overdue", "past_due", "certificate", "certificate_name", "url", "good_first", "order", "active", "claimed",
                   "claimed_by", "completed", "completed_by", "taken", "done_count", "full",
                   "page_url", "held_until", "claim_limited", "step_link", "open_to_all"]
         read_only_fields = ["id", "source", "certificate_name", "order", "active", "claimed", "claimed_by",
@@ -489,8 +491,14 @@ class TaskListView(APIView):
         stands = {t.id: standing(t, holders.get(t.id, []), request.user) for t in tasks}
         finished = {t.id: stands[t.id]["completed"] for t in tasks}
         held = {t.id: stands[t.id]["claimed"] and not finished[t.id] for t in tasks}
+        # A person who has finished nothing yet is shown the tasks the editor marked
+        # as a good first one before the other open tasks: where to begin is the
+        # question they have. Anyone with a finished task gets the order as it was.
+        waiting = [t for t in tasks if not held[t.id] and not finished[t.id]]
+        if any(t.good_first for t in waiting) and points.total(request.user) == 0:
+            waiting = [t for t in waiting if t.good_first] + [t for t in waiting if not t.good_first]
         tasks = ([t for t in tasks if held[t.id]]
-                 + [t for t in tasks if not held[t.id] and not finished[t.id]]
+                 + waiting
                  + [t for t in tasks if finished[t.id]])
         local = TaskSerializer(tasks, many=True, context={
             "request": request,

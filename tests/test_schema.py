@@ -56,6 +56,8 @@ const cases = {
   plainLink: { ...good, url: 'http://cases.example/khalid' },
   scriptLink: { ...good, url: 'javascript:alert(1)' },
   noLink: { ...good, url: '' },
+  firstTask: { ...good, good_first: true },
+  notATick: { ...good, good_first: 'yes' },
 };
 
 const out = {};
@@ -197,3 +199,10 @@ def test_a_link_has_to_be_https():
 
 def test_a_task_without_a_link_is_fine():
     assert results()["noLink"]["ok"] is True
+
+
+def test_the_form_takes_the_good_first_tick_and_only_a_tick():
+    got = results()
+    assert got["firstTask"]["ok"] and got["firstTask"]["value"]["good_first"] is True
+    assert not got["notATick"]["ok"] and got["notATick"]["field"] == "good_first"
+    assert got["good"]["ok"] and "good_first" not in got["good"]["value"]

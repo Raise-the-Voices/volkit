@@ -133,6 +133,7 @@
       minutes: Number(text('minutes')),
       capacity: Number(text('capacity')),
       points: Number(text('points')),
+      good_first: !!(field('good_first') && field('good_first').checked),
       due_on: text('due_on'),
       certificate: certificate && certificate.value ? certificate.value : null,
       url: text('url'),
@@ -483,6 +484,9 @@
       if (isBoard) {
         this.boardChips(task).forEach(function (one) { meta.appendChild(one); });
       } else {
+        // The editor's word that this is a place to begin: said first, on every
+        // row that has it, to everyone.
+        if (task.good_first === true) meta.appendChild(chip('Good first task', 'first'));
         if (task.team) meta.appendChild(chip(task.team, 'team'));
         (task.tags || []).forEach(function (tag) { meta.appendChild(chip(tag, 'tag')); });
         meta.appendChild(chip(minutes(task.minutes), 'time'));
@@ -1117,6 +1121,8 @@
       set('minutes', task ? task.minutes : 30);
       set('capacity', task ? task.capacity : 1);
       set('points', task ? task.points : 1);
+      var goodFirst = form.querySelector('[name="good_first"]');
+      if (goodFirst) goodFirst.checked = !!(task && task.good_first);
       set('due_on', task && task.due_on ? task.due_on : '');
       // The earliest day the picker offers: a hint, since the server decides.
       var due = form.querySelector('[name="due_on"]');
