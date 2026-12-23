@@ -13,7 +13,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { makePage, element } from './kit_shim.mjs';
-import { eventSchema, fieldErrors, LIMITS } from '../dashboard/static/events/schema.mjs';
+import { eventSchema, fieldErrors, LIMITS, PAST_START } from '../dashboard/static/events/schema.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SOURCE = readFileSync(join(ROOT, 'dashboard/static/events.js'), 'utf8');
@@ -315,7 +315,7 @@ test('"Create steps" asks the server to make them, then reads the events again',
 
 const GOOD = {
   title: 'Evidence workshop',
-  starts_at: '2027-01-14T18:30:00.000Z',
+  starts_at: new Date(Date.now() + 7 * 864e5).toISOString(),
   speaker: 'Leyla A.',
   url: 'https://raisethevoices.org/events/evidence',
   fundraiser_url: 'https://fund.example/leyla',
@@ -353,6 +353,94 @@ test('both links must be https', () => {
     assert.equal(refused({ url: link }).url, 'Use a link that starts with https://.');
     assert.equal(refused({ fundraiser_url: link }).fundraiser_url, 'Use a link that starts with https://.');
   }
+});
+
+test('a start in the past is refused with the message, on the start', () => {
+  assert.equal(refused({ starts_at: '1999-06-09T10:00:00.000Z' }).starts_at, PAST_START);
+});
+
+test('a start a minute ahead passes, and one a second behind does not', () => {
+  assert.equal(refused({ starts_at: new Date(Date.now() + 60000).toISOString() }), null);
+  assert.equal(refused({ starts_at: new Date(Date.now() - 1000).toISOString() }).starts_at, PAST_START);
+});
+
+test('the form is judged against the clock at the moment it is checked', () => {
+  const real = Date.now;
+  try {
+    const start = '2030-01-01T10:00:00.000Z';
+    Date.now = () => Date.parse('2029-12-31T10:00:00Z');
+    assert.equal(refused({ starts_at: start }), null);
+    Date.now = () => Date.parse('2030-01-02T10:00:00Z');
+    assert.equal(refused({ starts_at: start }).starts_at, PAST_START);
+  } finally {
+    Date.now = real;
+  }
+});
+
+// --- the dialog: what the editor reads when the start is refused ---------------
+
+// A form with the five fields and their error slots, enough for save().
+function fakeForm(values) {
+  const slots = {};
+  const inputs = {};
+  Object.keys(values).forEach((name) => {
+    slots[name] = { hidden: true, textContent: '' };
+    inputs[name] = { value: values[name], attrs: {}, focused: false,
+      setAttribute(k, v) { this.attrs[k] = v; }, removeAttribute(k) { delete this.attrs[k]; },
+      focus() { this.focused = true; } };
+  });
+  return {
+    slots, inputs,
+    querySelector(selector) {
+      const error = /^\[data-error="(\w+)"\]$/.exec(selector);
+      if (error) return slots[error[1]] || null;
+      const name = /^\[name="(\w+)"\]$/.exec(selector);
+      return name ? inputs[name[1]] || null : null;
+    },
+    querySelectorAll() { return []; },
+  };
+}
+
+async function editorDialog(values, request) {
+  const { host } = await mount({ events: [], can_edit: true });
+  const calls = { closed: 0, said: [] };
+  host.form = fakeForm(values);
+  host.editing = null;
+  host.schema = () => Promise.resolve({ eventSchema, fieldErrors });
+  host.kit = { request };
+  host.closeForm = () => { calls.closed += 1; };
+  host.say = (words, isError) => calls.said.push([words, !!isError]);
+  host.reload = () => {};
+  return { host, calls };
+}
+
+const TYPED = { title: 'Vigil', starts_at: '1999-06-09T10:00', speaker: 'Leyla A.', url: '', fundraiser_url: '' };
+
+test('a past start typed in the form is refused on the date field, the dialog stays open and nothing is sent', async () => {
+  let sent = 0;
+  const { host, calls } = await editorDialog(TYPED, () => { sent += 1; return Promise.resolve({}); });
+  host.save();
+  await settle();
+  assert.equal(sent, 0);
+  assert.equal(calls.closed, 0);
+  assert.equal(host.form.slots.starts_at.textContent, PAST_START);
+  assert.equal(host.form.slots.starts_at.hidden, false);
+  assert.equal(host.form.inputs.starts_at.focused, true);
+  assert.equal(host.form.inputs.title.value, 'Vigil');
+  assert.equal(host.form.inputs.speaker.value, 'Leyla A.');
+});
+
+test('a 400 from the server is shown on its field, the dialog stays open and the typed values stay', async () => {
+  const future = '2099-01-01T10:00';
+  const refusal = Object.assign(new Error('http 400'), { status: 400, data: { starts_at: [PAST_START] } });
+  const { host, calls } = await editorDialog({ ...TYPED, starts_at: future }, () => Promise.reject(refusal));
+  host.save();
+  await settle();
+  assert.equal(calls.closed, 0);
+  assert.deepEqual(calls.said, [['The event was not saved.', true]]);
+  assert.equal(host.form.slots.starts_at.textContent, PAST_START);
+  assert.equal(host.form.inputs.starts_at.value, future);
+  assert.equal(host.form.inputs.title.value, 'Vigil');
 });
 
 test('the fifth step is a link to write in Ghost, and is counted with the others', async () => {
