@@ -82,6 +82,15 @@ def step_link(task):
     return {"url": url, "label": STEP_LINK_LABELS.get(step["order"], STEP_LINK_LABEL)}
 
 
+def not_offered(task):
+    """Whether this is an event's step with no link to give: the events card
+    leaves it out (`is_offered`), and so does the list, so the two agree."""
+    if not task.event_id:
+        return False
+    step = step_for(task)
+    return step is not None and not is_offered(task.event, step)
+
+
 def task_page(request, task):
     """Where this app's own page for the task is, in full.
 
@@ -452,9 +461,12 @@ class TaskListView(APIView):
         claim_days = release_expired([item_id(row) for row in rows])
         tasks = list(Task.objects.filter(active=True).select_related("certificate", "event"))
         holders = holders_of(tasks)
-        # A past event's step stays only for the people who took it.
+        # A past event's step stays only for the people who took it, and so does
+        # a step with no link to give (Ghost unset, no fundraiser): the events
+        # card leaves that one out, and a claim on it is never lost from sight.
         tasks = [t for t in tasks
-                 if not closed(t) or any(c.user_id == request.user.id for c in holders.get(t.id, []))]
+                 if not (closed(t) or not_offered(t))
+                 or any(c.user_id == request.user.id for c in holders.get(t.id, []))]
         # What is next stays on top: the tasks the reader holds and has not
         # finished first (their own work is never behind the others'), then the
         # other open tasks, the done ones after, each part in the model's own

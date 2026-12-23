@@ -345,6 +345,10 @@ server refuses to let it go (409), the holder can undo a done they marked by mis
 after, each in the model's order. Each list shows one task to begin with, so a long list does not
 stretch the page, and "Read more (N more)" opens the rest of both.
 
+An event's step with no link to give (`event_steps.is_offered`: Ghost unset, no fundraiser) is left out of
+`GET /api/tasks/`, as the events card leaves it out, so the two agree. Whoever holds or finished it still
+gets its row: a claim is never lost from sight. Its page still opens; only the list leaves it out.
+
 **A task the reader holds comes first, and is never folded away.** In both lists the server
 (`TaskListView`) puts the reader's own unfinished claims first, in the order they had, then the
 rest as before; for a task of several places that is the reader's own claim, nobody else's. A
