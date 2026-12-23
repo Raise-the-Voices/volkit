@@ -12,7 +12,9 @@
 // A step points at a card by its `data-card` id. A card that is not on the page
 // (it hid itself because it had nothing to show, or the person put it away) is
 // left out of the walk, so the tour never points at an empty place and the
-// count it shows ("Step 2 of 6") is the count of what is really there.
+// count it shows ("Step 2 of 6") is the count of what is really there. So is a
+// card that stayed and says in its one quiet line that it has nothing to show:
+// a step that explains a team, over "No team to show yet.", explains nothing.
 //
 // The words of a step are written here, once. They say what a card is for, and
 // nothing about the person's own data.
@@ -86,9 +88,42 @@
     return document.querySelector('[data-card="' + id + '"]');
   }
 
-  // The steps whose cards are on the page now.
+  // The quiet line a card with nothing to show is left with. Every component
+  // has its own copy of the kit and its own prefix, and `kit.empty` writes the
+  // same thing with each: one paragraph, `<prefix>-empty`, and nothing else.
+  var QUIET = /(^|\s)[\w-]+-empty(\s|$)/;
+
+  // The components of a card: the custom elements in it, each one whole.
+  function parts(node, found) {
+    Array.prototype.forEach.call(node.children || [], function (child) {
+      if (String(child.tagName || '').indexOf('-') > 0) found.push(child);
+      else parts(child, found);
+    });
+    return found;
+  }
+
+  function quiet(part) {
+    if (part.getAttribute('aria-busy') === 'true') return false;
+    if (!part.children || part.children.length !== 1) return false;
+    var line = part.children[0];
+    return String(line.tagName).toUpperCase() === 'P' && QUIET.test(line.className || '');
+  }
+
+  // A card has nothing to show when every component on show in it holds only
+  // the quiet line. One that is still coming is busy, or holds its placeholder,
+  // and is kept; so is a card with no component of its own to ask.
+  function bare(card) {
+    var on = parts(card, []).filter(function (part) { return !part.hidden; });
+    return on.length > 0 && on.every(quiet);
+  }
+
+  // The steps whose cards are on the page now, with something in them. It is
+  // asked once, when the walk starts: the cards have answered by then.
   function plan() {
-    return STEPS.filter(function (step) { return shown(cardOf(step.card)); });
+    return STEPS.filter(function (step) {
+      var card = cardOf(step.card);
+      return shown(card) && !bare(card);
+    });
   }
 
   // Has the reader asked for less motion? Then nothing glides.

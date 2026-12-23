@@ -14,8 +14,9 @@ const HOME = JSON.parse(readFileSync(join(ROOT, 'dashboards/home.json'), 'utf8')
 
 const settle = async () => { for (let i = 0; i < 4; i++) await new Promise((r) => setTimeout(r, 0)); };
 
-// A page with some cards on it. `gone` lists the cards that are hidden.
-async function mount({ seen, cards, gone = [] }) {
+// A page with some cards on it. `gone` lists the cards that are hidden, and
+// `bare` the ones whose component said it has nothing to show.
+async function mount({ seen, cards, gone = [], bare = [] }) {
   const posted = [];
   const kit = {
     getJSON: () => Promise.resolve({ seen }),
@@ -28,6 +29,10 @@ async function mount({ seen, cards, gone = [] }) {
     n.hidden = gone.includes(id);
     n.scrollIntoView = () => {};
     nodes[id] = n;
+    // The card's heading, and its component with something in it.
+    n.appendChild(element('h2'));
+    const part = n.appendChild(element('volkit-' + id));
+    part.appendChild(element('ul'));
   }
   page.document.querySelector = (sel) => nodes[/"(.+)"/.exec(sel)[1]] || null;
   const body = element('body');
@@ -37,6 +42,8 @@ async function mount({ seen, cards, gone = [] }) {
   host.dataset.up = 'http://testserver';
   host.connectedCallback();
   await settle();
+  // The real kit draws the quiet line, so the tour is held to what it leaves.
+  for (const id of bare) kit.empty(nodes[id].children[1], 'Nothing to show yet.');
   return { host, body, nodes, posted, page };
 }
 
@@ -161,4 +168,49 @@ test('without the task card the last step is "Done" and nothing takes the keyboa
   await settle();
   assert.equal(posted.length, 1);
   for (const id of Object.keys(nodes)) assert.ok(!nodes[id].focused, id);
+});
+
+test('a card with nothing to show is left out of the walk and the count', async () => {
+  const { host, body } = await mount({
+    seen: true, cards: ['getting-started', 'team', 'cases', 'events'], bare: ['team', 'events'] });
+  host.children[0].click();
+  assert.match(text(body.children[0]), /Step 1 of 2/);
+  body.children[0].querySelector('.tour-next').click();
+  const second = body.children[0];
+  assert.match(text(second), /Step 2 of 2/);
+  assert.match(text(second), /Cases that need a voice/);
+  assert.equal(text(second.querySelector('.tour-next')), 'Done');
+});
+
+test('a card that is still coming is kept in the walk', async () => {
+  const { host, body, nodes } = await mount({
+    seen: true, cards: ['team', 'cases'], bare: ['team', 'cases'] });
+  // One is busy again, and the other holds its placeholder beside the line.
+  nodes.team.children[1].setAttribute('aria-busy', 'true');
+  nodes.cases.children[1].appendChild(element('div'));
+  host.children[0].click();
+  assert.match(text(body.children[0]), /Step 1 of 2/);
+});
+
+test('a card is bare only when every component on show in it is', async () => {
+  const { host, body, nodes } = await mount({
+    seen: true, cards: ['activity-news', 'events', 'team'], bare: ['activity-news', 'events', 'team'] });
+  // A second component with rows keeps the card; a hidden one does not count.
+  nodes['activity-news'].appendChild(element('rtv-activity')).appendChild(element('ul'));
+  nodes.events.appendChild(element('rtv-other')).hidden = true;
+  // A line of the card's own that is not the kit's is not taken for it.
+  const own = element('p', { classes: ['source-note'] });
+  nodes.team.children[1].replaceChildren(own);
+  host.children[0].click();
+  const panel = body.children[0];
+  assert.match(text(panel), /Step 1 of 2/);
+  assert.match(text(panel), /Your team/);
+  panel.querySelector('.tour-next').click();
+  assert.match(text(body.children[0]), /What happened/);
+});
+
+test('with every card bare there is nothing to walk', async () => {
+  const { host, body } = await mount({ seen: true, cards: ['team'], bare: ['team'] });
+  host.children[0].click();
+  assert.equal(body.children.length, 0);
 });

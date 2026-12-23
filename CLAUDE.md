@@ -902,7 +902,10 @@ of 6", Back, Next, Skip). It opens by itself once; `OnboardingState.tour_seen_at
 /api/me/tour/`, no body, the first time is kept) says whether the person has seen it, so it does not
 come back on another visit or device. Finishing, skipping and "Not now" all count as seen; the button
 always opens it. A step names a card by its `data-card` id, and a card that is hidden or not on the page
-is left out of the walk and the count. A test holds the ids to `dashboards/home.json`.
+is left out of the walk and the count. So is a card with nothing to show: one whose components on show
+each hold only the kit's quiet line (one `<p class="<prefix>-empty">`, what `kit.empty` leaves). That is
+asked once, when the walk starts; a card that is still coming (busy, or holding its placeholder) is kept.
+A test holds the ids to `dashboards/home.json`.
 
 The walk ends where the work starts. With "Do this next" on the page and not hidden, the last
 step's button is "Take your first task": it finishes the tour as "Done" does, then brings that card into
