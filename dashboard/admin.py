@@ -412,8 +412,8 @@ admin.site.unregister(get_user_model())
 
 @admin.register(get_user_model())
 class PersonAdmin(KeptRecordMixin, UserAdmin):
-    """Django's own page for an account, which says in plain words
-    why an account with finished work is not deleted."""
+    """Django's own page for an account, with two things said in plain words:
+    why an account with finished work is not deleted, and where a person is added."""
 
     kept_message = ("This person has finished work on record, so the account is kept. "
                     "To close it, open the account and untick Active: they can no longer sign in, "
@@ -422,3 +422,11 @@ class PersonAdmin(KeptRecordMixin, UserAdmin):
     def kept_records(self, objs) -> list:
         return [*TaskClaim.objects.filter(user__in=objs, completed_at__isnull=False).select_related("user", "task"),
                 *BoardClaim.objects.filter(user__in=objs, done_at__isnull=False).select_related("user")]
+
+    def add_view(self, request, form_url="", extra_context=None):
+        if request.method == "GET":
+            messages.info(request, format_html(
+                'To add a person, use <a href="{}">Add people</a>: one email, no password, and they '
+                "sign in with LinkedTrust. This page asks for a password and no email, so it does not do that.",
+                reverse("people")))
+        return super().add_view(request, form_url, extra_context)

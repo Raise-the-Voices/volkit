@@ -150,6 +150,11 @@ def test_deleting_a_person_with_finished_work_says_why(client, root, django_user
     assert django_user_model.objects.filter(pk=person.pk).exists()
 
 
+def test_the_add_user_page_points_at_add_people(client, root):
+    page = client.get("/admin/auth/user/add/").content.decode()
+    assert '<a href="/people/">Add people</a>' in page
+
+
 def test_the_users_list_and_a_users_page_still_open(client, root):
     assert client.get("/admin/auth/user/").status_code == 200
     assert client.get(f"/admin/auth/user/{root.pk}/change/").status_code == 200
