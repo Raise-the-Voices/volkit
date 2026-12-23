@@ -1202,7 +1202,7 @@
         })
         .catch(function () {
           host.removing = false;
-          host.say('The task was not taken off the board.', true);
+          host.notSaved('The task was not taken off the board.');
         });
     }
 
@@ -1212,13 +1212,13 @@
       this.saving = true;
       var done = function () { host.saving = false; };
       var values = readForm(this.form);
+      this.clearErrors();
       this.schema().then(function (schema) {
         var parsed = schema.taskSchema.safeParse(values);
         if (!parsed.success) {
           host.showErrors(schema.fieldErrors(parsed.error));
           return;
         }
-        host.clearErrors();
         var editing = host.editing;
         var path = editing ? '/api/tasks/' + pkOf(editing) + '/' : '/api/tasks/';
         return host.kit.request(host, editing ? 'PUT' : 'POST', path, parsed.data)
@@ -1229,15 +1229,33 @@
             host.reload(answer.data);
           })
           .catch(function (error) {
-            host.say('The task was not saved.', true);
+            host.notSaved('The task was not saved.');
             if (error.status === 400 && error.data) host.showErrors(error.data);
           });
+      }, function () {
+        host.notSaved('The task was not saved. What you wrote is still here. Try again.');
       }).then(done, done);
+    }
+
+    // Said in the form as well: while the dialog is open it covers the card's own line.
+    notSaved(text) {
+      this.say(text, true);
+      if (this.form) this.showErrors({ form: text });
     }
 
     // The rules of the form, fetched the first time an editor needs them.
     schema() {
-      if (!this.schemaPromise) this.schemaPromise = import(SCHEMA);
+      var host = this;
+      if (!this.schemaPromise) {
+        // A browser may remember that an address failed, so a retry has its own.
+        var url = this.schemaFails ? SCHEMA + '?retry=' + this.schemaFails : SCHEMA;
+        this.schemaPromise = import(url).catch(function (error) {
+          // A failed fetch is forgotten: the next press of Save tries again.
+          host.schemaPromise = null;
+          host.schemaFails = (host.schemaFails || 0) + 1;
+          throw error;
+        });
+      }
       return this.schemaPromise;
     }
 

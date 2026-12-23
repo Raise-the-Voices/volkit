@@ -165,6 +165,24 @@ def test_a_duplicate_is_the_claim_that_is_already_there(lt, volunteer):
     assert lt.seen[1][1] == f"{BASE}/api/claims/77"
 
 
+@pytest.mark.parametrize("read", [Answer(500, {}), Answer(404, {}), Answer(200, b"not json")])
+def test_a_duplicate_that_cannot_be_read_back_is_refused_and_not_deleted(lt, volunteer, read):
+    """It was there before this call, and may be the page of a certificate already issued."""
+    lt.create = Answer(409, {"code": "DUPLICATE_CLAIM", "existingClaim": {"id": 77}})
+    lt.read = read
+    with pytest.raises(linkedtrust.LinkedTrustError, match="read back"):
+        linkedtrust.publish(ask(volunteer), ORIGIN)
+    assert lt.methods() == ["POST", "GET"]
+
+
+def test_a_duplicate_read_back_with_no_proof_is_deleted_and_refused(lt, volunteer):
+    lt.create = Answer(409, {"code": "DUPLICATE_CLAIM", "existingClaim": {"id": 77}})
+    lt.read = Answer(200, {"id": 77})
+    with pytest.raises(linkedtrust.LinkedTrustError, match="did not sign"):
+        linkedtrust.publish(ask(volunteer), ORIGIN)
+    assert lt.methods() == ["POST", "GET", "DELETE"]
+
+
 def test_another_409_is_a_refusal(lt, volunteer):
     lt.create = Answer(409, {"code": "SOMETHING_ELSE"})
     with pytest.raises(linkedtrust.LinkedTrustError, match="refused"):

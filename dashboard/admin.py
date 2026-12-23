@@ -106,10 +106,10 @@ class IdentityAdmin(TechnicalAdmin):
 
     The provider's own id (`sub`) is the link back to the sign-in. It is read,
     not written: a hand-made one points at nothing."""
-    list_display = ("user", "issuer", "sub")
+    list_display = ("user", "issuer", "sub", "admin_by_setting")
     search_fields = ("user__email", "user__username", "sub")
     list_filter = ("issuer",)
-    readonly_fields = ("issuer", "sub")
+    readonly_fields = ("issuer", "sub", "admin_by_setting")
 
 
 @admin.register(DashLayout)
@@ -295,7 +295,17 @@ class CompanyAskForm(forms.ModelForm):
 
 
 @admin.register(CompanyAsk)
-class CompanyAskAdmin(admin.ModelAdmin):
+class CompanyAskAdmin(KeptRecordMixin, admin.ModelAdmin):
+    kept_message = ("A volunteer wrote their own words for this ask, or put it to the company, so it is "
+                    "kept. To take it off the board, untick Active instead.")
+
+    def kept_records(self, objs) -> list:
+        # Counts, not names: who wrote words of their own is nobody else's business.
+        drafts = CompanyAskDraft.objects.filter(ask__in=objs).count()
+        shares = CompanyAskShare.objects.filter(ask__in=objs).count()
+        return ([f"Volunteers' own words: {drafts}"] if drafts else []) + (
+            [f"Times put to the company: {shares}"] if shares else [])
+
     form = CompanyAskForm
     list_display = ("company", "active", "order", "facts_checked_on", "updated_at")
     list_editable = ("active", "order")
@@ -357,7 +367,13 @@ class CertificateRequestAdmin(VolunteerRecordAdmin):
 
 
 @admin.register(Event)
-class EventAdmin(admin.ModelAdmin):
+class EventAdmin(KeptRecordMixin, admin.ModelAdmin):
+    kept_message = ("Someone took a step of this event, so it is kept with what they finished. "
+                    "To take it off the board, untick Active instead.")
+
+    def kept_records(self, objs) -> list:
+        return list(TaskClaim.objects.filter(task__event__in=objs).select_related("user", "task"))
+
     list_display = ("title", "starts_at", "speaker", "active")
     list_editable = ("active",)
     list_filter = ("active",)
@@ -373,7 +389,8 @@ class EventAdmin(admin.ModelAdmin):
         # The admin's change view runs in one transaction, so the event and its
         # steps change together.
         super().save_model(request, obj, form, change)
-        event_steps.sync_step_activity(obj)
+        if "active" in form.changed_data:
+            event_steps.sync_step_activity(obj)
         event_steps.follow_event(obj, "title" in form.changed_data, "starts_at" in form.changed_data)
 
     def delete_model(self, request, obj):

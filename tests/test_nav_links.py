@@ -13,7 +13,6 @@ that is on this app is a route of this app.
 import json
 from pathlib import Path
 
-import pytest
 from django.test import override_settings
 from django.urls import resolve, reverse
 

@@ -134,6 +134,11 @@ class Identity(models.Model):
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="identities")
     issuer = models.URLField()
     sub = models.CharField(max_length=255)
+    # Told apart from an admin a person made, who is not the setting's to take away.
+    admin_by_setting = models.BooleanField(
+        "admin by the setting", default=False,
+        help_text="This sign-in made the person an admin because their email is in VOLKIT_ADMIN_EMAILS. "
+                  "They stop being one when it is taken out.")
 
     class Meta:
         verbose_name = "sign-in identity"

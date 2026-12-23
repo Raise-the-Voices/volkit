@@ -3,7 +3,6 @@
 Two lists, kept apart: the person's own doings (this app's tables only) and
 the news (this app's own site posts, from Ghost)."""
 
-import json
 from unittest import mock
 
 import pytest

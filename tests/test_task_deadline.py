@@ -8,7 +8,7 @@ from django.contrib.auth import get_user_model
 from django.utils import timezone
 
 from conftest import EMBED
-from dashboard.models import Task, TaskClaim
+from dashboard.models import Task
 
 LIST = "/api/tasks/"
 JSON = "application/json"

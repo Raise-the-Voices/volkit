@@ -12,15 +12,13 @@
 # tip moves while the deploy runs, so a deploy can ship a commit nobody tested.
 #
 # This file is the record of the deploy: it is installed at
-# /usr/local/sbin/update-volkit, and each run copies the copy in the checkout
-# over it, so the script on the server and the script in the repo are the same
-# script. A script that lives only on the server cannot be read or reviewed by
-# anyone else, and it goes out of date.
+# /usr/local/sbin/update-volkit, and the playbook puts the checkout's copy there
+# on every deploy, so the script on the server and the script in the repo are the
+# same script. A change to it is used from the next deploy on. A script that lives
+# only on the server cannot be read or reviewed by anyone else, and it goes out of date.
 set -euo pipefail
 
 SRC=${VOLKIT_SRC:-/opt/volkit-src}
-DIR=${VOLKIT_DIR:-/opt/volkit}
-INSTALL=${VOLKIT_INSTALL:-/usr/local/sbin/update-volkit}
 VERSION=${1:-main}
 
 cd "$SRC"
@@ -39,13 +37,6 @@ if ! git cat-file -e "$VERSION^{commit}" 2>/dev/null; then
 fi
 git reset -q --hard "$VERSION"
 echo "volkit $(git log -1 --format='%h %s')"
-
-# The script that is running is the one in the checkout, so the installed copy
-# is put back from it. Skipped when this file IS the installed copy.
-if [ "$(readlink -f "$0")" != "$(readlink -f "$INSTALL")" ]; then
-  install -m 0755 "$SRC/deploy/update-volkit.sh" "$INSTALL"
-  echo "installed $INSTALL"
-fi
 
 ansible-playbook -i deploy/ansible/inventory.ini deploy/ansible/playbook.yml \
   -e @/opt/volkit/vars.yml -e "volkit_version=$VERSION" </dev/null

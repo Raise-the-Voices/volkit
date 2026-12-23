@@ -127,8 +127,7 @@ class TaskSerializer(serializers.ModelSerializer):
         max_length=TAGS_MAX,
         required=False,
     )
-    minutes = serializers.IntegerField(min_value=MINUTES_MIN, max_value=MINUTES_MAX,
-                                       required=False, allow_null=True)
+    minutes = serializers.IntegerField(min_value=MINUTES_MIN, max_value=MINUTES_MAX, required=False)
     capacity = serializers.IntegerField(min_value=CAPACITY_MIN, max_value=CAPACITY_MAX, required=False)
     points = serializers.IntegerField(min_value=POINTS_MIN, max_value=POINTS_MAX, required=False)
     good_first = serializers.BooleanField(required=False)
@@ -575,11 +574,13 @@ class TaskDetailView(APIView):
         archived instead: the claim is the record of the work, and the points
         and the certificate's progress are read from it. Archiving twice is the
         same as once."""
-        task = get_object_or_404(Task, pk=pk)
-        if TaskClaim.objects.filter(task=task).exists():
-            Task.objects.filter(pk=task.pk).update(active=False)
-            return Response({"id": task.id, "archived": True})
-        task.delete()
+        with transaction.atomic():
+            # The claim locks the same row, so nobody takes the task between the look and the delete.
+            task = get_object_or_404(Task.objects.select_for_update(), pk=pk)
+            if TaskClaim.objects.filter(task=task).exists():
+                Task.objects.filter(pk=task.pk).update(active=False)
+                return Response({"id": task.id, "archived": True})
+            task.delete()
         return Response(status=204)
 
 
@@ -628,23 +629,32 @@ class TaskClaimView(APIView):
 
     def delete(self, request, pk):
         task = get_object_or_404(Task, pk=pk)
-        claims = list(TaskClaim.objects.filter(task=task))
-        mine = next((c for c in claims if c.user_id == request.user.id), None)
-        if mine is None:
-            if task.capacity == 1 and claims:
-                raise PermissionDenied("This task is held by another volunteer.")
-            # Nothing of theirs is held: there is nothing to let go of.
-            return Response(status=204)
-        if mine.completed_at:
-            # A task that is done stays done: letting it go would erase the
-            # completion and the certificate's credit, and free the place again.
-            raise Conflict({
-                "detail": "This task is done; it stays done.",
-                "id": task.id,
-                "completed": True,
-            })
-        mine.delete()
+        with transaction.atomic():
+            # Locked before it is looked at: a finish that lands at the same moment
+            # is either seen here, or finds the claim gone. It is never erased.
+            mine = locked_claim(task, request.user)
+            if mine is None:
+                if task.capacity == 1 and TaskClaim.objects.filter(task=task).exists():
+                    raise PermissionDenied("This task is held by another volunteer.")
+                # Nothing of theirs is held: there is nothing to let go of.
+                return Response(status=204)
+            if mine.completed_at:
+                # A task that is done stays done: letting it go would erase the
+                # completion and the certificate's credit, and free the place again.
+                raise Conflict({
+                    "detail": "This task is done; it stays done.",
+                    "id": task.id,
+                    "completed": True,
+                })
+            mine.delete()
         return Response(status=204)
+
+
+def locked_claim(task, user):
+    """This person's claim on the task, locked until the transaction ends, or
+    nothing. Call inside a transaction, and decide only on what it returns."""
+    return (TaskClaim.objects.select_for_update(of=("self",))
+            .filter(task=task, user=user).select_related("user").first())
 
 
 def full_answer(task, claims, viewer):
@@ -673,14 +683,13 @@ class TaskCompleteView(APIView):
 
     def post(self, request, pk):
         task = get_object_or_404(Task, pk=pk, active=True)
-        mine = TaskClaim.objects.filter(task=task, user=request.user).select_related("user").first()
-        if mine is None:
-            raise PermissionDenied("Claim the task before marking it done.")
         with transaction.atomic():
+            mine = locked_claim(task, request.user)
+            if mine is None:
+                raise PermissionDenied("Claim the task before marking it done.")
             # The finish and its points are written together, so a done claim always has
             # them. The first time it was done is the time it was done, and the points
             # are the task's at that moment: a later edit of the task does not change them.
-            mine = TaskClaim.objects.select_for_update().get(pk=mine.pk)
             if not mine.completed_at:
                 mine.points = Task.objects.values_list("points", flat=True).get(pk=task.pk)
                 mine.completed_at = timezone.now()
@@ -691,17 +700,18 @@ class TaskCompleteView(APIView):
     def delete(self, request, pk):
         """Take back a done that was marked by mistake. The claim stays."""
         task = get_object_or_404(Task, pk=pk)
-        mine = TaskClaim.objects.filter(task=task, user=request.user).first()
-        if mine is None:
-            raise PermissionDenied("Only the person who holds the task can undo it.")
-        if not task.active:
-            # An archived task cannot be finished again, so the points would be gone for good.
-            raise Conflict({"detail": "This task was taken off the board; it stays done.",
-                            "id": task.id, "completed": True})
-        if mine.completed_at:
-            mine.completed_at = None
-            mine.points = None
-            mine.save(update_fields=["completed_at", "points"])
+        with transaction.atomic():
+            mine = locked_claim(task, request.user)
+            if mine is None:
+                raise PermissionDenied("Only the person who holds the task can undo it.")
+            if not task.active:
+                # An archived task cannot be finished again, so the points would be gone for good.
+                raise Conflict({"detail": "This task was taken off the board; it stays done.",
+                                "id": task.id, "completed": True})
+            if mine.completed_at:
+                mine.completed_at = None
+                mine.points = None
+                mine.save(update_fields=["completed_at", "points"])
         return Response(status=204)
 
 

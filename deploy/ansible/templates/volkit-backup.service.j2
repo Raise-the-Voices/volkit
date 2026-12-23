@@ -1,0 +1,17 @@
+[Unit]
+Description=Copy VolKit's database to {{ volkit_dir }}/backups
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User={{ volkit_user }}
+# systemd reads this file as root: the service's user, which the app runs as, cannot.
+EnvironmentFile=/etc/volkit-backup.env
+ExecStart=/usr/local/sbin/volkit-backup {{ volkit_dir }}/backups 14 nightly-
+TimeoutStartSec=1h
+Nice=10
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+UMask=0077

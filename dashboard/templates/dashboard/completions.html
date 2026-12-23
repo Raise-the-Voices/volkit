@@ -23,7 +23,7 @@ completions.js only asks before it is sent.
       {% if row.claim.task.team %}<span class="dones-team">{{ row.claim.task.team }}</span>{% endif %}
       <time class="dones-when" datetime="{{ row.claim.completed_at|date:'c' }}">{{ row.claim.completed_at|date:'j M Y' }}</time>
       {% if row.claim.task.active %}
-      <form class="dones-delete" method="post" action="{% url 'task-completion-delete' pk=row.claim.id %}">
+      <form class="dones-delete" method="post" action="{% url 'task-completion-delete' pk=row.claim.id %}{% if page_obj.number > 1 %}?page={{ page_obj.number|stringformat:'d' }}{% endif %}">
         {% csrf_token %}
         <button type="submit" class="dones-remove">Take this task off the board</button>
       </form>
@@ -33,6 +33,7 @@ completions.js only asks before it is sent.
     </li>
     {% endfor %}
   </ul>
+  {% include "dashboard/_pager.html" with label="Pages of completed tasks" %}
   {% else %}
   <p class="dones-empty">No task has been marked as done yet.</p>
   {% endif %}

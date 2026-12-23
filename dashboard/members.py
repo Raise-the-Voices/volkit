@@ -36,9 +36,10 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from .net import open_secret
 from .people import ensure_account
 from .security import IsEditor
-from .team import forget, projected, team_for, write_open
+from .team import forget, projected, write_open
 
 log = logging.getLogger(__name__)
 
@@ -80,7 +81,7 @@ def _post(payload):
         headers["X-Volkit-Token"] = settings.VOLKIT_TASK_BOARD_TOKEN
     req = urllib.request.Request(f"{_base()}{MEMBERS_PATH}", body, method="POST",
                                  headers=headers)
-    with urllib.request.urlopen(req, timeout=TIMEOUT) as r:
+    with open_secret(req, TIMEOUT) as r:
         return json.load(r)
 
 

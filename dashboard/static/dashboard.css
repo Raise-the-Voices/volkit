@@ -735,6 +735,9 @@ volkit-cases { display: grid; gap: var(--theme-space-8); align-content: start; }
 .cases-page-btn:hover:not(:disabled) { background: var(--theme-neutral-soft); border-color: var(--theme-accent); }
 .cases-page-btn:focus-visible { outline: var(--theme-focus-ring) solid var(--theme-accent); outline-offset: var(--theme-focus-ring); }
 .cases-page-btn:disabled { color: var(--theme-muted); cursor: default; }
+/* The staff lists draw the same pager (_pager.html), with links for buttons. */
+.pager-link { display: inline-flex; align-items: center; text-decoration: none; }
+.pager-off { color: var(--theme-muted); pointer-events: none; }
 /* A card too narrow for the two buttons and the range on one line: the range
    takes the line above, and the buttons keep the two ends of the line below. */
 @container cases (max-width: 320px) {

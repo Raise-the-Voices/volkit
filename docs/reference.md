@@ -80,7 +80,8 @@ LinkedTrust sign-in cannot be published; the link is pasted.
 | `/d/<dashboard>/` | Another dashboard |
 | `/onboarding/` | The steps of getting started, on a page of their own |
 | `/amplify/<id>/` | One post's own page: public, and the link a volunteer shares |
-| `/certificates/requests/` | The staff's list of certificate requests: who asked, for which level, the tasks they finished, and the link to issue with (staff only) |
+| `/tasks/completions/` | The staff's list of finished tasks: who did what and when, and the way to take a task off the board (staff only). 50 a page (`?page=N`), newest first |
+| `/certificates/requests/` | The staff's list of certificate requests: who asked, for which level, the tasks they finished, and the link to issue with (staff only). 50 a page (`?page=N`), what waits first |
 | `/auth/login/?next=` | Sign in; `next` may be a path here or a URL on an origin in `EMBED_ORIGINS` |
 | `/static/embed/nav.js` | `<site-nav data-up="<this app>">`: the nav bar, for any other app to mount so everything looks like one place |
 | `/static/embed/theme.css` | The `--theme-*` variables |
@@ -108,7 +109,7 @@ LinkedTrust sign-in cannot be published; the link is pasted.
 | `/api/amplify/<id>/share/` | POST that this person shared the post |
 | `/api/amplify/ghost:<ghost id>/share/` | POST that this person shared a post of the site's; the id must be in the current read of Ghost, else 404 |
 | `/api/asks/` | GET the asks to put to a company; POST a new one (an editor only) |
-| `/api/asks/<id>/` | GET, PUT, DELETE one ask (an editor writes) |
+| `/api/asks/<id>/` | GET, PUT, DELETE one ask (an editor writes). DELETE takes an ask that a volunteer wrote words for, or put to the company, off the board (`200 {"archived": true}`) and deletes one nobody used (204) |
 | `/api/asks/<id>/draft/` | GET, POST, DELETE this person's own words for the ask |
 | `/static/embed/volkit.js` | `<volkit-team-articles>`, `<volkit-my-articles>`, `<volkit-getting-started>` |
 | `/static/embed/volkit.css` | The styles of those cards; `volkit.js` brings them with it |
@@ -242,7 +243,8 @@ site's latest public posts, read from Ghost with the Content API
 copied: a post is shown while the five-minute read holds it. A Ghost post is from "Raise
 the Voices"; its words are Ghost's own excerpt (cut to 300 characters), its facts the day
 it was published and up to three tags, and every share button carries Ghost's own address
-for it, not a page of this app. Ghost unset, down or slow: the hand posts still show. A
+for it, not a page of this app. Ghost unset, down or slow: the hand posts still show. One
+Ghost post that cannot be read is left out and the others stay. A
 post that is not offered is not on the board. Deleting a post in the page takes it off the board
 and keeps the row. A shared link to a post that is off (410) or removed (404) opens a page that
 says it is no longer offered and shows nothing of the post. The count beside the card's title says how many are
@@ -356,7 +358,23 @@ shows an **Add people** link to it for editors. A place whose settings are unset
 skipped; a place that is down is named on the page and the others still happen. Adding the
 same email again changes nothing that is already right. Up to 50 addresses at a time.
 
-Emails in `VOLKIT_ADMIN_EMAILS` are admins here from their first sign-in. From a shell on the
+One press takes at most about 20 seconds. When the CRM or the board is slow and there is no time
+for everyone, the page says how many people are not added yet and leaves exactly their addresses
+in the box: press **Add** again. A place that is down is waited for once, and every person's line
+says it failed there.
+
+Emails in `VOLKIT_ADMIN_EMAILS` are admins here from their first sign-in with that email, verified.
+An email taken out of the setting stops being an admin at the person's next sign-in, or at once with
+`manage.py sync_admins` (run it after the setting changes; it says how many people stopped being
+admins). An empty setting takes out everyone it named.
+Only what the setting gave is taken away: a superuser, and anyone made an admin on **Add people**, by `add_people --admin` or in the Django admin before the setting named them, stays one.
+Making someone an admin on **Add people** also keeps them one when the setting stops naming them;
+saving them as staff in the Django admin does not. This is for VolKit only: the CRM and the board are not changed.
+
+People who were already admins when this was added have no mark saying where it came from, so they
+are left alone: to take admin from one of them, untick **Staff status** in the Django admin.
+
+From a shell on the
 server: `manage.py add_people a@example.org --admin`. The command also takes `--dry-run`
 (say what would happen, change nothing), `--no-crm` and `--no-board`.
 

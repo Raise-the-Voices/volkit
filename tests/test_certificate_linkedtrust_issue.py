@@ -2,11 +2,9 @@
 and its public page becomes the link; a given link is the manual path, as before. With
 LinkedTrust off nothing changes. Nothing here reaches a network."""
 
-import json
 import logging
 
 import pytest
-from django.contrib.auth import get_user_model
 from django.utils import timezone
 
 from conftest import EMBED

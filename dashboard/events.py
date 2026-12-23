@@ -173,15 +173,12 @@ class EventDetailView(APIView):
         with transaction.atomic():
             serializer.save()
             event_steps.follow_event(event, event.title != title, event.starts_at != starts_at)
-            event_steps.sync_step_activity(event)
         return Response(serializer.data)
 
     def delete(self, request, pk):
         event = get_object_or_404(Event, pk=pk)
-        # The steps are switched off first: they stay, with whoever finished
-        # them, but nobody is offered them any more.
-        event_steps.deactivate_steps(event)
-        event.delete()
+        if event_steps.retire(event):
+            return Response({"id": pk, "archived": True})
         return Response(status=204)
 
 

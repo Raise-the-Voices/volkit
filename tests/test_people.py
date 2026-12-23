@@ -1,6 +1,11 @@
 """Adding people: one email, and the person is known here, in the CRM and on the
 task board. An admin (staff) adds; a volunteer cannot."""
 
+import io
+import json
+import re
+import threading
+
 import pytest
 from django.contrib.auth import get_user_model
 
@@ -32,7 +37,7 @@ class FakeCRM:
         self.users = list(users)
         self.created, self.written = [], []
 
-    def __call__(self, service, method, *args):
+    def __call__(self, service, method, *args, **kw):
         if method == "authenticate":
             return 7
         model, meth, a = args[3], args[4], args[5]
@@ -56,7 +61,7 @@ class FakeBoard:
         self.members = list(members)
         self.sent = []
 
-    def __call__(self, method, path, payload=None):
+    def __call__(self, method, path, payload=None, **kw):
         self.sent.append((method, path, payload))
         if path.startswith("/api/v1/projects/by_slug"):
             return {"id": 6}
@@ -392,8 +397,8 @@ def test_no_message_before_anyone_is_added(client, admin):
 
 
 def test_the_message_says_nothing_about_places_that_are_off_or_on(client, admin, places, monkeypatch):
-    monkeypatch.setattr(people, "_crm", lambda e, a: "added")
-    monkeypatch.setattr(people, "_board", lambda e, a: "added as Volunteer")
+    monkeypatch.setattr(people, "_crm", lambda *a: "added")
+    monkeypatch.setattr(people, "_board", lambda *a: "added as Volunteer")
     client.force_login(admin)
     [message] = _messages(client.post(PAGE, {"emails": "y@example.invalid"}).content.decode())
     for word in ("CRM", "Elm", "Odoo", "Taiga", "task board"):
@@ -483,3 +488,154 @@ def test_a_superuser_makes_an_admin_who_is_not_a_superuser(client, db):
     client.post("/people/", {"emails": "new@example.org", "admin": "on"})
     made = get_user_model().objects.get(email="new@example.org")
     assert made.is_staff and not made.is_superuser
+
+
+# --- Many people in one go: gunicorn kills a request at 30 seconds ---
+
+class SlowPlaces:
+    """The CRM and the board behind urllib, on a clock of their own. Every request takes
+    `seconds`, or as long as it was given when that is shorter: then it times out."""
+
+    def __init__(self, monkeypatch, seconds, down=()):
+        self.now, self.seconds, self.down = 1000.0, seconds, down
+        self.asked, self.waits = [], []
+        self.crm, self.board = FakeCRM(), FakeBoard()
+        monkeypatch.setattr("time.monotonic", lambda: self.now)
+        monkeypatch.setattr(people.urllib.request, "urlopen", self.open_crm)
+        monkeypatch.setattr(people, "open_secret", self.open_board)
+
+    def take(self, place, timeout):
+        seconds = 1000 if place in self.down else self.seconds
+        self.waits.append(timeout)
+        self.now += min(seconds, timeout)
+        if seconds > timeout:
+            raise TimeoutError("timed out")
+
+    def open_crm(self, req, timeout):
+        asked = json.loads(req.data)["params"]
+        name = asked["method"] if asked["method"] == "authenticate" else asked["args"][4]
+        self.asked.append(("crm", name))
+        self.take("crm", timeout)
+        return io.StringIO(json.dumps({"result": self.crm(asked["service"], asked["method"], *asked["args"])}))
+
+    def open_board(self, req, timeout):
+        path = req.full_url.removeprefix("http://board.example")
+        self.asked.append(("board", f"{req.get_method()} {path.split('?')[0]}"))
+        self.take("board", timeout)
+        return io.StringIO(json.dumps(self.board(req.get_method(), path)))
+
+    def times(self, *what):
+        return self.asked.count(what)
+
+
+@pytest.fixture
+def root(client, db):
+    user = get_user_model().objects.create_superuser("root", "root@example.org", "x")
+    client.force_login(user)
+    return user
+
+
+def _box(body):
+    """What is in the page's own text box."""
+    return re.search(r'<textarea id="people-emails"[^>]*>(.*?)</textarea>', body, re.S).group(1).split()
+
+
+def _many(n):
+    return [f"n{i}@example.org" for i in range(n)]
+
+
+def test_what_is_the_same_for_everyone_is_asked_once(client, root, places, monkeypatch):
+    slow = SlowPlaces(monkeypatch, 0)
+    body = client.post(PAGE, {"emails": "\n".join(_many(50))}).content.decode()
+    assert body.count("Task board: added as Volunteer") == 50 and body.count("CRM: added") == 50
+    assert slow.times("crm", "authenticate") == 1
+    assert slow.times("crm", "check_object_reference") == 2
+    for path in ("projects/by_slug", "memberships", "roles"):
+        assert slow.times("board", f"GET /api/v1/{path}") == 1
+    assert slow.times("board", "POST /api/v1/memberships") == 50
+    assert "not added yet" not in body and _box(body) == []
+
+
+@pytest.mark.parametrize("seconds, down", [
+    (0.9, ()), (2, ()), (4.9, ()), (6, ()), (0.4, ("crm",)), (0.4, ("board",)), (0, ("crm", "board"))])
+def test_a_page_of_people_always_ends_before_the_server_kills_it(client, root, places, monkeypatch, seconds, down):
+    slow = SlowPlaces(monkeypatch, seconds, down)
+    began = slow.now
+    emails = _many(50)
+    body = client.post(PAGE, {"emails": "\n".join(emails)}).content.decode()
+    assert slow.now - began <= 26
+    # Everyone is either in the results or back in the box, and nobody is in both.
+    done = re.findall(r'<span class="people-who">(.*?)</span>', body)
+    assert done and done + _box(body) == emails
+    accounts = get_user_model().objects.filter(email__startswith="n")
+    assert accounts.count() == len(done)
+
+
+def test_who_is_not_started_is_said_and_put_back(client, root, places, monkeypatch):
+    slow = SlowPlaces(monkeypatch, 1)
+    emails = _many(12)
+    body = client.post(PAGE, {"emails": "\n".join(emails), "admin": "on"}).content.decode()
+    left = _box(body)
+    assert 0 < len(left) < 12 and left == emails[-len(left):]
+    assert f"{len(left)} people are not added yet" in body
+    # They were to be admins, and pressing Add again must not make them volunteers.
+    assert re.search(r'name="admin" checked', body)
+    slow.seconds = 0
+    body = client.post(PAGE, {"emails": "\n".join(left), "admin": "on"}).content.decode()
+    assert "not added yet" not in body and _box(body) == [] and "checked" not in body
+    assert get_user_model().objects.filter(email__in=emails, is_staff=True).count() == 12
+
+
+def test_the_other_addresses_still_in_the_box_are_kept_beside_those_left(client, root, places, monkeypatch):
+    SlowPlaces(monkeypatch, 1)
+    body = client.post(PAGE, {"emails": "\n".join(["nope", *_many(52)])}).content.decode()
+    assert "Not an email, not added: nope" in body and "Over the limit of 50" in body
+    assert _box(body)[-3:] == ["n50@example.org", "n51@example.org", "nope"]
+
+
+def test_other_staff_get_the_addresses_back_with_no_admin_box(client, admin, places, monkeypatch):
+    SlowPlaces(monkeypatch, 1)
+    client.force_login(admin)
+    body = client.post(PAGE, {"emails": "\n".join(_many(12))}).content.decode()
+    assert _box(body) and 'name="admin"' not in body
+
+
+def test_a_place_that_is_down_is_waited_for_once_and_named_for_everyone(client, root, places, monkeypatch):
+    slow = SlowPlaces(monkeypatch, 0, down=("crm", "board"))
+    body = client.post(PAGE, {"emails": "\n".join(_many(50))}).content.decode()
+    assert len(slow.asked) == 2
+    assert body.count("CRM: no answer in time") == 50 and body.count("Task board: no answer in time") == 50
+    assert get_user_model().objects.filter(email__startswith="n").count() == 50
+
+
+def test_no_answer_is_waited_for_longer_than_what_is_left(monkeypatch):
+    now = [0.0]
+    monkeypatch.setattr("time.monotonic", lambda: now[0])
+    batch = people.Batch(20)
+    waits = []
+    for now[0] in (0, 17, 19.9, 23):
+        waits.append(batch.wait())
+    assert waits == [5, 3, 1, 1]
+    now[0] = 24
+    with pytest.raises(TimeoutError):
+        batch.wait()
+    # The command line has no limit but each answer's own.
+    assert people.Batch().wait() == people.TIMEOUT and not people.Batch().over()
+
+
+def test_someone_added_earlier_in_the_batch_is_on_the_list(db, places, monkeypatch):
+    board = FakeBoard()
+    monkeypatch.setattr(people, "_rpc", FakeCRM())
+    monkeypatch.setattr(people, "_taiga", board)
+    batch = people.Batch()
+    said = [people.add_person("v@example.org", batch=batch)[2].said for _ in range(2)]
+    assert said == ["added as Volunteer", "already a member"]
+    assert len([s for s in board.sent if s[0] == "POST"]) == 1
+
+
+def test_an_answer_that_trickles_in_is_given_up_on():
+    """urllib's timeout is for each read; this one is for all of it."""
+    never = threading.Event()
+    with pytest.raises(TimeoutError, match="no answer in time"):
+        people._answer(0.01, never.wait)
+    never.set()

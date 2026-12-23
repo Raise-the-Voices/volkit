@@ -7,7 +7,6 @@ volunteer the card is not in the page and no query for it is made.
 import json
 from pathlib import Path
 
-import pytest
 from django.contrib.auth import get_user_model
 from django.db import connection
 from django.test.utils import CaptureQueriesContext

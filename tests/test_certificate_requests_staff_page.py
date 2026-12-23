@@ -7,8 +7,7 @@ from pathlib import Path
 import pytest
 from django.utils import timezone
 
-from dashboard import linkedtrust
-from dashboard.models import BoardClaim, Certificate, CertificateRequest, Identity
+from dashboard.models import BoardClaim, Certificate, CertificateRequest
 from linkedtrust_fake import BASE, CLIENT_ID, CLIENT_SECRET
 
 ROOT = Path(__file__).resolve().parents[1]

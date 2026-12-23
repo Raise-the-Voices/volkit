@@ -42,7 +42,7 @@ reloads when it is issued, so the row moves to the issued list.
     </li>
     {% endfor %}
   </ul>
-  {% else %}
+  {% elif page_obj.number == 1 %}
   <p class="dones-empty">No request is waiting.</p>
   {% endif %}
 
@@ -74,6 +74,7 @@ reloads when it is issued, so the row moves to the issued list.
     {% endfor %}
   </ul>
   {% endif %}
+  {% include "dashboard/_pager.html" with label="Pages of requests" %}
 </section>
 {% endblock %}
 {% block scripts %}

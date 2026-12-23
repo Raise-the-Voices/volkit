@@ -1,8 +1,7 @@
 """The admin in plain words, its volunteer records, and the groups a fresh install starts with."""
 import pytest
 from django.contrib import admin
-from django.contrib.auth.models import Group, Permission
-from django.core.management import call_command
+from django.contrib.auth.models import Group
 
 from dashboard import models
 from dashboard.apps import STARTER_GROUPS, make_starter_groups

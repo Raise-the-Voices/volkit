@@ -1,4 +1,4 @@
-# Install on the RTV server (VM 513)
+# Install on the RTV server
 
 ```
 sudo git clone https://github.com/Raise-the-Voices/volkit /opt/volkit-src
@@ -18,8 +18,12 @@ that and nothing else:
 sudo install -m 0755 /opt/volkit-src/deploy/update-volkit.sh /usr/local/sbin/update-volkit
 ```
 
-Each run puts the repo's copy back over the installed one, so the script on the
-server and the script in the repo are the same script.
+The playbook puts the repo's copy there on every deploy, so the script on the
+server and the script in the repo are the same script. A change to it is used from
+the next deploy on.
+
+A deploy that fails before the restart puts the code back to the version that is
+running, and says which step stopped it. It does not put the database back.
 
 The script deploys the commit it is given:
 
@@ -38,14 +42,14 @@ deploy can then ship a commit nobody tested.
 CONSTRAINT: do NOT point to demo in anything. No demos.linkedtrust.us or any demo host in config, nav, links, docs or code.
 CONSTRAINT: the Ansible playbook in the repo is the record of the deploy. Run it on this server; any step done by hand goes back into the playbook, pushed.
 
-You are on the RTV server (VM 513, 10.0.0.163). It runs Taiga (tasks.), Marten (help.) and Ghost (raisethevoices.org). Do not change or restart them.
+You are on the RTV server. It runs Taiga (tasks.), Marten (help.) and Ghost (raisethevoices.org). Do not change or restart them.
 Goal: deploy VolKit, the RTV volunteer dashboard: https://github.com/Raise-the-Voices/volkit. Read README.md and deploy/ansible/.
 
 Check and report first: free memory/disk; python3 --version (needs 3.10+); port 8010 free (Taiga uses 8000, 8003, 8888); ansible installed (ask before installing); git push access to GitHub (Raise-the-Voices, Cooperation-org); nginx gets its own vhost only.
 
 Ask the project owner, one line each:
 - Hostname under raisethevoices.org (DNS and Caddy are set on the Proxmox host).
-- DB: ask the project owner to run on the Proxmox host: sudo ~/cobox/scripts/create-app-db.sh volkit. Never local Postgres, never SSH to VM 100.
+- DB: ask the project owner to run on the Proxmox host: sudo ~/cobox/scripts/create-app-db.sh volkit. Never local Postgres, never SSH to the database server.
 - LinkedTrust OIDC client, redirect https://<host>/auth/linkedtrust/callback.
 - Ghost Content key (+ Admin key for drafts). Unset = card off, fine to ship.
 
@@ -53,11 +57,36 @@ Then:
 1. Clone; copy example-vars.yml to /opt/volkit/vars.yml (chmod 600, never committed); fill in.
 2. sudo ansible-playbook -i deploy/ansible/inventory.ini deploy/ansible/playbook.yml -e @/opt/volkit/vars.yml
 3. Use it as a volunteer: sign in, click every top link and card link, check phone width. Fix in the repo, push to main.
-4. Registry: clone github.com/Cooperation-org/cobox, add VolKit to the VM 513 row in app-registry.md, push.
+4. Registry: clone github.com/Cooperation-org/cobox, add VolKit to the RTV server's row in app-registry.md, push.
 
 Not yours: "To do next" (Taiga) waits on baobab; cases stays a link. Framework problems: github.com/Cooperation-org/baobab, SCRATCH.md (format at its top).
 Done: a volunteer signs in at the hostname, registry pushed, URL on its own line in your last reply.
 ```
+
+## The nightly backup
+
+`volkit-backup.timer` copies the database every night to `/opt/volkit/backups/nightly-<date>.dump`
+and keeps the last 14. The copies the deploy makes before a migration are counted apart, so neither
+kind deletes the other's. A run that fails leaves no file and deletes none.
+The copies stay on this server only: a copy somewhere else waits on the owner's decision.
+
+```
+systemctl list-timers volkit-backup.timer    # when it runs next
+sudo systemctl start volkit-backup           # make one now
+journalctl -u volkit-backup                  # what it said
+```
+
+## Two settings that are off until someone checks
+
+Both go in `/opt/volkit/vars.yml`, and the next deploy applies them. Empty turns them off again.
+
+- **The shared cache** (`volkit_redis_url: redis://127.0.0.1:6379/1`). First: `redis-cli ping` says
+  `PONG`, `systemctl is-enabled redis-server` says `enabled`, and `redis-cli -n 1 dbsize` says `0`
+  (another app may use that number: take a free one). While it is set and Redis is down, pages fail.
+- **HTTPS only** (`volkit_hsts_seconds`). First: `curl -sI http://<volkit_host>/` answers with a
+  redirect to `https://`, and `curl -sI https://<volkit_host>/` with no certificate error. Start with
+  `"300"`; after a week with no trouble, `"31536000"`. A browser keeps the rule that long, whatever
+  is changed here later.
 
 ## Going back
 
@@ -65,6 +94,7 @@ Before it migrates, the deploy copies the database to `/opt/volkit/backups/` (th
 `pg_dump` must be of the database server's version or newer: if the step fails, nothing was migrated.
 
 To go back to an earlier version: put the database back first, with the owner URL, then deploy the commit.
+A nightly copy is put back the same way.
 
 ```
 sudo pg_restore --clean --if-exists --no-owner --dbname="$OWNER_URL" /opt/volkit/backups/<file>.dump

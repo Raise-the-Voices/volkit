@@ -9,7 +9,7 @@ from unittest import mock
 import pytest
 from django.core.cache import cache
 
-from dashboard import cards, views
+from dashboard import cards
 from dashboard.models import App
 
 LIB = "https://demos.linkedtrust.us/baobab/components/"

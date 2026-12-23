@@ -15,7 +15,7 @@ from django.conf import settings
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 
-from .models import CAPACITY_MAX, DESCRIPTION_MAX, TITLE_MAX, Event, Task
+from .models import CAPACITY_MAX, DESCRIPTION_MAX, TITLE_MAX, Event, Task, TaskClaim
 
 DAY_BEFORE = "day_before"
 EVENT_DAY = "event_day"
@@ -135,13 +135,29 @@ def closed(task):
 
 
 def sync_step_activity(event):
-    """The steps are offered only while the event is."""
+    """The steps are offered only while the event is. Call it when the event is
+    switched on or off, and only then: a step an editor archived stays archived
+    through any other change."""
     event.steps.exclude(active=event.active).update(active=event.active)
 
 
 def deactivate_steps(event):
     """Switch the steps off, before the event goes."""
     event.steps.filter(active=True).update(active=False)
+
+
+def retire(event):
+    """Take the event away. One whose steps nobody took is deleted; one with a
+    claim is switched off and kept, as a task with a claim is, so the claims stay
+    the claims of an event's steps. Answers whether it was kept."""
+    with transaction.atomic():
+        # The steps go off first: a claim locks its task, so none is made after this.
+        deactivate_steps(event)
+        if TaskClaim.objects.filter(task__event=event).exists():
+            Event.objects.filter(pk=event.pk).update(active=False)
+            return True
+        event.delete()
+        return False
 
 
 def link_of(event, step):

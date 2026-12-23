@@ -2,7 +2,42 @@
 
 The origin is written down once here. It is the address every card of this app
 talks to, the address a write from another origin is compared against, and the
-shape a script's URL is reduced to before it is checked against the apps."""
+shape a script's URL is reduced to before it is checked against the apps.
+
+`open_secret` is how a request that carries a secret is sent to another system."""
+
+import urllib.request
+from urllib.parse import urlsplit
+
+DEFAULT_PORTS = {"http": 80, "https": 443}
+
+
+def _place(url):
+    """The scheme, host and port of a URL, with the port its scheme stands for."""
+    parts = urlsplit(url)
+    return parts.scheme, parts.hostname, parts.port or DEFAULT_PORTS.get(parts.scheme)
+
+
+class _SamePlaceRedirect(urllib.request.HTTPRedirectHandler):
+    """Follows an answer that moves only where the secret already goes: the same
+    address, or the same host over https in place of http. urllib sends every
+    header on, so any other move would hand the secret to another host; it is an
+    error instead, with the answer's own 3xx code."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        here, there = _place(req.full_url), _place(newurl)
+        secured = here[0] == "http" and here[2] == 80 and there == ("https", here[1], 443)
+        if there != here and not secured:
+            return None
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+_secret_opener = urllib.request.build_opener(_SamePlaceRedirect)
+
+
+def open_secret(request, timeout):
+    """`urlopen` for a request that carries a secret."""
+    return _secret_opener.open(request, timeout=timeout)
 
 
 def app_origin(request):

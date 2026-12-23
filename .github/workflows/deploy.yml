@@ -1,4 +1,4 @@
-# Deploys main to the RTV server (VM 513, dash.raisethevoices.org) once CI passes on it.
+# Deploys main to the RTV server (dash.raisethevoices.org) once CI passes on it.
 # The key is forced on the server to run /usr/local/sbin/update-volkit and nothing else.
 # Repo secrets: RTV_SSH_HOST, RTV_SSH_PORT, RTV_SSH_KEY.
 #
@@ -21,6 +21,10 @@ on:
         description: 'The commit to deploy (a SHA, or main for the tip)'
         required: false
         default: main
+
+# The deploy uses its own key; GitHub's token is not used at all.
+permissions:
+  contents: read
 
 jobs:
   deploy:
@@ -60,7 +64,7 @@ jobs:
           echo "deploying $ref"
 
       - name: Run the update script on the server
-        uses: appleboy/ssh-action@v1.2.0
+        uses: appleboy/ssh-action@7eaf76671a0d7eec5d98ee897acda4f968735a17  # v1.2.0
         with:
           host: ${{ secrets.RTV_SSH_HOST }}
           port: ${{ secrets.RTV_SSH_PORT }}

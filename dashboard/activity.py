@@ -34,7 +34,7 @@ from rest_framework.views import APIView
 from ghost import client
 
 from .amplify import GHOST_AUTHOR, GHOST_PREFIX, GHOST_UNTITLED, LIST_MAX
-from .models import BoardClaim, CompanyAskShare, OnboardingState, PostShare, ShareablePost, TaskClaim
+from .models import BoardClaim, CompanyAskShare, OnboardingState, PostShare, TaskClaim
 from .onboarding import onboarding_list
 
 # The kinds of thing that can be in the feed. The kind says what the entry is,

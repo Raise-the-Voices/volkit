@@ -8,7 +8,6 @@ import re
 from pathlib import Path
 
 import pytest
-from django.test import RequestFactory
 
 from dashboard.footer import places
 from dashboard.models import NavPlace, ShareablePost

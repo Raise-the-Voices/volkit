@@ -15,7 +15,8 @@ from django.db.utils import IntegrityError
 from conftest import EMBED
 from dashboard.models import (ASK_FACT_MAX, ASK_FACTS_MAX, COMPANY_MAX, DRAFT_MAX,
                               REASON_MAX, REGION_MAX,
-                              QUOTE_MAX, CompanyAsk, CompanyAskDraft)
+                              QUOTE_MAX, CompanyAsk, CompanyAskDraft,
+                              CompanyAskShare)
 
 LIST = "/api/asks/"
 ROOT = Path(__file__).resolve().parents[1]
@@ -123,6 +124,28 @@ def test_an_editor_deletes_an_ask(client, editor, ask):
     client.force_login(editor)
     assert client.delete(LIST + f"{ask.id}/", **EMBED).status_code == 204
     assert not CompanyAsk.objects.exists()
+
+
+@pytest.mark.parametrize("used", ["draft", "share"])
+def test_an_ask_a_volunteer_used_is_taken_off_and_their_record_kept(client, editor, person, ask, used):
+    if used == "draft":
+        row = CompanyAskDraft.objects.create(user=person, ask=ask, text="My own words")
+    else:
+        row = CompanyAskShare.objects.create(user=person, ask=ask)
+    client.force_login(editor)
+    answer = client.delete(LIST + f"{ask.id}/", **EMBED)
+    assert answer.status_code == 200 and answer.json() == {"id": ask.id, "archived": True}
+    assert type(row).objects.filter(pk=row.pk).exists()
+    assert client.get(LIST).json()["asks"] == []
+
+
+def test_the_admin_keeps_an_ask_a_volunteer_used_and_names_nobody(client, person, ask):
+    CompanyAskDraft.objects.create(user=person, ask=ask, text="My own words")
+    client.force_login(get_user_model().objects.create_superuser("root", "root@example.com", "x"))
+    page = client.get(f"/admin/dashboard/companyask/{ask.id}/delete/").content.decode()
+    assert "untick Active" in page and person.username not in page and "My own words" not in page
+    client.post(f"/admin/dashboard/companyask/{ask.id}/delete/", {"post": "yes"})
+    assert CompanyAsk.objects.filter(pk=ask.pk).exists() and CompanyAskDraft.objects.exists()
 
 
 def test_an_ask_that_is_wrong_is_refused_with_the_field(client, editor):

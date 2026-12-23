@@ -12,7 +12,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { makePage, element } from './kit_shim.mjs';
+import { makePage, element, importing, withImport } from './kit_shim.mjs';
 import { eventSchema, fieldErrors, LIMITS, PAST_START } from '../dashboard/static/events/schema.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -36,14 +36,14 @@ async function settle() {
 // The element on a page, in the card's section. `answer` is what the server
 // says: the list, or an Error for a read that failed.
 async function mount(answer) {
-  const page = makePage({ source: SOURCE, name: 'events', answers: { [PATH]: answer } });
+  const page = makePage({ source: withImport(SOURCE), name: 'events', answers: { [PATH]: answer } });
   const host = new page.defined['volkit-events']();
   host.dataset.up = 'http://testserver';
   const section = element('section', { classes: ['events-section'] });
   section.appendChild(host);
   host.connectedCallback();
   await settle();
-  return { host, section };
+  return { host, section, page };
 }
 
 function words(node) {
@@ -167,7 +167,7 @@ async function mountWriting(list, { fail = null } = {}) {
       return path === fail ? Promise.reject(new Error('no')) : Promise.resolve({});
     },
   };
-  const page = makePage({ source: SOURCE, name: 'events', kit });
+  const page = makePage({ source: withImport(SOURCE), name: 'events', kit });
   const host = new page.defined['volkit-events']();
   host.dataset.up = 'http://testserver';
   const section = element('section', { classes: ['events-section'] });
@@ -533,4 +533,82 @@ test('a step that could not be saved says nothing of the points', async () => {
   await settle();
   await settle();
   assert.deepEqual(pointsSaid(page), []);
+});
+
+// --- the form's rules could not be fetched ----------------------------------
+
+test('a save whose rules could not be fetched says so, and the next press saves', async () => {
+  const { host, page } = await mount({ events: [], can_edit: true });
+  const written = [];
+  host.kit.request = (card, method, path) => {
+    written.push(method + ' ' + path);
+    return Promise.resolve({ status: 200, data: {} });
+  };
+  const form = page.document.createElement('form');
+  const input = page.document.createElement('input');
+  input.setAttribute('name', 'title');
+  input.value = 'What I typed';
+  const slot = page.document.createElement('p');
+  slot.setAttribute('data-error', 'form');
+  slot.hidden = true;
+  form.appendChild(input);
+  form.appendChild(slot);
+  host.form = form;
+  const asked = importing(page.context, { eventSchema: { safeParse: (data) => ({ success: true, data }) } });
+
+  host.save();
+  await settle();
+  const said = 'The event was not saved. What you wrote is still here. Try again.';
+  assert.equal(slot.textContent, said, 'the form, which covers the card, says nothing');
+  assert.equal(slot.hidden, false);
+  assert.equal(host.status.textContent, said);
+  assert.equal(input.value, 'What I typed');
+  assert.deepEqual(written, []);
+
+  host.save();
+  await settle();
+  assert.deepEqual(written, ['POST /api/events/']);
+  assert.equal(slot.hidden, true, 'the old message stays on the form');
+  // A browser may remember that an address failed, so the retry asks under another.
+  assert.deepEqual(asked, ['http://testserver/static/events/schema.mjs', 'http://testserver/static/events/schema.mjs?retry=1']);
+});
+
+test('a save the server did not take says so in the form as well', async () => {
+  const { host, page } = await mount({ events: [], can_edit: true });
+  host.kit.request = () => Promise.reject(Object.assign(new Error('http 500'), { status: 500 }));
+  const form = page.document.createElement('form');
+  const slot = page.document.createElement('p');
+  slot.setAttribute('data-error', 'form');
+  form.appendChild(slot);
+  host.form = form;
+  importing(page.context, { eventSchema: { safeParse: (data) => ({ success: true, data }) } }, 0);
+  host.save();
+  await settle();
+  assert.equal(slot.textContent, 'The event was not saved.');
+});
+
+test('a delete the server did not take says so in the form as well', async () => {
+  const { host, page } = await mount({ events: [], can_edit: true });
+  host.kit.request = () => Promise.reject(Object.assign(new Error('http 500'), { status: 500 }));
+  const form = page.document.createElement('form');
+  const slot = page.document.createElement('p');
+  slot.setAttribute('data-error', 'form');
+  form.appendChild(slot);
+  host.form = form;
+  host.editing = { id: 7 };
+  host.remove();
+  await settle();
+  assert.equal(slot.textContent, 'The event was not deleted.');
+});
+
+test('an event that was kept is not said to be deleted', async () => {
+  const { host } = await mount({ events: [], can_edit: true });
+  host.kit.request = () => Promise.resolve({ status: 200, data: { id: 7, archived: true } });
+  host.closeForm = () => {};
+  const said = [];
+  host.say = (text) => said.push(text);
+  host.editing = { id: 7 };
+  host.remove();
+  await settle();
+  assert.deepEqual(said, ['The event was taken off the board. What was finished stays on record.']);
 });

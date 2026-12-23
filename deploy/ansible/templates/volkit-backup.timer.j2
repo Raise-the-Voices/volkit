@@ -1,0 +1,11 @@
+[Unit]
+Description=Copy VolKit's database every night
+
+[Timer]
+OnCalendar=*-*-* 03:10:00
+RandomizedDelaySec=20min
+# A night the server was off is made up for when it is on again.
+Persistent=true
+
+[Install]
+WantedBy=timers.target

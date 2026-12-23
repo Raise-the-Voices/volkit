@@ -9,7 +9,7 @@
 
 from django.core.management.base import BaseCommand, CommandError
 
-from dashboard.people import BATCH_LIMIT, add_person, parse_emails
+from dashboard.people import BATCH_LIMIT, Batch, add_person, parse_emails
 
 
 class Command(BaseCommand):
@@ -36,12 +36,14 @@ class Command(BaseCommand):
             raise CommandError("no addresses to add")
 
         failed = False
+        batch = Batch()  # no time limit: nothing kills a command
         for email in good:
             if dry_run:
                 self.stdout.write(f"{email}: would be added"
                                   + (" as an admin" if admin else ""))
                 continue
-            steps = add_person(email, admin=admin, skip_crm=no_crm, skip_board=no_board)
+            steps = add_person(email, admin=admin, skip_crm=no_crm, skip_board=no_board,
+                               batch=batch)
             failed |= not all(s.ok for s in steps)
             self.stdout.write(f"{email}: " + "; ".join(
                 f"{s.place} {'ok' if s.ok else 'FAILED'}: {s.said}" for s in steps))

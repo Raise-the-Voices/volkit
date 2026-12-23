@@ -7,6 +7,28 @@ User={{ volkit_user }}
 WorkingDirectory={{ volkit_dir }}/app
 ExecStart={{ volkit_dir }}/venv/bin/gunicorn config.wsgi:application -w 2 -b 127.0.0.1:{{ volkit_port }}
 Restart=on-failure
+# A pause between tries, so a wait for the database does not use up systemd's limit of
+# five quick starts and leave the app down.
+RestartSec=5
+
+# What the app never needs, taken away, so a hole in it reaches less of the server.
+# It writes only under its own folder ({{ volkit_dir }}: bytecode, gunicorn's control socket)
+# and /tmp. "full" and not "strict": /usr, /boot and /etc are read only, that folder is not.
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=full
+# Hides /home, /root and /run/user: off when the app itself is installed there.
+ProtectHome={{ 'false' if volkit_dir is match('/(home|root|run/user)(/|$)') else 'true' }}
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+# UNIX for the journal, INET for nginx, the database and the other apps, NETLINK for the
+# system's own name lookups.
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+UMask=0077
 
 [Install]
 WantedBy=multi-user.target

@@ -1,0 +1,12 @@
+{% comment %}
+The pages of a long staff list: Previous, the range, Next. `page_obj` is Django's own
+page, `label` names the list for a screen reader. Any other parameter of the address is
+kept. One page needs none of this. The look is the cases card's pager.
+{% endcomment %}
+{% if page_obj.has_other_pages %}
+<nav class="cases-pager" aria-label="{{ label }}">
+  {% if page_obj.has_previous %}<a class="cases-page-btn pager-link" rel="prev" href="{% querystring page=page_obj.previous_page_number %}">Previous</a>{% else %}<span class="cases-page-btn pager-link pager-off" role="link" aria-disabled="true">Previous</span>{% endif %}
+  <span class="cases-range">{{ page_obj.start_index|stringformat:"d" }}–{{ page_obj.end_index|stringformat:"d" }} of {{ page_obj.paginator.count|stringformat:"d" }}</span>
+  {% if page_obj.has_next %}<a class="cases-page-btn pager-link" rel="next" href="{% querystring page=page_obj.next_page_number %}">Next</a>{% else %}<span class="cases-page-btn pager-link pager-off" role="link" aria-disabled="true">Next</span>{% endif %}
+</nav>
+{% endif %}

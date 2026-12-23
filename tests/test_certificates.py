@@ -11,11 +11,9 @@ import subprocess
 from pathlib import Path
 
 import pytest
-from django.contrib.auth import get_user_model
 from django.db.models import ProtectedError
 from django.utils import timezone
 
-from dashboard import certificates, views
 from dashboard.models import Certificate, CertificateRequest, OnboardingState, Task, TaskClaim
 from dashboard.onboarding import onboarding_list
 

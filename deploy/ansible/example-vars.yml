@@ -1,8 +1,8 @@
 # Copy to /opt/volkit/vars.yml on the server, fill in, chmod 600. Never commit it. Addresses below are
 # Raise the Voices' as of 2026-09-26.
 volkit_host: ""                 # dash.raisethevoices.org
-volkit_database_url: ""         # postgres://volkit_user:<pw>@10.0.0.100:5432/volkit
-volkit_database_url_owner: ""   # postgres://volkit_owner:<pw>@10.0.0.100:5432/volkit, runs the migrations
+volkit_database_url: ""         # postgres://volkit_user:<pw>@<db-host>:5432/volkit
+volkit_database_url_owner: ""   # postgres://volkit_owner:<pw>@<db-host>:5432/volkit, runs the migrations
 volkit_secret_key: ""
 volkit_oidc_client_id: ""
 volkit_oidc_client_secret: ""
@@ -41,8 +41,8 @@ volkit_embed_origins: ""
 # Adding people (/people/). Each place empty = skipped.
 # Admins here (comma separated): they can add people from /people/.
 volkit_admin_emails: ""
-# The CRM Elm reads: Odoo on VM 200, database rtv, an API user that may add users.
-volkit_crm_url: ""              # http://10.0.0.200:8069
+# The CRM Elm reads: Odoo, database rtv, an API user that may add users.
+volkit_crm_url: ""              # http://<crm-host>:8069
 volkit_crm_db: ""               # rtv
 volkit_crm_user: ""             # volkit-rtv
 volkit_crm_key: ""
@@ -57,5 +57,7 @@ volkit_task_board_token: ""
 volkit_linkedtrust_client_id: ""
 volkit_linkedtrust_client_secret: ""
 volkit_linkedtrust_url: ""
+# HTTPS only (HSTS), in seconds. Empty: off. INSTALL.md says what to check before it is set.
+volkit_hsts_seconds: ""
 # Empty = deploy/seed.json in the repo (the nav places). Set it to override them.
 volkit_seed: {}

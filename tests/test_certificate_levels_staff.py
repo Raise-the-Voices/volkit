@@ -1,10 +1,9 @@
 """The staff see which level each request is for, and what it was earned with."""
 
-from django.contrib.auth import get_user_model
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
 
-from dashboard.models import Certificate, CertificateRequest, Task
+from dashboard.models import Certificate, CertificateRequest
 from test_certificate_levels_request import earn, levelled
 
 PAGE = "/certificates/requests/"
