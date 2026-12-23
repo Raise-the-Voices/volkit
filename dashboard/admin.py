@@ -1,7 +1,9 @@
 import csv
 
 from django import forms
-from django.contrib import admin
+from django.contrib import admin, messages
+from django.contrib.auth import get_user_model
+from django.contrib.auth.admin import UserAdmin
 from django.core.exceptions import ValidationError
 from django.http import HttpResponse
 from django.urls import reverse
@@ -37,6 +39,31 @@ def export_csv(modeladmin, request, queryset, filename: str, header: list[str], 
     for item in queryset:
         writer.writerow([csv_cell(cell) for cell in row(item)])
     return response
+
+
+class KeptRecordMixin:
+    """Says in plain words why a delete is refused.
+
+    Finished work is kept, so a task someone took, or a person with finished
+    work, cannot be deleted. Django puts that down to a permission the account
+    lacks, which sends a superuser looking for one. Here the records in the way
+    are named as protected, with the reason and what to do instead above them."""
+
+    kept_message = ""
+
+    def kept_records(self, objs) -> list:
+        """The records that keep these from being deleted; none: Django decides."""
+        raise NotImplementedError
+
+    def get_deleted_objects(self, objs, request):
+        found = super().get_deleted_objects(objs, request)
+        kept = self.kept_records(objs)
+        if not kept:
+            return found
+        messages.warning(request, self.kept_message)
+        to_delete, counts, _, _ = found
+        # Protected refuses the delete itself, on the page and in the list's action.
+        return to_delete, counts, set(), [str(record) for record in kept]
 
 
 class VolunteerRecordAdmin(admin.ModelAdmin):
@@ -141,7 +168,14 @@ class DeadlineFilter(admin.SimpleListFilter):
 
 
 @admin.register(Task)
-class TaskAdmin(admin.ModelAdmin):
+class TaskAdmin(KeptRecordMixin, admin.ModelAdmin):
+    kept_message = ("A task that someone took is kept, so what they finished stays on record. "
+                    "To take it off the board, archive it instead: untick Active, or use "
+                    "\"Archive selected tasks\" in the list.")
+
+    def kept_records(self, objs) -> list:
+        return list(TaskClaim.objects.filter(task__in=objs).select_related("user", "task"))
+
     form = TaskForm
     list_display = ("title", "team", "event", "certificate", "minutes", "capacity", "points", "due_on",
                     "good_first", "order", "active")
@@ -371,3 +405,20 @@ class PointsRuleAdmin(admin.ModelAdmin):
     def changelist_view(self, request, extra_context=None):
         PointsRule.load()
         return super().changelist_view(request, extra_context)
+
+
+admin.site.unregister(get_user_model())
+
+
+@admin.register(get_user_model())
+class PersonAdmin(KeptRecordMixin, UserAdmin):
+    """Django's own page for an account, which says in plain words
+    why an account with finished work is not deleted."""
+
+    kept_message = ("This person has finished work on record, so the account is kept. "
+                    "To close it, open the account and untick Active: they can no longer sign in, "
+                    "and what they finished stays.")
+
+    def kept_records(self, objs) -> list:
+        return [*TaskClaim.objects.filter(user__in=objs, completed_at__isnull=False).select_related("user", "task"),
+                *BoardClaim.objects.filter(user__in=objs, done_at__isnull=False).select_related("user")]

@@ -104,3 +104,52 @@ def test_the_homes_link_to_coming_events_leaves_out_the_past(client, root):
     assert answer.status_code == 200
     page = answer.content.decode()
     assert "Next webinar" in page and "Old webinar" not in page
+
+
+# --- A delete that is refused ---
+
+def test_deleting_a_task_someone_finished_says_why(client, root, django_user_model):
+    person = django_user_model.objects.create_user("p", email="p@example.com", password="x")
+    taken = task(title="Taken")
+    models.TaskClaim.objects.create(user=person, task=taken, completed_at=timezone.now(), points=1)
+    page = client.get(f"/admin/dashboard/task/{taken.pk}/delete/").content.decode()
+    assert "A task that someone took is kept" in page and "untick Active" in page
+    assert "have permission" not in page
+    client.post(f"/admin/dashboard/task/{taken.pk}/delete/", {"post": "yes"})
+    assert models.Task.objects.filter(pk=taken.pk).exists()
+
+
+def test_the_lists_delete_action_refuses_a_task_someone_took(client, root, django_user_model):
+    person = django_user_model.objects.create_user("p", email="p@example.com", password="x")
+    taken = task(title="Taken")
+    models.TaskClaim.objects.create(user=person, task=taken)
+    client.post("/admin/dashboard/task/", {
+        "action": "delete_selected", "_selected_action": [taken.pk], "post": "yes"})
+    assert models.Task.objects.filter(pk=taken.pk).exists()
+
+
+def test_a_person_with_no_finished_work_can_be_deleted(client, root, django_user_model):
+    person = django_user_model.objects.create_user("p", email="p@example.com", password="x")
+    client.post(f"/admin/auth/user/{person.pk}/delete/", {"post": "yes"})
+    assert not django_user_model.objects.filter(pk=person.pk).exists()
+
+
+def test_deleting_a_task_nobody_took_says_nothing_extra(client, root):
+    free = task(title="Free")
+    page = client.get(f"/admin/dashboard/task/{free.pk}/delete/").content.decode()
+    assert "A task that someone took is kept" not in page and "Are you sure" in page
+
+
+def test_deleting_a_person_with_finished_work_says_why(client, root, django_user_model):
+    person = django_user_model.objects.create_user("p", email="p@example.com", password="x")
+    models.TaskClaim.objects.create(user=person, task=task(), completed_at=timezone.now(), points=1)
+    page = client.get(f"/admin/auth/user/{person.pk}/delete/").content.decode()
+    assert "has finished work on record" in page and "untick Active" in page
+    assert "have permission" not in page
+    client.post(f"/admin/auth/user/{person.pk}/delete/", {"post": "yes"})
+    assert django_user_model.objects.filter(pk=person.pk).exists()
+
+
+def test_the_users_list_and_a_users_page_still_open(client, root):
+    assert client.get("/admin/auth/user/").status_code == 200
+    assert client.get(f"/admin/auth/user/{root.pk}/change/").status_code == 200
