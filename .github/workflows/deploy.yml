@@ -1,4 +1,4 @@
-# Deploys main to the RTV server (VM 513, dash.raisethevoices.org) once CI passes on it.
+# Deploys main to the RTV server (dash.raisethevoices.org) once CI passes on it.
 # The key is forced on the server to run /usr/local/sbin/update-volkit and nothing else.
 # Repo secrets: RTV_SSH_HOST, RTV_SSH_PORT, RTV_SSH_KEY.
 #

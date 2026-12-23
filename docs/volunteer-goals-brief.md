@@ -30,7 +30,7 @@ people directly affected, more than we elevate ourselves."
 
 | Need | Lives in | State |
 |---|---|---|
-| Campaign work, open tasks | RTV's Taiga, `tasks.raisethevoices.org` (VM 513). Front: the Marten fork; current code is [Chiku](https://github.com/Cooperation-org/chiku). A campaign can be an epic. | Story link `<tasks-app>/p/<project>/board?story=<ref>`; keep the shape. No web component. |
+| Campaign work, open tasks | RTV's Taiga, `tasks.raisethevoices.org`. Front: the Marten fork; current code is [Chiku](https://github.com/Cooperation-org/chiku). A campaign can be an epic. | Story link `<tasks-app>/p/<project>/board?story=<ref>`; keep the shape. No web component. |
 | Key contacts per campaign | Odoo CRM through [Elm](https://github.com/Cooperation-org/elm); a campaign is an Odoo `utm.campaign`, shown at `/c/<id>` | RTV has no Odoo database. Elm's hostname rule for `crm-<slug>.workers.vc` is hard-coded in `src/lib/server/odoo.ts`. No web component. |
 | Cases | `cases.raisethevoices.org`, [testimonies-world](https://github.com/Raise-the-Voices/testimonies-world) | Link a person: `/persons/<id>`. Counts: `/api/persons/statistics/`. Records never on a card. Google sign-in only. Has its own `contacts` (lawyers, advocates). |
 | Articles | Ghost, `raisethevoices.org` | VolKit already shows team and own articles. |
@@ -68,7 +68,7 @@ people directly affected, more than we elevate ourselves."
   `voluntask` board.
 - New data lives in the app that owns it, or a new app; VolKit holds no copies. A new repo,
   database or service needs the project owner's OK.
-- Dev VM (VM 200): free ports 8000-8099 in `/opt/shared/cobox/vm200-ports.md`. RTV server (VM 513):
+- Dev server: free ports 8000-8099, listed in the ports file under `/opt/shared/cobox/`. RTV server:
   VolKit deploys with `deploy/ansible/`; Taiga, Marten and Ghost run alongside it.
 - Elm and Chiku also serve LinkedTrust and workers.vc.
 - The team works on a branch per task and opens a pull request when the change is done and
