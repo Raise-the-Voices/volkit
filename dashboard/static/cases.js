@@ -137,11 +137,20 @@
     return String(text).normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase();
   }
 
+  // The country of a case, as the cases app sends it. The row shows the place
+  // the case publishes, which often leaves the country unsaid ("Juba, Jaborona
+  // residential area"), and a person looks for a case by its country.
+  function countryOf(one) {
+    var location = one.location;
+    return location && typeof location === 'object' && typeof location.country === 'string'
+      ? location.country : '';
+  }
+
   // Whether a case answers the search: every word typed is in what its row
-  // shows, the name, the status or the place. Nothing the row does not show is
-  // searched.
+  // shows, the name, the status or the place, or in the country of that
+  // place. Nothing else is searched.
   function matches(one, words) {
-    var text = plain([one.display_name].concat(whyParts(one)).filter(Boolean).join(' '));
+    var text = plain([one.display_name].concat(whyParts(one), countryOf(one)).filter(Boolean).join(' '));
     return words.every(function (word) { return text.indexOf(word) !== -1; });
   }
 

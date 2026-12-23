@@ -663,6 +663,29 @@ test('the search finds a case on any page, by name, status or place', async () =
   assert.deepEqual(shownNames(host), ['\u0623\u062d\u0645\u062f']);
 });
 
+test('the search finds a case by its country when the row shows only the place', async () => {
+  const data = manyCases();
+  // The others are elsewhere, one has no location and one an odd one.
+  data.cases.forEach((one) => { one.location = { country: 'Syria', display: 'Homs' }; });
+  delete data.cases[0].location;
+  data.cases[1].location = { country: null, display: 'Homs' };
+  data.cases[11] = aCase({ id: 12, display_name: 'Deng M.',
+    location: { country: 'Sudan', display: '8am - Juba, Jaborona residential area' } });
+  data.cases[12].location = { country: 'Sudan', display: 'Khartoum' };
+  const { host } = await mount({ cases: data, guide: GUIDE });
+  for (const words of ['sudan', 'SUDAN', 'deng sudan', 'juba sudan']) {
+    type(host, words);
+    assert.ok(shownNames(host).includes('Deng M.'), words);
+  }
+  type(host, 'sudan');
+  assert.deepEqual(shownNames(host).sort(), ['Deng M.', 'Leyla A.']);
+  // The row still shows what the case publishes, and no more.
+  assert.doesNotMatch(host.queryAll('.cases-row').map((r) => r.text).join(' '), /Sudan/);
+  // A country is searched as a name is: every word typed has to be there.
+  type(host, 'deng syria');
+  assert.deepEqual(shownNames(host), []);
+});
+
 test('a search that finds nothing says so, and clearing it brings the list back', async () => {
   const { host } = await mount({ cases: manyCases(), guide: GUIDE });
   type(host, 'nobody at all');
