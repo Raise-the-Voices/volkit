@@ -18,7 +18,7 @@ from . import amplify, events, linkedtrust
 from .event_steps import closed
 from .projects import active_projects
 from .cards import cards_for, load_dashboard
-from .certificates import certificate_progress, open_requests
+from .certificates import open_requests, toward
 from .models import (BoardClaim, CERT_LINK_MAX, CERT_REASON_MAX, LEVEL_LABELS, App, CertificateRequest,
                      PostShare, ShareablePost, Task, TaskClaim)
 from .net import url_host, url_origin
@@ -195,11 +195,12 @@ def task_page(request, pk):
             else task_status(claim, holder_name, is_holder)),
         "board_host": url_host(task.url),
         "board_url": board_url(),
-        # The certificate the task counts toward, and the volunteer's own
-        # progress on it: how many of its tasks they have done. Nobody else's
-        # progress is shown. A task with no certificate says nothing of one.
+        # The certificate the task counts toward, and how far the volunteer is
+        # from it, in the certificate's own terms: points to the next level, or
+        # how many of its tasks they have done. Nobody else's progress is
+        # shown. A task with no certificate says nothing of one.
         "certificate": certificate,
-        "progress": certificate_progress(request.user, certificate) if certificate else None,
+        "toward": toward(request.user, certificate) if certificate else "",
     })
 
 

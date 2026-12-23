@@ -217,6 +217,25 @@ def _level_certificate(certificate, total, asked):
     return row
 
 
+def toward(user, certificate) -> str:
+    """How far the person is from the certificate, in the certificate's own terms, as the
+    card's counter says it: "1 point to Gold" for one with levels, "2 of 5 done" for one
+    counted by its tasks. Nothing when there is no level left to reach.
+
+    The numbers are the row's own (`_level_certificate`, `certificate_progress`), so a
+    task's page and the card cannot disagree. A page that names one certificate asks
+    here; the card's list is `certificates()`."""
+    if not certificate.thresholds:
+        progress = certificate_progress(user, certificate)
+        return f"{progress['done']} of {progress['target']} done"
+    asked = {r.level: r for r in CertificateRequest.objects.filter(user=user, certificate=certificate)}
+    row = _level_certificate(certificate, points.total(user), asked)
+    if not row["next_level"]:
+        return ""
+    left = max(row["target"] - row["progress"], 0)
+    return f"{left} point{'' if left == 1 else 's'} to {LEVEL_LABELS[row['next_level']]}"
+
+
 def certificates(user):
     """The person's certificates, and whether there is anything to show.
 

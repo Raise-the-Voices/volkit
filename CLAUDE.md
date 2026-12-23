@@ -410,7 +410,10 @@ cannot be read again leaves the buttons as the press left them and says to reloa
 
 A task that has been marked as done counts toward the certificate the editor chose for it
 (`Task.certificate`, empty: none): the certificate is for work that was finished, not for
-work that was taken on. The staff see what has been done on `/tasks/completions/`, and can
+work that was taken on. The page's certificate line says what is left in the certificate's own
+terms (`certificates.toward()`, the numbers of the card's own row): "1 point to Gold" for one with
+levels, "2 of 5 done" for one counted by its tasks, and nothing after the name once every level
+is reached. The staff see what has been done on `/tasks/completions/`, and can
 take a task off the board from there (the page asks first): that archives it (`active=False`), it does not delete it.
 A task that has a claim, finished or not, is never deleted (`TaskClaim.task` is `PROTECT`; the
 editor's `DELETE /api/tasks/<id>/` answers `200 {"archived": true}` for it, and a task nobody

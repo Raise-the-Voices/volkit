@@ -854,9 +854,10 @@ def test_the_task_s_page_says_how_long_the_task_takes(client, person):
     assert "45 minutes" in client.get(f"/tasks/{task.id}/").content.decode()
 
 
-def test_the_task_s_page_shows_the_reader_s_own_certificate_count(client, person, other):
+def test_the_task_s_page_shows_the_reader_s_own_certificate_count(client, person, other, counted_by_tasks):
     """The count on the page is the reader's own: how many of the certificate's
-    tasks they have done. It is never anybody else's."""
+    tasks they have done. It is never anybody else's. (A certificate counted by its
+    tasks; one with levels counts points: tests/test_task_page_certificate.py.)"""
     case_advocate = Certificate.objects.get(slug="case-advocate")
     task = Task.objects.create(title="Write the report", description="It is short.",
                                certificate=case_advocate)

@@ -60,7 +60,7 @@ copies their text, so the words are written once, here.
     {% if certificate %}
     <div class="task-fact">
       <dt class="task-fact-label">Certificate</dt>
-      <dd class="task-fact-value" data-task-live="certificate">Counts toward your {{ certificate.name }} certificate{% if progress %} — {{ progress.done }} of {{ progress.target }} done{% endif %}</dd>
+      <dd class="task-fact-value" data-task-live="certificate">Counts toward your {{ certificate.name }} certificate{% if toward %} — {{ toward }}{% endif %}</dd>
     </div>
     {% endif %}
   </dl>
