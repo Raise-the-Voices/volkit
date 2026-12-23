@@ -14,7 +14,11 @@ and a message to send them, ready to copy. A plain form: the page needs no scrip
     {% csrf_token %}
     <label class="people-label" for="people-emails">Emails, one per line</label>
     <textarea id="people-emails" name="emails" rows="4" required>{{ typed }}</textarea>
-    <label class="people-admin"><input type="checkbox" name="admin"> Make them admins: they can add people too</label>
+    {% if request.user.is_superuser %}
+    <label class="people-admin"><input type="checkbox" name="admin"> Make them admins: they can change what volunteers see and add people too</label>
+    {% else %}
+    <p class="people-note">They are added as volunteers. To make someone an admin, ask a person who runs the site.</p>
+    {% endif %}
     <button type="submit" class="btn">Add</button>
     <p class="people-note">Up to {{ batch_limit }} at a time.</p>
   </form>

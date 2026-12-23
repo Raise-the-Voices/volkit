@@ -449,3 +449,37 @@ def test_a_volunteer_is_refused_and_sees_no_page(client, person):
     body = r.content.decode()
     assert "Back to the dashboard" in body
     assert "Add people" not in body and "people-form" not in body
+
+
+# --- Who can make an admin ---
+
+def test_staff_who_are_not_superusers_have_no_admin_checkbox(client, admin):
+    client.force_login(admin)
+    page = client.get("/people/").content.decode()
+    assert 'name="admin"' not in page and "They are added as volunteers" in page
+
+
+def test_a_post_for_an_admin_from_other_staff_is_refused_and_adds_nobody(client, admin):
+    User = get_user_model()
+    volunteer = User.objects.create_user(username="v@example.org", email="v@example.org")
+    client.force_login(admin)
+    answer = client.post("/people/", {"emails": "new@example.org\nv@example.org", "admin": "on"})
+    assert answer.status_code == 403
+    assert not User.objects.filter(email="new@example.org").exists()
+    volunteer.refresh_from_db()
+    assert not volunteer.is_staff
+
+
+def test_other_staff_still_add_volunteers(client, admin):
+    client.force_login(admin)
+    assert client.post("/people/", {"emails": "new@example.org"}).status_code == 200
+    assert not get_user_model().objects.get(email="new@example.org").is_staff
+
+
+def test_a_superuser_makes_an_admin_who_is_not_a_superuser(client, db):
+    root = get_user_model().objects.create_superuser("root", "root@example.org", "x")
+    client.force_login(root)
+    assert 'name="admin"' in client.get("/people/").content.decode()
+    client.post("/people/", {"emails": "new@example.org", "admin": "on"})
+    made = get_user_model().objects.get(email="new@example.org")
+    assert made.is_staff and not made.is_superuser

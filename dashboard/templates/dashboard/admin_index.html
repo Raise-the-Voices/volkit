@@ -31,5 +31,9 @@ own and the tables stay below, as the admin draws them.
   {% endif %}
 </div>
 {% endif %}
-{{ block.super }}
+{% if app_list %}{{ block.super }}{% else %}
+<p>Your account can open the staff pages, but no table here yet.</p>
+<p>To change tasks, events or posts here, ask someone who runs the site to put your account in a group: "Content editors" or "Certificate reviewers".</p>
+<p><a href="/">Back to the dashboard</a> · <a href="{% url 'certificate-requests' %}">Certificate requests</a> · <a href="{% url 'task-completions' %}">Finished tasks</a></p>
+{% endif %}
 {% endblock %}

@@ -1,10 +1,14 @@
 import csv
 
 from django import forms
-from django.contrib import admin
+from django.contrib import admin, messages
+from django.contrib.auth import get_user_model
+from django.contrib.auth.admin import UserAdmin
 from django.core.exceptions import ValidationError
 from django.forms import BaseModelFormSet
 from django.http import HttpResponse
+from django.urls import reverse
+from django.utils import timezone
 from django.utils.html import format_html
 
 from . import event_steps
@@ -36,6 +40,31 @@ def export_csv(modeladmin, request, queryset, filename: str, header: list[str], 
     for item in queryset:
         writer.writerow([csv_cell(cell) for cell in row(item)])
     return response
+
+
+class KeptRecordMixin:
+    """Says in plain words why a delete is refused.
+
+    Finished work is kept, so a task someone took, or a person with finished
+    work, cannot be deleted. Django puts that down to a permission the account
+    lacks, which sends a superuser looking for one. Here the records in the way
+    are named as protected, with the reason and what to do instead above them."""
+
+    kept_message = ""
+
+    def kept_records(self, objs) -> list:
+        """The records that keep these from being deleted; none: Django decides."""
+        raise NotImplementedError
+
+    def get_deleted_objects(self, objs, request):
+        found = super().get_deleted_objects(objs, request)
+        kept = self.kept_records(objs)
+        if not kept:
+            return found
+        messages.warning(request, self.kept_message)
+        to_delete, counts, _, _ = found
+        # Protected refuses the delete itself, on the page and in the list's action.
+        return to_delete, counts, set(), [str(record) for record in kept]
 
 
 class VolunteerRecordAdmin(admin.ModelAdmin):
@@ -118,6 +147,27 @@ class TaskForm(forms.ModelForm):
         return due_on
 
 
+class DeadlineFilter(admin.SimpleListFilter):
+    """Tasks by their deadline against today: the ones past their day are the
+    ones the admin's home counts, and its link opens this filter."""
+
+    title = "deadline"
+    parameter_name = "deadline"
+
+    def lookups(self, request, model_admin):
+        return [("past", "Past its day"), ("coming", "Today or later"), ("none", "No deadline")]
+
+    def queryset(self, request, queryset):
+        today = timezone.localdate()
+        if self.value() == "past":
+            return queryset.filter(due_on__lt=today)
+        if self.value() == "coming":
+            return queryset.filter(due_on__gte=today)
+        if self.value() == "none":
+            return queryset.filter(due_on__isnull=True)
+        return queryset
+
+
 class TaskListForm(forms.ModelForm):
     """One row of the task list, edited in place. The list shows no event, so
     Django would skip the (event, order) rule for it; the event is kept in the
@@ -146,7 +196,14 @@ class TaskListFormSet(BaseModelFormSet):
 
 
 @admin.register(Task)
-class TaskAdmin(admin.ModelAdmin):
+class TaskAdmin(KeptRecordMixin, admin.ModelAdmin):
+    kept_message = ("A task that someone took is kept, so what they finished stays on record. "
+                    "To take it off the board, archive it instead: untick Active, or use "
+                    "\"Archive selected tasks\" in the list.")
+
+    def kept_records(self, objs) -> list:
+        return list(TaskClaim.objects.filter(task__in=objs).select_related("user", "task"))
+
     form = TaskForm
 
     def get_changelist_form(self, request, **kwargs):
@@ -158,7 +215,7 @@ class TaskAdmin(admin.ModelAdmin):
     list_display = ("title", "team", "event", "certificate", "minutes", "capacity", "points", "due_on",
                     "good_first", "order", "active")
     list_editable = ("order", "active")
-    list_filter = ("active", "good_first", "certificate", "event")
+    list_filter = ("active", DeadlineFilter, "good_first", "certificate", "event")
     search_fields = ("title", "description", "team")
     list_select_related = ("certificate", "event")
     date_hierarchy = "due_on"
@@ -273,7 +330,8 @@ class CertificateRequestAdmin(VolunteerRecordAdmin):
     """Who asked for which certificate. Issuing is done on /certificates/requests/."""
     list_display = ("user", "certificate", "level", "requested_at", "state", "issue")
     list_select_related = ("user", "certificate", "issued_by")
-    list_filter = ("certificate", ("issued_at", admin.EmptyFieldListFilter))
+    list_filter = ("certificate", ("issued_at", admin.EmptyFieldListFilter),
+                   ("rejected_at", admin.EmptyFieldListFilter))
     search_fields = ("user__email", "user__username", "certificate__name")
     readonly_fields = ("requested_at", "linkedtrust_claim_id")
     actions = ["export"]
@@ -287,7 +345,7 @@ class CertificateRequestAdmin(VolunteerRecordAdmin):
         """Issuing is done on the staff page, which checks the link and publishes."""
         if obj.issued_at or obj.rejected_at:
             return ""
-        return format_html('<a href="/certificates/requests/">Review and issue</a>')
+        return format_html('<a href="{}">Review and issue</a>', reverse("certificate-requests"))
 
     @admin.action(description="Download the selected as CSV")
     def export(self, request, queryset):
@@ -384,3 +442,28 @@ class PointsRuleAdmin(admin.ModelAdmin):
     def changelist_view(self, request, extra_context=None):
         PointsRule.load()
         return super().changelist_view(request, extra_context)
+
+
+admin.site.unregister(get_user_model())
+
+
+@admin.register(get_user_model())
+class PersonAdmin(KeptRecordMixin, UserAdmin):
+    """Django's own page for an account, with two things said in plain words:
+    why an account with finished work is not deleted, and where a person is added."""
+
+    kept_message = ("This person has finished work on record, so the account is kept. "
+                    "To close it, open the account and untick Active: they can no longer sign in, "
+                    "and what they finished stays.")
+
+    def kept_records(self, objs) -> list:
+        return [*TaskClaim.objects.filter(user__in=objs, completed_at__isnull=False).select_related("user", "task"),
+                *BoardClaim.objects.filter(user__in=objs, done_at__isnull=False).select_related("user")]
+
+    def add_view(self, request, form_url="", extra_context=None):
+        if request.method == "GET":
+            messages.info(request, format_html(
+                'To add a person, use <a href="{}">Add people</a>: one email, no password, and they '
+                "sign in with LinkedTrust. This page asks for a password and no email, so it does not do that.",
+                reverse("people")))
+        return super().add_view(request, form_url, extra_context)

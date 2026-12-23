@@ -299,7 +299,8 @@ def completion_delete(request, pk):
 def people_page(request):
     """Where an admin adds people: emails in, and each one can start everywhere.
 
-    The staff of this app are its admins. What happened in each place is shown
+    The staff of this app are its admins, and any of them adds volunteers. Only a
+    superuser makes another admin: it opens the CRM and the task board as well. What happened in each place is shown
     per person, and the one link to send them, so nobody has to ask."""
     if not request.user.is_authenticated:
         return redirect_to_login(request.get_full_path(), "/auth/login/")
@@ -309,6 +310,9 @@ def people_page(request):
     if request.method == "POST":
         typed = request.POST.get("emails", "")
         admin = request.POST.get("admin") == "on"
+        # Refused before anyone is added, not quietly turned into a volunteer.
+        if admin and not request.user.is_superuser:
+            raise PermissionDenied
         emails, rejected, over = parse_emails(typed)
         results = [{"email": e, "steps": add_person(e, admin=admin)} for e in emails]
         if not rejected and not over:

@@ -34,6 +34,7 @@ another system owns is shown there and linked to by URL.
 | `dashboard/navtools.py` | The places in the nav bar: the tools, each from a setting or from the onboarding guide's own URL |
 | `dashboard/footer.py` | The places in the page's footer: the nav places, each with an address a browser follows |
 | `dashboard/auth.py`, `dashboard/session.py`, `dashboard/security.py` | LinkedTrust sign-in, linking an account only by a verified, unique email (an unverified one is never stored); what the sign-in leaves in the session; `EmbedSessionAuthentication` (X-Embed, Origin), `ScriptPolicyMiddleware` (CSP) |
+| `dashboard/admin.py`, `dashboard/adminsite.py` | The Django admin: each table's page, and the headings its home puts them under |
 | `dashboard/context.py`, `dashboard/net.py` | The page's own facts (its name, its own origin, the cases URL); the origins, written once |
 | `dashboard/static/fonts.css`, `dashboard/static/fonts/` | The two typefaces, Inter and Newsreader (variable woff2, latin and latin-ext), served from this app. `base.html` preloads the two latin files and links `fonts.css` before `theme.css`; no request leaves the page for a font |
 | `dashboard/static/embed/` | `kit.js` (the shared kit), `nav.js` (`<site-nav>`), `grid.js` (the `<dashboard-grid>` door), `volkit.js` and `volkit.css` (the cards, and their own styles), `theme.css` (`--theme-*`); `grid/` (the grid's parts, ES modules, and `grid.css` beside them, see The grid); `vendor/` (GridStack, third party. Do not edit) |
@@ -158,7 +159,9 @@ from the card gets the role in `VOLKIT_TASK_BOARD_ROLE`, and a role or any other
 request body is ignored. This app never sends the board a blank role, because the board gives
 a blank role the project's admin role. With `VOLKIT_TASK_BOARD_ROLE` unset, the board URL or
 the secret unset, the write answers 503 and the card does not offer **Add a member**. The
-**Add people** page (`/people/`) is the only place in the UI that can make an admin; a person
+**Add people** page (`/people/`) is the place in the UI that makes an admin, and only for a
+superuser: other staff have no checkbox there, and a post that asks for it answers 403 before
+anyone is added. A superuser can also set it on an account in the Django admin. A person
 who signs in with no role is a volunteer, and admins are named by the developer.
 
 No CRM user is made from the card. The CRM is added from the **Add people** page, which
@@ -530,6 +533,22 @@ and a "Review requests" link to `/certificates/requests/`
 `certificates.open_requests()` for `is_staff` only, so a volunteer's page makes no query for it
 and has no markup for it; at zero the card stays and says none are waiting. The nav's account menu reads the
 same function.
+
+## The way into the control dashboard
+
+A superuser gets a strip at the top of the home page, above the heading row
+(`dashboard/templates/dashboard/_admin_strip.html`): "You help run this site", a line on what
+the control dashboard (the Django admin) is for, and the button "Open the control dashboard" to
+`/admin/`. It is there so the people who run the site need no address. The server decides who
+sees it: `is_superuser` only, so an editor and a volunteer get no markup for it, and it is on
+the home dashboard only. It carries no permission; the admin checks the person itself.
+
+**The admin's own pages** say things in plain words. `dashboard/adminsite.py` puts the tables under
+headings by what they are for (`GROUPS`); it hides nothing, and a test fails when a new table has no
+heading. The links under "Needs a person" open exactly the rows they count. A delete of a task someone
+took, or of a person with finished work, is refused with the reason (`KeptRecordMixin`). Everyday
+content (tasks, events, posts) also has forms on the dashboard for `is_staff`; the rules, the
+certificates and people's permissions are changed in the admin only.
 
 ## The Amplify section
 

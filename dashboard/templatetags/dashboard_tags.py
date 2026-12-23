@@ -1,4 +1,5 @@
 import re
+from urllib.parse import urlencode
 
 from django import template
 from django.utils.html import conditional_escape, format_html, format_html_join
@@ -73,14 +74,16 @@ def admin_glance(context):
     lines = []
     if user.has_perm("dashboard.view_certificaterequest"):
         lines.append({"label": "Certificate requests waiting", "count": certificates.open_requests(),
-                      "url": "/admin/dashboard/certificaterequest/?issued_at__isempty=1"})
+                      "url": "/admin/dashboard/certificaterequest/?issued_at__isempty=1&rejected_at__isempty=1"})
     if user.has_perm("dashboard.view_task"):
         lines.append({"label": "Tasks past their day", "count": Task.objects.filter(
             active=True, due_on__lt=timezone.localdate()).count(),
-            "url": "/admin/dashboard/task/?active__exact=1"})
+            "url": "/admin/dashboard/task/?active__exact=1&deadline=past"})
     if user.has_perm("dashboard.view_event"):
         lines.append({"label": "Events coming up", "count": Event.objects.filter(
-            active=True, starts_at__gte=from_today()).count(), "url": "/admin/dashboard/event/"})
+            active=True, starts_at__gte=from_today()).count(),
+            "url": "/admin/dashboard/event/?" + urlencode(
+                {"active__exact": 1, "starts_at__gte": from_today().isoformat()})})
     places = []
     if user.is_superuser:
         places = [

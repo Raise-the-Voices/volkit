@@ -341,7 +341,7 @@ The whole feed has a page of its own, `/d/activity/`, and "See everything →" p
 ## Add people (admins)
 
 An admin opens **Add people** in the nav or on the **Your team** card (`/people/`), types emails (one per line), ticks
-**Admins** for people who should add others too, and presses **Add**. Each email then gets:
+**Make them admins** for people who should add others too (only a superuser has that box; other staff add volunteers), and presses **Add**. Each email then gets:
 
 - **VolKit**: an account; an admin is staff here.
 - **CRM (Elm)**: an internal user in the Odoo database Elm reads, who sees every lead. An admin can add users there too.
@@ -379,7 +379,7 @@ An editor on the **Your team** card presses **Add a member**, types an email add
 name if they have one — and presses **Add them**. The person is on the team at
 once: the card repaints from the board's own answer. The card adds volunteers only: they
 get the role in `VOLKIT_TASK_BOARD_ROLE`, and nothing the editor or the browser sends can
-change that. Only the **Add people** page can make an admin.
+change that. Only a superuser can make an admin, from the **Add people** page or the Django admin.
 
 The person also gets an account here, so they can sign in and start — the same account the
 **Add people** page makes, made in one place (`dashboard.people.ensure_account`). The card
@@ -448,6 +448,9 @@ and a deployment at the live ones.
 `GET /api/nav/` gives the bar its facts: `site`, `places`, `me`, `login_url` and `tools`. `me.links` is a list of `{label, url, count?}` for the account menu's "For editors" group: empty for a volunteer; for staff, the certificate requests (`count` is the open ones) and the finished tasks, and the Django admin for a superuser or someone with a `dashboard` permission.
 `me` holds the person's name and, for a volunteer, the month they joined and their team
 when the board knows them one.
+
+A superuser also has a strip at the top of the home page, "You help run this site", with the button
+"Open the control dashboard" to `/admin/` and a line on what it is for. Nobody else has it in their page.
 
 The bar is one row: the site's name on the left, the places a volunteer goes to in the
 middle, and the person on the right. A place is words on the bar's own ground — its name

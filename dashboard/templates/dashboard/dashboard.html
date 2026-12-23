@@ -6,6 +6,7 @@
 <link rel="modulepreload" href="{{ sp }}embed/grid/element.js"><link rel="modulepreload" href="{{ sp }}embed/grid/dom.js"><link rel="modulepreload" href="{{ sp }}embed/grid/styles.js"><link rel="modulepreload" href="{{ sp }}embed/grid/state.js"><link rel="modulepreload" href="{{ sp }}embed/grid/api.js"><link rel="modulepreload" href="{{ sp }}embed/grid/toolbar.js"><link rel="modulepreload" href="{{ sp }}embed/grid/add-menu.js"><link rel="modulepreload" href="{{ sp }}embed/grid/tabs.js"><link rel="modulepreload" href="{{ sp }}embed/grid/card.js"><link rel="modulepreload" href="{{ sp }}embed/grid/watchers.js"><link rel="modulepreload" href="{{ sp }}embed/grid/frames.js"><link rel="modulepreload" href="{{ sp }}embed/grid/settle.js"><link rel="modulepreload" href="{{ sp }}embed/grid/entrance.js">
 <link rel="preload" as="style" href="{{ sp }}embed/vendor/gridstack.min.css"><link rel="preload" as="script" href="{{ sp }}embed/vendor/gridstack-all.js">{% endblock %}
 {% block content %}
+{% if dashboard == "home" %}{% include "dashboard/_admin_strip.html" %}{% endif %}
 <div class="dash-cols">
   <div class="dash-head">
     <h1 class="dash-title">{{ title }}</h1>
