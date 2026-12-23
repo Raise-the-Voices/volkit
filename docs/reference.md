@@ -362,7 +362,18 @@ for everyone, the page says how many people are not added yet and leaves exactly
 in the box: press **Add** again. A place that is down is waited for once, and every person's line
 says it failed there.
 
-Emails in `VOLKIT_ADMIN_EMAILS` are admins here from their first sign-in. From a shell on the
+Emails in `VOLKIT_ADMIN_EMAILS` are admins here from their first sign-in with that email, verified.
+An email taken out of the setting stops being an admin at the person's next sign-in, or at once with
+`manage.py sync_admins` (run it after the setting changes; it says how many people stopped being
+admins). An empty setting takes out everyone it named.
+Only what the setting gave is taken away: a superuser, and anyone made an admin on **Add people**, by `add_people --admin` or in the Django admin before the setting named them, stays one.
+Making someone an admin on **Add people** also keeps them one when the setting stops naming them;
+saving them as staff in the Django admin does not. This is for VolKit only: the CRM and the board are not changed.
+
+People who were already admins when this was added have no mark saying where it came from, so they
+are left alone: to take admin from one of them, untick **Staff status** in the Django admin.
+
+From a shell on the
 server: `manage.py add_people a@example.org --admin`. The command also takes `--dry-run`
 (say what would happen, change nothing), `--no-crm` and `--no-board`.
 

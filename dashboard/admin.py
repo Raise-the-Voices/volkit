@@ -106,10 +106,10 @@ class IdentityAdmin(TechnicalAdmin):
 
     The provider's own id (`sub`) is the link back to the sign-in. It is read,
     not written: a hand-made one points at nothing."""
-    list_display = ("user", "issuer", "sub")
+    list_display = ("user", "issuer", "sub", "admin_by_setting")
     search_fields = ("user__email", "user__username", "sub")
     list_filter = ("issuer",)
-    readonly_fields = ("issuer", "sub")
+    readonly_fields = ("issuer", "sub", "admin_by_setting")
 
 
 @admin.register(DashLayout)

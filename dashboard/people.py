@@ -34,8 +34,10 @@ from dataclasses import dataclass
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
+from django.db import transaction
 
 from .board import _within, projects
+from .models import Identity
 from .net import open_secret
 
 log = logging.getLogger(__name__)
@@ -205,10 +207,7 @@ def _account(email, admin):
     if len(users) > 1:
         return Step("VolKit", False, "two accounts have this email; fix it in /admin/")
     if users:
-        user = users[0]
-        if admin and not user.is_staff:
-            user.is_staff = True
-            user.save(update_fields=["is_staff"])
+        if admin and _make_admin(users[0].pk):
             return Step("VolKit", True, "made an admin")
         return Step("VolKit", True, "already here")
     from .auth import free_username
@@ -221,6 +220,67 @@ def _account(email, admin):
 def is_admin_email(email):
     """Whether this email is named an admin in VOLKIT_ADMIN_EMAILS."""
     return bool(email) and email.strip().lower() in settings.VOLKIT_ADMIN_EMAILS
+
+
+# Each change of who is an admin locks the account first, so a person made an admin at
+# /people/ is not lost to a sign-in or to sync_admins at the same moment.
+
+@transaction.atomic
+def _make_admin(user_id):
+    """Make this person an admin because an admin said so. Whether they were not one.
+
+    The mark goes, whether or not they were: they stay an admin without the setting."""
+    user = get_user_model().objects.select_for_update().get(pk=user_id)
+    user.identities.filter(admin_by_setting=True).update(admin_by_setting=False)
+    if user.is_staff:
+        return False
+    user.is_staff = True
+    user.save(update_fields=["is_staff"])
+    return True
+
+
+@transaction.atomic
+def admin_at_sign_in(user_id, email, sub):
+    """Make VOLKIT_ADMIN_EMAILS true for the person signing in; whether they are staff now.
+
+    `email` is the address the provider verified at this sign-in, or empty. Without one
+    nobody is made an admin, and the stored address, which was verified before, says
+    whether the setting still names them."""
+    user = get_user_model().objects.select_for_update().get(pk=user_id)
+    if not is_admin_email(email or user.email):
+        _revoke(user)
+    elif email and not user.is_staff:
+        user.is_staff = True
+        user.save(update_fields=["is_staff"])
+        user.identities.filter(issuer=settings.OIDC_ISSUER, sub=sub).update(admin_by_setting=True)
+    return user.is_staff
+
+
+def _revoke(user):
+    """Take back what the setting gave this (locked) person, and nothing else. A
+    superuser stays an admin. Whether they stopped being one."""
+    marked = user.identities.filter(admin_by_setting=True).update(admin_by_setting=False)
+    if not marked or not user.is_staff or user.is_superuser:
+        return False
+    user.is_staff = False
+    user.save(update_fields=["is_staff"])
+    return True
+
+
+def revoke_removed_admins():
+    """Take admin away from the people VOLKIT_ADMIN_EMAILS made admins and no longer
+    names. How many stopped being admins.
+
+    The address compared is the one on the account: the last one verified. Someone who
+    signed in with a listed address that belongs to a second account has another on
+    theirs; they lose admin here and get it back at their next sign-in."""
+    revoked = 0
+    for user_id in set(Identity.objects.filter(admin_by_setting=True).values_list("user_id", flat=True)):
+        with transaction.atomic():
+            user = get_user_model().objects.select_for_update().filter(pk=user_id).first()
+            if user and not is_admin_email(user.email):
+                revoked += _revoke(user)
+    return revoked
 
 
 # --- The CRM: Odoo JSON-RPC ---
