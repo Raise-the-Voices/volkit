@@ -58,6 +58,9 @@
     volkit_linkedtrust_url: ""
     # HSTS, in seconds. Empty = off; set it once the whole site answers over HTTPS.
     volkit_hsts_seconds: ""
+    # The address of the proxy in front of this server's nginx (comma separated if several), so
+    # the limit on the admin sign-in counts each visitor. Empty: they are counted together.
+    volkit_trusted_proxy: ""
     # First-deploy data (apps, nav). Existing rows are never changed.
     # Empty = deploy/seed.json in the repo. Set it in vars.yml to override.
     volkit_seed: {}

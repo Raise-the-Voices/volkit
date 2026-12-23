@@ -1,13 +1,29 @@
-# Guesses at the admin's password, per address. Behind a proxy every address is the proxy's,
-# so the limit is wide enough for the whole team.
-limit_req_zone $binary_remote_addr zone=volkit_admin_login:1m rate=20r/m;
+# Guesses at the admin's password, per address. Only a POST is a guess: opening the page has an
+# empty key, which nginx does not count. While volkit_trusted_proxy is empty every address is the
+# proxy's, so the limit is wide enough for the whole team.
+map $request_method $volkit_login_guess {
+    default "";
+    POST    $binary_remote_addr;
+}
+# A running nginx refuses a zone whose key changed, and keeps its old configuration although
+# nginx -t passes: a new key needs a new zone name.
+limit_req_zone $volkit_login_guess zone=volkit_admin_guess:1m rate=20r/m;
 
 server {
     listen 80;
     server_name {{ volkit_host }};
+{% if volkit_trusted_proxy %}
+
+    # The visitor's own address, as the proxy in front says it. Believed from that proxy only:
+    # anyone else who sends the header is still counted by the address they come from.
+{% for address in volkit_trusted_proxy.split(',') if address.strip() %}
+    set_real_ip_from {{ address.strip() }};
+{% endfor %}
+    real_ip_header X-Forwarded-For;
+{% endif %}
 
     location = /admin/login/ {
-        limit_req zone=volkit_admin_login burst=10 nodelay;
+        limit_req zone=volkit_admin_guess burst=10 nodelay;
         limit_req_status 429;
         proxy_pass http://127.0.0.1:{{ volkit_port }};
         proxy_set_header Host $host;
