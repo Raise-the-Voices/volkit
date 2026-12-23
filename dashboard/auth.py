@@ -13,7 +13,7 @@ from linkedtrust_auth import views as lt
 
 from .models import Identity
 from .people import admin_at_sign_in
-from .session import EMAIL_VERIFIED
+from .session import EMAIL_VERIFIED, is_address
 
 NEXT_KEY = "signin_next"
 
@@ -75,6 +75,7 @@ def person_for(userinfo):
         if email and user.email.lower() != email and not User.objects.filter(email__iexact=email).exists():
             user.email = email
             user.save(update_fields=["email"])
+        fill_name(user, userinfo)
         return user
     user = None
     if email:
@@ -85,12 +86,30 @@ def person_for(userinfo):
         user = User.objects.create_user(
             username=free_username(User, email or f"{sub}@{urlsplit(settings.OIDC_ISSUER).netloc}"),
             email=email,
-            first_name=(userinfo.get("name") or "")[:150],
+            first_name=name_from(userinfo),
         )
         user.set_unusable_password()
         user.save()
+    else:
+        fill_name(user, userinfo)
     Identity.objects.create(user=user, issuer=settings.OIDC_ISSUER, sub=sub)
     return user
+
+
+def name_from(userinfo):
+    """The person's name as the provider gives it, or nothing. An email address in its
+    place is not a name: other volunteers are shown the name, never the address."""
+    name = str(userinfo.get("name") or "").strip()
+    return "" if is_address(name) else name[:150]
+
+
+def fill_name(user, userinfo):
+    """Give an account with no name at all the provider's. An account added by email
+    (dashboard.people) starts without one. A name that is there is never changed."""
+    name = name_from(userinfo)
+    if name and not user.get_full_name():
+        user.first_name = name
+        user.save(update_fields=["first_name"])
 
 
 def free_username(User, wanted):

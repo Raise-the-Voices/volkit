@@ -58,6 +58,9 @@
     volkit_linkedtrust_url: ""
     # HSTS, in seconds. Empty = off; set it once the whole site answers over HTTPS.
     volkit_hsts_seconds: ""
+    # The footer's "About & contact" and "Privacy" links, https only. Empty: no link.
+    volkit_about_url: ""
+    volkit_privacy_url: ""
     # The address of the proxy in front of this server's nginx (comma separated if several), so
     # the limit on the admin sign-in counts each visitor. Empty: they are counted together.
     volkit_trusted_proxy: ""

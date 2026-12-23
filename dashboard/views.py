@@ -10,7 +10,7 @@ from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
 from django.db.models import Case, IntegerField, Value, When
 from django.db.models.functions import Coalesce
-from django.http import Http404, HttpResponseNotAllowed
+from django.http import Http404, HttpResponse, HttpResponseNotAllowed
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 
@@ -24,25 +24,42 @@ from .cards import cards_for, load_dashboard
 from .certificates import open_requests, toward
 from .models import (BoardClaim, CERT_LINK_MAX, CERT_REASON_MAX, LEVEL_LABELS, App, CertificateRequest,
                      PostShare, ShareablePost, Task, TaskClaim)
+from .navtools import guide_url
 from .net import url_host, url_origin
 from .expiry import held_until, release_expired
 from .onboarding import onboarding
 from .people import (BATCH_LIMIT, EXACT_EMAIL, PAGE_BUDGET, Batch, add_person, board_on, crm_on,
                      handoff_message, parse_emails)
-from .session import name_of
+from .session import name_for, name_of
 from .board import board_down
 from .tasks import board_is_on, board_url, open_to_all, past_due, standing, step_link
 
 
 def home(request):
     if not request.user.is_authenticated:
-        return render(request, "dashboard/landing.html")
+        return render(request, "dashboard/landing.html", {"guide_url": guide_url()})
     # A volunteer whose list is not finished works through it before the rest of
     # the page. The rule is read from the ticks, so a volunteer who finished
     # before this existed lands on the dashboard, with nothing backfilled.
     if not onboarding(request.user)["certificate"]["ready"]:
         return redirect("onboarding")
     return dashboard(request)
+
+
+# The public pages, and the files they are drawn with. Everything else is closed in one
+# line, so no other address is named here. A shared post is open to be read, for the previews
+# of the places it is shared to, and so its own "noindex" is seen: it is kept out of search.
+ROBOTS = """User-agent: *
+Allow: /$
+Allow: /amplify/
+Allow: /static/
+Disallow: /
+"""
+
+
+def robots(request):
+    """What a robot may read: the front page and the shared posts."""
+    return HttpResponse(ROBOTS, content_type="text/plain; charset=utf-8")
 
 
 def onboarding_page(request):
@@ -99,7 +116,7 @@ def dashboard(request, dashboard="home"):
         "board_url": board_url(),
         # What the staff have to do: the asks for a certificate nobody has issued.
         # Read for the staff only, so a volunteer's page makes no such query and
-        # the card is not in their HTML at all.
+        # the row that says it is not in their HTML at all.
         "cert_requests_waiting": open_requests() if request.user.is_staff else 0,
     })
 
@@ -129,8 +146,8 @@ def amplify_post(request, pk):
 def task_status(claim, holder_name, is_holder):
     """What the page says about the task's state, in one line.
 
-    The holder's name is shown when it is known. A holder with no name at all
-    is "another volunteer": a name is never made up."""
+    The holder's name is shown when it is known. A holder with no name
+    is "another volunteer": a name is never made up, and an email is never told."""
     if claim is None:
         return "Free. Nobody has taken this task on."
     if is_holder:
@@ -173,7 +190,7 @@ def task_page(request, pk):
     claim = None if group else (claims[0] if claims else None)
     certificate = task.certificate if task.certificate and task.certificate.active else None
     holder = claim.user if claim else None
-    holder_name = name_of(holder) if holder else ""
+    holder_name = name_for(request.user, holder)
     is_holder = stand["claimed"]
     return render(request, "dashboard/task.html", {
         "task": task,

@@ -104,19 +104,27 @@ they finished it (see "Board claims" below). `dashboard/board.py` is the read:
 - A claim is `(user, item, title, claimed_at, done_at, points)`. `item` is the row's id,
   `board:<slug>:<kind>:<ref>`, checked by a strict pattern; only projects in
   `VOLKIT_TASK_BOARD_PROJECT` can be claimed. One holder per item (`UNIQUE(item)`): another
-  person gets 409 with the holder's name; the same person again is the same claim.
+  person gets 409 with the holder's name; the same person again is the same claim. Another
+  person's name is their full name or empty ("another volunteer"), never their email or username
+  (`name_for` in `dashboard/session.py`); this holds for every task and claim. A board assignee or
+  teammate whose name on the board is an email address is "another volunteer" or "A team member".
 - A claim is made only on an item the current `board_tasks()` read shows open. The board is never
   written to.
 - An item the board assigns to somebody else cannot be claimed (409, and the row carries
   `assigned_elsewhere`, so it has no button). The board tells a name only, so it is compared
-  with the person's name, as the nav's "open for you" count is.
+  with the names this app knows the person by (full name, email, username, in any case), as the
+  nav's "open for you" count is. An item the reader already holds here is theirs by the claim's
+  user, whatever the board calls them.
 - "I finished it": one fresh read of that item (`board_item()`: not cached, 5 s in all, no
   credentials, description never read or logged). Closed (`is_closed` true, or the status's
   `is_closed` true) sets `done_at` and `points` in one transaction. Still open: 409. Unreadable,
   404, timeout, another item's answer: 503, nothing awarded. Who closed it on the board does not
   matter.
 - No undo. The holder may let go of an unfinished claim (the row is deleted); a finished claim is
-  deleted by nobody, only by the account's deletion (the admin refuses too).
+  deleted by nobody, only by the account's deletion (the admin refuses too). A superuser deletes
+  an account in the admin, its claims with it, finished or not: a person may ask for that. The page
+  says first that the finished work goes too. The admin's history keeps that an account was deleted,
+  when and by whom, and not whose it was. For other staff an account with finished work is kept.
 - Points: `PointsRule.board_task_points` (one row, pk=1, 1 to 100, default 1, admin change only).
   A claim keeps the value it had when finished. `points.total` = finished `TaskClaim` +
   finished `BoardClaim`.
@@ -340,21 +348,25 @@ counter to the next; a locked level the person asked for (`asked` on the entry: 
 line too, "Asked for. It needs N points again before the team can issue it.", so an ask never vanishes unsaid; it writes the level's name as text; its
 colours are `--theme-level-*`. There is one certificate, Case Advocate, and it has the levels: migration 0030 starts its row at Silver 2, Gold 3, Platinum 5, only when the row has no levels, and the admin changes the three numbers whenever they like. The badge beside the name is the highest level the team has *issued*, and nothing before.
 
-Staff also get a card in the sidebar under Getting started: "N certificate requests waiting"
-and a "Review requests" link to `/certificates/requests/`
-(`dashboard/templates/dashboard/cert_requests_waiting.html`). The server reads the count with
-`certificates.open_requests()` for `is_staff` only, so a volunteer's page makes no query for it
-and has no markup for it; at zero the card stays and says none are waiting. The nav's account menu reads the
-same function.
+The staff read how many requests wait in the row at the top of the home page (see
+"The way into the control dashboard").
 
 ## The way into the control dashboard
 
-A superuser gets a strip at the top of the home page, above the heading row
-(`dashboard/templates/dashboard/_admin_strip.html`): "You help run this site", a line on what
-the control dashboard (the Django admin) is for, and the button "Open the control dashboard" to
-`/admin/`. It is there so the people who run the site need no address. The server decides who
-sees it: `is_superuser` only, so an editor and a volunteer get no markup for it, and it is on
-the home dashboard only. It carries no permission; the admin checks the person itself.
+The people who help run the site get one compact row at the top of the home page, above the
+heading row (`dashboard/templates/dashboard/_admin_strip.html`): "You help run this site", then
+its links. It is the only place on the page for what is theirs to do, so it stays one line (two
+or three on a phone) and "Do this next" stays near the top. The server decides who sees what:
+
+- `is_staff`: "N certificate requests waiting", to `/certificates/requests/`. The count is
+  `certificates.open_requests()`, read for the staff only, so a volunteer's page makes no query
+  for it; at zero the link stays and says none are waiting. The nav's account menu reads the same
+  function.
+- `is_superuser`: also "Open the control dashboard", to `/admin/` (the Django admin), so nobody
+  has to know the address.
+
+A volunteer gets no markup for it, and it is on the home dashboard only. It carries no
+permission; each page checks the person itself.
 
 **The admin's own pages** say things in plain words. `dashboard/adminsite.py` puts the tables under
 headings by what they are for (`GROUPS`); it hides nothing, and a test fails when a new table has no
@@ -382,6 +394,9 @@ post that is not offered is not on the board. With no post to share, the section
 begin with; "Read more (N more)" opens the rest, as in "Do this next". `dashboard/static/amplify/schema.mjs` holds the rules of the form and exports
 `LIMITS`, which a test holds to the model's own limits; the vendored Zod checks the form
 before it is sent, and the server checks it again.
+
+The form says that a post is public and to leave out private case details, and the example in the
+facts field names no person: the facts go on the public page and into its link preview.
 
 Every post has a page of its own, `/amplify/<id>/`, and that is the link the share buttons
 (Share…, Bluesky, X, LinkedIn, WhatsApp, Copy link) carry: a real page, with the facts on it and
@@ -455,6 +470,10 @@ a column for each part, so the days stand at the same edge down the column; in a
 one it is three lines: the name, the status and where the case is, and the days with the
 action. The card, not the window, decides which.
 
+The band's name is above the card, so the card has no title row. The grid's own controls (move,
+hide, the place to drag by) stand in the card's top edge, `.cases-grip`; on a touch screen, where
+they are always in sight, they keep a row.
+
 The list shows six cases at a time, whatever the cases app sends. Under it a row says
 "Previous", the range ("7–12 of 165") and "Next"; Previous is disabled on the first page
 and Next on the last. The pager is under the list, right under the last row, and the note
@@ -527,6 +546,8 @@ The whole feed has a page of its own, `/d/activity/`, and "See everything →" p
 other app that loads the file, so every place looks like one. The bar is one row: the
 site's name on the left, the places a volunteer goes to in the middle, and the person who
 is signed in on the right. The name opens a menu with what is known of them and Sign out.
+Up to 1400px, a laptop, the team and the month give way to the places, and a row that is still too
+long takes a second line: the bar never pushes the page sideways.
 Below 1100px the places would not fit in that row, so they go behind a "Menu" button and
 open under the bar.
 A place is words on the bar's own ground: its name, and no box, no fill, no icon, no mark
@@ -557,14 +578,17 @@ nothing, and a board that cannot be read gives no number at all rather than a wr
 ## The page's footer
 
 `dashboard/templates/dashboard/_footer.html` is under every page, in `base.html`, so the
-footer is the app's own chrome: what the page is, and the places it goes to. It says what
-the workspace is composed from — published cases, tasks and updates — and that private case
-details are never shown there.
+footer is the app's own chrome: what the page is, and the places it goes to. Its note says
+what is brought together here (published cases, tasks and updates) and that private case records
+stay in the cases app.
 
 Its links are the nav places, the rows the nav bar shows: `dashboard/footer.py` reads them
 and gives each an address a browser follows, so a path on this app becomes an address on
 this app's own host. The shared post's page is read from other hosts, so the links there
 are absolute. A place with no address is left out: an unset place means off, never an error.
+
+Under the note are "About & contact" (`VOLKIT_ABOUT_URL`) and "Privacy" (`VOLKIT_PRIVACY_URL`),
+each only while its setting holds an https address. They are the footer's alone, not the nav bar's.
 
 ## The grid
 
@@ -584,7 +608,7 @@ Hiding a card (×) is said: `notice.js` draws one quiet line at the foot of the 
 that names the card and offers **Undo**; the first one also says where hidden cards wait ("Add a card").
 Undo puts the card back where it was and is saved as any change is. The line leaves by itself
 (`NOTICE_MS`), not from under a pointer or the keyboard, and when the person changes something else.
-**Reset** asks first (`window.confirm`, in `toolbar.js`), whatever the arrangement is: declined, nothing
+**Reset layout** asks first (`window.confirm`, in `toolbar.js`), whatever the arrangement is: declined, nothing
 changes and nothing is saved; accepted, it is the default again, with its own Undo in the row of controls.
 
 ## The page coming in
@@ -593,12 +617,16 @@ The dashboard page is held behind a placeholder until its cards have answered, t
 together. The grid element says `data-state="pending"` from the page's first byte (`dashboard.html`) and
 `ready` when the cards come in (`grid/element.js`, `arrive()`, `unveil()`) or when the grid could not load.
 `grid/settle.js` says when: three calm frames in a row (no `aria-busy`, no undefined element) and the
-fonts ready, or `SETTLE_MAX` (3.5 s), whichever is first. `grid/entrance.js` then brings the cards in, top
+fonts ready, or `SETTLE_MAX` (3.5 s), whichever is first. An undefined element of another app (it carries
+`data-app`, or its card is marked `data-outside`) is waited for only `OUTSIDE_MAX` (0.25 s): a component file
+that is missing or slow does not hold everybody's page. Its card is there with its name, and the line that
+says it cannot be loaded holds its room, unseen, until `--theme-wait-app` (3 s) has passed; a component that
+comes late takes that room. `grid/entrance.js` then brings the cards in, top
 to bottom and left to right, `--theme-stagger` apart; a card below the fold comes in when it is scrolled to.
 
 The hold is CSS only (`dashboard.css`, "The page coming in"), and only for a page with scripting: the
 sidebar, the grid, the tools, the tour button and the footer are `visibility: hidden` while the grid is
-pending, and `.dash-boot` (two cards beside three, bars and no words, `aria-hidden`) stands over the
+pending, and `.dash-boot` (one card beside three, bars and no words, `aria-hidden`) stands over the
 columns. Both let go by the clock after `--theme-boot-limit` (6 s), whatever the script does, so a card that
 never answers does not hold the page. With less motion asked for, the cards still appear after the same
 hold and only the rise is left out. The tokens are `--theme-duration-enter`, `--theme-stagger`,
@@ -618,16 +646,36 @@ saved arrangement overrides that. A card may also say where it sits with `x` and
 then that is where it goes. On a narrow screen the grid is one column, and the cards come
 in the order of the columns: the column on the left from the top, then the one beside it.
 
+The headings go down one level at a time: the page's name is the `h1`, a band's name an `h2`, and
+a card's title an `h3` inside a band and an `h2` on its own (`card.level`, set in `cards.py`; a
+card's file writes `<h{{ card.level }}>`). What is grouped inside a card is one level further down.
+There is one size for each role: a band's name is `--theme-size-section`, every card's title
+`--theme-size-card-title` (one rule, at `.card-title` in `dashboard.css`), and the name of a thing
+in a card `--theme-size-body`, or `--theme-size-task-title` for a task.
+
 Above the two areas is the page's heading row (`dashboard.css`: `.dash-head`): the
 dashboard's name on the left and the grid's own controls on the right, in one row, and on
-a narrow screen the controls wrap to a row of their own, still at the right. The page
+a narrow screen the controls wrap to a row of their own, still at the right. On a phone the
+tour's button stands beside the name, above them. The page
 marks the place for them with `data-grid-tools`, and the grid puts its row of controls
 there when it finds one; without a place they stay at the top of the grid.
 
-Getting started folds away on a narrow screen (`volkit.js` and `volkit.css`: the
-`gs-toggle` button and `gs-open`): there the card stands above everything else, and an
-open list pushes the rest of the page down. On a wide screen the list stays open and the
-button is not there.
+The cards line up with the page: the first card starts at the top of the sidebar and the last
+column ends where the heading row ends. GridStack leaves half a gap around each card, so
+`dashboard.css` lets the grid out by that half, read from the grid's own `--gs-item-margin-*`;
+one column and one card at a time take no such room. Beside the rail the grid keeps the length
+of a band's tick (`--theme-space-10`) at its left. The tick reaches from the rail to a band's
+name, so it is drawn only above 1100px, where the rail is, and only for a name in the band's own
+row: "Do this next" says its band's name inside the card and has none.
+
+Getting started (`volkit.js` and `volkit.css`) is a list to read on the dashboard
+(`data-mode="reference"`): each step carries a mark, a tick when it is done and an open ring
+when it is not, with "Done:" or "To do:" for a screen reader; the mark is not a control. On a
+narrow screen the list folds away (the `gs-toggle` button and `gs-open`): there the card stands
+above everything else, and an open list pushes the rest of the page down. On a wide screen the
+list stays open and the button is not there, until every step is done: then the list starts
+folded at every width, and the button ("Show"/"Hide", `aria-expanded`) is there at every width.
+The checklist on `/onboarding/` never folds by itself.
 
 ## The guided tour
 

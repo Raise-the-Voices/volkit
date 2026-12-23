@@ -526,6 +526,43 @@ test('a reference on the dashboard folds as it always did', async () => {
     'the card on the dashboard starts open');
 });
 
+test('a reference marks the steps that are done, and says it in words', async () => {
+  const answer = anAnswer([aStep({ id: 'team-chat', done: true }), aStep({ id: 'meet-team' })]);
+  const { host } = await mount({ answer, mode: 'reference' });
+  const marks = host.querySelectorAll('.gs-check');
+  assert.equal(marks.length, 2, 'a step has no mark');
+  assert.deepEqual(marks.map((m) => m.classList.contains('gs-check-done')), [true, false]);
+  assert.deepEqual(marks.map((m) => m.querySelector('.gs-said').textContent), ['Done: ', 'To do: ']);
+  assert.ok(marks.every((m) => m.tagName.toLowerCase() === 'span'), 'the mark is a control');
+});
+
+test('a checklist carries no reference mark: its boxes and its tree say it', async () => {
+  const { host } = await mount({ answer: FOUR_STEPS, mode: 'checklist' });
+  assert.equal(host.querySelectorAll('.gs-check').length, 0);
+});
+
+test('a finished reference is folded at every width, and the button opens it', async () => {
+  const { host, head } = await mount({ answer: aFinishedAnswer(), mode: 'reference' });
+  const button = head.querySelector('.gs-toggle');
+  assert.equal(host.classList.contains('gs-finished'), true);
+  assert.equal(host.classList.contains('gs-open'), false);
+  assert.equal(button.classList.contains('gs-toggle-always'), true, 'the button is on a phone only');
+  assert.equal(button.getAttribute('aria-expanded'), 'false');
+  assert.equal(button.textContent, 'Show');
+  button.click();
+  assert.equal(host.classList.contains('gs-open'), true);
+  assert.equal(button.getAttribute('aria-expanded'), 'true');
+  assert.equal(button.textContent, 'Hide');
+});
+
+test('an unfinished reference, and a finished checklist, do not fold on a wide screen', async () => {
+  for (const [answer, mode] of [[FOUR_STEPS, 'reference'], [aFinishedAnswer(), 'checklist']]) {
+    const { host, head } = await mount({ answer, mode });
+    assert.equal(host.classList.contains('gs-finished'), false, mode);
+    assert.equal(head.querySelector('.gs-toggle').classList.contains('gs-toggle-always'), false, mode);
+  }
+});
+
 // --- the celebration --------------------------------------------------------
 
 // The last step of a list of one, so the tick finishes it.

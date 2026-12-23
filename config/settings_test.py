@@ -13,6 +13,8 @@ for key, value in {
     "ALLOWED_HOSTS": "testserver,dashboard.example",
     "VOLKIT_TASK_BOARD_TAG": "",
     "VOLKIT_TASK_BOARD_MEMBERS_PROJECT": "",
+    "VOLKIT_ABOUT_URL": "",
+    "VOLKIT_PRIVACY_URL": "",
 }.items():
     os.environ.setdefault(key, value)
 

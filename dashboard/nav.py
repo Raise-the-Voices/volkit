@@ -17,7 +17,7 @@ from .certificates import open_requests
 from .models import NavPlace
 from .navtools import row
 from .net import login_url
-from .session import email_verified, name_of
+from .session import email_verified, is_called, name_of
 from .team import team_for
 
 
@@ -66,11 +66,10 @@ def open_for_me(user):
 
     A board that cannot be read gives no number at all, rather than a wrong
     one: the place then carries no note."""
-    mine = name_of(user)
     tasks = board_tasks()
     return sum(1 for t in tasks
                if not t.get("is_closed")
-               and (t.get("assignee") or {}).get("name") == mine)
+               and is_called(user, (t.get("assignee") or {}).get("name")))
 
 
 def notes_for(user, team):

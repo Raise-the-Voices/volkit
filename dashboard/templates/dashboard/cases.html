@@ -11,12 +11,12 @@ The card is always on the page: with nothing to show it says so in one quiet lin
 {% endcomment %}
 <section class="card cases-section" data-card="{{ card.id }}" data-title="{{ card.title }}" data-w="{{ card.w }}"{% if card.skeleton %} data-skeleton="{{ card.skeleton }}"{% endif %} aria-labelledby="{% if card.band_first %}{{ card.band_title_id }}{% else %}cases-heading{% endif %}">
   {% if card.band_first %}
-  <!-- The grid's handle and hide control: the name is on the rail above. -->
+  {# The grid's handle and hide control: the name is on the rail above. It takes no row of its own (dashboard.css). #}
   <div class="card-head cases-grip"></div>
   {% else %}
   <div class="cases-head">
     <div class="cases-head-text">
-      <h2 class="cases-heading" id="cases-heading">Cases that need a voice</h2>
+      <h{{ card.level }} class="cases-heading" id="cases-heading">Cases that need a voice</h{{ card.level }}>
       <span class="cases-sub">from the cases database</span>
     </div>
   </div>

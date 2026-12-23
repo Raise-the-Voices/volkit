@@ -9,7 +9,7 @@ The card is always on the page: with nothing to show it says so in one quiet lin
 <section class="card team-section" data-card="{{ card.id }}" data-w="{{ card.w }}"{% if card.skeleton %} data-skeleton="{{ card.skeleton }}"{% endif %} aria-labelledby="team-heading">
   <div class="team-head">
     <div class="team-head-text">
-      <h2 class="team-heading" id="team-heading">Your team</h2>
+      <h{{ card.level }} class="team-heading" id="team-heading">Your team</h{{ card.level }}>
       <span class="team-sub"></span>
     </div>
   </div>

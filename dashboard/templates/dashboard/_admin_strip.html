@@ -1,15 +1,19 @@
 {% comment %}
-The way into the control dashboard (the Django admin), for the people who run the site:
-a strip at the top of the home page that says what is behind the button, so nobody has
-to know an address. The server decides who sees it: it is in the page for a superuser
-only. Nothing here carries a permission; the admin checks the person itself.
+One compact row at the top of the home page for the people who help run the site: the
+certificate requests that wait, for the staff, and the way into the control dashboard
+(the Django admin), for a superuser. It is the one place on the page for what is the
+staff's to do, so nothing of theirs stands between a volunteer's own cards. The server
+decides who sees it and each link in it: a volunteer gets no markup. Nothing here
+carries a permission; each page checks the person itself.
 {% endcomment %}
-{% if request.user.is_superuser %}
+{% if request.user.is_staff or request.user.is_superuser %}
 <aside class="admin-strip" aria-labelledby="admin-strip-title">
-  <div class="admin-strip-words">
-    <p class="admin-strip-title" id="admin-strip-title">You help run this site</p>
-    <p class="admin-strip-note">In the control dashboard you add and change what volunteers see here: tasks, events, posts to share, asks to companies, certificates and points. You also choose what each person on the team may do.</p>
-  </div>
-  <a class="btn admin-strip-open" href="{% url 'admin:index' %}">Open the control dashboard</a>
+  <p class="admin-strip-title" id="admin-strip-title">You help run this site</p>
+  {% if request.user.is_staff %}
+  <a class="admin-strip-link" href="{% url 'certificate-requests' %}">{% if cert_requests_waiting %}{{ cert_requests_waiting }} certificate request{{ cert_requests_waiting|pluralize }} waiting{% else %}No certificate requests waiting{% endif %}</a>
+  {% endif %}
+  {% if request.user.is_superuser %}
+  <a class="admin-strip-link admin-strip-open" href="{% url 'admin:index' %}">Open the control dashboard</a>
+  {% endif %}
 </aside>
 {% endif %}

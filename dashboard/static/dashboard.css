@@ -25,9 +25,15 @@ main.page { flex: 1 0 auto; }
 .welcome-act { margin-top: var(--theme-space-12); }
 .welcome-btn { min-height: var(--theme-space-44); padding: var(--theme-space-12) var(--theme-space-32); font-size: var(--theme-size-body); }
 .welcome-btn:focus-visible { outline: var(--theme-focus-ring) solid var(--theme-accent); outline-offset: var(--theme-focus-ring); }
-.welcome-facts { list-style: none; margin: 0 auto var(--theme-space-24); padding: 0; max-width: var(--theme-width-post); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--theme-space-16); }
-.welcome-facts .card > * { margin: 0; }
-.welcome-facts .card > * + * { margin-top: var(--theme-space-8); }
+.welcome-new { max-width: var(--theme-width-onboarding); margin-top: var(--theme-space-12); display: grid; gap: var(--theme-space-4); color: var(--theme-ink-2); }
+.welcome-new > * { margin: 0; }
+.welcome-new .card-title { color: var(--theme-ink); }
+.welcome-new a { color: var(--theme-accent-deep); }
+.welcome-new a:focus-visible { outline: var(--theme-focus-ring) solid var(--theme-accent); outline-offset: var(--theme-space-2); }
+/* What is inside, as plain words: these are not links, so they are not drawn as cards. */
+.welcome-facts { list-style: none; margin: 0 auto var(--theme-space-24); padding: var(--theme-space-24) 0 0; border-top: var(--theme-hairline) solid var(--theme-border); max-width: var(--theme-width-post); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--theme-space-24); text-align: center; }
+.welcome-facts li { display: grid; gap: var(--theme-space-4); align-content: start; }
+.welcome-facts .card-title { margin: 0; }
 .welcome-facts p { margin: 0; color: var(--theme-ink-2); font-size: var(--theme-size-row); }
 @media (max-width: 600px) {
   .welcome { margin-top: var(--theme-space-32); }
@@ -47,7 +53,12 @@ main.page { flex: 1 0 auto; }
 .card > * + * { margin-top: var(--theme-space-12); }
 /* the card's heading: the title, and the count a card puts beside it */
 .card-header { display: flex; align-items: baseline; gap: var(--theme-space-8); }
-.card-title { font: var(--theme-weight-bold) var(--theme-size-card-title)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-tight); }
+/* Two roles, two sizes: a band's name is a section's heading (.dash-band-title), and
+   every card's title is this one. */
+.card-title, .cert-heading, .cases-heading, .team-heading, .amplify-card-title, .ask-heading, .events-heading,
+.activity-heading, .activity-card-title, .projects-heading { margin: 0; font: var(--theme-weight-bold) var(--theme-size-card-title)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-tight); }
+/* The feed's own page is one section, and its columns are the cards. */
+.activity-all .activity-heading { font-size: var(--theme-size-section); }
 /* An eyebrow: the small label that says what a card is about. A card's own file
    says which of its titles is one. */
 .eyebrow { font: var(--theme-weight-bold) var(--theme-size-label)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-eyebrow); text-transform: uppercase; color: var(--theme-muted); }
@@ -70,7 +81,7 @@ main.page { flex: 1 0 auto; }
    no room above it, so it is that much shorter. */
 .vk-skeleton-kind-row { padding: var(--theme-space-12) 0; border-top: var(--theme-hairline) solid var(--theme-border); height: var(--theme-height-skeleton-row); }
 .vk-skeleton-kind-row:first-child { padding-top: 0; border-top: 0; height: calc(var(--theme-height-skeleton-row) - var(--theme-space-12)); }
-.vk-bar { display: block; height: var(--theme-height-line-text); border-radius: var(--theme-radius); background: var(--theme-neutral-soft); }
+.vk-bar { display: block; height: var(--theme-height-line-text); border-radius: var(--theme-radius); background: var(--theme-skeleton); }
 /* A bar that stands for a title is as tall as a title, and one that stands for
    a line of the page's text is as tall as that. */
 .vk-bar-title { height: var(--theme-height-line-title); }
@@ -150,22 +161,31 @@ main.page { flex: 1 0 auto; }
    (demos.linkedtrust.us/i/rtv-volunteer-dash/). Below the width where the grid
    needs the whole page to hold its twelve columns, the sidebar sits above it.
    The rail stands in the gap between them: a narrow column of its own, so the
-   line is beside the content and never inside it. The content follows the rail
-   at once: the room between them is the tick at each band's head, not a gap. */
+   line is beside the content and never inside it. The room between the rail and
+   the content is the tick at each band's head. */
 .dash-cols { display: grid; grid-template-columns: auto var(--theme-shape-tree-stem) minmax(0, 1fr); gap: 0; align-items: start; }
 .dash-side { position: sticky; top: var(--theme-space-16); margin-inline-end: var(--theme-space-12); display: grid; gap: var(--theme-space-12); }
-/* The way into the control dashboard, for the people who run the site: a strip
-   above the page's heading, what it is for on the left and the button on the
-   right. On a narrow screen the button wraps under the words. */
-.admin-strip { display: flex; align-items: center; justify-content: space-between; gap: var(--theme-space-12) var(--theme-space-24); flex-wrap: wrap; margin: var(--theme-space-16) 0 0; padding: var(--theme-space-12) var(--theme-space-20); background: var(--theme-accent-soft); border: var(--theme-hairline) solid var(--theme-accent-line); border-radius: var(--theme-radius-card); }
-.admin-strip-words { flex: 1 1 var(--theme-width-side); min-width: 0; }
-.admin-strip-title { margin: 0; font: var(--theme-weight-bold) var(--theme-size-body)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink); }
-.admin-strip-note { margin: var(--theme-space-2) 0 0; font: var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink-2); }
-.admin-strip-open { flex: none; }
+/* The row for the people who help run the site, above the page's heading: what
+   it is, then its links. One line where there is room; on a phone the links
+   wrap under the words. */
+.admin-strip { display: flex; align-items: baseline; gap: var(--theme-space-4) var(--theme-space-20); flex-wrap: wrap; margin: var(--theme-space-12) 0 0; padding: var(--theme-space-8) var(--theme-space-12); background: var(--theme-accent-soft); border: var(--theme-hairline) solid var(--theme-accent-line); border-radius: var(--theme-radius); font: var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); }
+.admin-strip-title { margin: 0; color: var(--theme-ink-2); }
+.admin-strip-link { font-weight: var(--theme-weight-medium); color: var(--theme-accent-deep); text-decoration: none; }
+.admin-strip-link:hover { text-decoration: underline; }
+.admin-strip-link:focus-visible { outline: var(--theme-focus-ring) solid var(--theme-accent); outline-offset: var(--theme-focus-ring); border-radius: var(--theme-radius-mark); }
+/* The grid leaves half a gap around every card, and that half would push the outer
+   cards in from the page's own edges. The grid is let out by the same half, in the
+   amounts it uses itself, so its first card starts at the top of the sidebar and
+   its edges are the page's. In one column, and with one card on show, the cards take
+   no such room and there is nothing to give back. */
+.dash-cols > dashboard-grid:not(.bg-narrow, .bg-one) > .grid-stack { margin: calc(var(--gs-item-margin-top, 0px) * -1) calc(var(--gs-item-margin-right, 0px) * -1) calc(var(--gs-item-margin-bottom, 0px) * -1) calc(var(--gs-item-margin-left, 0px) * -1); }
+/* The room between the rail and the cards: the length of the tick at a band's head. */
+.dash-cols > dashboard-grid, .dash-boot-main { margin-inline-start: var(--theme-space-10); }
 /* The heading row: the page's name on the left, the grid's own controls on the
    right, above both columns. On a narrow screen the controls wrap to a row of
-   their own, still at the right. */
-.dash-head { grid-column: 1 / -1; display: flex; align-items: baseline; justify-content: space-between; gap: var(--theme-space-16); flex-wrap: wrap; margin: var(--theme-space-16) 0 0; }
+   their own, still at the right. The row stays above the grid, whose first cards
+   leave their half gap under it, so a control is pressed on its whole height. */
+.dash-head { position: relative; z-index: 20; grid-column: 1 / -1; display: flex; align-items: baseline; justify-content: space-between; gap: var(--theme-space-16); flex-wrap: wrap; margin: var(--theme-space-16) 0 0; }
 .dash-tools { display: flex; align-items: baseline; gap: var(--theme-space-16); flex-wrap: wrap; margin-inline-start: auto; min-width: 0; }
 .dash-tools .bg-tools { padding: 0; }
 .dash-side .card { width: var(--theme-width-side); }
@@ -183,33 +203,37 @@ main.page { flex: 1 0 auto; }
   flex-wrap: wrap;
   padding: var(--theme-space-4) 0 var(--theme-space-12);
 }
+.dash-band-title { margin: 0; position: relative; font: var(--theme-weight-bold) var(--theme-size-section)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-tight); color: var(--theme-accent-deep); }
 /* The tick at a band's head: the short bar where the band starts, reaching
    from the rail to the name. It is the mark that says a new band begins
    here. It hangs off the name, so it sits on the name's own line, and it
-   fills the whole room between the rail and the name. */
-.dash-band-title { margin: 0; position: relative; font: var(--theme-weight-bold) var(--theme-size-section)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-tight); color: var(--theme-accent-deep); }
-.dash-band-title::before {
-  content: "";
-  position: absolute;
-  right: 100%;
-  top: 50%;
-  width: var(--theme-space-10);
-  height: var(--theme-space-2);
-  margin-top: calc(var(--theme-space-2) / -2);
-  background: var(--theme-rail-tick);
-}
-/* The joint of the tick and the rail: where the bar meets the line, the line
-   is darker, so the bar reads as growing out of the rail. */
-.dash-band-title::after {
-  content: "";
-  position: absolute;
-  right: 100%;
-  top: 50%;
-  width: var(--theme-space-2);
-  height: var(--theme-space-2);
-  margin-top: calc(var(--theme-space-2) / -2);
-  margin-inline-end: var(--theme-space-8);
-  background: var(--theme-rail-cap);
+   fills the whole room between the rail and the name. It is drawn only where
+   it meets the rail: beside the rail, and for a name in the band's own row. A
+   name inside a card is away from the rail, and a narrow page has no rail. */
+@media (min-width: 1101px) {
+  .dash-band > .dash-band-title::before {
+    content: "";
+    position: absolute;
+    right: 100%;
+    top: 50%;
+    width: var(--theme-space-10);
+    height: var(--theme-space-2);
+    margin-top: calc(var(--theme-space-2) / -2);
+    background: var(--theme-rail-tick);
+  }
+  /* The joint of the tick and the rail: where the bar meets the line, the line
+     is darker, so the bar reads as growing out of the rail. */
+  .dash-band > .dash-band-title::after {
+    content: "";
+    position: absolute;
+    right: 100%;
+    top: 50%;
+    width: var(--theme-space-2);
+    height: var(--theme-space-2);
+    margin-top: calc(var(--theme-space-2) / -2);
+    margin-inline-end: var(--theme-space-8);
+    background: var(--theme-rail-cap);
+  }
 }
 .dash-band-sub { font: var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
 /* The rail: the line down the left of the content column that the bands sit
@@ -237,11 +261,12 @@ main.page { flex: 1 0 auto; }
   .dash-cols { grid-template-columns: minmax(0, 1fr); }
   /* Stacked, the sidebar has nothing beside it: the space kept for the grid
      goes, so its card is as wide as the cards under it. */
-  .dash-side { position: static; margin-inline-end: 0; }
+  .dash-side { position: static; margin-inline-end: 0; margin-bottom: var(--theme-space-20); }
   .dash-side .card { width: auto; }
   /* The rail has no column of its own on a narrow screen: it is gone, and
      the bands are read one under another. */
   .dash-rail { display: none; }
+  .dash-cols > dashboard-grid, .dash-boot-main { margin-inline-start: 0; }
 }
 /* The "Do this next" card: the tasks a volunteer can pick up, what each one takes,
    and what it earns. It is a card of the grid, at the left of the main column,
@@ -428,8 +453,8 @@ volkit-do-this-next { display: grid; gap: var(--theme-space-8); }
    button at the other end. The band heading is on the rail above, so the title
    here is the card's own. */
 .amplify-inner-head { display: flex; align-items: center; gap: var(--theme-space-16); flex-wrap: wrap; }
-.amplify-inner-head .amplify-add { margin-inline-start: auto; }
-.amplify-card-title, .events-heading { margin: 0; font: var(--theme-weight-bold) var(--theme-size-card-title)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-tight); }
+/* The button stands at the row's end, after the controls the grid adds to the heading. */
+.amplify-inner-head .amplify-add { order: 1; margin-inline-start: auto; }
 .amplify-count { margin-inline-start: var(--theme-space-8); font: var(--theme-weight-medium) var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); white-space: nowrap; }
 .amplify-note { margin: 0; font: var(--theme-size-label)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
 .amp-list { display: grid; margin: 0; padding: 0; list-style: none; }
@@ -511,14 +536,13 @@ volkit-share { display: contents; }
 /* The heading row: the card's name. Nothing else sits in it. */
 .ask-head { display: flex; align-items: baseline; gap: var(--theme-space-10); flex-wrap: wrap; }
 .ask-head-text { display: flex; align-items: baseline; gap: var(--theme-space-10); flex-wrap: wrap; }
-.ask-heading { margin: 0; font: var(--theme-weight-bold) var(--theme-size-section)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-tight); }
 .ask-intro { margin: 0; font: var(--theme-size-row)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink-2); }
 volkit-company-ask { display: grid; gap: var(--theme-space-12); }
 .ask-list { display: grid; margin: 0; padding: 0; list-style: none; gap: var(--theme-space-12); }
 /* One ask, in its own box: the company, the facts, the quote, the buttons. */
 .ask-item { display: grid; gap: var(--theme-space-12); padding: var(--theme-space-16); border: var(--theme-hairline) solid var(--theme-tan-hairline); border-radius: var(--theme-radius-card); }
 .ask-item > * { min-width: 0; }
-.ask-company { margin: 0; font: var(--theme-weight-bold) var(--theme-size-card-title)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-tight); }
+.ask-company { margin: 0; font: var(--theme-weight-bold) var(--theme-size-body)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-tight); }
 /* The facts: short labels, what the ask holds. */
 .ask-facts { display: flex; gap: var(--theme-space-8); flex-wrap: wrap; }
 .ask-fact { font: var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink-2); background: var(--theme-chip-ground); border-radius: var(--theme-radius-pill); padding: var(--theme-space-4) var(--theme-space-12); max-width: 100%; overflow-wrap: break-word; }
@@ -586,7 +610,6 @@ volkit-company-ask { display: grid; gap: var(--theme-space-12); }
 /* The heading row: the section's name, and the line under it. */
 .cert-head { display: flex; align-items: baseline; gap: var(--theme-space-10); flex-wrap: wrap; }
 .cert-head-text { display: flex; align-items: baseline; gap: var(--theme-space-10); flex-wrap: wrap; }
-.cert-heading { margin: 0; font: var(--theme-weight-bold) var(--theme-size-section)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-tight); }
 .cert-sub { font: var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
 /* The list of certificates, under the heading row. */
 volkit-certificates { display: grid; gap: var(--theme-space-8); }
@@ -630,7 +653,7 @@ volkit-certificates { display: grid; gap: var(--theme-space-8); }
 .cert-history-item .cert-link { margin-top: 0; }
 /* What the certificate is, what it means, and when it was earned. */
 .cert-body { display: grid; gap: var(--theme-space-4); }
-.cert-name { font: var(--theme-weight-bold) var(--theme-size-card-title)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-tight); }
+.cert-name { font: var(--theme-weight-bold) var(--theme-size-body)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-tight); }
 .cert-note { font: var(--theme-size-body)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
 .cert-when { font: var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
 /* How far along the certificate is: a bar, and the count behind it. */
@@ -652,16 +675,22 @@ volkit-certificates { display: grid; gap: var(--theme-space-8); }
    middle column, under "Do this next". The mock's shape
    (demos.linkedtrust.us/i/rtv-volunteer-dash/). Colours and the type come from
    embed/theme.css. */
-.cases-section { display: grid; gap: var(--theme-space-12); container-type: inline-size; container-name: cases; }
+.cases-section { position: relative; display: grid; gap: var(--theme-space-12); container-type: inline-size; container-name: cases; }
 /* The card's own rhythm of margins is replaced by the section's gap. */
 .card.cases-section > * + * { margin-top: 0; }
 /* The heading row: the section's name, and the line under it. */
 /* The row a card with no heading of its own gives the grid's controls. */
 .cases-grip { display: flex; justify-content: flex-end; min-height: var(--theme-space-16); }
+/* With a pointer the controls are out of sight until the card is hovered, and a row
+   for them would be an empty gap: they stand in the card's own top edge, across its
+   whole width, so there is still a place to drag it by. A touch screen always shows
+   them, so there the row stays. */
+@media (hover: hover) and (pointer: fine) {
+  .cases-grip { position: absolute; inset: 0 0 auto; align-items: center; height: var(--theme-space-20); min-height: 0; padding: 0 var(--theme-space-12); }
+}
 .cases-grip:empty, dashboard-grid.bg-static .cases-grip { display: none; }
 .cases-head { display: flex; align-items: baseline; gap: var(--theme-space-10); flex-wrap: wrap; }
 .cases-head-text { display: flex; align-items: baseline; gap: var(--theme-space-10); flex-wrap: wrap; }
-.cases-heading { margin: 0; font: var(--theme-weight-bold) var(--theme-size-section)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-tight); }
 .cases-sub { font: var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
 /* The list, under the heading row. */
 /* align-content: the list and the pager stay together at the top of the card when
@@ -831,7 +860,6 @@ volkit-team { display: grid; gap: var(--theme-space-12); }
    caption. */
 .team-head { display: flex; align-items: baseline; gap: var(--theme-space-10); flex-wrap: wrap; }
 .team-head-text { display: flex; align-items: baseline; gap: var(--theme-space-10); flex-wrap: wrap; }
-.team-heading { margin: 0; font: var(--theme-weight-bold) var(--theme-size-section)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-tight); }
 .team-sub { font: var(--theme-size-body)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
 .team-list { display: grid; margin: 0; padding: 0; list-style: none; }
 /* One person on one line: the letters on a badge, the name, and the role at the
@@ -846,7 +874,7 @@ volkit-team { display: grid; gap: var(--theme-space-12); }
 .team-badge-sb { background: var(--theme-team-sb); }
 /* The person who is reading the card carries "You" on their badge. */
 .team-badge-you { background: var(--theme-team-you); font-size: var(--theme-size-label); }
-.team-name { flex: 1; font: var(--theme-weight-bold) var(--theme-size-card-title)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink); }
+.team-name { flex: 1; font: var(--theme-weight-bold) var(--theme-size-body)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink); }
 .team-role { font: var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); text-align: end; }
 /* The button that opens the rest of the list, and closes it again: the same
    quiet look as the other text buttons, on a line of its own under the list. */
@@ -902,7 +930,6 @@ volkit-team { display: grid; gap: var(--theme-space-12); }
 .activity-news, .activity-mine, .activity-all { min-width: 0; }
 .activity-head { display: flex; align-items: center; justify-content: space-between; gap: var(--theme-space-16); flex-wrap: wrap; }
 .activity-head-text { display: flex; align-items: baseline; gap: var(--theme-space-10); flex-wrap: wrap; }
-.activity-heading { margin: 0; font: var(--theme-weight-bold) var(--theme-size-section)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-tight); }
 .activity-sub { font: var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
 /* The columns inside the card: the news, and the person's own activity. One
    card of the grid holds one column, so it takes the card's whole width; the
@@ -917,7 +944,6 @@ volkit-team { display: grid; gap: var(--theme-space-12); }
 /* A column with nothing to show goes away: the heading, the list and the link
    under it. `display: grid` would lose to `hidden` on its own. */
 .activity-card[hidden] { display: none; }
-.activity-card-title { margin: 0; font: var(--theme-weight-bold) var(--theme-size-card-title)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-tight); }
 /* A group of entries: today's, this week's, earlier. */
 /* The line under a column's title: what the column holds. */
 .activity-card-sub { font: var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); font-weight: var(--theme-weight-regular); }
@@ -1142,12 +1168,14 @@ a.act-title:hover { text-decoration: underline; }
 
 /* The "Active projects" card: a short list, each a link and a note. */
 .projects-head { display: flex; align-items: baseline; gap: var(--theme-space-10); flex-wrap: wrap; }
-.projects-heading { margin: 0; font: var(--theme-weight-bold) var(--theme-size-section)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-tight); }
 .projects-sub { font: var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
 .source-note { margin: 0; font: var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
 .act-problem { margin: 0; font: var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
 .app-down { display: none; }
 [hidden] + .app-down, :not(:defined) + .app-down { display: block; }
+/* The script may still be on its way: the line holds its room, so the card does not
+   grow when the component lands, and says it cannot be loaded only after a while. */
+:not(:defined) + .app-down { visibility: hidden; animation: dash-unmask 0s linear var(--theme-wait-app) forwards; }
 /* Signed out of the cases app: the line to sign in stands for the component. */
 .cases-signed-out rtv-my-cases { display: none; }
 .team-note { margin: var(--theme-space-8) 0 0; font: var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
@@ -1198,7 +1226,7 @@ site-nav { display: block; min-height: var(--theme-height-bar); }
   .dash-cols:not(:has(> dashboard-grid[data-state="pending"])) .dash-side > .card:nth-child(n+4) { animation-delay: calc(var(--theme-stagger) * 3); }
 }
 .dash-boot-side { width: var(--theme-width-side); margin-inline-end: var(--theme-space-12); display: grid; gap: var(--theme-space-12); align-content: start; }
-.dash-boot-main { grid-column: 3; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--theme-space-10); align-content: start; }
+.dash-boot-main { grid-column: 3; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--theme-space-20); align-content: start; }
 .dash-boot-main > :nth-child(1) { grid-column: span 7; }
 .dash-boot-main > :nth-child(2) { grid-column: span 5; }
 .dash-boot-main > :nth-child(n+3) { grid-column: 1 / -1; }
@@ -1212,10 +1240,16 @@ site-nav { display: block; min-height: var(--theme-height-bar); }
 .dash-boot-card .vk-bar:nth-child(6) { width: 80%; }
 @media (max-width: 1100px) {
   .dash-boot { grid-template-columns: minmax(0, 1fr); }
-  .dash-boot-side { width: auto; margin-inline-end: 0; margin-bottom: var(--theme-space-12); }
+  .dash-boot-side { width: auto; margin-inline-end: 0; margin-bottom: var(--theme-space-20); }
   .dash-boot-main { grid-column: 1; }
 }
 @media (max-width: 760px) {
+  /* One column: the cards stand as far apart as the grid sets them there. */
+  .dash-side, .dash-boot-side { margin-bottom: var(--theme-space-12); }
+  /* The tour's button stands beside the page's name, so the grid's controls have a
+     row to themselves and the heading takes two rows, not three. */
+  .dash-tools { order: 1; }
+  .dash-boot-main { row-gap: var(--theme-space-12); }
   .dash-boot-main > :nth-child(n) { grid-column: 1 / -1; }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -1231,6 +1265,6 @@ site-nav { display: block; min-height: var(--theme-height-bar); }
 }
 /* A finger needs more room than a pointer: the quiet text controls take a tap's height. */
 @media (pointer: coarse) {
-  .next-alt, .amp-alt, .events-alt, .cases-act, .cases-guide, .activity-see-all, .amp-share-btn, .tour-open { min-height: var(--theme-control-tap); }
-  a.next-alt, a.amp-alt, a.events-alt, a.cases-act, a.cases-guide, a.activity-see-all, a.amp-share-btn { display: inline-flex; align-items: center; }
+  .next-alt, .amp-alt, .events-alt, .cases-act, .cases-guide, .activity-see-all, .amp-share-btn, .tour-open, .admin-strip-link { min-height: var(--theme-control-tap); }
+  a.next-alt, a.amp-alt, a.events-alt, a.cases-act, a.cases-guide, a.activity-see-all, a.amp-share-btn, .admin-strip-link { display: inline-flex; align-items: center; }
 }

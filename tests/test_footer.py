@@ -10,6 +10,7 @@ from pathlib import Path
 import pytest
 
 from dashboard.footer import places
+from dashboard.navtools import row
 from dashboard.models import NavPlace, ShareablePost
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -55,7 +56,7 @@ def test_the_footer_says_what_the_page_is(client, places_rows):
     """It says what the page is, and where the facts come from."""
     body = client.get("/").content.decode()
     assert "Raise the Voices · Volunteer Workspace" in body
-    assert "Private case details are never displayed here." in body
+    assert "Private case records stay in the cases app." in body
 
 
 def test_the_footer_carries_a_leaf_by_its_name(client, places_rows):
@@ -151,3 +152,35 @@ def test_the_footer_s_rules_name_the_theme():
     start = css.index(".site-footer")
     for name in re.findall(r"var\((--[\w-]+)\)", css[start:]):
         assert f"{name}:" in tokens, f"{name} is not in the theme"
+
+
+# --- The site's own pages: about and privacy ---
+
+ABOUT = "https://site.example/about/"
+PRIVACY = "https://site.example/privacy/"
+
+
+def test_the_sites_own_pages_are_off_when_unset(client, db):
+    body = client.get("/").content.decode()
+    assert "About &amp; contact" not in body and "Privacy" not in body
+    assert 'aria-label="About this site"' not in body
+
+
+def test_each_of_the_sites_own_pages_shows_on_its_own(client, db, settings):
+    settings.VOLKIT_ABOUT_URL = ABOUT
+    body = client.get("/").content.decode()
+    assert f'<a class="footer-place" href="{ABOUT}">About &amp; contact</a>' in body
+    assert "Privacy" not in body
+    settings.VOLKIT_PRIVACY_URL = PRIVACY
+    assert f'<a class="footer-place" href="{PRIVACY}">Privacy</a>' in client.get("/").content.decode()
+
+
+@pytest.mark.parametrize("url", ["http://site.example/about/", "javascript:alert(1)", "/about/", "about"])
+def test_a_page_that_is_not_https_is_left_out(client, db, settings, url):
+    settings.VOLKIT_ABOUT_URL = settings.VOLKIT_PRIVACY_URL = url
+    assert 'aria-label="About this site"' not in client.get("/").content.decode()
+
+
+def test_the_sites_own_pages_are_not_in_the_nav_bar(db, settings):
+    settings.VOLKIT_ABOUT_URL, settings.VOLKIT_PRIVACY_URL = ABOUT, PRIVACY
+    assert not {ABOUT, PRIVACY} & {place["url"] for place in row()}

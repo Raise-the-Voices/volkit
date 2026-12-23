@@ -1,0 +1,29 @@
+{% comment %}
+The page a person gets when the app failed. It stands on its own: Django renders it with no
+context, and what failed may be the database, the settings or the list of static files. So it
+extends nothing, uses no variable, and writes the static addresses as they are: collectstatic
+keeps each file under its plain name too. Without them it is still a page to read.
+{% endcomment %}<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Something went wrong</title>
+<link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/static/fonts.css">
+<link rel="stylesheet" href="/static/embed/theme.css">
+<link rel="stylesheet" href="/static/dashboard.css">
+<script src="/static/theme.js"></script>
+</head>
+<body>
+<main class="page">
+<section class="welcome">
+  <span class="welcome-leaf" aria-hidden="true"></span>
+  <h1 class="welcome-title">Something went wrong</h1>
+  <p class="welcome-lede">This page could not be shown. Try again in a few minutes.</p>
+  <p><a href="/">Back to the home page</a></p>
+</section>
+</main>
+</body>
+</html>

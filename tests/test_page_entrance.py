@@ -5,8 +5,12 @@ cards come in together. The parts are in four files; each names the same
 things, and a name that drifts in one of them leaves a page that never shows.
 """
 
+import json
 import re
 from pathlib import Path
+
+from dashboard import cards
+from dashboard.models import App
 
 ROOT = Path(__file__).resolve().parents[1]
 STATIC = ROOT / "dashboard" / "static"
@@ -24,11 +28,11 @@ def test_the_grid_is_pending_when_the_page_is_sent(client, started):
     assert '<div class="dash-boot" aria-hidden="true">' in body
 
 
-def test_the_placeholder_has_two_cards_beside_three():
+def test_the_placeholder_has_one_card_beside_three():
     page = (TEMPLATES / "dashboard.html").read_text()
     side = re.search(r'dash-boot-side">(.*?)</div>', page, re.S).group(1)
     main = re.search(r'dash-boot-main">(.*?)</div>', page, re.S).group(1)
-    assert side.count("_boot_card.html") == 2
+    assert side.count("_boot_card.html") == 1
     assert main.count("_boot_card.html") == 3
 
 
@@ -80,3 +84,29 @@ def test_the_grid_waits_no_longer_than_the_page_does():
     wait = int(re.search(r"var SETTLE_MAX = (\d+);", ELEMENT).group(1))
     hold = float(re.search(r"--theme-boot-limit: ([\d.]+)s", THEME).group(1)) * 1000
     assert wait < hold
+
+
+def test_another_app_s_component_is_marked_for_the_wait(client, started, tmp_path, monkeypatch):
+    """The page does not wait long for a script that is not its own, so the page
+    says which cards those are: an app's, and a library's."""
+    App.objects.create(slug="lib", name="Lib", app_url="https://lib.example/",
+                       api_url="https://lib.example/", embed_url="https://lib.example/a.js")
+    (tmp_path / "home.json").write_text(json.dumps({"title": "Home", "cards": [
+        {"id": "app", "w": 6, "title": "A", "tag": "lib-a", "app": "lib"},
+        {"id": "library", "w": 6, "title": "B", "tag": "lib-b", "script": "https://lib.example/b.js"},
+        {"id": "own", "w": 12, "title": "C", "tag": "volkit-c", "script": "embed/volkit.js"},
+    ]}))
+    monkeypatch.setattr(cards, "DASHBOARDS", tmp_path)
+    client.force_login(started)
+    body = client.get("/").content.decode()
+    assert 'data-card="app" data-w="6" data-outside>' in body
+    assert 'data-card="library" data-w="6" data-outside>' in body
+    assert 'data-card="own" data-w="12">' in body
+
+
+def test_a_component_still_on_its_way_is_not_called_down():
+    """The line holds its room, so nothing jumps, and says it only after a while.
+    A component that hid itself has answered: its line shows at once."""
+    line = ":not(:defined) + .app-down { visibility: hidden; animation: dash-unmask 0s linear var(--theme-wait-app) forwards; }"
+    assert line in CSS
+    assert "[hidden] + .app-down { visibility" not in CSS

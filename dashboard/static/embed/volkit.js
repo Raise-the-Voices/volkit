@@ -271,7 +271,11 @@
     }
     kit.busy(host, false);
     host.hidden = false;
-    countIn(host, countDone(parts), parts.steps.length);
+    var done = countDone(parts);
+    countIn(host, done, parts.steps.length);
+    // Every step is done, so the list on the dashboard is only there to look
+    // back at: it folds away at every width, and the button brings it back.
+    host.classList.toggle('gs-finished', parts.mode === 'reference' && done === parts.steps.length);
     foldIn(host);
   }
 
@@ -329,6 +333,10 @@
         box.setAttribute('aria-label', step.label);
         li.appendChild(box);
       }
+      // A reference has no box and no tree, so each step says how it stands: a
+      // tick on a done one, an open ring on one still to do. The mark is not a
+      // control, and a screen reader gets the word.
+      if (mode === 'reference') li.appendChild(stepMark(!!step.done));
       li.appendChild(text);
       // How many of the step's own parts are done. A step is one thing here, so
       // it is 1 of 1 once it is ticked and 0 of 1 before. A finished list
@@ -356,6 +364,17 @@
       });
     });
     return parts;
+  }
+
+  // The mark of a step in the reference list, and what it says in words.
+  function stepMark(done) {
+    var mark = document.createElement('span');
+    mark.className = done ? 'gs-check gs-check-done' : 'gs-check';
+    var said = document.createElement('span');
+    said.className = 'gs-said';
+    said.textContent = done ? 'Done: ' : 'To do: ';
+    mark.appendChild(said);
+    return mark;
   }
 
   // A step is ticked. The mark answers at once, so the tree and the box never
@@ -623,10 +642,11 @@
     count.setAttribute('title', done + ' of ' + total + ' steps done');
   }
 
-  // The button that opens the checklist on a narrow screen. There the card
-  // stands above everything else, and an open list pushes the rest of the page
-  // down; on a wide screen the list is beside the other cards and stays open,
-  // and the button is not there.
+  // The button that opens the list. On a narrow screen the card stands above
+  // everything else, and an open list pushes the rest of the page down. On a
+  // wide screen the list is beside the other cards and stays open, and the
+  // button is not there, until every step is done: then the list is folded at
+  // every width and the button is there at every width.
   function foldIn(host) {
     var card = host.closest('.card');
     if (!card) return;
@@ -650,6 +670,7 @@
         button.textContent = open ? 'Hide' : 'Show';
       });
     }
+    button.classList.toggle('gs-toggle-always', host.classList.contains('gs-finished'));
     var open = host.classList.contains('gs-open');
     button.setAttribute('aria-expanded', String(open));
     button.textContent = open ? 'Hide' : 'Show';

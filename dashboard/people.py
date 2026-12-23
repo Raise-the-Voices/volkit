@@ -38,6 +38,7 @@ from django.db import transaction
 
 from .board import _within, projects
 from .models import Identity
+from .logtext import without_emails
 from .net import open_secret
 
 log = logging.getLogger(__name__)
@@ -63,6 +64,15 @@ BATCH_LIMIT = 50
 # The CRM's groups, by Odoo's own names for them.
 CRM_GROUPS = ["base.group_user", "sales_team.group_sale_salesman_all_leads"]
 CRM_ADMIN_GROUPS = ["sales_team.group_sale_manager", "base.group_erp_manager"]
+
+
+class Refused(RuntimeError):
+    """A place answered, and refused. Its own words are for the admin who pressed Add;
+    they may quote the person's name or email, so the log gets `logged` instead."""
+
+    def __init__(self, said, logged):
+        super().__init__(said)
+        self.logged = logged
 
 
 @dataclass
@@ -144,7 +154,7 @@ def add_person(email, admin=False, skip_crm=False, skip_board=False, batch=None)
         try:
             steps.append(Step(place, True, fn(email, admin, batch)))
         except Exception as e:  # one place down must not stop the others
-            log.warning("adding %s to %s failed: %s", email, place, e)
+            log.warning("adding a person to %s failed: %s", place, _logged(e))
             steps.append(Step(place, False, _short(e)))
     return steps
 
@@ -168,6 +178,11 @@ EXACT_EMAIL = ("With a different email you get a separate account and will not s
 
 def _short(e):
     return (str(e) or e.__class__.__name__)[:200]
+
+
+def _logged(e):
+    """Why it failed, for the log: nothing that says who the person is."""
+    return getattr(e, "logged", "") or without_emails(e)[:200] or e.__class__.__name__
 
 
 def _answer(wait, ask):
@@ -197,7 +212,7 @@ def ensure_account(email, admin=False):
     try:
         return _account(email, admin)
     except Exception as e:  # this place down must not stop the others
-        log.warning("adding %s to VolKit failed: %s", email, e)
+        log.warning("adding a person to VolKit failed: %s", _logged(e))
         return Step("VolKit", False, _short(e))
 
 
@@ -303,7 +318,9 @@ def _rpc(service, method, *args, wait=TIMEOUT):
     answer = _answer(wait, ask)
     if answer.get("error"):
         err = answer["error"]
-        raise RuntimeError((err.get("data") or {}).get("message") or err.get("message") or "CRM error")
+        data = err.get("data") or {}
+        raise Refused(data.get("message") or err.get("message") or "CRM error",
+                      f"the CRM answered an error ({data.get('name') or err.get('code') or 'unnamed'})")
     return answer.get("result")
 
 
@@ -380,7 +397,8 @@ def _taiga(method, path, payload=None, wait=TIMEOUT):
             with open_secret(req, wait) as r:
                 return json.load(r)
         except urllib.error.HTTPError as e:
-            raise RuntimeError(f"task board answered {e.code}: {e.read()[:200].decode(errors='replace')}")
+            raise Refused(f"task board answered {e.code}: {e.read()[:200].decode(errors='replace')}",
+                          f"task board answered {e.code}")
 
     return _answer(wait, ask)
 

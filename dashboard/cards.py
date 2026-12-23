@@ -234,6 +234,9 @@ def cards_for(spec, dashboard, apps, allowed):
             card, _ = build_card(off(c), apps, allowed)
         if card.get("script") and card["script"] not in scripts:
             scripts.append(card["script"])
+        # The level of the card's heading: the page's name is the first, a band's the
+        # second, so a card of a band is the third and a card on its own the second.
+        card["level"] = 3 if c.get("band") else 2
         if card.get("in_section"):
             inside[card["id"]] = card
         elif card.get("sidebar"):

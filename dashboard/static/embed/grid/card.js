@@ -8,7 +8,7 @@ import { el } from './dom.js';
 
 export function cardTitle(card) {
   if (card.node.dataset.title) return card.node.dataset.title;
-  var t = card.node.querySelector('.card-title, h2');
+  var t = card.node.querySelector('.card-title, h2, h3');
   return t ? t.firstChild && t.firstChild.nodeType === 3 ? t.firstChild.textContent.trim() : t.textContent.trim() : card.id;
 }
 
@@ -17,7 +17,7 @@ export function decorateHead(card, onHide, onMove) {
   // page's frame, not a card the person arranges: there is nothing to drag it
   // by and nothing to hide it behind.
   if (card.node.hasAttribute('data-band-heading')) return;
-  var head = card.node.querySelector('.card-head, .card-header, h2');
+  var head = card.node.querySelector('.card-head, .card-header, h2, h3');
   if (!head) return;
   head.classList.add('bg-handle');
   var move = el('button', 'bg-move', '↕');

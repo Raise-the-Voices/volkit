@@ -8,7 +8,7 @@ The card is always on the page: with nothing to show it says so in one quiet lin
 <section class="card events-section" data-card="{{ card.id }}" data-w="{{ card.w }}"{% if card.skeleton %} data-skeleton="{{ card.skeleton }}"{% endif %}{% if "x" in card %} data-x="{{ card.x }}" data-y="{{ card.y }}"{% endif %} aria-labelledby="events-heading">
   <div class="events-head">
     <div class="events-head-text">
-      <h2 class="events-heading" id="events-heading">Upcoming events</h2>
+      <h{{ card.level }} class="events-heading" id="events-heading">Upcoming events</h{{ card.level }}>
       <span class="events-sub">what is coming up</span>
     </div>
     {% if can_edit_events %}

@@ -13,7 +13,8 @@ JSON = "application/json"
 
 @pytest.fixture
 def people(db):
-    return [get_user_model().objects.create_user(username=f"p{i}@example.com", email=f"p{i}@example.com")
+    return [get_user_model().objects.create_user(username=f"p{i}@example.com", email=f"p{i}@example.com",
+                                                   first_name=f"P{i}")
             for i in range(4)]
 
 
@@ -46,7 +47,7 @@ def test_with_one_place_the_second_person_is_refused(client, people):
     assert claim(client, people[0], task).status_code == 200
     refused = claim(client, people[1], task)
     assert refused.status_code == 409
-    assert refused.json()["claimed_by"]["name"] == "p0@example.com"
+    assert refused.json()["claimed_by"]["name"] == "P0"
     assert TaskClaim.objects.count() == 1
 
 
@@ -146,8 +147,8 @@ def test_a_task_of_one_place_says_what_it_always_said(client, people):
     assert seen["capacity"] == 1
     assert (seen["taken"], seen["done_count"], seen["full"]) == (1, 1, True)
     assert seen["claimed"] is False and seen["completed"] is True
-    assert seen["claimed_by"] == {"name": "p0@example.com", "is_you": False}
-    assert seen["completed_by"] == {"name": "p0@example.com", "is_you": False}
+    assert seen["claimed_by"] == {"name": "P0", "is_you": False}
+    assert seen["completed_by"] == {"name": "P0", "is_you": False}
 
 
 def test_a_group_task_has_counts_and_no_other_names(client, people):
@@ -160,6 +161,7 @@ def test_a_group_task_has_counts_and_no_other_names(client, people):
     assert seen["claimed"] is False and seen["completed"] is False
     assert seen["claimed_by"] is None and seen["completed_by"] is None
     assert "p0@example.com" not in str(seen) and "p1@example.com" not in str(seen)
+    assert "P0" not in str(seen) and "P1" not in str(seen)
 
 
 def test_a_holder_of_a_group_task_sees_only_themselves(client, people):
@@ -169,12 +171,12 @@ def test_a_holder_of_a_group_task_sees_only_themselves(client, people):
     finish(client, people[1], task)
     mine = row_for(client, people[1], task)
     assert mine["claimed"] is True and mine["completed"] is True
-    assert mine["claimed_by"] == {"name": "p1@example.com", "is_you": True}
-    assert mine["completed_by"] == {"name": "p1@example.com", "is_you": True}
+    assert mine["claimed_by"] == {"name": "P1", "is_you": True}
+    assert mine["completed_by"] == {"name": "P1", "is_you": True}
     unfinished = row_for(client, people[0], task)
     assert unfinished["claimed"] is True and unfinished["completed"] is False
     assert unfinished["completed_by"] is None
-    assert "p1@example.com" not in str(unfinished)
+    assert "P1" not in str(unfinished)
 
 
 def test_a_group_task_is_full_for_those_who_hold_no_place(client, people):
@@ -299,7 +301,7 @@ def test_the_completions_page_lists_each_persons_own_finish(client, editor, peop
     client.force_login(editor)
     page = client.get("/tasks/completions/").content.decode()
     assert page.count(task.title) == 2
-    assert "p0@example.com" in page and "p2@example.com" in page and "p1@example.com" not in page
+    assert ">P0<" in page and ">P2<" in page and ">P1<" not in page
 
 
 def test_an_editor_archives_a_group_task_from_the_completions_page(client, editor, people):
@@ -332,6 +334,7 @@ def test_the_page_of_a_group_task_gives_the_counts_to_the_component(client, peop
     assert 'data-full="0"' in html and 'data-held="0"' in html
     assert "There is room" in html
     assert "p0@example.com" not in html and "p1@example.com" not in html
+    assert "P0" not in html and "P1" not in html
 
 
 def test_the_page_of_a_full_group_task_says_full(client, people):
@@ -341,6 +344,7 @@ def test_the_page_of_a_full_group_task_says_full(client, people):
     html = page(client, people[2], task)
     assert 'data-full="1"' in html and "Full. Every place is taken." in html
     assert "p0@example.com" not in html
+    assert "P0" not in html
 
 
 def test_the_page_of_a_group_task_tells_a_holder_what_they_did(client, people):
@@ -357,7 +361,7 @@ def test_the_page_of_a_task_of_one_place_still_names_the_holder(client, people):
     task = a_task(1)
     claim(client, people[0], task)
     html = page(client, people[1], task)
-    assert "Taken by p0@example.com." in html
+    assert "Taken by P0." in html
     assert 'data-capacity="1"' in html and 'data-held="1"' in html
 
 

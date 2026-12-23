@@ -3,13 +3,19 @@ The page's footer: what this page is, and the places it goes to.
 
 It is on every page, under the page's own chrome. The places come from the nav
 places: the rows an admin writes down, each a label and an address. A place
-with no address is left out.
+with no address is left out. Under the note are the site's own pages, about and
+privacy, each only while its setting is set.
 {% endcomment %}
 <footer class="site-footer page">
   <div class="footer-row">
     <div class="footer-about">
       <p class="footer-name"><span class="footer-leaf" aria-hidden="true"></span>Raise the Voices · Volunteer Workspace</p>
-      <p class="footer-note">Live workspace composed from published cases, tasks, and updates across RTV tools. Private case details are never displayed here.</p>
+      <p class="footer-note">Published cases, tasks and updates in one place. Private case records stay in the cases app.</p>
+      {% if footer_about %}
+      <nav class="footer-places" aria-label="About this site">
+        {% for p in footer_about %}<a class="footer-place" href="{{ p.url }}">{{ p.label }}</a>{% endfor %}
+      </nav>
+      {% endif %}
     </div>
     {% if footer_places %}
     <nav class="footer-places" aria-label="Raise the Voices tools">

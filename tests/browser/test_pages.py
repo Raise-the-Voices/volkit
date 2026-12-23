@@ -214,7 +214,7 @@ def test_resetting_the_arrangement_is_asked_about(open_as):
     with page.expect_response(lambda r: r.request.method == "PUT" and "/layouts/" in r.url):
         card.locator(".bg-hide").click(force=True)
     expect(card).to_be_hidden()
-    reset = page.get_by_role("button", name="Reset")
+    reset = page.get_by_role("button", name="Reset layout")
     page.once("dialog", lambda dialog: dialog.dismiss())
     reset.click()
     expect(card).to_be_hidden()
@@ -300,3 +300,27 @@ def test_a_failed_sign_out_says_so(open_as):
     page.locator("site-nav .bn-me").click()
     page.get_by_role("button", name="Sign out").click()
     expect(page.get_by_role("alert").filter(has_text="Sign out did not work")).to_be_visible()
+
+
+@pytest.mark.parametrize("width", [1440, 768, 390])
+def test_the_cards_line_up_with_the_page(open_as, width):
+    page = open_as("v", width=width)
+    box = page.evaluate("""() => {
+      const at = (q) => document.querySelector(q).getBoundingClientRect();
+      const cards = [...document.querySelectorAll('dashboard-grid [data-card]')]
+        .filter((c) => c.offsetParent).map((c) => c.getBoundingClientRect());
+      return { right: Math.max(...cards.map((c) => c.right)), left: Math.min(...cards.map((c) => c.left)),
+               top: Math.min(...cards.map((c) => c.top)), side: at('.dash-side').top,
+               head: at('.dash-head').right, start: at('dashboard-grid').left };
+    }""")
+    assert abs(box["right"] - box["head"]) < 1 and abs(box["left"] - box["start"]) < 1
+    if width > 1100:
+        assert abs(box["top"] - box["side"]) < 20  # the cards are still rising into place
+
+
+@pytest.mark.parametrize("width", [1101, 1280, 1400, 1440])
+def test_the_bar_does_not_push_the_page_sideways(open_as, width):
+    """Between a tablet and a wide screen the places, the team and the month did not fit in one row."""
+    page = open_as("v", width=width)
+    expect(page.locator("site-nav .bn-me")).to_be_visible()
+    assert page.evaluate("document.documentElement.scrollWidth") <= width

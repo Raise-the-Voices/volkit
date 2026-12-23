@@ -3,12 +3,24 @@
 The places are the nav places: the rows an admin writes down under Nav places,
 each a label and an address. The address may be absolute, or a path on this
 app. A place with no address is left out, the way the nav bar leaves one out:
-an unset place means off, never an error."""
+an unset place means off, never an error.
+
+Beside them are the site's own pages, "About & contact" and "Privacy", each from
+its own setting. They are the footer's alone: the nav bar does not carry them."""
 
 from urllib.parse import urlsplit
 
+from django.conf import settings
+
 from .models import NavPlace
 from .navtools import place_url
+from .onboarding import web_url
+
+
+def about_links():
+    """The site's own pages, each with an https address. One with none is left out."""
+    named = (("About & contact", settings.VOLKIT_ABOUT_URL), ("Privacy", settings.VOLKIT_PRIVACY_URL))
+    return [{"label": label, "url": web_url(url)} for label, url in named if web_url(url)]
 
 
 def places(request):

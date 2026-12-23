@@ -4,7 +4,7 @@ Apps. It keeps its place and its name, and says so. No component, no request.
 {% endcomment %}
 <section class="card off-card" data-card="{{ card.id }}"{% if card.w %} data-w="{{ card.w }}"{% endif %} aria-labelledby="{{ card.id }}-off-title">
   <div class="card-header">
-    <h2 class="card-title" id="{{ card.id }}-off-title">{{ card.title }}</h2>
+    <h{{ card.level }} class="card-title" id="{{ card.id }}-off-title">{{ card.title }}</h{{ card.level }}>
   </div>
   <p class="source-note">Not set up on this site yet.</p>
 </section>

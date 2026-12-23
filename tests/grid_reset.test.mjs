@@ -26,6 +26,10 @@ function setUp(t, answer) {
   return seen;
 }
 
+test('the button says what it resets', (t) => {
+  assert.equal(setUp(t, false).toolbar.reset.textContent, 'Reset layout');
+});
+
 test('Reset asks first, and says what will be lost', (t) => {
   const seen = setUp(t, false);
   seen.toolbar.reset.click();

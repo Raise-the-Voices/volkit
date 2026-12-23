@@ -1,0 +1,10 @@
+{% extends "dashboard/base.html" %}
+{# An address with nothing at it. It does not repeat the address, or say what was looked for. #}
+{% block title %}Page not found · {{ site_name }}{% endblock %}
+{% block content %}
+<section class="card people-page">
+  <a class="people-back" href="/">&larr; Back to the home page</a>
+  <h1 class="people-title">Page not found</h1>
+  <p class="people-lede">There is no page at this address.</p>
+</section>
+{% endblock %}

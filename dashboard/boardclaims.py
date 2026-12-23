@@ -29,7 +29,7 @@ from .board import board_item, board_tasks, item_allowed, item_id, projects
 from .expiry import release_expired
 from .claimlimits import check_limit
 from .models import BOARD_ITEM_MAX, BOARD_TITLE_MAX, BoardClaim, PointsRule
-from .session import name_of
+from .session import SOMEBODY, is_address, is_called, name_for
 
 
 class Conflict(APIException):
@@ -63,19 +63,29 @@ class ItemSerializer(serializers.Serializer):
 def shown(claim, viewer):
     """A claim as the browser is told it: its id, the item, and what it earned."""
     return {"id": claim.pk, "item": claim.item, "mine": claim.user_id == viewer.id,
-            "holder": name_of(claim.user), "done": claim.done_at is not None, "points": claim.points}
+            "holder": name_for(viewer, claim.user), "done": claim.done_at is not None, "points": claim.points}
 
 
 def assigned_elsewhere(row, user):
     """Whether the board gives this item to somebody who is not this person. The board
-    tells a name and nothing else, so the names are compared, as the nav's count does."""
+    tells a name and nothing else, so the names are compared, as the nav's count does.
+    Who holds a claim of this app is never decided here: that is the claim's user."""
     who = (row.get("assignee") or {}).get("name")
-    return bool(who) and who != name_of(user)
+    return bool(who) and not is_called(user, who)
 
 
-def taken_by_other(claim):
-    return Conflict({"detail": f"Taken by {name_of(claim.user) or 'another volunteer'}.",
-                     "holder": name_of(claim.user), "item": claim.item})
+def assignee_for(row, viewer):
+    """The board's assignee as this reader is told it: somebody else whose name on the
+    board is an email address is "another volunteer"."""
+    assignee = row.get("assignee") or {}
+    if is_address(assignee.get("name")) and (viewer is None or assigned_elsewhere(row, viewer)):
+        return {"name": SOMEBODY, "initials": ""}
+    return assignee
+
+
+def taken_by_other(claim, viewer):
+    who = name_for(viewer, claim.user)
+    return Conflict({"detail": f"Taken by {who or SOMEBODY}.", "holder": who, "item": claim.item})
 
 
 class BoardClaimView(APIView):
@@ -100,7 +110,7 @@ class BoardClaimView(APIView):
         if row is None:
             raise NotFound("The board does not show this as open.")
         if assigned_elsewhere(row, request.user):
-            who = row["assignee"]["name"]
+            who = assignee_for(row, request.user)["name"]
             raise Conflict({"detail": f"Assigned to {who} on the board.", "holder": who, "item": item})
         try:
             with transaction.atomic():
@@ -119,7 +129,7 @@ class BoardClaimView(APIView):
         """The item has a holder: the same person asking again is the same claim."""
         if held.user_id == request.user.id:
             return Response(shown(held, request.user))
-        raise taken_by_other(held)
+        raise taken_by_other(held, request.user)
 
 
 class BoardClaimDetailView(APIView):

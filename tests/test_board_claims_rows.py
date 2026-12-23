@@ -11,6 +11,7 @@ from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
 from dashboard.models import BoardClaim, PointsRule
+from conftest import called
 from test_board_claims import ITEM, ON, Board, listed
 
 LIST = "/api/tasks/"
@@ -49,10 +50,11 @@ def test_my_claim_carries_its_id_and_mine(client, person):
 
 
 def test_someone_else_s_claim_has_the_name_and_no_id(client, person, other):
+    called(other, "Sam Ode")
     BoardClaim.objects.create(user=other, item=ITEM, title="t")
     client.force_login(person)
     assert rows(client, [listed()])[0]["claim"] == {
-        "id": None, "holder": "s@example.com", "mine": False, "done": False}
+        "id": None, "holder": "Sam Ode", "mine": False, "done": False}
 
 
 def test_a_finished_claim_says_done(client, person):

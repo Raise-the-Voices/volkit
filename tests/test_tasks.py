@@ -10,7 +10,7 @@ from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.utils import timezone
 
-from conftest import EMBED
+from conftest import called, EMBED
 from dashboard.models import Certificate, Task, TaskClaim
 
 LIST = "/api/tasks/"
@@ -319,13 +319,14 @@ def test_a_task_is_held_by_one_person_at_a_time(client, person, other):
 
 def test_the_claim_tells_who_holds_the_task(client, person, other):
     """The other volunteers see who has it, so nobody duplicates the work."""
+    called(person, "Ann Lee")
     task = Task.objects.create(title="Write the report", description="It is short.")
     client.force_login(person)
     client.post(LIST + f"{task.id}/claim/", {}, content_type="application/json", **EMBED)
     client.force_login(other)
     row = client.get(LIST).json()["tasks"][0]
     assert row["claimed"] is False, "it is not the reader's"
-    assert row["claimed_by"]["name"] == "a@example.com"
+    assert row["claimed_by"]["name"] == "Ann Lee"
     assert row["claimed_by"]["is_you"] is False
 
 
@@ -377,12 +378,13 @@ def test_a_claim_twice_by_the_same_person_is_the_same_claim(client, person):
 def test_the_refusal_says_who_has_the_task(client, person, other):
     """The answer to a refused claim names the holder: the volunteer knows who
     to ask."""
+    called(person, "Ann Lee")
     task = Task.objects.create(title="Write the report", description="It is short.")
     client.force_login(person)
     client.post(LIST + f"{task.id}/claim/", {}, content_type="application/json", **EMBED)
     client.force_login(other)
     got = client.post(LIST + f"{task.id}/claim/", {}, content_type="application/json", **EMBED)
-    assert got.json()["claimed_by"]["name"] == "a@example.com"
+    assert got.json()["claimed_by"]["name"] == "Ann Lee"
 
 
 def test_a_person_cannot_release_somebody_elses_claim(client, person, other):
@@ -517,6 +519,7 @@ def test_with_only_done_tasks_the_order_is_the_models(client, person):
 
 
 def test_everyone_sees_who_did_a_done_task(client, person, other):
+    called(person, "Ann Lee")
     a, b = make_tasks("a", "b")
     finish(client, person, a)
     client.force_login(other)
@@ -525,7 +528,7 @@ def test_everyone_sees_who_did_a_done_task(client, person, other):
     client.force_login(other)
     seen = {r["title"]: r for r in client.get(LIST).json()["tasks"]}
     assert seen["a"]["completed"] is True
-    assert seen["a"]["completed_by"]["name"] == "a@example.com"
+    assert seen["a"]["completed_by"]["name"] == "Ann Lee"
     assert seen["a"]["completed_by"]["is_you"] is False
     assert seen["b"]["completed"] is False
     assert seen["b"]["claimed_by"]["is_you"] is True
@@ -589,6 +592,7 @@ def test_an_undo_needs_a_sign_in(client, person):
 
 
 def test_after_an_undo_everyone_sees_the_task_open_and_in_order(client, person, other):
+    called(person, "Ann Lee")
     a, b, c = make_tasks("a", "b", "c")
     finish(client, person, a)
     client.force_login(person)
@@ -598,7 +602,7 @@ def test_after_an_undo_everyone_sees_the_task_open_and_in_order(client, person, 
     rows = client.get(LIST).json()["tasks"]
     assert [r["title"] for r in rows] == ["a", "b", "c"]
     assert rows[0]["completed"] is False
-    assert rows[0]["claimed_by"]["name"] == "a@example.com"
+    assert rows[0]["claimed_by"]["name"] == "Ann Lee"
 
 
 def test_an_undo_takes_the_task_out_of_the_completions_and_the_count(client, person, editor):
@@ -788,19 +792,21 @@ def test_the_task_s_page_needs_a_sign_in(client, person):
 
 
 def test_the_task_s_page_says_who_holds_it(client, person, other):
+    called(person, "Ann Lee")
     task = Task.objects.create(title="Write the report", description="It is short.")
     client.force_login(person)
     client.post(LIST + f"{task.id}/claim/", {}, content_type="application/json", **EMBED)
     client.force_login(other)
     page = client.get(f"/tasks/{task.id}/").content.decode()
     assert "Taken by" in page
-    assert "a@example.com" in page
+    assert "Ann Lee" in page
 
 
 def test_the_task_s_page_says_who_did_a_done_task(client, person, other):
+    called(person, "Ann Lee")
     task = done_task(client, person)
     client.force_login(other)
-    assert "Done by a@example.com" in client.get(f"/tasks/{task.id}/").content.decode()
+    assert "Done by Ann Lee" in client.get(f"/tasks/{task.id}/").content.decode()
 
 
 def test_the_task_s_page_says_a_task_is_free_when_nobody_holds_it(client, person):
@@ -827,18 +833,14 @@ def test_the_task_s_page_tells_the_actions_whether_the_task_is_held(client, pers
 
 def test_the_task_s_page_names_the_holder(client, person, other):
     """The row of buttons is told who holds the task, so it can say so."""
-    other.first_name = ""
-    other.last_name = ""
-    other.email = ""
-    other.username = "started-7"
-    other.save()
+    called(other, "Sam Ode")
     task = Task.objects.create(title="Write the report", description="It is short.")
     TaskClaim.objects.create(user=other, task=task)
     client.force_login(person)
     page = client.get(f"/tasks/{task.id}/").content.decode()
     assert 'data-held="1"' in page
-    assert 'data-holder="started-7"' in page
-    assert "Taken by started-7" in page
+    assert 'data-holder="Sam Ode"' in page
+    assert "Taken by Sam Ode" in page
 
 
 def test_the_task_s_page_has_the_link_to_the_board(client, person):

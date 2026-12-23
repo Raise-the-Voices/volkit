@@ -46,7 +46,7 @@ def test_the_section_is_a_card_of_the_grid(client, started):
     body = client.get("/").content.decode()
     assert '<section class="card cases-section" data-card="cases"' in body
     assert '<h2 class="dash-band-title" id="band-cases-title">Cases that need a voice</h2>' in body
-    assert '<h2 class="cases-heading" id="cases-heading">Cases that need a voice</h2>' not in body
+    assert 'id="cases-heading"' not in body
 
 
 @override_settings(VOLKIT_CASES_URL="https://cases.example")
@@ -402,3 +402,12 @@ def test_a_dead_cases_app_is_asked_once_not_on_every_page(settings):
         assert stale_cases() is None
         assert stale_cases() is None
     assert asked.call_count == 1
+
+
+def test_the_card_has_no_empty_row_above_its_list():
+    """The name is on the band, so the row of the grid's controls stands in the card's
+    top edge, with a place to drag by, and not in a row of its own."""
+    css = (STATIC / "dashboard.css").read_text()
+    grip = re.search(r"@media \(hover: hover\) and \(pointer: fine\) \{\s*\.cases-grip \{([^}]*)\}", css)
+    assert grip and "position: absolute" in grip.group(1) and "inset: 0 0 auto" in grip.group(1)
+    assert "position: relative" in re.search(r"\n\.cases-section \{([^}]*)\}", css).group(1)

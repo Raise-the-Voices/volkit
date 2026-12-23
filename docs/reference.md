@@ -7,7 +7,7 @@ The Raise the Voices volunteer dashboard: one page, what is next for me.
 | Getting started | the person's own onboarding list (`dashboard/onboarding.json`), their ticks, the certificate's state | never |
 | Do this next | the task board's open tasks and user stories from the listed Taiga projects (narrowed by `VOLKIT_TASK_BOARD_TAG` when it is set), and this app's own tasks; the two lists are kept apart | the board's list is empty when `VOLKIT_TASK_BOARD_PROJECT` is unset, or when the listed projects hold nothing open (or nothing with the tag, when one is set) |
 | Cases that need a voice | the cases waiting for a report, from the cases app's attention endpoint, six at a time with Previous and Next; the name as the case publishes it, a disclosed location, the case's own page | `VOLKIT_CASES_URL` unset |
-| Certificate requests waiting | the count of open `CertificateRequest` rows, read for staff (`is_staff`) only, with a link to `/certificates/requests/`; a card of the sidebar under Getting started | zero waiting, or the person is not staff (the card is not in their page) |
+| Certificate requests waiting | the count of open `CertificateRequest` rows, read for staff (`is_staff`) only, with a link to `/certificates/requests/`; in the row at the top of the home page, not a card | the person is not staff (the row is not in their page) |
 | Upcoming events | this app's own events table: the ones of today and after (an event stays through its own day, by the server's date, UTC), soonest first, five on show and up to twenty behind "Read more"; where it is (an address, or an https link shown as "Join the event"); a new name or time moves the steps' titles and days; the speaker's fundraiser link is shown, never collected. An editor makes an event's five steps (tasks that point at the event) with one press; the fifth, "Write about the speaker", links to Ghost's new-post page and is left out while `VOLKIT_GHOST_URL` is unset (and a step with no link is left out of `/api/tasks/` too, except for whoever holds or finished it); each event in `/api/events/` carries `can_make_steps`, true while a step the event would offer has no row, and the editor's button shows only then; a volunteer finishes them with the task claim and complete | never (with no event to come the card says so) |
 | Your articles | the person's own posts in Ghost (Admin API, matched by the verified sign-in email, never cached): title, state (Draft, Scheduled, Published), time of the last change, a link to Ghost's editor, and for a published post its public address. Drafts first, then scheduled, then published. Nothing is copied; editing happens in Ghost | `VOLKIT_GHOST_URL` or `VOLKIT_GHOST_ADMIN_KEY` unset, Ghost down, the email not verified, or no posts (the whole card leaves the page) |
 | Posts you can share | this app's own posts: who they are from, the facts they hold, where they point, and the page each one has of its own | never (the card is empty when there is no post to share) |
@@ -76,10 +76,11 @@ LinkedTrust sign-in cannot be published; the link is pasted.
 
 | Path | What |
 |---|---|
-| `/` | Signed out: sign in. Signed in: the `home` dashboard |
+| `/` | Signed out: what the page is, the sign-in button, and "New here? Start here": the account a person signs in with, and the onboarding guide (its address is the onboarding list's own, `navtools.guide_url()`; none, no link). Signed in: the `home` dashboard |
 | `/d/<dashboard>/` | Another dashboard |
 | `/onboarding/` | The steps of getting started, on a page of their own |
 | `/amplify/<id>/` | One post's own page: public, and the link a volunteer shares |
+| `/robots.txt` | What a robot may read: the front page and the shared posts, nothing else. Every page but the front page also says `noindex` |
 | `/tasks/completions/` | The staff's list of finished tasks: who did what and when, and the way to take a task off the board (staff only). 50 a page (`?page=N`), newest first |
 | `/certificates/requests/` | The staff's list of certificate requests: who asked, for which level, the tasks they finished, and the link to issue with (staff only). 50 a page (`?page=N`), what waits first |
 | `/auth/login/?next=` | Sign in; `next` may be a path here or a URL on an origin in `EMBED_ORIGINS` |
@@ -92,7 +93,7 @@ LinkedTrust sign-in cannot be published; the link is pasted.
 | `/api/me/onboarding/` | GET, POST the person's own onboarding: the list, their ticks, the certificate's state |
 | `/api/articles/team/`, `/api/articles/mine/` | The Ghost cards' data, for anyone signed in. `mine` rows are `title`, `status`, `label`, `updated_at`, `edit_url`, and `url` on a published post |
 | `/api/tasks/` | GET the tasks on offer (each carries `points`, what finishing it is worth, `good_first`, the editor's mark that it is a place to begin (a reader who has finished nothing gets those first), `claim_limited`, false for an event's step, `open_to_all`, true for a task with as many places as a task can have (its count of places is not shown), and `step_link`, `{url, label}` for an event's step that has a link to give and `null` otherwise); the answer also carries `claim_limit` (`per_day`, 0 for none; `can_claim`; `reason`, the sentence a refused claim gives, empty while another task can be taken); POST a new one (an editor only; `points` 1 to 100, 1 by default) |
-| `/api/board-claims/` | POST `{id}` takes a board row (`board:<project>:<task\|story>:<number>`); 409 names the holder |
+| `/api/board-claims/` | POST `{id}` takes a board row (`board:<project>:<task\|story>:<number>`); 409 names the holder (their full name, or empty: never an email) |
 | `/api/board-claims/<id>/done/` | POST: "I finished it"; 200 only when the board shows the item closed, 409 while it is open, 503 when the board cannot be read |
 | `/api/board-claims/<id>/` | DELETE lets go of an unfinished claim |
 | `/api/members/` | POST a person onto the task board's team by email (an editor only) |
@@ -345,7 +346,9 @@ The whole feed has a page of its own, `/d/activity/`, and "See everything →" p
 An admin opens **Add people** in the nav or on the **Your team** card (`/people/`), types emails (one per line), ticks
 **Make them admins** for people who should add others too (only a superuser has that box; other staff add volunteers), and presses **Add**. Each email then gets:
 
-- **VolKit**: an account; an admin is staff here.
+- **This app** (the page calls it by `SITE_NAME`): an account; an admin is staff here. It has no name until the person signs in: then an
+  account with no name takes the one LinkedTrust gives (never an email address, and a name that is
+  there is never changed). Until then other volunteers read "another volunteer".
 - **CRM (Elm)**: an internal user in the Odoo database Elm reads, who sees every lead. An admin can add users there too.
 - **Task board (Taiga)**: a member of the project; an admin is a project admin.
 
@@ -383,7 +386,20 @@ server: `manage.py add_people a@example.org --admin`. The command also takes `--
 Each group (Today, Yesterday, This week, Earlier) shows six, and "Read more" opens the rest.
 `/d/activity/` shows every entry, up to 100 a list.
 
+## What a search engine and a link preview read
+
+`base.html` gives every page a description, the Open Graph title, description and site name, and
+the leaf as its icon (`static/favicon.svg`, its colours copied from `theme.css`). A page is
+`noindex` unless it empties the `robots` block: only the front page does. A shared post
+(`/amplify/<id>/`) may name a person, so it is kept out of search; `robots.txt` still lets it be read, for the
+previews of the places it is shared to, and so the `noindex` on it is seen. A page
+with a preview of its own replaces the `about` block whole, as `amplify_post.html` does.
+
 ## Why something is missing
+
+An address with nothing at it answers with the site's own page (`404.html`), and a failure with
+one that needs neither the database nor a context (`500.html`); both lead back to the home page.
+An address under `/api/` keeps its JSON, or Django's short answer (`dashboard/errors.py`).
 
 Nothing goes without a word. `GET /api/team/` adds `unverified` (the team is found by email, and
 it is not verified, so it is not looked up) and `add_closed` (an editor, but adding is not set
@@ -467,8 +483,9 @@ and a deployment at the live ones.
 `me` holds the person's name and, for a volunteer, the month they joined and their team
 when the board knows them one.
 
-A superuser also has a strip at the top of the home page, "You help run this site", with the button
-"Open the control dashboard" to `/admin/` and a line on what it is for. Nobody else has it in their page.
+The people who help run the site see one compact row at the top of the home page: "You help run this
+site", the certificate requests that wait (`is_staff`), and "Open the control dashboard" to `/admin/`
+(`is_superuser`). Nobody else has it in their page.
 
 The bar is one row: the site's name on the left, the places a volunteer goes to in the
 middle, and the person on the right. A place is words on the bar's own ground — its name
@@ -502,14 +519,21 @@ silently vanishing would be worse than one address being a link twice.
 
 ## Footer
 
-Under every page: what the workspace is, and the places it goes to. It says what the page
-is composed from — published cases, tasks and updates — and that private case details are
-never shown there.
+Under every page: what the workspace is, and the places it goes to. Its note says what is
+brought together here (published cases, tasks and updates) and that private case records stay
+in the cases app.
 
 Its links are the nav places, the rows the nav bar shows, so the two name the same tools.
 `dashboard/footer.py` gives each one an address a browser follows: the shared post's page
 is read from other hosts, so a path on this app becomes an address on this app's own host.
 A place with no address is left out.
+
+Under the note are the site's own pages. They are not in the nav bar.
+
+| Setting | What |
+|---|---|
+| `VOLKIT_ABOUT_URL` | The "About & contact" link. Unset, or not https: no link |
+| `VOLKIT_PRIVACY_URL` | The "Privacy" link. Unset, or not https: no link. Set it once the page is published |
 
 ## Dashboards
 
@@ -554,7 +578,7 @@ the card goes in the page's own column beside the grid, where it stays in view w
 page scrolls. `in_section`: the card sits inside a section, where the section's own heading
 is — it is not a card of the grid, it has no place on it, and the section renders it.
 `title_level`: `eyebrow` for a card whose title is the mock's small uppercase
-label instead of a heading. A card that cannot be shown keeps its place and says it is not set up, and the reason is logged.
+label; it is a heading all the same. A card that cannot be shown keeps its place and says it is not set up, and the reason is logged.
 Each person's arrangement is theirs.
 
 `band` groups cards under one name. The name of a band is said once, on the rail down
@@ -571,7 +595,7 @@ there is not arranged, and it does not move. On a narrow screen the grid is one 
 and the cards come in the order of the columns: the middle column from the top, then the
 narrow column beside it.
 
-Above them the page's name and the grid's own controls (All cards, One at a time, Reset)
+Above them the page's name and the grid's own controls (All cards, One at a time, Reset layout)
 share one row: the name on the left, the controls on the right. On a narrow screen the
 controls wrap to a row of their own, still at the right. The page marks the place for
 them with `data-grid-tools`, and the grid puts its row of controls there.
@@ -579,7 +603,8 @@ them with `data-grid-tools`, and the grid puts its row of controls there.
 Getting started folds away on a narrow screen. There the card stands above everything
 else, and an open list pushes the rest of the page down, so the card's heading carries a
 "Show" button that opens it. On a wide screen the list is beside the other cards, stays
-open, and the button is not there.
+open, and the button is not there. Once every step is done the list is folded at every
+width, with the button at every width.
 
 `sidebar`: the card sits in the page's own column, beside the grid, and stays in view while
 the page scrolls. It has no `w`: the page gives it its width. A card of the grid cannot do
@@ -594,7 +619,7 @@ The certificate rows gained keys for levels (`level`, `level_label`, `next_level
 certificate that has levels only), and `CertificateRequest` gained `level`. Fields were added;
 none was removed or renamed, and no address changed. `/api/me/certificates/<slug>/request/` takes an optional body `{"level"}`, and a levelled row adds `levels`; a request with no body is as it was.
 
-`/`, `/d/<dashboard>/`, `/onboarding/`, `/amplify/<id>/`, `/tasks/<id>/`,
+`/`, `/robots.txt`, `/d/<dashboard>/`, `/onboarding/`, `/amplify/<id>/`, `/tasks/<id>/`,
 `/certificates/requests/`, `/api/me/certificates/`, `/api/me/certificates/<slug>/request/`,
 `/api/certificates/requests/<id>/issue/`, `/static/certificate_requests.js`, `/static/certificates.js`,
 `/api/articles/team/`, `/api/articles/mine/`, `/api/amplify/`,

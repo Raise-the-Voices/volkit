@@ -37,7 +37,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from .session import email_verified
+from .session import email_verified, is_address
 
 log = logging.getLogger(__name__)
 
@@ -46,6 +46,7 @@ CACHE_SECONDS = 300  # a team changes rarely; a read now and then is enough
 # A failed read is kept too: a dead board costs one wait, not one per page.
 FAILED = ":failed"
 FAILED_SECONDS = 30
+NAMELESS = "A team member"  # a member whose name on the board is an address
 NO_TEAM = "none"  # what the cache holds for no team: None would read as a miss
 TEAM_PATH = "/api/v1/team"
 
@@ -86,11 +87,15 @@ def _member(member):
     """One member of the team, as the dashboard may show them.
 
     The fields below are the whole row. A field the task board sends that is
-    not one of them is dropped."""
+    not one of them is dropped. A member the board names by an email address is
+    still on the team, without the address."""
     if not isinstance(member, dict):
         raise ValueError("a member is not an object")
+    name = member.get("name") or ""
+    if is_address(name) and not member.get("is_you"):
+        name = NAMELESS
     return {
-        "name": member.get("name") or "",
+        "name": name,
         "role_name": member.get("role_name") or "",
         "initials": member.get("initials") or "",
         "is_owner": bool(member.get("is_owner")),

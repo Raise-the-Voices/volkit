@@ -126,7 +126,9 @@ else:
 LOGGING = {
     "version": 1,
     "disable_existing_loggers": False,
-    "handlers": {"console": {"class": "logging.StreamHandler"}},
+    # No line in the log holds an email address (dashboard/logtext.py).
+    "formatters": {"no_email": {"()": "dashboard.logtext.NoEmailFormatter"}},
+    "handlers": {"console": {"class": "logging.StreamHandler", "formatter": "no_email"}},
     "root": {"handlers": ["console"], "level": "WARNING"},
     "loggers": {"django": {"handlers": ["console"], "level": "WARNING", "propagate": False}},
 }
@@ -135,6 +137,9 @@ LOGGING = {
 SESSION_COOKIE_SECURE = not DEBUG
 CSRF_COOKIE_SECURE = not DEBUG
 SESSION_COOKIE_SAMESITE = "Lax"
+# Three days from the sign-in, then the person signs in again: a lost or shared device does not
+# stay signed in for long.
+SESSION_COOKIE_AGE = 3 * 24 * 60 * 60
 # Named per app, so pieces on one host (localhost ports in development) keep separate sessions.
 SESSION_COOKIE_NAME = "volkit_session"
 CSRF_COOKIE_NAME = "volkit_csrftoken"
@@ -233,5 +238,9 @@ VOLKIT_TASK_BOARD_ROLE = env("VOLKIT_TASK_BOARD_ROLE", default="").strip()
 # API as a project admin and writes to Taiga itself, TOKEN asks the board to do
 # the writing on our behalf.
 VOLKIT_TASK_BOARD_TOKEN = env("VOLKIT_TASK_BOARD_TOKEN", default="").strip()
+# The site's own pages the footer links to: who runs it and how to reach them, and what is
+# kept about a person. Each https; unset (or not https), its link is left out.
+VOLKIT_ABOUT_URL = env("VOLKIT_ABOUT_URL", default="").strip()
+VOLKIT_PRIVACY_URL = env("VOLKIT_PRIVACY_URL", default="").strip()
 # This app's public address, for the link an admin sends a new person. Unset: this request's own.
 VOLKIT_PUBLIC_URL = env("VOLKIT_PUBLIC_URL", default="").rstrip("/")

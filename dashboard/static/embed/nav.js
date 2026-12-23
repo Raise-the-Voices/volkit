@@ -184,6 +184,12 @@
       // right of the bar.
       'site-nav .bn-bar > .bn-right { margin-left: auto; }',
 
+      // --- a laptop: the row is as wide as the bar allows, never wider ---
+      // The team and the month are the first to give way, then the room between
+      // the places. A row that is still too long goes on to a second line: the
+      // page is never pushed sideways.
+      '@media (min-width: 1101px) and (max-width: 1400px) { site-nav .bn-since, site-nav .bn-team { display: none; } site-nav .bn-places { flex: 0 1 auto; min-width: 0; flex-wrap: wrap; gap: 0 var(--theme-space-4, 4px); } site-nav .bn-bar .bn-places .bn-tool { width: auto; } }',
+
       // --- the narrow screen: the places open under the bar ---
       // Below this width the places do not fit in one row with the name and the
       // account: they go behind a button, and open under the bar. This is the

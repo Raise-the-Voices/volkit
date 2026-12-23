@@ -47,7 +47,8 @@ names `--theme-bg` is a rule that reads whichever page is on, and a rule that na
 | `--theme-muted` | `#564d43` | `#a49b8d` | the grey of the meta text (dates, counts, hints) |
 | `--theme-border` | `rgba(31, 26, 22, 0.12)` | `rgba(243, 239, 233, 0.12)` | a border that is barely there |
 | `--theme-border-strong` | `#e8e1d6` | `#322c26` | a border you can see |
-| `--theme-neutral-soft` | `#f2ede4` | `#2a2521` | the ground of a pressed row, a skeleton's bar |
+| `--theme-neutral-soft` | `#f2ede4` | `#2a2521` | the ground of a pressed row |
+| `--theme-skeleton` | `#f2ede4` | `#4d4138` | a placeholder's bar: on the dark card it has to stand out from the card |
 
 ### The theme switch
 
@@ -289,6 +290,7 @@ when they arrive.
 | `--theme-stagger` | 70ms | the wait between one card and the next |
 | `--theme-enter-distance` | 14px | how far under its place a card starts |
 | `--theme-boot-limit` | 6s | the longest the page stays behind its placeholder |
+| `--theme-wait-app` | 3s | another app's script may be on its way before its card says it did not come |
 | `--theme-ease` | `cubic-bezier(0.2, 0, 0,  1)` | how a change moves |
 
 ## The mock's own shapes

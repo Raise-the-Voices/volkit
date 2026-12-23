@@ -372,7 +372,7 @@ def test_the_section_is_a_card_of_the_grid(client, started):
     client.force_login(started)
     body = client.get("/").content.decode()
     assert '<section class="card team-section" data-card="team"' in body
-    assert '<h2 class="team-heading" id="team-heading">Your team</h2>' in body
+    assert '<h3 class="team-heading" id="team-heading">Your team</h3>' in body
 
 
 @override_settings(VOLKIT_TASK_BOARD_URL="https://tasks.example")

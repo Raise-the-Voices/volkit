@@ -302,7 +302,8 @@
       if (!items.length) return;
       var block = document.createElement('div');
       block.className = 'act-group';
-      var heading = document.createElement('h3');
+      // Under the card's own title, which is the third level of the page.
+      var heading = document.createElement('h4');
       heading.className = 'act-group-heading';
       heading.textContent = GROUP_LABELS[name];
       block.appendChild(heading);
