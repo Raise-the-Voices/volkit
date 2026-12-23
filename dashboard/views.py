@@ -18,7 +18,7 @@ from . import amplify, events, linkedtrust
 from .event_steps import closed
 from .projects import active_projects
 from .cards import cards_for, load_dashboard
-from .certificates import certificate_progress, open_requests
+from .certificates import open_requests, toward
 from .models import (BoardClaim, CERT_LINK_MAX, CERT_REASON_MAX, LEVEL_LABELS, App, CertificateRequest,
                      PostShare, ShareablePost, Task, TaskClaim)
 from .net import url_host, url_origin
@@ -27,7 +27,7 @@ from .onboarding import onboarding
 from .people import BATCH_LIMIT, EXACT_EMAIL, add_person, board_on, crm_on, handoff_message, parse_emails
 from .session import name_of
 from .board import board_down
-from .tasks import board_is_on, board_url, past_due, standing
+from .tasks import board_is_on, board_url, open_to_all, past_due, standing, step_link
 
 
 def home(request):
@@ -177,6 +177,8 @@ def task_page(request, pk):
         "taken": stand["taken"],
         "done_count": stand["done_count"],
         "full": stand["full"],
+        # As many places as a task can have: the count is not shown.
+        "open_to_all": open_to_all(task),
         "overdue": stand["overdue"],
         "past_due": past_due(task),
         "holder_name": holder_name,
@@ -195,11 +197,15 @@ def task_page(request, pk):
             else task_status(claim, holder_name, is_holder)),
         "board_host": url_host(task.url),
         "board_url": board_url(),
-        # The certificate the task counts toward, and the volunteer's own
-        # progress on it: how many of its tasks they have done. Nobody else's
-        # progress is shown. A task with no certificate says nothing of one.
+        # An event's step: where the work is done, as the events card links it.
+        # Not for a closed step nobody here took: there is nothing left to do.
+        "step_link": None if over else step_link(task),
+        # The certificate the task counts toward, and how far the volunteer is
+        # from it, in the certificate's own terms: points to the next level, or
+        # how many of its tasks they have done. Nobody else's progress is
+        # shown. A task with no certificate says nothing of one.
         "certificate": certificate,
-        "progress": certificate_progress(request.user, certificate) if certificate else None,
+        "toward": toward(request.user, certificate) if certificate else "",
     })
 
 

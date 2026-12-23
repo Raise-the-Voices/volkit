@@ -239,11 +239,16 @@ def test_an_open_ask_follows_the_points(client, person):
     earn(person, 5)
     got = mine(client)
     assert got["level"] == "silver" and states(got)["gold"] == "locked"
+    # The ask is kept, and the row says so; a level nobody asked for says nothing.
+    by_level = {entry["level"]: entry for entry in got["levels"]}
+    assert by_level["gold"].get("asked") is True
+    assert "asked" not in by_level["silver"] and "asked" not in by_level["platinum"]
     assert CertificateRequest.objects.filter(level="gold").exists()
     assert ask_level(client, "gold").status_code == 409
     earn(person, 7)
     got = mine(client)
     assert states(got)["gold"] == "requested" and got["level"] == "gold"
+    assert all("asked" not in entry for entry in got["levels"])
 
 
 def test_an_open_ask_keeps_the_card_when_the_points_are_gone(client, person):

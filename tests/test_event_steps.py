@@ -253,7 +253,8 @@ def test_an_event_that_is_off_hides_its_steps_from_the_list_and_the_tasks_card(c
     event = make()
     event_steps.create_event_steps(event)
     client.force_login(person)
-    assert len(client.get("/api/tasks/").json()["tasks"]) == 5
+    # Four: the fifth has no link while Ghost is unset, and the list leaves it out as the card does.
+    assert len(client.get("/api/tasks/").json()["tasks"]) == 4
     event.active = False
     event.save()
     event_steps.sync_step_activity(event)

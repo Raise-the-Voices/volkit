@@ -34,9 +34,10 @@ from rest_framework.views import APIView
 
 from .board import board_tasks, item_id, parse_item
 from .boardclaims import assigned_elsewhere, board_is_on
-from .claimlimits import check_limit
-from .event_steps import closed
+from .claimlimits import check_limit, state as claim_limit_state
+from .event_steps import closed, is_offered, link_of, step_for
 from .expiry import held_until, release_expired
+from . import points
 from django.core.exceptions import ValidationError
 
 from .models import (BoardClaim, PointsRule, CAPACITY_MAX, CAPACITY_MIN, MINUTES_MAX, MINUTES_MIN, POINTS_MAX, POINTS_MIN, TAG_MAX,
@@ -57,6 +58,45 @@ class Conflict(APIException):
     status_code = 409
     default_detail = "This task is taken by another volunteer."
     default_code = "conflict"
+
+
+# What the link of an event's step is called: the words the events card puts on
+# the same link (events.js), which a test holds these to. The first two steps are
+# share buttons there; here they are the event's own link.
+STEP_LINK_LABELS = {4: "Support the speaker", 5: "Write in Ghost"}
+STEP_LINK_LABEL = "Open the event"
+
+
+def step_link(task):
+    """The link an event's step offers, and what it is called: where the work of
+    the step is done. Nothing for a task that is no step, or a step with no link
+    to give. Read from the event each time and never stored, so it is never
+    older than the event; https only, as every link a person follows is."""
+    if not task.event_id:
+        return None
+    step = step_for(task)
+    if not is_offered(task.event, step):
+        return None
+    url = link_of(task.event, step)
+    if not url.startswith("https://"):
+        return None
+    return {"url": url, "label": STEP_LINK_LABELS.get(step["order"], STEP_LINK_LABEL)}
+
+
+def open_to_all(task):
+    """Whether the task is open to everyone: it has as many places as a task can
+    have (`CAPACITY_MAX`), which is how an event's steps are made. Its count of
+    places tells a volunteer nothing, so the page and the row leave it out."""
+    return task.capacity >= CAPACITY_MAX
+
+
+def not_offered(task):
+    """Whether this is an event's step with no link to give: the events card
+    leaves it out (`is_offered`), and so does the list, so the two agree."""
+    if not task.event_id:
+        return False
+    step = step_for(task)
+    return step is not None and not is_offered(task.event, step)
 
 
 def task_page(request, task):
@@ -91,6 +131,7 @@ class TaskSerializer(serializers.ModelSerializer):
                                        required=False, allow_null=True)
     capacity = serializers.IntegerField(min_value=CAPACITY_MIN, max_value=CAPACITY_MAX, required=False)
     points = serializers.IntegerField(min_value=POINTS_MIN, max_value=POINTS_MAX, required=False)
+    good_first = serializers.BooleanField(required=False)
     due_on = serializers.DateField(
         error_messages={"required": "Choose a deadline.", "null": "Choose a deadline.",
                         "invalid": "Choose a deadline.", "blank": "Choose a deadline."})
@@ -110,15 +151,19 @@ class TaskSerializer(serializers.ModelSerializer):
     past_due = serializers.SerializerMethodField()
     page_url = serializers.SerializerMethodField()
     held_until = serializers.SerializerMethodField()
+    claim_limited = serializers.SerializerMethodField()
+    step_link = serializers.SerializerMethodField()
+    open_to_all = serializers.SerializerMethodField()
 
     class Meta:
         model = Task
         fields = ["id", "source", "title", "description", "team", "tags", "minutes", "capacity", "points",
-                  "due_on", "overdue", "past_due", "certificate", "certificate_name", "url", "order", "active", "claimed",
+                  "due_on", "overdue", "past_due", "certificate", "certificate_name", "url", "good_first", "order", "active", "claimed",
                   "claimed_by", "completed", "completed_by", "taken", "done_count", "full",
-                  "page_url", "held_until"]
+                  "page_url", "held_until", "claim_limited", "step_link", "open_to_all"]
         read_only_fields = ["id", "source", "certificate_name", "order", "active", "claimed", "claimed_by",
-                            "completed", "completed_by", "taken", "done_count", "full", "overdue", "past_due", "page_url", "held_until"]
+                            "completed", "completed_by", "taken", "done_count", "full", "overdue", "past_due", "page_url", "held_until",
+                            "claim_limited", "step_link", "open_to_all"]
 
     def validate_due_on(self, value):
         """A deadline is required and is not in the past: the model's own words."""
@@ -203,6 +248,19 @@ class TaskSerializer(serializers.ModelSerializer):
             return None
         days = task.claim_days or self.context.get("claim_days") or PointsRule.current_claim_days()
         return held_until(mine.created_at, days).date().isoformat()
+
+    def get_claim_limited(self, task):
+        """Whether taking this task counts toward the day's and the week's limit:
+        an event's step does not (the claim view's own rule)."""
+        return counts_toward_limit(task)
+
+    def get_open_to_all(self, task):
+        """True for a task with every place a task can have: no count is shown."""
+        return open_to_all(task)
+
+    def get_step_link(self, task):
+        """Where an event's step is done (`url`, `label`), or nothing."""
+        return step_link(task)
 
     def get_page_url(self, task):
         """Where the task's own page is."""
@@ -343,6 +401,11 @@ def board_claims_of(rows, viewer=None):
     return by_item, unlisted
 
 
+def holds(claim, viewer):
+    """Whether this claim on a board item is the viewer's own and not finished."""
+    return claim is not None and claim.user_id == viewer.id and claim.done_at is None
+
+
 def unlisted_row(claim):
     """A board row made from a claim, for an item the board no longer lists as open.
 
@@ -386,6 +449,12 @@ def standing(task, claims, viewer):
     }
 
 
+def counts_toward_limit(task):
+    """Whether a claim on this task is held to the claim limits. An event's steps
+    are not: the one rule, read by the claim and by the row."""
+    return not task.event_id
+
+
 def task_context(request, task):
     """What the serializer needs to say a task's claims to this reader."""
     return {"request": request, "holders": holders_of([task])}
@@ -406,16 +475,30 @@ class TaskListView(APIView):
         claim_days = release_expired([item_id(row) for row in rows])
         tasks = list(Task.objects.filter(active=True).select_related("certificate", "event"))
         holders = holders_of(tasks)
-        # A past event's step stays only for the people who took it.
+        # A past event's step stays only for the people who took it, and so does
+        # a step with no link to give (Ghost unset, no fundraiser): the events
+        # card leaves that one out, and a claim on it is never lost from sight.
         tasks = [t for t in tasks
-                 if not closed(t) or any(c.user_id == request.user.id for c in holders.get(t.id, []))]
-        # What is next stays on top: the open tasks first, the done ones after,
-        # each part in the model's own order. A task is done for the reader the
-        # way the row says: the holder's finish, or their own for a group task.
+                 if not (closed(t) or not_offered(t))
+                 or any(c.user_id == request.user.id for c in holders.get(t.id, []))]
+        # What is next stays on top: the tasks the reader holds and has not
+        # finished first (their own work is never behind the others'), then the
+        # other open tasks, the done ones after, each part in the model's own
+        # order. A task is done for the reader the way the row says: the holder's
+        # finish, or their own for a group task; held is the reader's own claim.
         # This is the one place that decides the order; the browser keeps the
         # order it is given.
-        finished = {t.id: standing(t, holders.get(t.id, []), request.user)["completed"] for t in tasks}
-        tasks = ([t for t in tasks if not finished[t.id]]
+        stands = {t.id: standing(t, holders.get(t.id, []), request.user) for t in tasks}
+        finished = {t.id: stands[t.id]["completed"] for t in tasks}
+        held = {t.id: stands[t.id]["claimed"] and not finished[t.id] for t in tasks}
+        # A person who has finished nothing yet is shown the tasks the editor marked
+        # as a good first one before the other open tasks: where to begin is the
+        # question they have. Anyone with a finished task gets the order as it was.
+        waiting = [t for t in tasks if not held[t.id] and not finished[t.id]]
+        if any(t.good_first for t in waiting) and points.total(request.user) == 0:
+            waiting = [t for t in waiting if t.good_first] + [t for t in waiting if not t.good_first]
+        tasks = ([t for t in tasks if held[t.id]]
+                 + waiting
                  + [t for t in tasks if finished[t.id]])
         local = TaskSerializer(tasks, many=True, context={
             "request": request,
@@ -428,6 +511,10 @@ class TaskListView(APIView):
         on = board_is_on()
         claims, unlisted = board_claims_of(rows, request.user) if on else ({}, [])
         extra = [row for row in map(unlisted_row, unlisted) if row is not None]
+        # The listed items the reader holds and has not finished come next, in the
+        # board's order, then the rest as the board gave them.
+        rows = ([r for r in rows if holds(claims.get(item_id(r)), request.user)]
+                + [r for r in rows if not holds(claims.get(item_id(r)), request.user)])
         board = BoardTaskSerializer(extra + rows, many=True, context={
             "viewer": request.user,
             "board_claims": {**claims, **{c.item: c for c in unlisted}},
@@ -446,6 +533,9 @@ class TaskListView(APIView):
                              if request.user.is_staff else []),
             "help": help_contact(),
             "board_url": board_url(),
+            # Said before the press, so the limit is not a surprise: the same
+            # count and the same sentence the claim's refusal gives.
+            "claim_limit": claim_limit_state(request.user),
         })
 
     def post(self, request):
@@ -528,7 +618,7 @@ class TaskClaimView(APIView):
             if len(claims) >= task.capacity:
                 # Plain JSON, so the counts reach the page as numbers.
                 return Response(full_answer(task, claims, request.user), status=409)
-            if not task.event_id:
+            if counts_toward_limit(task):
                 check_limit(request.user)
             claim = TaskClaim.objects.create(user=request.user, task=task)
         return Response({"id": task.id, "claimed": True, "taken": len(claims) + 1,

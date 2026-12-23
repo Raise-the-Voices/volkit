@@ -174,7 +174,7 @@ async function mountWriting(list, { fail = null } = {}) {
   section.appendChild(host);
   host.connectedCallback();
   await settle();
-  return { host, sent };
+  return { host, sent, page };
 }
 
 test('the steps are under their event, in the order the server gives them', async () => {
@@ -415,4 +415,34 @@ test('a second Save or Delete while the first is on its way writes nothing more'
   host.save();
   await settle();
   assert.deepEqual(written, ['DELETE /api/events/7/', 'PUT /api/events/7/']);
+});
+
+
+// --- The points in the nav bar ---------------------------------------------
+
+const pointsSaid = (page) => page.document.said
+  .filter((event) => /:changed$/.test(event.type) && event.detail.type === 'points')
+  .map((event) => event.detail.id);
+
+test('marking a step done says the points changed, so the bar reads them again', async () => {
+  const { host, page } = await mountWriting({ events: [{ ...EVENT, has_steps: true, steps: STEPS }], can_edit: false });
+  host.querySelectorAll('.events-done')[0].click();
+  await settle();
+  assert.deepEqual(pointsSaid(page), [11]);
+});
+
+test('taking a step back says the points changed', async () => {
+  const { host, page } = await mountWriting({ events: [{ ...EVENT, has_steps: true, steps: STEPS }], can_edit: false });
+  host.querySelectorAll('.events-done')[1].click();
+  await settle();
+  assert.deepEqual(pointsSaid(page), [12]);
+});
+
+test('a step that could not be saved says nothing of the points', async () => {
+  const { host, page } = await mountWriting({ events: [{ ...EVENT, has_steps: true, steps: STEPS }], can_edit: false },
+    { fail: '/api/tasks/11/claim/' });
+  host.querySelectorAll('.events-done')[0].click();
+  await settle();
+  await settle();
+  assert.deepEqual(pointsSaid(page), []);
 });

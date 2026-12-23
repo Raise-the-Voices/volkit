@@ -16,7 +16,7 @@
   --theme-ink-2: #4a423a;
   /* The grey of the 12px meta text. WCAG 2.2 AA asks 4.5:1: 5.4:1 on the
      page, 5.8:1 on a card. */
-  --theme-muted: #6d6459;
+  --theme-muted: #564d43;
   --theme-border: rgba(31, 26, 22, 0.12);
   --theme-border-strong: #e8e1d6;
   --theme-neutral-soft: #f2ede4;
@@ -129,10 +129,10 @@
   --theme-size-body: 14.5px;      /* the page's text */
   --theme-size-row: 13.5px;       /* a row's text */
   --theme-size-nav: 13px;         /* the nav bar, the grid's tabs */
-  --theme-size-control: 12.5px;   /* a control's label, a small chip */
-  --theme-size-meta: 12px;        /* dates, counts, hints */
-  --theme-size-label: 11.5px;     /* an eyebrow, a small caption */
-  --theme-size-badge: 11px;       /* a badge */
+  --theme-size-control: 13px;   /* a control's label, a small chip */
+  --theme-size-meta: 13px;        /* dates, counts, hints */
+  --theme-size-label: 12.5px;     /* an eyebrow, a small caption */
+  --theme-size-badge: 12px;       /* a badge */
   --theme-weight-bold: 700;
   --theme-weight-regular: 400;
   --theme-weight-medium: 600;

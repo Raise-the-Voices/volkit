@@ -131,6 +131,18 @@
     return a;
   }
 
+  // A link to another site opens in a tab of its own, so the dashboard stays
+  // where the person left it; a link to a page of this site stays in the tab.
+  function away(a) {
+    try {
+      if (new URL(a.href, location.href).origin !== location.origin) {
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+      }
+    } catch (e) { /* an address that cannot be read is left as it is */ }
+    return a;
+  }
+
   // How old a post is, the way the mock shows it: "2h", "3d", "24 Jul".
   function ago(iso) {
     var then = Date.parse(iso);
@@ -253,7 +265,7 @@
       host.replaceChildren(parts.tree, parts.list, parts.certificate.block);
     }
     if (safeUrl(data.guide_url)) {
-      var guide = link('Open the onboarding guide →', data.guide_url);
+      var guide = away(link('Open the onboarding guide →', data.guide_url));
       guide.className = 'gs-guide';
       host.appendChild(guide);
     }
@@ -306,7 +318,7 @@
       li.className = 'gs-step';
       var text = document.createElement('span');
       text.className = 'gs-text';
-      if (safeUrl(step.url)) text.appendChild(link(step.label, step.url));
+      if (safeUrl(step.url)) text.appendChild(away(link(step.label, step.url)));
       else text.textContent = step.label;
       var box = null;
       if (!settled && mode !== 'reference') {

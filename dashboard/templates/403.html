@@ -1,0 +1,10 @@
+{% extends "dashboard/base.html" %}
+{# A page that was refused. It says who the page is for, and nothing of what it holds. #}
+{% block title %}Not for this account · {{ site_name }}{% endblock %}
+{% block content %}
+<section class="card people-page">
+  <a class="people-back" href="/">&larr; Back to the dashboard</a>
+  <h1 class="people-title">You can’t open this page</h1>
+  <p class="people-lede">{% if user.is_staff %}Your account is not allowed to do this.{% else %}This page is for the team’s editors.{% endif %}</p>
+</section>
+{% endblock %}

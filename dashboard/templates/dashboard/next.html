@@ -92,6 +92,15 @@ The card is always on the page: with nothing to show it says so in one quiet lin
       </div>
 
       <div class="field">
+        <div class="field-check">
+          <input class="field-box" id="next-field-good-first" name="good_first" type="checkbox"
+                 aria-label="A good first task" aria-describedby="next-hint-good-first">
+          <label class="field-label" for="next-field-good-first">A good first task</label>
+        </div>
+        <p class="field-hint" id="next-hint-good-first">It is marked "Good first task", and a volunteer who has finished nothing yet sees it first.</p>
+      </div>
+
+      <div class="field">
         <label class="field-label" for="next-field-due">Deadline</label>
         <input class="field-input" id="next-field-due" name="due_on" type="date" required
                aria-label="Deadline" aria-describedby="next-error-due_on">

@@ -107,7 +107,7 @@ main.page { flex: 1 0 auto; }
    A press: the control settles a little, and comes back. The move is a
    movement too, so it takes the same short time as the colours. */
 .btn, .next-add, .amplify-add, .events-add, .cases-page-btn, .team-more, .amp-share-btn, .ask-btn,
-.next-alt, .amp-alt, .events-alt, .cases-act, .cases-name, .activity-see-all, .footer-place, .card-app {
+.next-alt, .amp-alt, .events-alt, .cases-act, .cases-guide, .cases-name, .activity-see-all, .footer-place, .card-app {
   transition: background-color var(--theme-duration-quick) var(--theme-ease),
               border-color var(--theme-duration-quick) var(--theme-ease),
               color var(--theme-duration-quick) var(--theme-ease);
@@ -141,7 +141,7 @@ main.page { flex: 1 0 auto; }
   .vk-list-rest { transition: none; }
   .ask-editor, .ask-quote-back { animation: none; }
   .btn, .next-add, .amplify-add, .events-add, .cases-page-btn, .team-more, .amp-share-btn, .ask-btn,
-  .next-alt, .amp-alt, .events-alt, .cases-act, .cases-name, .activity-see-all, .footer-place, .card-app { transition: none; }
+  .next-alt, .amp-alt, .events-alt, .cases-act, .cases-guide, .cases-name, .activity-see-all, .footer-place, .card-app { transition: none; }
 }
 @media (max-width: 760px) { .page { padding: 0 var(--theme-space-12) var(--theme-space-32); } .next-section { padding: var(--theme-space-16); } .field-row { grid-template-columns: 1fr; } .next-actions { gap: var(--theme-space-12); } .next-item-edit { gap: var(--theme-space-12); } }
 .dash-title { margin: var(--theme-space-16) 0 var(--theme-space-10); font: var(--theme-weight-bold) var(--theme-size-section)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-tight); }
@@ -227,7 +227,9 @@ main.page { flex: 1 0 auto; }
 .dash-side .card:not(:has(> *:not(.card-header):not([hidden]):not(:empty))) { display: none; }
 @media (max-width: 1100px) {
   .dash-cols { grid-template-columns: minmax(0, 1fr); }
-  .dash-side { position: static; }
+  /* Stacked, the sidebar has nothing beside it: the space kept for the grid
+     goes, so its card is as wide as the cards under it. */
+  .dash-side { position: static; margin-inline-end: 0; }
   .dash-side .card { width: auto; }
   /* The rail has no column of its own on a narrow screen: it is gone, and
      the bands are read one under another. */
@@ -294,8 +296,13 @@ volkit-do-this-next { display: grid; gap: var(--theme-space-8); }
    and it is read first. */
 .next-task-title { margin: 0; font: var(--theme-weight-bold) var(--theme-size-task-title)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-tight); }
 /* What the volunteer is to do, in the board's or the editor's own words. It is
-   a paragraph to read, so it keeps its line breaks and gets room to breathe. */
-.next-task-why { color: var(--theme-ink-2); white-space: pre-line; }
+   a paragraph to read, so it keeps its line breaks and gets room to breathe:
+   in the list, and on the task's own page, by the one rule. */
+.next-task-why { color: var(--theme-ink-2); }
+.next-task-why, .task-desc { white-space: pre-line; }
+/* An address written in a description is a link: the accent's, and it breaks where it must. */
+.next-task-why a, .task-desc a { color: var(--theme-accent-deep); overflow-wrap: anywhere; }
+.next-task-why a:focus-visible, .task-desc a:focus-visible { outline: var(--theme-focus-ring) solid var(--theme-accent); outline-offset: var(--theme-space-2); }
 .next-meta { display: flex; gap: var(--theme-space-10); flex-wrap: wrap; }
 /* A chip: a long one wraps inside the card instead of running past its edge.
    The ground says what kind of fact it is: a team, a length of time, or what
@@ -304,6 +311,9 @@ volkit-do-this-next { display: grid; gap: var(--theme-space-8); }
 .next-chip-team { color: var(--theme-chip-team-ink); background: var(--theme-chip-team-bg); border-color: var(--theme-chip-team-bg); }
 .next-chip-time { color: var(--theme-chip-time-ink); background: var(--theme-chip-time-bg); border-color: var(--theme-chip-time-line); }
 .next-chip-certificate { color: var(--theme-chip-cert-ink); background: var(--theme-chip-cert-bg); border-color: var(--theme-chip-cert-line); }
+/* What a task earns stands out among the chips: the gold of a level. */
+.next-chip-points { color: var(--theme-level-gold-ink); background: var(--theme-level-gold-bg); border-color: var(--theme-level-gold-line); font-weight: var(--theme-weight-medium); }
+.next-chip-first { color: var(--theme-chip-team-ink); background: var(--theme-chip-team-bg); border-color: var(--theme-chip-team-line); font-weight: var(--theme-weight-medium); }
 .next-chip-tag { color: var(--theme-ink-2); background: var(--theme-chip-sand); border-color: var(--theme-chip-time-line); }
 /* The row of what a person can do with a task. The button and the link sit on
    one line of text: their baselines meet. */
@@ -344,10 +354,12 @@ volkit-do-this-next { display: grid; gap: var(--theme-space-8); }
 .next-board-link { flex: 1 0 100%; margin-top: var(--theme-space-8); }
 /* What the server said about a press the row could not finish: quiet text on a line of its own. */
 .next-note { flex: 1 0 100%; margin: 0; font: var(--theme-size-nav)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
+/* How many tasks a day a person can take: one quiet line above the lists, said before the limit is met. */
+.next-limit { margin: 0; font: var(--theme-size-nav)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
 /* Alone in its row, the link has nothing above it to keep apart from: the
    card's own gap is the room, as it is above a task's first button. */
 .next-actions > .next-board-link:only-child { margin-top: 0; }
-/* "Mark as done": quiet, like the card's other buttons, so it does not
+/* "I finished it": quiet, like the card's other buttons, so it does not
    compete with the claim the volunteer came here for. */
 .next-done { color: var(--theme-accent-deep); background: transparent; border-color: var(--theme-border-strong); }
 .next-done:hover { background: var(--theme-neutral-soft); border-color: var(--theme-accent); }
@@ -697,14 +709,16 @@ volkit-cases { display: grid; gap: var(--theme-space-8); align-content: start; }
 /* The three things a volunteer can do with a case: they sit at the far end of
    the case's own line, the way the mock puts them. */
 .cases-actions { display: flex; align-items: baseline; gap: var(--theme-space-16); flex-wrap: wrap; justify-content: flex-end; margin-inline-start: auto; }
-.cases-act { font: var(--theme-weight-bold) var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-accent-deep); text-decoration: none; white-space: nowrap; }
-.cases-act:hover { text-decoration: underline; }
-.cases-act:focus-visible { outline: var(--theme-focus-ring) solid var(--theme-accent); outline-offset: var(--theme-space-2); }
+.cases-act, .cases-guide { font: var(--theme-weight-bold) var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-accent-deep); text-decoration: none; white-space: nowrap; }
+.cases-act:hover, .cases-guide:hover { text-decoration: underline; }
+.cases-act:focus-visible, .cases-guide:focus-visible { outline: var(--theme-focus-ring) solid var(--theme-accent); outline-offset: var(--theme-space-2); }
 /* The pager over the list: Previous at one end, Next at the other, and the
    range between them. The two buttons have the quiet look of the other text
    buttons, and a finger's height. A button that cannot be pressed is muted and
    does not answer the pointer. */
 .cases-none { margin: 0; color: var(--theme-muted); }
+/* The one link to the guide, under the list. */
+.cases-how { margin: 0; }
 .cases-none[hidden], .cases-pager[hidden] { display: none; }
 .cases-pager { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--theme-space-8) var(--theme-space-12); }
 .cases-range { flex: 1 1 auto; text-align: center; font: var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink-2); font-variant-numeric: tabular-nums; }
@@ -976,6 +990,8 @@ a.act-title:hover { text-decoration: underline; }
 .task-facts { display: grid; gap: var(--theme-space-8); margin: 0; }
 .task-fact { display: grid; grid-template-columns: var(--theme-width-fact) minmax(0, 1fr); gap: var(--theme-space-10); align-items: baseline; }
 .task-fact > * { min-width: 0; }
+/* A fact with nothing to say yet (not taken, not finished) keeps its row, out of sight. */
+.task-fact[hidden] { display: none; }
 .task-fact-label { font: var(--theme-weight-bold) var(--theme-size-label)/var(--theme-leading-tight) var(--theme-font-body); color: var(--theme-muted); text-transform: uppercase; letter-spacing: var(--theme-track-eyebrow); }
 .task-fact-value { margin: 0; font: var(--theme-size-row)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink); display: flex; gap: var(--theme-space-8); flex-wrap: wrap; }
 /* What the page says about the task's state: one line, before the actions. */
@@ -985,7 +1001,12 @@ a.act-title:hover { text-decoration: underline; }
 .task-release { color: var(--theme-accent-deep); }
 /* The quiet line under the row: what happened. */
 .task-status-line { min-height: 1em; margin: 0; font: var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
-.next-due, .task-due { font: var(--theme-weight-medium) var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
+/* A deadline is read before the chips are: the day in the ink, and the clock a case's row draws. */
+.next-due, .task-due { font: var(--theme-weight-bold) var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink); }
+.next-due { align-items: center; }
+.next-due-clock { flex: none; position: relative; width: var(--theme-shape-clock); height: var(--theme-shape-clock); border: var(--theme-hairline) solid currentColor; border-radius: 50%; margin-inline-end: calc(var(--theme-space-4) * -1); }
+.next-due-clock::before { content: ""; position: absolute; left: 50%; bottom: 50%; width: var(--theme-hairline); height: var(--theme-space-4); background: currentColor; }
+.next-due-clock::after { content: ""; position: absolute; left: 50%; top: 50%; width: var(--theme-space-4); height: var(--theme-hairline); background: currentColor; }
 .next-due { margin: 0; display: flex; gap: var(--theme-space-8); flex-wrap: wrap; }
 .task-due { display: inline-flex; gap: var(--theme-space-8); }
 .next-overdue, .task-overdue { font-weight: var(--theme-weight-bold); color: var(--theme-bad); }
@@ -1198,6 +1219,6 @@ site-nav { display: block; min-height: var(--theme-height-bar); }
 }
 /* A finger needs more room than a pointer: the quiet text controls take a tap's height. */
 @media (pointer: coarse) {
-  .next-alt, .amp-alt, .events-alt, .cases-act, .activity-see-all, .amp-share-btn, .tour-open { min-height: var(--theme-control-tap); }
-  a.next-alt, a.amp-alt, a.events-alt, a.cases-act, a.activity-see-all, a.amp-share-btn { display: inline-flex; align-items: center; }
+  .next-alt, .amp-alt, .events-alt, .cases-act, .cases-guide, .activity-see-all, .amp-share-btn, .tour-open { min-height: var(--theme-control-tap); }
+  a.next-alt, a.amp-alt, a.events-alt, a.cases-act, a.cases-guide, a.activity-see-all, a.amp-share-btn { display: inline-flex; align-items: center; }
 }

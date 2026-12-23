@@ -178,6 +178,10 @@ def _level_certificate(certificate, total, asked):
             entry["link"] = asked[name].link
         elif name in asked and asked[name].rejected_at:
             entry["rejected"] = {"reason": asked[name].reject_reason}
+        elif entry["state"] == "locked" and name in asked:
+            # An open ask whose points went back down: the ask is kept, and the card says
+            # so, or the person sees their request vanish with no word of why.
+            entry["asked"] = True
         levels.append(entry)
     unlocked = [e["level"] for e in levels if total >= e["points"] or e["state"] == "issued"]
     level = unlocked[-1] if unlocked else None
@@ -215,6 +219,25 @@ def _level_certificate(certificate, total, asked):
         row["issued_at"] = issued[-1]["issued_at"]
         row["link"] = issued[-1]["link"]
     return row
+
+
+def toward(user, certificate) -> str:
+    """How far the person is from the certificate, in the certificate's own terms, as the
+    card's counter says it: "1 point to Gold" for one with levels, "2 of 5 done" for one
+    counted by its tasks. Nothing when there is no level left to reach.
+
+    The numbers are the row's own (`_level_certificate`, `certificate_progress`), so a
+    task's page and the card cannot disagree. A page that names one certificate asks
+    here; the card's list is `certificates()`."""
+    if not certificate.thresholds:
+        progress = certificate_progress(user, certificate)
+        return f"{progress['done']} of {progress['target']} done"
+    asked = {r.level: r for r in CertificateRequest.objects.filter(user=user, certificate=certificate)}
+    row = _level_certificate(certificate, points.total(user), asked)
+    if not row["next_level"]:
+        return ""
+    left = max(row["target"] - row["progress"], 0)
+    return f"{left} point{'' if left == 1 else 's'} to {LEVEL_LABELS[row['next_level']]}"
 
 
 def certificates(user):

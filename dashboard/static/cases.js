@@ -5,9 +5,10 @@
 // keeps the records and masks what it sends; this file shows what it is given
 // and decides nothing about what may be seen.
 //
-// The two things a volunteer has to learn before they can do the work — reading
-// up on a case, and raising it as a question — are taught on the volunteer
-// guide. The guide's address is asked of this app's own backend, so this file
+// A row's "Search for news" goes to the case's own page in the cases app: the
+// place where what a volunteer finds is written down. How to search and report
+// is taught on the volunteer guide, and the card links to it once, under the
+// list. The guide's address is asked of this app's own backend, so this file
 // names no host of its own.
 
 (function () {
@@ -93,6 +94,10 @@
   // their own direction and the separator stays between them, instead of the
   // whole line being reordered as one run of text. The separator is outside
   // the parts.
+  //
+  // A place the cases app could not name comes as the word "unknown". It is not
+  // a place, so it is left out as a withheld one is: "Unknown \u00b7 unknown"
+  // said the same nothing twice. The status is the case's own word and stays.
   function whyParts(one) {
     var status = one.status_label || one.status || '';
     var place = '';
@@ -100,6 +105,7 @@
     if (location && typeof location === 'object') {
       place = location.display || location.country || '';
     }
+    if (typeof place !== 'string' || place.trim().toLowerCase() === 'unknown') place = '';
     return [status, place].filter(Boolean);
   }
 
@@ -137,11 +143,20 @@
     return String(text).normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase();
   }
 
+  // The country of a case, as the cases app sends it. The row shows the place
+  // the case publishes, which often leaves the country unsaid ("Juba, Jaborona
+  // residential area"), and a person looks for a case by its country.
+  function countryOf(one) {
+    var location = one.location;
+    return location && typeof location === 'object' && typeof location.country === 'string'
+      ? location.country : '';
+  }
+
   // Whether a case answers the search: every word typed is in what its row
-  // shows, the name, the status or the place. Nothing the row does not show is
-  // searched.
+  // shows, the name, the status or the place, or in the country of that
+  // place. Nothing else is searched.
   function matches(one, words) {
-    var text = plain([one.display_name].concat(whyParts(one)).filter(Boolean).join(' '));
+    var text = plain([one.display_name].concat(whyParts(one), countryOf(one)).filter(Boolean).join(' '));
     return words.every(function (word) { return text.indexOf(word) !== -1; });
   }
 
@@ -224,6 +239,8 @@
         this.pager = this.makePager();
         parts = [this.makeSearch(), this.none, list, this.pager.root];
       }
+      var how = this.howTo();
+      if (how) parts.push(how);
       this.fill();
       this.replaceChildren.apply(this, parts);
       if (this.kit) this.kit.busy(this, false);
@@ -353,7 +370,12 @@
       name.className = 'cases-name';
       name.setAttribute('dir', 'auto');
       name.textContent = one.display_name || 'Unnamed case';
-      if (isWebLink(one.href)) name.href = one.href;
+      if (isWebLink(one.href)) {
+        // The cases app is another place: its page opens in a tab of its own.
+        name.href = one.href;
+        name.target = '_blank';
+        name.rel = 'noopener noreferrer';
+      }
       li.appendChild(name);
 
       var why = document.createElement('span');
@@ -417,14 +439,21 @@
     }
 
     // The one thing a volunteer can do with a case from here: look for what
-    // has been reported about it. The case's own page is where the case is
-    // kept, and a question is a thing a volunteer writes, not a link.
+    // has been reported about it, and say what they found. That is done on the
+    // case's own page, in the cases app, so the link goes there, in a tab of
+    // its own: the dashboard stays where it was. A case with no page of its
+    // own has no action.
     actions(one) {
       var row = document.createElement('span');
       row.className = 'cases-actions';
 
-      var news = this.guideLink('Search for news', GUIDE.news);
-      if (news) {
+      if (isWebLink(one.href)) {
+        var news = document.createElement('a');
+        news.className = 'cases-act';
+        news.href = one.href;
+        news.target = '_blank';
+        news.rel = 'noopener noreferrer';
+        news.textContent = 'Search for news';
         // Every row has the same words; the case's name tells them apart.
         news.setAttribute('aria-label', 'Search for news: ' + (one.display_name || 'Unnamed case'));
         row.appendChild(news);
@@ -433,14 +462,20 @@
       return row;
     }
 
-    // A page of the volunteer guide: the place where the thing is taught.
-    guideLink(text, path) {
+    // Where the work is taught: one link to the volunteer guide, under the
+    // list, and not one a row. No guide, no link.
+    howTo() {
       if (!this.guide) return null;
+      var line = document.createElement('p');
+      line.className = 'cases-how';
       var link = document.createElement('a');
-      link.className = 'cases-act';
-      link.href = this.guide + path;
-      link.textContent = text;
-      return link;
+      link.className = 'cases-guide';
+      link.href = this.guide + GUIDE.news;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      link.textContent = 'How to search and report';
+      line.appendChild(link);
+      return line;
     }
 
     // Nothing to show: the card stays, and says so in one quiet line.

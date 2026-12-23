@@ -50,9 +50,10 @@ Tasks you can take. Each one says what it is, how long it takes and what it earn
 
 1. Press **Claim this task**. Others see that it is taken.
 2. Do the work. A task from the board is done on the board; use the link on the row.
-3. Press **Mark as done** (a board task: **I finished it**, which checks the board). Points are added once the task is done.
+3. Press **I finished it** (for a board task this checks the board first). Points are added once the task is done.
 
-"Open the task" shows the full description, the team, the time, the points and the deadline.
+"Open the task" shows the full description, the team, the time, the points and the deadline. On that page
+the buttons are **I finished it** and **Let it go**.
 
 ![A task's page](docs/images/9-task-page.png)
 
@@ -101,7 +102,7 @@ posts you shared, steps you ticked. The full list is at `/d/activity/`.
 
 When the cases app and the task board are connected, two more cards appear:
 
-- **Cases that need a voice** lists cases waiting for a report, six at a time. A row shows the name as the case publishes it, where the case is and how long since the last report. The name opens the case in the cases app. **Search for news** opens the volunteer guide. Private case details are never shown here.
+- **Cases that need a voice** lists cases waiting for a report, six at a time. A row shows the name as the case publishes it, where the case is and how long since the last report. The name opens the case in the cases app. **Search for news** opens the same case in a new tab, where a report is added, and **How to search and report**, under the list, opens the volunteer guide. Private case details are never shown here.
 - **Your team** shows the team you are on.
 
 ## On your phone

@@ -490,6 +490,19 @@ test('a requested level says Asked for, with its name', async () => {
   assert.equal(host.querySelector('.cert-request'), null);
 });
 
+test('an ask whose points went back down stays on the card and says what it waits for', async () => {
+  const row = withLevels(LVL('ready'), LVL('locked', { asked: true }), LVL('locked'), { state: 'ready' });
+  const { host } = await mountAsking({ rows: [row] });
+  const items = [...host.querySelectorAll('.cert-levels-item')];
+  const gold = items.find((i) => i.getAttribute('data-level') === 'gold');
+  assert.equal(gold.querySelector('.cert-levels-label').textContent, 'Gold: ');
+  assert.equal(gold.querySelector('.cert-status').textContent,
+    'Asked for. It needs 12 points again before the team can issue it.');
+  assert.equal(gold.querySelector('.cert-request'), null);
+  // A locked level nobody asked for still has no line.
+  assert.equal(items.some((i) => i.getAttribute('data-level') === 'platinum'), false);
+});
+
 test('an issued level is a link named by its level, even when a lower level is locked', async () => {
   const { host } = await mountAsking({ rows: [withLevels(
     LVL('locked'), LVL('issued', { issued_at: '2026-03-04T10:00:00Z', link: 'https://certs.example/gold' }),

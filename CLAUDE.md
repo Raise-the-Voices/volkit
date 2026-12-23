@@ -44,6 +44,7 @@ another system owns is shown there and linked to by URL.
 | `dashboard/static/activity.js` | The "What happened" elements (`<volkit-news>`, `<volkit-my-activity>`): the groups, the times, and the merge with the other apps' components |
 | `dashboard/templates/dashboard/` | `base.html`, `landing.html`, `login.html`, `dashboard.html`, `next.html`, `cases.html`, `amplify.html`, `amplify_post.html`, `activity.html`, `activity_all.html`, `cards/` |
 | `dashboard/templates/dashboard/_footer.html` | The page's footer: what the page is, and the places it goes to |
+| `dashboard/templates/403.html` | The page a refused person gets (`PermissionDenied`): the nav, the footer, one sentence that the page is for the team's editors, and "Back to the dashboard". Nothing of what the page holds. A staff page refuses by raising `PermissionDenied`; an `/api/` endpoint keeps its JSON |
 | `dashboards/home.json` | The cards of the home dashboard, in default order |
 | `dashboards/activity.json` | The cards of the "What happened" page (`/d/activity/`) |
 | `ghost/` | Ghost Content API (team posts) and Admin API (the person's own drafts); `/api/articles/team/`, `/api/articles/mine/` |
@@ -226,6 +227,10 @@ during it.
   change is that card's `template` becoming `app` and `tag`. Slots sit in the order a person
   reads them, and that order is a coordinator's call.
 - The link a card points at is the one the system that owns the record uses. Keep its shape.
+- A card's link to another site opens in a tab of its own (`target="_blank"`, `rel="noopener noreferrer"`),
+  so the dashboard stays where the person left it; a link to a page of this app stays in the tab. The nav
+  bar and the footer are the way between the apps and stay in the tab. Another app's component keeps its own
+  links. Where an address may be either, the file's `away()` decides by the origin.
 - A card that cannot be shown keeps its place and says it is not set up, and the reason is
   logged; only a nameless entry or a part inside a section is left out. Never show it broken.
   Another app's card carries a line that shows if the component hides itself or never loads.
@@ -304,7 +309,7 @@ they finished it (see "Board claims" below). `dashboard/board.py` is the read:
   holder only) and `points`. A person's finished claims show in `/api/activity/mine/` as
   "Finished a board task".
 - The board lists open items only, so an item the holder closed leaves the list. The viewer's own
-  unfinished claims whose item is not in the list still get a row (before the listed ones, so it is never behind "Read more"): id =
+  unfinished claims whose item is not in the list still get a row (before the listed ones; the listed rows they hold unfinished come next): id =
   the claim's item, title = the title kept, `claim` as for a held row, `points` the rule's value,
   `not_listed: true`; project and kind are read from the id, nothing from the board. Never another
   person's claim, never a finished one. The row says the board no longer lists it as open and that
@@ -316,7 +321,19 @@ they finished it (see "Board claims" below). `dashboard/board.py` is the read:
 **Claim limits** (`dashboard/claimlimits.py`, singleton `ClaimRule`, set in the admin): one person takes
 `per_day` tasks in a day (default 1) and `per_week` in 7 days, today included (default 3), by the server's
 date; 0 is no limit. Local and board claims are counted together; an event's steps are not. A claim let go
-no longer counts. A refusal is 429 with the reason, which the row shows.
+no longer counts. A refusal is 429 with the reason. The row that was pressed says it, under its button, and so does the
+card's status line; a claim that fails for any other reason is said in the row too.
+
+The limit is said before it is met. `GET /api/tasks/` carries `claim_limit`: `per_day` (0: none),
+`can_claim` (whether another ordinary task can be taken now) and `reason`, the refusal's own
+sentence when it cannot, empty otherwise. `claimlimits.refusal()` is the one place that counts and
+the one place the words are; the 429 and the list both read it, and the list's read locks and
+writes nothing. A task row carries `claim_limited`: false for an event's step, which the limit
+does not count. The card says "You can take 1 task a day." in one quiet line above the lists
+while `per_day` is not 0, and at the limit every "Claim this task" the limit holds back, the
+board's and this app's own, is disabled with the reason under it; an event's step stays open.
+The card works nothing out: after a claim or a letting go it asks the list again and takes only
+`claim_limit` from it. Editors are held to the limit like anyone.
 
 **"Added here"** holds this app's own list: the extra, urgent task the board does not
 carry. An editor (the staff of this app, `is_staff`) writes it; a volunteer reads it,
@@ -332,6 +349,31 @@ done: with one place everyone sees "Done by <name>", the
 server refuses to let it go (409), the holder can undo a done they marked by mistake (the task stays theirs and is open again), and the list puts the open tasks first and the done ones
 after, each in the model's order. Each list shows one task to begin with, so a long list does not
 stretch the page, and "Read more (N more)" opens the rest of both.
+
+A task with as many places as a task can have (`capacity` at `CAPACITY_MAX`, which is how an event's
+steps are made) is open to everyone: the server says so (`open_to_all` on the row, `data-open-to-all` on
+the page) and the count of places is not drawn. "Full" still shows if it ever fills. The scripts hold no
+number for it.
+
+An event's step with no link to give (`event_steps.is_offered`: Ghost unset, no fundraiser) is left out of
+`GET /api/tasks/`, as the events card leaves it out, so the two agree. Whoever holds or finished it still
+gets its row: a claim is never lost from sight. Its page still opens; only the list leaves it out.
+
+**A task the reader holds comes first, and is never folded away.** In both lists the server
+(`TaskListView`) puts the reader's own unfinished claims first, in the order they had, then the
+rest as before; for a task of several places that is the reader's own claim, nobody else's. A
+person who holds nothing gets the order unchanged. In `next.js` (`split`) every row the reader
+holds unfinished is on show while the list is closed, however many there are; a group where
+they hold nothing shows its first row. The button counts the rows behind it, so it is the tasks
+less the ones on show.
+
+**A good first task.** `Task.good_first` (off by default) is the editor's word that a task is a place
+to begin; it is set where the capacity is set: the form (a tick), the API, the admin. A marked row says
+"Good first task" to everyone, first among its chips, and the task's page says it beside "Task". A reader
+who has finished nothing yet (`points.total(user) == 0`) gets the marked tasks before the other open
+ones, after the tasks they hold, so the tour's "Take your first task" lands on one; anyone with a
+finished task gets the order as it was. It is this app's own tasks only: the board's rows are read, not
+written, so none of them can be marked.
 
 A task has a deadline (`Task.due_on`): required whenever a task is written or changed (the
 form, the API, the admin form), never in the past on a new or changed date, by the server's own
@@ -366,7 +408,9 @@ in the same transaction as `completed_at`; undo clears both; a database check (`
 holds the two together. A later edit of the task's points does not touch a finished claim. A person's total
 is `points.total(user)`, the sum of their finished claims, worked out on read and never stored; archived
 tasks count, onboarding gives none. `/api/nav/` adds `me.points` (an integer) and `nav.js` shows it beside
-the name, hidden at 0. Levels and certificates do not read it.
+the name, hidden at 0. After a finish or an undo on the page (`next.js`, `task.js`, `events.js`) the card says
+`kit.changed('points', id)`, and the bar reads `/api/nav/` again and repaints the chip only; where no card
+says it, the bar is as it was. Levels and certificates do not read it.
 
 ## A task's own page
 
@@ -377,11 +421,41 @@ it earns — and the actions are the volunteer's own: claim it, let it go, or ma
 "Full" when no place is left. With a deadline it says "Due 14 Jan 2027" and, beside it, "Overdue"
 when the server says the task is past its day and the reader has not finished it. A task with
 no date says nothing of one.
-`dashboard/static/task.js` is the row of buttons under them.
+A task that is an event's step gives the step's link (`tasks.step_link`: `url`, `label`), read from the
+event each time and never stored, under the words the events card uses, in a new tab: on the page under
+the description, and on its row in "Do this next" (`step_link` on `/api/tasks/` rows, `null` for any other
+task). A test holds the words to `events.js`.
+A task's own link (`Task.url`) is shown at the foot of the page as "Link" with its host: it is whatever
+the editor gave, not always the task board.
+`dashboard/static/task.js` is the row of buttons under them. An act has one name: the buttons are
+"Claim this task", "I finished it", "Let it go" and "undo done", words the list in "Do this next"
+writes too, and a test holds the page's words to `next.js`.
+
+The description keeps its lines, as it does in the list (one rule in `dashboard.css` for both):
+a line break and a blank line are shown as written. It is text and stays text: no markup is
+made of it. The one thing made of it is a link out of an `http` or `https` address written in
+it (the owner's call), in a tab of its own, with the address as its words: the `linked` filter
+on the page and `linked()` in `next.js`, the same two rules. Every other word is escaped or set
+as text, so a tag in a description is shown, never run.
+
+The page has a "Back to the dashboard" link at the top, the same link as the **Add people**
+page's (`.people-back`), on every state of the task: taken, done, archived, over.
+
+The page stays true after a press. Every sentence is the template's, written once: the parts a
+press changes (the status line, "Yours until …", when the reader took and finished it, what it
+counts toward) are marked `data-task-live` and are always on the page, hidden while they have
+nothing to say. After a claim, a done, an undo or a let go, the element reads the task's page
+again (`GET /tasks/<id>/`, one read, the newest one counts), copies the text of those parts with
+`textContent`, and takes its own `data-*` attributes from the fresh page, so the buttons and the
+counts follow too. No node of the read page is put on this one, and nothing reloads. A page that
+cannot be read again leaves the buttons as the press left them and says to reload.
 
 A task that has been marked as done counts toward the certificate the editor chose for it
 (`Task.certificate`, empty: none): the certificate is for work that was finished, not for
-work that was taken on. The staff see what has been done on `/tasks/completions/`, and can
+work that was taken on. The page's certificate line says what is left in the certificate's own
+terms (`certificates.toward()`, the numbers of the card's own row): "1 point to Gold" for one with
+levels, "2 of 5 done" for one counted by its tasks, and nothing after the name once every level
+is reached. The staff see what has been done on `/tasks/completions/`, and can
 take a task off the board from there (the page asks first): that archives it (`active=False`), it does not delete it.
 A task that has a claim, finished or not, is never deleted (`TaskClaim.task` is `PROTECT`; the
 editor's `DELETE /api/tasks/<id>/` answers `200 {"archived": true}` for it, and a task nobody
@@ -446,7 +520,8 @@ tasks. Issue is unchanged, per request. The row adds `level`, `level_label`, `ne
 `issued`, else `in_progress`; `issued_at` and `link` are the highest issued level's. `progress` and `target` are
 points, counted toward `next_level`: the first level above the highest one held, never one below it. The note of a
 `ready` row names every level that can be asked for ("You can ask for Silver and Gold now."). The card has a line for each level that is not locked (its own button, "Asked for", or a link) and the
-counter to the next; it writes the level's name as text; its
+counter to the next; a locked level the person asked for (`asked` on the entry: the points went back down) keeps a
+line too, "Asked for. It needs N points again before the team can issue it.", so an ask never vanishes unsaid; it writes the level's name as text; its
 colours are `--theme-level-*`. There is one certificate, Case Advocate, and it has the levels: migration 0030 starts its row at Silver 2, Gold 3, Platinum 5, only when the row has no levels, and the admin changes the three numbers whenever they like. The badge beside the name is the highest level the team has *issued*, and nothing before.
 
 Staff also get a card in the sidebar under Getting started: "N certificate requests waiting"
@@ -530,13 +605,18 @@ section (`"section"` in the dashboard file), so it has a heading of its own, a s
 line under it, and a note under the list. The rows come from the cases app, which
 keeps the records and decides what may be shown: the name at the level the case
 publishes it (a case whose level is blank publishes the full name, as the public case
-page does), a disclosed location, no location where the case withholds one. VolKit
+page does), a disclosed location, no location where the case withholds one. A place
+that comes as the bare word "unknown" is not a place and is left out of the row the same
+way; the status is the case's own word and stays. VolKit
 copies nothing and decides nothing about what may be seen.
 
 Each row says the name, the status and where the case is, how long ago it was last
 reported on, and the one thing a volunteer can do: "Search for news". The name goes
-to the case's own page in the cases app. "Search for news" goes to the volunteer
-guide, whose address this app's own backend holds. In a wide card the row is one line,
+to the case's own page in the cases app, in a new tab, and so does "Search for news":
+that page is where what a volunteer finds is written down. A case with no page has no
+action. How to do it is taught on the volunteer guide, whose address this app's own
+backend holds, and the card links to it once, under the list ("How to search and
+report", `.cases-how`); with no guide the line is not there. In a wide card the row is one line,
 a column for each part, so the days stand at the same edge down the column; in a narrow
 one it is three lines: the name, the status and where the case is, and the days with the
 action. The card, not the window, decides which.
@@ -552,8 +632,9 @@ and no address, no storage and no link shape holds it. With six cases or fewer t
 pager. Only the rows of the page are on the page.
 
 With more than six cases there is a search box above the list. It searches, in the browser, the
-cases already loaded, by what a row shows (name, status, place): no request, and the term is
-kept nowhere. With nothing to show the card stays and
+cases already loaded, by what a row shows (name, status, place) and by the place's country
+as the cases app sends it, so "sudan" finds a case whose row says only the town: no
+request, and the term is kept nowhere. With nothing to show the card stays and
 says so in one quiet line.
 **`<rtv-my-cases>` ("Cases you follow") shows an invitation instead:** with an empty list a calm
 line and `a.my-cases-find`; it still hides on error, `!ok` and no `data-up`.
@@ -658,13 +739,19 @@ grid with one script tag, and that URL is a published shape. It loads the parts 
 ES modules reached only through it; a part is not a published link.
 One part, one job: the element (`element.js`), the arrangement (`state.js`), the server
 (`api.js`), the controls (`toolbar.js`, `add-menu.js`, `tabs.js`), the card's heading
-(`card.js`), the watching (`watchers.js`), the DOM (`dom.js`), the styles (`styles.js`).
+(`card.js`), the line that says a card was hidden (`notice.js`), the watching (`watchers.js`), the DOM (`dom.js`), the styles (`styles.js`).
 A part that does two jobs is two parts. The door's comment lists them and is kept true.
 `grid/grid.css` sits beside the parts; the page links it. `styles.js` keeps a copy of the
 layout rules for a page that loads only the script; a test holds the copy to the stylesheet.
 The grid reads a person's arrangement and saves what the person did. It never rewrites it.
 Each card's heading also has a move button: its arrow keys move the card, saved the same way a drag is.
 A band card with no heading of its own gives its name in `data-title`.
+Hiding a card (×) is said: `notice.js` draws one quiet line at the foot of the window, a `role="status"`,
+that names the card and offers **Undo**; the first one also says where hidden cards wait ("Add a card").
+Undo puts the card back where it was and is saved as any change is. The line leaves by itself
+(`NOTICE_MS`), not from under a pointer or the keyboard, and when the person changes something else.
+**Reset** asks first (`window.confirm`, in `toolbar.js`), whatever the arrangement is: declined, nothing
+changes and nothing is saved; accepted, it is the default again, with its own Undo in the row of controls.
 
 ## The page coming in
 
@@ -836,6 +923,23 @@ Write what did not fit in the repo's own notes; do not work around it.
 page's heading row, and a panel fixed at the foot of the page that walks the cards one at a time ("Step 2
 of 6", Back, Next, Skip). It opens by itself once; `OnboardingState.tour_seen_at` (`GET`/`POST
 /api/me/tour/`, no body, the first time is kept) says whether the person has seen it, so it does not
-come back on another visit or device. Finishing, skipping and "Not now" all count as seen; the button
-always opens it. A step names a card by its `data-card` id, and a card that is hidden or not on the page
-is left out of the walk and the count. A test holds the ids to `dashboards/home.json`.
+come back on another visit or device. Finishing the walk and skipping it count as seen. "Not now", on the
+welcome, does not (the owner's call): nothing is written down, so the welcome comes back on the person's next
+visit until they take the tour; for the rest of this visit it is put off in the tab's own `sessionStorage`
+(key `volkit-tour-later`), and Escape on the welcome is "Not now". The button
+always opens it. The walk that opens by itself is the short one: only the steps marked `first` in
+`tour.js` (the tasks, the certificates, the cases), and the welcome says so; the button walks the whole
+page. With none of those cards on the page the first walk is the whole one. A step names a card by its `data-card` id, and a card that is hidden or not on the page
+is left out of the walk and the count. So is a card with nothing to show: one whose components on show
+each hold only the kit's quiet line (one `<p class="<prefix>-empty">`, what `kit.empty` leaves). That is
+asked once, when the walk starts; a card that is still coming (busy, or holding its placeholder) is kept.
+A test holds the ids to `dashboards/home.json`.
+
+Two things the page does not explain are said in the walk. The "Do this next" step says the card tells when
+there is a limit on tasks in a day; it names no number, which is the admin's and may be none. The last step,
+whichever card it is, adds a line that "One at a time", at the top of the page, shows one card at a time,
+only while the grid offers that control; a test holds the name to the grid's own.
+
+The walk ends where the work starts. With "Do this next" on the page and not hidden, the last
+step's button is "Take your first task": it finishes the tour as "Done" does, then brings that card into
+view and gives it the keyboard (no glide when less motion is asked for). Without that card it is "Done".

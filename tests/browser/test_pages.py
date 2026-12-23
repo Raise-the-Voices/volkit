@@ -81,7 +81,7 @@ def test_an_editor_adds_a_task_and_a_volunteer_finishes_it(open_as):
 
     volunteer = open_as("v")
     volunteer.get_by_role("button", name="Claim this task").click()
-    volunteer.get_by_role("button", name="Mark as done").click()
+    volunteer.get_by_role("button", name="I finished it").click()
     expect(volunteer.locator("volkit-do-this-next")).to_contain_text("The task is done.")
     assert Task.objects.get().claims.get().completed_at
 
@@ -108,12 +108,15 @@ def test_a_second_task_in_a_day_says_why_not(open_as):
     for title in ("First", "Second"):
         Task.objects.create(title=title, description="d")
     page = open_as("v")
+    # The limit is said before anyone meets it.
+    expect(page.locator("volkit-do-this-next .next-limit")).to_have_text("You can take 1 task a day.")
     page.get_by_role("button", name="Read more (1 more)").first.click()
     claim = page.get_by_role("button", name="Claim this task")
     claim.first.click()
+    # The other task cannot be taken today: its button is closed and its own row says why.
     expect(claim).to_have_count(1)
-    claim.click()
-    expect(page.locator("volkit-do-this-next")).to_contain_text("Come back tomorrow.")
+    expect(claim).to_be_disabled()
+    expect(page.locator("volkit-do-this-next .next-item").filter(has=claim)).to_contain_text("Come back tomorrow.")
 
 
 def test_one_at_a_time_names_each_card(open_as, settings, monkeypatch):
@@ -159,6 +162,43 @@ def test_escape_closes_the_menus(open_as):
     page.keyboard.press("Escape")
     expect(page.locator(".bg-add ul")).to_be_hidden()
     expect(add).to_be_focused()
+
+
+def test_hiding_a_card_is_said_and_can_be_undone(open_as):
+    page = open_as("v")
+    card = page.locator("[data-card='certificates']")
+    hide = card.locator(".bg-hide")
+    said = page.locator("dashboard-grid .bg-notice")
+    expect(said).to_have_attribute("role", "status")
+    expect(said).to_be_empty()
+    hide.focus()
+    page.keyboard.press("Enter")
+    expect(card).to_be_hidden()
+    expect(said).to_contain_text("is hidden.")
+    expect(said).to_contain_text("Add a card")
+    undo = said.get_by_role("button", name="Undo")
+    expect(undo).to_be_focused()
+    undo.click()
+    expect(card).to_be_visible()
+    expect(said).to_be_empty()
+    expect(hide).to_be_focused()
+    expect(page.get_by_role("button", name="Add a card")).to_be_hidden()
+
+
+def test_resetting_the_arrangement_is_asked_about(open_as):
+    page = open_as("v")
+    card = page.locator("[data-card='certificates']")
+    with page.expect_response(lambda r: r.request.method == "PUT" and "/layouts/" in r.url):
+        card.locator(".bg-hide").click(force=True)
+    expect(card).to_be_hidden()
+    reset = page.get_by_role("button", name="Reset")
+    page.once("dialog", lambda dialog: dialog.dismiss())
+    reset.click()
+    expect(card).to_be_hidden()
+    page.once("dialog", lambda dialog: dialog.accept())
+    with page.expect_response(lambda r: r.request.method == "DELETE" and "/layouts/" in r.url):
+        reset.click()
+    expect(card).to_be_visible()
 
 
 def test_the_arrows_move_between_the_tabs(open_as):
@@ -227,8 +267,8 @@ def test_the_keyboard_stays_on_the_row_after_an_action(open_as):
     page = open_as("v")
     row = page.locator("volkit-do-this-next .next-item")
     row.get_by_role("button", name="Claim this task").press("Enter")
-    expect(row.get_by_role("button", name="release it")).to_be_focused()
-    row.get_by_role("button", name="Mark as done").press("Enter")
+    expect(row.get_by_role("button", name="Let it go")).to_be_focused()
+    row.get_by_role("button", name="I finished it").press("Enter")
     expect(row.get_by_role("button", name="undo done")).to_be_focused()
 
 

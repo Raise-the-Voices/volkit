@@ -8,7 +8,7 @@ The Raise the Voices volunteer dashboard: one page, what is next for me.
 | Do this next | the task board's open tasks and user stories from the listed Taiga projects (narrowed by `VOLKIT_TASK_BOARD_TAG` when it is set), and this app's own tasks; the two lists are kept apart | the board's list is empty when `VOLKIT_TASK_BOARD_PROJECT` is unset, or when the listed projects hold nothing open (or nothing with the tag, when one is set) |
 | Cases that need a voice | the cases waiting for a report, from the cases app's attention endpoint, six at a time with Previous and Next; the name as the case publishes it, a disclosed location, the case's own page | `VOLKIT_CASES_URL` unset |
 | Certificate requests waiting | the count of open `CertificateRequest` rows, read for staff (`is_staff`) only, with a link to `/certificates/requests/`; a card of the sidebar under Getting started | zero waiting, or the person is not staff (the card is not in their page) |
-| Upcoming events | this app's own events table: the ones of today and after (an event stays through its own day, by the server's date, UTC), soonest first, five on show and up to twenty behind "Read more"; where it is (an address, or an https link shown as "Join the event"); a new name or time moves the steps' titles and days; the speaker's fundraiser link is shown, never collected. An editor makes an event's five steps (tasks that point at the event) with one press; the fifth, "Write about the speaker", links to Ghost's new-post page and is left out while `VOLKIT_GHOST_URL` is unset; each event in `/api/events/` carries `can_make_steps`, true while a step the event would offer has no row, and the editor's button shows only then; a volunteer finishes them with the task claim and complete | never (with no event to come the card says so) |
+| Upcoming events | this app's own events table: the ones of today and after (an event stays through its own day, by the server's date, UTC), soonest first, five on show and up to twenty behind "Read more"; where it is (an address, or an https link shown as "Join the event"); a new name or time moves the steps' titles and days; the speaker's fundraiser link is shown, never collected. An editor makes an event's five steps (tasks that point at the event) with one press; the fifth, "Write about the speaker", links to Ghost's new-post page and is left out while `VOLKIT_GHOST_URL` is unset (and a step with no link is left out of `/api/tasks/` too, except for whoever holds or finished it); each event in `/api/events/` carries `can_make_steps`, true while a step the event would offer has no row, and the editor's button shows only then; a volunteer finishes them with the task claim and complete | never (with no event to come the card says so) |
 | Your articles | the person's own posts in Ghost (Admin API, matched by the verified sign-in email, never cached): title, state (Draft, Scheduled, Published), time of the last change, a link to Ghost's editor, and for a published post its public address. Drafts first, then scheduled, then published. Nothing is copied; editing happens in Ghost | `VOLKIT_GHOST_URL` or `VOLKIT_GHOST_ADMIN_KEY` unset, Ghost down, the email not verified, or no posts (the whole card leaves the page) |
 | Posts you can share | this app's own posts: who they are from, the facts they hold, where they point, and the page each one has of its own | never (the card is empty when there is no post to share) |
 
@@ -90,7 +90,7 @@ LinkedTrust sign-in cannot be published; the link is pasted.
 | `/api/me/layouts/<dashboard>/` | GET, PUT, DELETE the person's arrangement |
 | `/api/me/onboarding/` | GET, POST the person's own onboarding: the list, their ticks, the certificate's state |
 | `/api/articles/team/`, `/api/articles/mine/` | The Ghost cards' data, for anyone signed in. `mine` rows are `title`, `status`, `label`, `updated_at`, `edit_url`, and `url` on a published post |
-| `/api/tasks/` | GET the tasks on offer (each carries `points`, what finishing it is worth); POST a new one (an editor only; `points` 1 to 100, 1 by default) |
+| `/api/tasks/` | GET the tasks on offer (each carries `points`, what finishing it is worth, `good_first`, the editor's mark that it is a place to begin (a reader who has finished nothing gets those first), `claim_limited`, false for an event's step, `open_to_all`, true for a task with as many places as a task can have (its count of places is not shown), and `step_link`, `{url, label}` for an event's step that has a link to give and `null` otherwise); the answer also carries `claim_limit` (`per_day`, 0 for none; `can_claim`; `reason`, the sentence a refused claim gives, empty while another task can be taken); POST a new one (an editor only; `points` 1 to 100, 1 by default) |
 | `/api/board-claims/` | POST `{id}` takes a board row (`board:<project>:<task\|story>:<number>`); 409 names the holder |
 | `/api/board-claims/<id>/done/` | POST: "I finished it"; 200 only when the board shows the item closed, 409 while it is open, 503 when the board cannot be read |
 | `/api/board-claims/<id>/` | DELETE lets go of an unfinished claim |
@@ -98,7 +98,7 @@ LinkedTrust sign-in cannot be published; the link is pasted.
 | `/api/tasks/<id>/` | GET, PUT, DELETE one task (an editor writes; `points` is set here too). DELETE archives a task that has a claim (`200 {"archived": true}`) and deletes one nobody took (204); an archived task is read only by those who hold a claim on it |
 | `/api/tasks/<id>/claim/` | POST that this person took the task on (409 when every place is taken); DELETE that they let it go (409 once their claim is done) |
 | `/api/certificates/requests/<id>/reject/` | POST: staff turn an open request down, with a required reason |
-| `/api/me/certificates/` | GET the person's certificates: the onboarding one, then one row for each offered certificate (`in_progress`, `ready`, `requested`, `issued`). A certificate with levels adds `level` (the highest unlocked), `level_label`, `next_level`, `history` and `levels` to its row, and its `progress` and `target` are points counted toward `next_level`, the first level above the highest one held (never one below it). The card's badge beside the name is the highest level the team has issued, and nothing before. `levels` is always three entries in order, `{level, level_label, points, state}` with `state` `locked`, `ready`, `requested` or `issued` (an issued one adds `issued_at` and `link`); the row's `state` is `ready` if any level is ready (its `note` names every level that can be asked for), else `requested`, else `issued`, else `in_progress`. An issued level never goes away; an open ask follows the points The answer has one more top-level key, `linkedtrust` (bool): whether issuing here also publishes a claim on LinkedTrust |
+| `/api/me/certificates/` | GET the person's certificates: the onboarding one, then one row for each offered certificate (`in_progress`, `ready`, `requested`, `issued`). A certificate with levels adds `level` (the highest unlocked), `level_label`, `next_level`, `history` and `levels` to its row, and its `progress` and `target` are points counted toward `next_level`, the first level above the highest one held (never one below it). The card's badge beside the name is the highest level the team has issued, and nothing before. `levels` is always three entries in order, `{level, level_label, points, state}` with `state` `locked`, `ready`, `requested` or `issued` (an issued one adds `issued_at` and `link`); the row's `state` is `ready` if any level is ready (its `note` names every level that can be asked for), else `requested`, else `issued`, else `in_progress`. An issued level never goes away; an open ask follows the points, and a level that is `locked` again with its ask still open adds `asked: true`, so the card can say the ask is kept. The answer has one more top-level key, `linkedtrust` (bool): whether issuing here also publishes a claim on LinkedTrust |
 | `/api/me/certificates/<slug>/request/` | POST that the person asks for a certificate, no body; 409 below the number of tasks it takes or if they asked before. With levels each level is asked on its own: an optional body `{"level": "silver"\|"gold"\|"platinum"}` (400 for anything else; 409 if the points do not reach it or it was asked for). With no body the server picks the highest level the points reach: 409 below Silver or if that level was asked for |
 | `/api/certificates/requests/<id>/issue/` | POST the link to the certificate (http or https): the staff issue a request (staff only; 409 once issued). `link` is optional when LinkedTrust is set up: with none, one public claim is published there and its page is the link (502 and nothing issued when that fails). The answer adds `linkedtrust` (bool). A given link publishes nothing |
 | `/api/tasks/<id>/complete/` | POST that the holder marked their own claim as done (the task's points are credited to that claim); DELETE that they take it back (that holder only; the claim stays) |
@@ -188,7 +188,8 @@ their own, finishes it and takes the finish back for themselves, and everybody s
 task stays on the list. The capacity cannot be set below the number of people who already hold the
 task. A task has **points** (1 to 100, 1 by default), set by the editor beside the capacity. Each person who
 finishes it is credited its points at that moment; a later change of the task's points does not change
-what was credited, and taking the finish back removes it. The nav bar shows a person's total.
+what was credited, and taking the finish back removes it. The nav bar shows a person's total, and reads it again
+when a task is finished or a finish taken back on the page.
 A task that is done stays done: with one place everyone sees it is done and who did it, and
 it cannot be let go.
 
@@ -199,11 +200,12 @@ and draws nothing, but asks for one the next time it is saved. Claiming, finishi
 letting go do not need a date. A task past its day is only labelled: it shows "Due 14 Jan 2027"
 and "Overdue", and stays on the list, open and claimable, in the same order. Overdue means past
 its day and not finished by the reader (with one place, not finished by anyone); the server works
-it out. The holder can take back a done they marked by mistake. Open tasks come first, done ones after. The newest
+it out. The holder can take back a done they marked by mistake. Open tasks come first, done ones after, and among the open ones the tasks the reader holds and has not finished are first. The newest
 task is first, unless the editor has given an order.
 
 The list shows one task to begin with, so a long list does not stretch the page down.
-"Read more (N more)" opens the rest and "Show fewer" closes it again.
+"Read more (N more)" opens the rest and "Show fewer" closes it again. A task the reader holds
+and has not finished is always on show, never behind the button, in both lists.
 
 The card brings its own section (`"section": "dashboard/next.html"` in the dashboard file),
 so it can have a heading of its own and the editor's button in the same row.
@@ -279,8 +281,10 @@ is not offered is not on the board, and with no ask at all the card stays and sa
 A card of the grid, in the top row beside "Do this next": the cases that are waiting for
 a report, and what a volunteer can do about each one. It shows the name, the status and
 where the case is, how long ago it was last reported on, and the one thing a volunteer can
-do: "Search for news". The name goes to the case's own page in the cases app; "Search for
-news" goes to the volunteer guide, whose address this app's own backend holds.
+do: "Search for news". The name goes to the case's own page in the cases app, and so does
+"Search for news", in a new tab: that page is where a report is added. Under the list one
+link, "How to search and report", goes to the volunteer guide, whose address this app's own
+backend holds; with no guide it is left out.
 
 The rows come from the cases app, which keeps the records and decides what may be shown:
 the name at the level the case publishes it (a case whose level is blank publishes the
@@ -295,7 +299,7 @@ under it, right under the last row; the pager moves a little when pages differ i
 memory only, so a reload starts at the first page. With six cases or fewer there is no pager.
 
 With more than six cases a search box stands above the list. It searches the loaded cases in the
-browser, by name, status and place; it sends no request and keeps the term nowhere.
+browser, by name, status, place and the place's country; it sends no request and keeps the term nowhere.
 
 The staleness steps — 30 days without a report is stale, 90 is urgent — are the cases
 app's own, so the card and the app that holds the case say the same thing about it.
