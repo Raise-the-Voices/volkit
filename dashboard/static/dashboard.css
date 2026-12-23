@@ -1154,6 +1154,9 @@ a.act-title:hover { text-decoration: underline; }
 .act-problem { margin: 0; font: var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
 .app-down { display: none; }
 [hidden] + .app-down, :not(:defined) + .app-down { display: block; }
+/* The script may still be on its way: the line holds its room, so the card does not
+   grow when the component lands, and says it cannot be loaded only after a while. */
+:not(:defined) + .app-down { visibility: hidden; animation: dash-unmask 0s linear var(--theme-wait-app) forwards; }
 /* Signed out of the cases app: the line to sign in stands for the component. */
 .cases-signed-out rtv-my-cases { display: none; }
 .team-note { margin: var(--theme-space-8) 0 0; font: var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }

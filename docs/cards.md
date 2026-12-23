@@ -611,7 +611,11 @@ The dashboard page is held behind a placeholder until its cards have answered, t
 together. The grid element says `data-state="pending"` from the page's first byte (`dashboard.html`) and
 `ready` when the cards come in (`grid/element.js`, `arrive()`, `unveil()`) or when the grid could not load.
 `grid/settle.js` says when: three calm frames in a row (no `aria-busy`, no undefined element) and the
-fonts ready, or `SETTLE_MAX` (3.5 s), whichever is first. `grid/entrance.js` then brings the cards in, top
+fonts ready, or `SETTLE_MAX` (3.5 s), whichever is first. An undefined element of another app (it carries
+`data-app`, or its card is marked `data-outside`) is waited for only `OUTSIDE_MAX` (0.25 s): a component file
+that is missing or slow does not hold everybody's page. Its card is there with its name, and the line that
+says it cannot be loaded holds its room, unseen, until `--theme-wait-app` (3 s) has passed; a component that
+comes late takes that room. `grid/entrance.js` then brings the cards in, top
 to bottom and left to right, `--theme-stagger` apart; a card below the fold comes in when it is scrolled to.
 
 The hold is CSS only (`dashboard.css`, "The page coming in"), and only for a page with scripting: the

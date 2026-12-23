@@ -289,6 +289,7 @@ when they arrive.
 | `--theme-stagger` | 70ms | the wait between one card and the next |
 | `--theme-enter-distance` | 14px | how far under its place a card starts |
 | `--theme-boot-limit` | 6s | the longest the page stays behind its placeholder |
+| `--theme-wait-app` | 3s | another app's script may be on its way before its card says it did not come |
 | `--theme-ease` | `cubic-bezier(0.2, 0, 0,  1)` | how a change moves |
 
 ## The mock's own shapes
