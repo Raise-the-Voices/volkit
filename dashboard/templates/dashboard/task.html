@@ -1,5 +1,5 @@
 {% extends "dashboard/base.html" %}
-{% load static %}
+{% load static dashboard_tags %}
 {% comment %}
 The task's own page: what the volunteer is to do, and what they can do with it.
 
@@ -20,7 +20,7 @@ copies their text, so the words are written once, here.
   <span class="eyebrow">Task{% if archived %} · Archived{% endif %}</span>
   <h1 class="task-title">{{ task.title }}</h1>
 
-  <p class="task-desc">{{ task.description }}</p>
+  <p class="task-desc">{{ task.description|linked }}</p>
   {# An event's step: the link the events card gives it, where the work is done. #}
   {% if step_link %}
   <p class="amp-source"><a class="amp-source-link" href="{{ step_link.url }}" target="_blank" rel="noopener noreferrer">{{ step_link.label }}</a></p>

@@ -156,6 +156,37 @@
     };
   }
 
+  // A web address in a run of text, and what ends a sentence and not an address.
+  // The same two rules as the task's page (`linked` in dashboard_tags.py).
+  var ADDRESS = /https?:\/\/[^\s<>"']+/gi;
+  var AFTER = /[.,;:!?)\]}]+$/;
+
+  // Put text in a node with its web addresses made links, and nothing else made
+  // of it: the words go in as text, and only an http or https address becomes a
+  // link, in a tab of its own. Text with no address is set as it always was.
+  function linked(node, text) {
+    text = String(text);
+    var last = 0;
+    var found;
+    var any = false;
+    ADDRESS.lastIndex = 0;
+    while ((found = ADDRESS.exec(text))) {
+      var address = found[0].replace(AFTER, '');
+      if (!/^https?:\/\/[^/]/i.test(address)) continue;
+      any = true;
+      if (found.index > last) node.appendChild(document.createTextNode(text.slice(last, found.index)));
+      var a = document.createElement('a');
+      a.href = address;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      a.textContent = address;
+      node.appendChild(a);
+      last = found.index + address.length;
+    }
+    if (!any) { node.textContent = text; return; }
+    if (last < text.length) node.appendChild(document.createTextNode(text.slice(last)));
+  }
+
   customElements.define('volkit-do-this-next', class extends HTMLElement {
     connectedCallback() {
       var host = this;
@@ -443,7 +474,7 @@
       if (task.description) {
         var why = document.createElement('div');
         why.className = 'next-task-why';
-        why.textContent = task.description;
+        linked(why, task.description);
         li.appendChild(why);
       }
 

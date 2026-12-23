@@ -1,7 +1,38 @@
+import re
+
 from django import template
-from django.utils.html import format_html, format_html_join
+from django.utils.html import conditional_escape, format_html, format_html_join
+from django.utils.safestring import mark_safe
 
 register = template.Library()
+
+# A web address in a run of text: http or https, up to the next space, bracket or quote.
+ADDRESS = re.compile(r"""https?://[^\s<>"']+""", re.I)
+# What ends a sentence and not an address: "see https://example.org/page." links the page.
+AFTER = ".,;:!?)]}"
+
+
+@register.filter
+def linked(text):
+    """Text with its web addresses made links, and nothing else made of it.
+
+    The words stay text: every piece is escaped, so a tag written in them is shown and
+    not run. Only an http or https address becomes a link; it opens in a tab of its own.
+    The link's words are the address as it was written."""
+    text = "" if text is None else str(text)
+    pieces = []
+    last = 0
+    for found in ADDRESS.finditer(text):
+        address = found.group(0).rstrip(AFTER)
+        if not re.match(r"https?://[^/]", address, re.I):
+            continue
+        end = found.start() + len(address)
+        pieces.append(conditional_escape(text[last:found.start()]))
+        pieces.append(format_html(
+            '<a href="{0}" target="_blank" rel="noopener noreferrer">{0}</a>', address))
+        last = end
+    pieces.append(conditional_escape(text[last:]))
+    return mark_safe("".join(pieces))
 
 
 @register.simple_tag(takes_context=True)

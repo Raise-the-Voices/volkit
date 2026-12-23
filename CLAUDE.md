@@ -425,7 +425,10 @@ writes too, and a test holds the page's words to `next.js`.
 
 The description keeps its lines, as it does in the list (one rule in `dashboard.css` for both):
 a line break and a blank line are shown as written. It is text and stays text: no markup is
-made of it, and an address in it is not a link.
+made of it. The one thing made of it is a link out of an `http` or `https` address written in
+it (the owner's call), in a tab of its own, with the address as its words: the `linked` filter
+on the page and `linked()` in `next.js`, the same two rules. Every other word is escaped or set
+as text, so a tag in a description is shown, never run.
 
 The page has a "Back to the dashboard" link at the top, the same link as the **Add people**
 page's (`.people-back`), on every state of the task: taken, done, archived, over.

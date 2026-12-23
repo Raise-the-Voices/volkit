@@ -27,14 +27,36 @@ def test_the_page_writes_the_description_with_its_line_breaks(client, person):
 
 
 @pytest.mark.django_db
-def test_the_description_stays_text(client, person):
-    """No markup is made of it: a tag is escaped, and an address is not a link."""
+def test_the_description_stays_text_and_its_addresses_are_links(client, person):
+    """No markup is made of the words: a tag is escaped. Only a web address is a link."""
     task = Task.objects.create(title="t", description=WORDS)
     client.force_login(person)
     html = client.get(f"/tasks/{task.id}/").content.decode()
     written = re.search(r'<p class="task-desc">(.*?)</p>', html, re.S).group(1)
     assert "&lt;b&gt;now&lt;/b&gt;" in written
-    assert "<a" not in written and "<br" not in written
+    assert "<br" not in written
+    assert written.count("<a ") == 1
+    assert ('<a href="https://example.org/brief" target="_blank" rel="noopener noreferrer">'
+            "https://example.org/brief</a>") in written
+
+
+def test_only_a_web_address_becomes_a_link():
+    from dashboard.templatetags.dashboard_tags import linked
+
+    assert linked("no address here") == "no address here"
+    assert linked(None) == ""
+    # The full stop ends the sentence, not the address.
+    assert linked("See https://example.org/a.") == (
+        'See <a href="https://example.org/a" target="_blank" rel="noopener noreferrer">'
+        "https://example.org/a</a>.")
+    # Nothing but http and https, and nothing that is not an address.
+    for words in ("javascript:alert(1)", "mailto:a@example.org", "ftp://example.org/x", "https://", "http:///x"):
+        assert "<a" not in linked(words), words
+    # What is written around and inside an address cannot leave the link.
+    made = linked('<script>x</script> https://example.org/?q=1&r=2"onmouseover="x')
+    assert "<script>" not in made and "&lt;script&gt;" in made
+    assert 'href="https://example.org/?q=1&amp;r=2"' in made
+    assert "&quot;onmouseover=&quot;x" in made and made.count("<a ") == 1
 
 
 def test_the_page_and_the_list_keep_the_lines_by_one_rule():

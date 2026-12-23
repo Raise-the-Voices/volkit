@@ -300,6 +300,9 @@ volkit-do-this-next { display: grid; gap: var(--theme-space-8); }
    in the list, and on the task's own page, by the one rule. */
 .next-task-why { color: var(--theme-ink-2); }
 .next-task-why, .task-desc { white-space: pre-line; }
+/* An address written in a description is a link: the accent's, and it breaks where it must. */
+.next-task-why a, .task-desc a { color: var(--theme-accent-deep); overflow-wrap: anywhere; }
+.next-task-why a:focus-visible, .task-desc a:focus-visible { outline: var(--theme-focus-ring) solid var(--theme-accent); outline-offset: var(--theme-space-2); }
 .next-meta { display: flex; gap: var(--theme-space-10); flex-wrap: wrap; }
 /* A chip: a long one wraps inside the card instead of running past its edge.
    The ground says what kind of fact it is: a team, a length of time, or what

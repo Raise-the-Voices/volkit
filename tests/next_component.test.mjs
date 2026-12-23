@@ -667,6 +667,21 @@ test('a task from the board shows what the board says it is', async () => {
   assert.equal(why.textContent, 'Ask the team what is needed.');
 });
 
+test('an address in a description is a link in a tab of its own, and the words stay text', async () => {
+  const words = 'Read <b>this</b>: https://example.org/brief. Then javascript:alert(1)';
+  const { host } = await mount({
+    answer: anAnswer([], { board_tasks: [aBoardTask({ description: words })] }),
+  });
+  const why = host.querySelector('.next-task-why');
+  const links = why.querySelectorAll('a');
+  assert.equal(links.length, 1);
+  assert.equal(links[0].href, 'https://example.org/brief');
+  assert.equal(links[0].textContent, 'https://example.org/brief');
+  assert.equal(links[0].target, '_blank');
+  assert.equal(links[0].rel, 'noopener noreferrer');
+  assert.equal(why.querySelector('b'), null, 'markup was made of the words');
+});
+
 test('a task from the board with nothing written about it says nothing', async () => {
   const { host } = await mount({
     answer: anAnswer([], { board_tasks: [aBoardTask({ description: '' })] }),
