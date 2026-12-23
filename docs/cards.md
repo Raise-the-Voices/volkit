@@ -642,10 +642,14 @@ a narrow screen the controls wrap to a row of their own, still at the right. The
 marks the place for them with `data-grid-tools`, and the grid puts its row of controls
 there when it finds one; without a place they stay at the top of the grid.
 
-Getting started folds away on a narrow screen (`volkit.js` and `volkit.css`: the
-`gs-toggle` button and `gs-open`): there the card stands above everything else, and an
-open list pushes the rest of the page down. On a wide screen the list stays open and the
-button is not there.
+Getting started (`volkit.js` and `volkit.css`) is a list to read on the dashboard
+(`data-mode="reference"`): each step carries a mark, a tick when it is done and an open ring
+when it is not, with "Done:" or "To do:" for a screen reader; the mark is not a control. On a
+narrow screen the list folds away (the `gs-toggle` button and `gs-open`): there the card stands
+above everything else, and an open list pushes the rest of the page down. On a wide screen the
+list stays open and the button is not there, until every step is done: then the list starts
+folded at every width, and the button ("Show"/"Hide", `aria-expanded`) is there at every width.
+The checklist on `/onboarding/` never folds by itself.
 
 ## The guided tour
 

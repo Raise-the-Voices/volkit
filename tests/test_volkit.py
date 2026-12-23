@@ -69,13 +69,22 @@ def test_the_component_brings_its_stylesheet():
 
 def test_the_checklist_folds_away_on_a_narrow_screen():
     """There the card stands above everything else, and an open list pushes the
-    rest of the page down. A button opens it there, and only there."""
+    rest of the page down. A button opens it there."""
     css = VOLKIT_CSS.read_text()
     assert "@media (max-width: 760px)" in css, "the checklist never folds away"
     assert ".gs-toggle { display: none" in css, "the button is on every screen"
     assert "volkit-getting-started:not(.gs-open) > *" in css
     js = VOLKIT_JS.read_text()
     assert "host.classList.toggle('gs-open')" in js, "the button opens nothing"
+
+
+def test_a_finished_list_folds_at_every_width():
+    """The rules are outside the phone's query, and after the one that hides the button."""
+    css = VOLKIT_CSS.read_text()
+    phone = css.index("volkit-getting-started:not(.gs-open) > *")
+    always = css.index("\n.gs-toggle-always { display: inline-block; }")
+    assert always > phone > css.index(".gs-toggle { display: none")
+    assert "\nvolkit-getting-started.gs-finished:not(.gs-open) { display: none; }" in css
 
 
 def test_the_tree_is_a_mark_and_not_a_second_list():

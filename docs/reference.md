@@ -603,7 +603,8 @@ them with `data-grid-tools`, and the grid puts its row of controls there.
 Getting started folds away on a narrow screen. There the card stands above everything
 else, and an open list pushes the rest of the page down, so the card's heading carries a
 "Show" button that opens it. On a wide screen the list is beside the other cards, stays
-open, and the button is not there.
+open, and the button is not there. Once every step is done the list is folded at every
+width, with the button at every width.
 
 `sidebar`: the card sits in the page's own column, beside the grid, and stays in view while
 the page scrolls. It has no `w`: the page gives it its width. A card of the grid cannot do
