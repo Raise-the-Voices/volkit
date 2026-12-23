@@ -507,9 +507,11 @@
       }
       if (task.status) chips.push(chip(task.status));
       // A row made from the person's own claim knows nothing of the board's assignee.
+      // A row somebody has taken here is not nobody's: "Nobody yet" beside
+      // "Claimed by you" would say two things, so only a real name is shown.
       if (task.assignee && task.assignee.name) {
         chips.push(chip('With ' + task.assignee.name));
-      } else if (!task.not_listed) {
+      } else if (!task.not_listed && !task.claim) {
         chips.push(chip('Nobody yet'));
       }
       (task.tags || []).forEach(function (tag) { chips.push(chip(tag)); });

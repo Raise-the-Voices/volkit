@@ -584,6 +584,46 @@ test('a task nobody has yet says so', async () => {
   assert.ok(chips.includes('Nobody yet'), 'the row does not say that nobody has it');
 });
 
+test('a board row the reader has claimed here does not say nobody has it', async () => {
+  const { host } = await mount({
+    answer: anAnswer([], { board_tasks: [aBoardTask({
+      claim: { id: 3, holder: 'Maya', mine: true, done: false }, points: 1 })] }),
+  });
+  const chips = host.querySelectorAll('.next-chip').map((c) => c.textContent);
+  assert.equal(chips.includes('Nobody yet'), false, 'the row says nobody beside "Claimed by you"');
+  assert.ok(buttonNamed(host, 'Claimed by you'));
+});
+
+test('a board row somebody else claimed here does not say nobody has it', async () => {
+  const { host } = await mount({
+    answer: anAnswer([], { board_tasks: [aBoardTask({
+      claim: { id: null, holder: 'Omar', mine: false, done: false }, points: 1 })] }),
+  });
+  const chips = host.querySelectorAll('.next-chip').map((c) => c.textContent);
+  assert.equal(chips.includes('Nobody yet'), false);
+});
+
+test('a claimed board row still names the person the board gives it to', async () => {
+  const { host } = await mount({
+    answer: anAnswer([], { board_tasks: [aBoardTask({
+      assignee: { name: 'Maya', initials: 'M' },
+      claim: { id: 3, holder: 'Maya', mine: true, done: false }, points: 1 })] }),
+  });
+  const chips = host.querySelectorAll('.next-chip').map((c) => c.textContent);
+  assert.ok(chips.includes('With Maya'));
+});
+
+test('claiming a board row takes "Nobody yet" off it', async () => {
+  const { host } = await mount({
+    answer: anAnswer([], { board_tasks: [aBoardTask({ claim: null, points: 1 })] }),
+    respond: () => Promise.resolve({ status: 201, data: { id: 9, holder: 'Maya', done: false } }),
+  });
+  assert.ok(host.querySelectorAll('.next-chip').map((c) => c.textContent).includes('Nobody yet'));
+  buttonNamed(host, 'Claim this task').click();
+  await settle();
+  assert.equal(host.querySelectorAll('.next-chip').map((c) => c.textContent).includes('Nobody yet'), false);
+});
+
 test('a task from the board opens on the board', async () => {
   const { host } = await mount({
     answer: anAnswer([], { board_tasks: [aBoardTask()], board_url: 'https://tasks.example' }),
