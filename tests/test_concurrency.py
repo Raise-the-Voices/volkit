@@ -15,7 +15,8 @@ from django.test import Client, override_settings
 from django.utils import timezone
 
 from conftest import EMBED
-from dashboard.models import BoardClaim, Event, Task, TaskClaim
+from dashboard.models import BoardClaim, Event, OnboardingState, Task, TaskClaim
+from dashboard.onboarding import onboarding_list
 
 pytestmark = [
     pytest.mark.skipif(connection.vendor != "postgresql", reason="needs row locks"),
@@ -110,3 +111,13 @@ def test_letting_go_of_a_board_item_never_erases_a_finish_of_the_same_moment():
     got = while_writing(claim, {"done_at": timezone.now(), "points": 1},
                         person, "delete", f"/api/board-claims/{claim.pk}/")
     assert got == 409 and BoardClaim.objects.get(pk=claim.pk).points == 1
+
+
+def test_a_step_ticked_at_the_same_moment_as_another_is_not_lost():
+    person = people(1)[0]
+    first, second = [s["id"] for s in onboarding_list()[0]][:2]
+    state = OnboardingState.objects.create(user=person)
+    got = while_writing(state, {"done": [first], "ticked_at": {first: "2026-01-01T00:00:00+00:00"}},
+                        person, "post", "/api/me/onboarding/", {"step": second, "done": True})
+    state.refresh_from_db()
+    assert got == 200 and state.done == [first, second] and set(state.ticked_at) == {first, second}

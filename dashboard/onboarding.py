@@ -9,6 +9,7 @@ import json
 import logging
 from pathlib import Path
 
+from django.db import transaction
 from django.urls import path
 from django.utils import timezone
 from rest_framework.permissions import IsAuthenticated
@@ -100,25 +101,29 @@ class OnboardingView(APIView):
         steps, _ = onboarding_list()
         if step not in {s["id"] for s in steps}:
             return Response({"detail": "unknown step"}, status=400)
-        state, _ = OnboardingState.objects.get_or_create(user=request.user)
-        ticked = [s for s in state.done if isinstance(s, str) and s != step] if isinstance(state.done, list) else []
-        if done:
-            ticked.append(step)
-        state.done = ticked
-        # A step keeps the time it was first ticked; unticking forgets it.
-        times = dict(state.ticked_at) if isinstance(state.ticked_at, dict) else {}
-        if done:
-            times.setdefault(step, timezone.now().isoformat())
-        else:
-            times.pop(step, None)
-        state.ticked_at = times
-        # The moment the list is finished is written down once and kept. A later
-        # tick or untick does not move it, and an untick does not take it away:
-        # the person did finish, and that happened when it happened.
-        finished = bool(steps) and {s["id"] for s in steps} == set(ticked)
-        if finished and state.completed_at is None:
-            state.completed_at = timezone.now()
-        state.save(update_fields=["done", "ticked_at", "completed_at", "updated_at"])
+        OnboardingState.objects.get_or_create(user=request.user)
+        with transaction.atomic():
+            # The row is read and written whole, so it is locked first: two ticks at
+            # the same moment are taken one after the other, and neither is lost.
+            state = OnboardingState.objects.select_for_update().get(user=request.user)
+            ticked = [s for s in state.done if isinstance(s, str) and s != step] if isinstance(state.done, list) else []
+            if done:
+                ticked.append(step)
+            state.done = ticked
+            # A step keeps the time it was first ticked; unticking forgets it.
+            times = dict(state.ticked_at) if isinstance(state.ticked_at, dict) else {}
+            if done:
+                times.setdefault(step, timezone.now().isoformat())
+            else:
+                times.pop(step, None)
+            state.ticked_at = times
+            # The moment the list is finished is written down once and kept. A later
+            # tick or untick does not move it, and an untick does not take it away:
+            # the person did finish, and that happened when it happened.
+            finished = bool(steps) and {s["id"] for s in steps} == set(ticked)
+            if finished and state.completed_at is None:
+                state.completed_at = timezone.now()
+            state.save(update_fields=["done", "ticked_at", "completed_at", "updated_at"])
         return Response(onboarding(request.user))
 
 
