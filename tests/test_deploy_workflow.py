@@ -4,6 +4,7 @@ A fork's pull request runs CI too, and its branch may be called main. Read as te
 PyYAML is not a dependency of this project.
 """
 
+import re
 from pathlib import Path
 
 WORKFLOWS = Path(__file__).resolve().parent.parent / ".github" / "workflows"
@@ -33,3 +34,10 @@ def test_an_advisory_never_holds_back_a_deploy():
     assert "workflows: [CI]" in DEPLOY.read_text()
     assert "pip-audit" not in (WORKFLOWS / "ci.yml").read_text()
     assert "\nname: Audit\n" in (WORKFLOWS / "audit.yml").read_text()
+
+
+def test_every_action_is_pinned_to_a_commit():
+    """A tag can be moved to other code, and the deploy's action is given the server's key."""
+    for path in WORKFLOWS.glob("*.yml"):
+        for used in re.findall(r"uses: (.+)", path.read_text()):
+            assert re.fullmatch(r"[\w./-]+@[0-9a-f]{40}  # v\d+\.\d+\.\d+", used), f"{path.name}: {used}"

@@ -64,7 +64,7 @@ jobs:
           echo "deploying $ref"
 
       - name: Run the update script on the server
-        uses: appleboy/ssh-action@v1.2.0
+        uses: appleboy/ssh-action@7eaf76671a0d7eec5d98ee897acda4f968735a17  # v1.2.0
         with:
           host: ${{ secrets.RTV_SSH_HOST }}
           port: ${{ secrets.RTV_SSH_PORT }}
