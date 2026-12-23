@@ -214,6 +214,8 @@ test('the section shows the cases it is given', async () => {
   assert.equal(host.query('.cases-why').textContent, 'Detained \u00b7 Port Sudan');
   assert.equal(host.query('.cases-stale').textContent, '94 days since last report');
   assert.equal(host.query('.cases-name').href, 'https://cases.example/persons/12/');
+  assert.equal(host.query('.cases-name').target, '_blank');
+  assert.equal(host.query('.cases-name').rel, 'noopener noreferrer');
 });
 
 test('the card stays and says so when there is nothing to show', async () => {

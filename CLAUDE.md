@@ -227,6 +227,10 @@ during it.
   change is that card's `template` becoming `app` and `tag`. Slots sit in the order a person
   reads them, and that order is a coordinator's call.
 - The link a card points at is the one the system that owns the record uses. Keep its shape.
+- A card's link to another site opens in a tab of its own (`target="_blank"`, `rel="noopener noreferrer"`),
+  so the dashboard stays where the person left it; a link to a page of this app stays in the tab. The nav
+  bar and the footer are the way between the apps and stay in the tab. Another app's component keeps its own
+  links. Where an address may be either, the file's `away()` decides by the origin.
 - A card that cannot be shown keeps its place and says it is not set up, and the reason is
   logged; only a nameless entry or a part inside a section is left out. Never show it broken.
   Another app's card carries a line that shows if the component hides itself or never loads.
@@ -597,7 +601,7 @@ copies nothing and decides nothing about what may be seen.
 
 Each row says the name, the status and where the case is, how long ago it was last
 reported on, and the one thing a volunteer can do: "Search for news". The name goes
-to the case's own page in the cases app, and so does "Search for news", in a new tab:
+to the case's own page in the cases app, in a new tab, and so does "Search for news":
 that page is where what a volunteer finds is written down. A case with no page has no
 action. How to do it is taught on the volunteer guide, whose address this app's own
 backend holds, and the card links to it once, under the list ("How to search and

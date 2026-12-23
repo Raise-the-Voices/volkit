@@ -370,7 +370,12 @@
       name.className = 'cases-name';
       name.setAttribute('dir', 'auto');
       name.textContent = one.display_name || 'Unnamed case';
-      if (isWebLink(one.href)) name.href = one.href;
+      if (isWebLink(one.href)) {
+        // The cases app is another place: its page opens in a tab of its own.
+        name.href = one.href;
+        name.target = '_blank';
+        name.rel = 'noopener noreferrer';
+      }
       li.appendChild(name);
 
       var why = document.createElement('span');

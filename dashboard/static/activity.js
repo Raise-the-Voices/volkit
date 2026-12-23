@@ -149,6 +149,18 @@
     return buckets;
   }
 
+  // A link to another site opens in a tab of its own, so the dashboard stays
+  // where the person left it; a link to a page of this site stays in the tab.
+  function away(a) {
+    try {
+      if (new URL(a.href, location.href).origin !== location.origin) {
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+      }
+    } catch (e) { /* an address that cannot be read is left as it is */ }
+    return a;
+  }
+
   // The words of an entry: what it is, and the detail that goes with it.
   function words(entry) {
     var text = document.createElement('span');
@@ -157,6 +169,7 @@
       var link = document.createElement('a');
       link.className = 'act-title';
       link.href = entry.url;
+      away(link);
       link.textContent = entry.title;
       text.appendChild(link);
     } else {

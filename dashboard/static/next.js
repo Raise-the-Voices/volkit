@@ -596,7 +596,10 @@
         var open = document.createElement('a');
         open.className = 'next-alt next-board-link';
         open.href = where;
-        open.rel = 'noopener';
+        // The board is another place: it opens in a tab of its own, and the
+        // dashboard stays where the person left it.
+        open.target = '_blank';
+        open.rel = 'noopener noreferrer';
         open.textContent = 'Open it on the task board';
         row.appendChild(open);
       }
@@ -682,7 +685,8 @@
           var other = document.createElement('a');
           other.className = 'next-alt next-other';
           other.href = this.board;
-          other.rel = 'noopener';
+          other.target = '_blank';
+          other.rel = 'noopener noreferrer';
           other.textContent = 'or pick another from the board';
           row.appendChild(other);
         }
