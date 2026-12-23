@@ -47,6 +47,7 @@ another system owns is shown there and linked to by URL.
 | `dashboard/templates/dashboard/` | `base.html`, `landing.html`, `login.html`, `dashboard.html`, `next.html`, `cases.html`, `amplify.html`, `amplify_post.html`, `activity.html`, `activity_all.html`, `_pager.html` (the staff lists' pages), `cards/` |
 | `dashboard/templates/dashboard/_footer.html` | The page's footer: what the page is, and the places it goes to |
 | `dashboard/templates/403.html` | The page a refused person gets (`PermissionDenied`): the nav, the footer, one sentence that the page is for the team's editors, and "Back to the dashboard". Nothing of what the page holds. A staff page refuses by raising `PermissionDenied`; an `/api/` endpoint keeps its JSON |
+| `dashboard/errors.py`, `dashboard/templates/404.html`, `dashboard/templates/500.html` | A page that is not there and a page that failed: the site's own page for a person, Django's short answer for an address under `/api/`. `500.html` stands on its own: no context, no database, no static manifest |
 | `dashboards/home.json` | The cards of the home dashboard, in default order |
 | `dashboards/activity.json` | The cards of the "What happened" page (`/d/activity/`) |
 | `ghost/` | Ghost Content API (team posts) and Admin API (the person's own drafts); `/api/articles/team/`, `/api/articles/mine/` |

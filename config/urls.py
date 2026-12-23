@@ -37,3 +37,6 @@ urlpatterns = [
     path("tasks/<int:pk>/", views.task_page, name="task-page"),
     path("people/", views.people_page, name="people"),
 ]
+
+handler404 = "dashboard.errors.not_found"
+handler500 = "dashboard.errors.server_error"

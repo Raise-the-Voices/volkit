@@ -387,6 +387,10 @@ Each group (Today, Yesterday, This week, Earlier) shows six, and "Read more" ope
 
 ## Why something is missing
 
+An address with nothing at it answers with the site's own page (`404.html`), and a failure with
+one that needs neither the database nor a context (`500.html`); both lead back to the home page.
+An address under `/api/` keeps its JSON, or Django's short answer (`dashboard/errors.py`).
+
 Nothing goes without a word. `GET /api/team/` adds `unverified` (the team is found by email, and
 it is not verified, so it is not looked up) and `add_closed` (an editor, but adding is not set
 up); the card says each. The nav names no team on an unverified email. `/api/articles/mine/`
