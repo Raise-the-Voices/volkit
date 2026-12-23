@@ -179,3 +179,17 @@ def test_the_backups_never_put_the_database_password_in_the_open():
     assert "_url" not in re.search(r"command: (.+)", deploy).group(1)
     assert "no_log: true" in deploy
     assert "database_url" not in (TEMPLATES / "volkit-backup.service.j2").read_text()
+
+
+def test_the_deploy_applies_the_admins_the_settings_name():
+    text = PLAYBOOK.read_text()
+    order = list(tasks_of(text))
+    assert "manage.py sync_admins" in text.split("\n      rescue:\n")[0]
+    assert order.index("Settings") < order.index("Migrate") < order.index("Admins as the settings say")
+
+
+def test_clearing_old_sessions_cannot_fail_a_deploy():
+    tasks = tasks_of(PLAYBOOK.read_text())
+    assert "manage.py clearsessions" in tasks["Old sessions"]
+    assert "ignore_errors: true" in tasks["Old sessions"]
+    assert list(tasks).index("Running") < list(tasks).index("Old sessions")

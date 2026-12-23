@@ -151,6 +151,14 @@
           become_user: "{{ volkit_user }}"
           loop: ["collectstatic --noinput", "seed_places {{ volkit_dir }}/seed.json"]
           changed_when: false
+
+        # After the settings, which name the admins, and the migrations: the accounts that are
+        # here follow the list now, and not at each person's next sign-in.
+        - name: Admins as the settings say
+          command: "{{ volkit_dir }}/venv/bin/python manage.py sync_admins"
+          args: {chdir: "{{ volkit_dir }}/app"}
+          become_user: "{{ volkit_user }}"
+          changed_when: false
       rescue:
         - name: Put the code back
           command: git reset --hard "{{ volkit_code.before }}"
@@ -197,6 +205,15 @@
     # the next one can find nothing left to change, and the app would keep the old code.
     - name: Running
       systemd: {name: volkit, enabled: true, state: restarted, daemon_reload: true}
+
+    # Sessions past their date only take up room, so a failure here is shown and passed over.
+    - name: Old sessions
+      command: "{{ volkit_dir }}/venv/bin/python manage.py clearsessions"
+      args: {chdir: "{{ volkit_dir }}/app"}
+      become_user: "{{ volkit_user }}"
+      changed_when: false
+      ignore_errors: true
+      timeout: 120
 
     # After the app: a timer that cannot start says so, and does not keep the new version down.
     - name: Nightly backup
