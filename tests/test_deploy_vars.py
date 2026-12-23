@@ -122,3 +122,36 @@ def test_a_failed_deploy_puts_the_code_back():
     assert "- name: Migrate\n" in block and "- name: Collect static, seed\n" in block
     assert 'git reset --hard "{{ volkit_code.before }}"' in rescue
     assert "fail:" in tasks_of(text)["Say what failed"], "a failed deploy must not look like a good one"
+
+
+def test_the_service_gives_the_app_only_what_it_needs():
+    unit = (TEMPLATES / "volkit.service.j2").read_text().splitlines()
+    for line in (
+        "Restart=on-failure",
+        "RestartSec=5",
+        "NoNewPrivileges=true",
+        "PrivateTmp=true",
+        "PrivateDevices=true",
+        # The app writes under its own folder in /opt, which "strict" would make read only.
+        "ProtectSystem=full",
+        "ProtectKernelTunables=true",
+        "ProtectKernelModules=true",
+        "ProtectControlGroups=true",
+        "RestrictSUIDSGID=true",
+        "LockPersonality=true",
+        "UMask=0077",
+    ):
+        assert line in unit
+    families = next(line for line in unit if line.startswith("RestrictAddressFamilies="))
+    assert {"AF_UNIX", "AF_INET", "AF_INET6"} <= set(families.split("=", 1)[1].split())
+
+
+def test_an_app_installed_under_home_is_not_hidden_from_itself():
+    unit = (TEMPLATES / "volkit.service.j2").read_text()
+    rule = next(line for line in unit.splitlines() if line.startswith("ProtectHome="))
+    pattern = re.search(r"match\('(.+)'\)", rule).group(1)
+    assert rule.startswith("ProtectHome={{ 'false' if") and rule.endswith("else 'true' }}")
+    for path in ("/home/aya/volkit", "/root/volkit", "/run/user/1/volkit"):
+        assert re.match(pattern, path)
+    for path in ("/opt/volkit", "/srv/home/volkit", "/homes/volkit"):
+        assert not re.match(pattern, path)
