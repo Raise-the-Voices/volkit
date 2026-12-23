@@ -109,7 +109,7 @@
       'site-nav .bn-tool:focus-visible { outline: var(--theme-focus-ring, 2px) solid var(--theme-accent, #6b3fa0); outline-offset: var(--theme-focus-ring, 2px); }',
       // The note of a place, beside its name: how much of it is waiting, or
       // who to ask. It says so quietly, so the name is what the eye goes to.
-      'site-nav .bn-tool-note { color: var(--theme-muted, #6d6459); font-weight: var(--theme-weight-regular, 400); font-size: var(--theme-size-meta, 12px); }',
+      'site-nav .bn-tool-note { color: var(--theme-muted, #564d43); font-weight: var(--theme-weight-regular, 400); font-size: var(--theme-size-meta, 13px); }',
       // The note sits beside the name, so a place says what it is and what it
       // is for on one line, and the row of places stays one line.
       'site-nav .bn-tool-text { display: inline-flex; align-items: baseline; gap: var(--theme-space-8, 8px); line-height: var(--theme-leading-tight, 1.3); }',
@@ -123,16 +123,16 @@
       // The team the person is on, on the same ground as the month they
       // joined. It sits before the month, the way the mock puts it.
       'site-nav .bn-team { order: -2; padding: var(--theme-space-4, 4px) var(--theme-space-12, 12px); border-radius: var(--theme-radius-pill, 999px); background: var(--theme-chip-ground, #f1e8dc); color: var(--theme-ink-2, #4a423a); font: var(--theme-weight-regular, 400) var(--theme-size-nav, 13px)/1 var(--theme-font-body, system-ui, sans-serif); white-space: nowrap; }',
-      'site-nav .bn-me { display: inline-flex; align-items: center; justify-content: center; width: var(--theme-shape-badge, 26px); height: var(--theme-shape-badge, 26px); flex: none; font-family: var(--theme-font-body, system-ui, sans-serif); font-size: var(--theme-size-label, 11.5px); font-weight: var(--theme-weight-bold, 700); color: var(--theme-accent-deep, #5b2d91); background: var(--theme-surface, #ffffff); border: var(--theme-hairline-strong, 1.5px) solid var(--theme-accent, #6b3fa0); border-radius: 50%; padding: 0; cursor: pointer; white-space: nowrap; transition: background-color var(--theme-duration-quick, 150ms) var(--theme-ease, cubic-bezier(0.2, 0, 0, 1)); }',
+      'site-nav .bn-me { display: inline-flex; align-items: center; justify-content: center; width: var(--theme-shape-badge, 26px); height: var(--theme-shape-badge, 26px); flex: none; font-family: var(--theme-font-body, system-ui, sans-serif); font-size: var(--theme-size-label, 12.5px); font-weight: var(--theme-weight-bold, 700); color: var(--theme-accent-deep, #5b2d91); background: var(--theme-surface, #ffffff); border: var(--theme-hairline-strong, 1.5px) solid var(--theme-accent, #6b3fa0); border-radius: 50%; padding: 0; cursor: pointer; white-space: nowrap; transition: background-color var(--theme-duration-quick, 150ms) var(--theme-ease, cubic-bezier(0.2, 0, 0, 1)); }',
       'site-nav .bn-me { position: relative; }',
       'site-nav .bn-me::after { content: ""; position: absolute; inset: calc(var(--theme-space-8, 8px) * -1); }',
       'site-nav .bn-me:hover { background: var(--theme-accent-soft, #efe6f7); }',
       'site-nav .bn-me:focus-visible { outline: var(--theme-focus-ring, 2px) solid var(--theme-accent, #6b3fa0); outline-offset: var(--theme-focus-ring, 2px); }',
       'site-nav .bn-menu { position: absolute; right: 0; top: 100%; z-index: 50; min-width: var(--theme-width-menu-account, 9rem); padding: var(--theme-space-4, 4px) 0; background: var(--theme-surface, #ffffff); border: var(--theme-hairline, 1px) solid var(--theme-border, rgba(31, 26, 22, 0.12)); border-radius: var(--theme-radius, 7px); box-shadow: var(--theme-shadow-menu, 0 6px 20px rgba(31, 26, 22, 0.10)); }',
       'site-nav .bn-menu[hidden] { display: none; }',
-      'site-nav .bn-menu-note { padding: var(--theme-space-8, 8px) var(--theme-space-12, 12px); font: var(--theme-size-meta, 12px)/1.4 var(--theme-font-body, system-ui, sans-serif); color: var(--theme-muted, #6d6459); border-bottom: var(--theme-hairline, 1px) solid var(--theme-border, rgba(31, 26, 22, 0.12)); }',
+      'site-nav .bn-menu-note { padding: var(--theme-space-8, 8px) var(--theme-space-12, 12px); font: var(--theme-size-meta, 13px)/1.4 var(--theme-font-body, system-ui, sans-serif); color: var(--theme-muted, #564d43); border-bottom: var(--theme-hairline, 1px) solid var(--theme-border, rgba(31, 26, 22, 0.12)); }',
       'site-nav .bn-menu button { display: block; width: 100%; text-align: left; font-family: inherit; font-size: inherit; font-weight: inherit; color: var(--theme-ink, #1f1a16); background: none; border: 0; padding: var(--theme-space-8, 8px) var(--theme-space-12, 12px); cursor: pointer; }',
-      'site-nav .bn-menu-head { padding: var(--theme-space-8, 8px) var(--theme-space-12, 12px) var(--theme-space-4, 4px); font: var(--theme-weight-medium, 600) var(--theme-size-meta, 12px)/1.4 var(--theme-font-body, system-ui, sans-serif); color: var(--theme-muted, #6d6459); }',
+      'site-nav .bn-menu-head { padding: var(--theme-space-8, 8px) var(--theme-space-12, 12px) var(--theme-space-4, 4px); font: var(--theme-weight-medium, 600) var(--theme-size-meta, 13px)/1.4 var(--theme-font-body, system-ui, sans-serif); color: var(--theme-muted, #564d43); }',
       'site-nav .bn-menu-link { display: block; padding: var(--theme-space-8, 8px) var(--theme-space-12, 12px); color: var(--theme-ink, #1f1a16); white-space: nowrap; }',
       'site-nav .bn-menu-link:hover { background: var(--theme-neutral-soft, #f2ede4); color: var(--theme-ink, #1f1a16); }',
       'site-nav .bn-menu-link:focus-visible { outline: var(--theme-focus-ring, 2px) solid var(--theme-accent, #6b3fa0); outline-offset: calc(var(--theme-focus-ring, 2px) * -1); }',

@@ -44,7 +44,7 @@ names `--theme-bg` is a rule that reads whichever page is on, and a rule that na
 | `--theme-surface` | `#ffffff` | `#2a211b` | a card on it |
 | `--theme-ink` | `#1f1a16` | `#f5eee5` | the text on a card |
 | `--theme-ink-2` | `#4a423a` | `#c8c1b6` | the text that is not the darkest |
-| `--theme-muted` | `#6d6459` | `#a49b8d` | the grey of the meta text (dates, counts, hints) |
+| `--theme-muted` | `#564d43` | `#a49b8d` | the grey of the meta text (dates, counts, hints) |
 | `--theme-border` | `rgba(31, 26, 22, 0.12)` | `rgba(243, 239, 233, 0.12)` | a border that is barely there |
 | `--theme-border-strong` | `#e8e1d6` | `#322c26` | a border you can see |
 | `--theme-neutral-soft` | `#f2ede4` | `#2a2521` | the ground of a pressed row, a skeleton's bar |
@@ -175,10 +175,10 @@ A ladder: the steps go down, one step per job. A rule names the job, not the siz
 | `--theme-size-body` | 14.5px | the page's text |
 | `--theme-size-row` | 13.5px | a row's text |
 | `--theme-size-nav` | 13px | the nav bar, the grid's tabs |
-| `--theme-size-control` | 12.5px | a control's label, a small chip |
-| `--theme-size-meta` | 12px | dates, counts, hints |
-| `--theme-size-label` | 11.5px | an eyebrow, a small caption |
-| `--theme-size-badge` | 11px | a badge |
+| `--theme-size-control` | 13px | a control's label, a small chip |
+| `--theme-size-meta` | 13px | dates, counts, hints |
+| `--theme-size-label` | 12.5px | an eyebrow, a small caption |
+| `--theme-size-badge` | 12px | a badge |
 
 Weights: `--theme-weight-bold` 700, `--theme-weight-medium` 600, `--theme-weight-regular` 400.
 Tracking: `--theme-track-tight` -0.01em, `--theme-track-eyebrow` 0.06em.
