@@ -7,7 +7,7 @@ The Raise the Voices volunteer dashboard: one page, what is next for me.
 | Getting started | the person's own onboarding list (`dashboard/onboarding.json`), their ticks, the certificate's state | never |
 | Do this next | the task board's open tasks and user stories from the listed Taiga projects (narrowed by `VOLKIT_TASK_BOARD_TAG` when it is set), and this app's own tasks; the two lists are kept apart | the board's list is empty when `VOLKIT_TASK_BOARD_PROJECT` is unset, or when the listed projects hold nothing open (or nothing with the tag, when one is set) |
 | Cases that need a voice | the cases waiting for a report, from the cases app's attention endpoint, six at a time with Previous and Next; the name as the case publishes it, a disclosed location, the case's own page | `VOLKIT_CASES_URL` unset |
-| Certificate requests waiting | the count of open `CertificateRequest` rows, read for staff (`is_staff`) only, with a link to `/certificates/requests/`; a card of the sidebar under Getting started | zero waiting, or the person is not staff (the card is not in their page) |
+| Certificate requests waiting | the count of open `CertificateRequest` rows, read for staff (`is_staff`) only, with a link to `/certificates/requests/`; in the row at the top of the home page, not a card | the person is not staff (the row is not in their page) |
 | Upcoming events | this app's own events table: the ones of today and after (an event stays through its own day, by the server's date, UTC), soonest first, five on show and up to twenty behind "Read more"; where it is (an address, or an https link shown as "Join the event"); a new name or time moves the steps' titles and days; the speaker's fundraiser link is shown, never collected. An editor makes an event's five steps (tasks that point at the event) with one press; the fifth, "Write about the speaker", links to Ghost's new-post page and is left out while `VOLKIT_GHOST_URL` is unset (and a step with no link is left out of `/api/tasks/` too, except for whoever holds or finished it); each event in `/api/events/` carries `can_make_steps`, true while a step the event would offer has no row, and the editor's button shows only then; a volunteer finishes them with the task claim and complete | never (with no event to come the card says so) |
 | Your articles | the person's own posts in Ghost (Admin API, matched by the verified sign-in email, never cached): title, state (Draft, Scheduled, Published), time of the last change, a link to Ghost's editor, and for a published post its public address. Drafts first, then scheduled, then published. Nothing is copied; editing happens in Ghost | `VOLKIT_GHOST_URL` or `VOLKIT_GHOST_ADMIN_KEY` unset, Ghost down, the email not verified, or no posts (the whole card leaves the page) |
 | Posts you can share | this app's own posts: who they are from, the facts they hold, where they point, and the page each one has of its own | never (the card is empty when there is no post to share) |
@@ -483,8 +483,9 @@ and a deployment at the live ones.
 `me` holds the person's name and, for a volunteer, the month they joined and their team
 when the board knows them one.
 
-A superuser also has a strip at the top of the home page, "You help run this site", with the button
-"Open the control dashboard" to `/admin/` and a line on what it is for. Nobody else has it in their page.
+The people who help run the site see one compact row at the top of the home page: "You help run this
+site", the certificate requests that wait (`is_staff`), and "Open the control dashboard" to `/admin/`
+(`is_superuser`). Nobody else has it in their page.
 
 The bar is one row: the site's name on the left, the places a volunteer goes to in the
 middle, and the person on the right. A place is words on the bar's own ground — its name

@@ -24,11 +24,11 @@ def test_the_grid_is_pending_when_the_page_is_sent(client, started):
     assert '<div class="dash-boot" aria-hidden="true">' in body
 
 
-def test_the_placeholder_has_two_cards_beside_three():
+def test_the_placeholder_has_one_card_beside_three():
     page = (TEMPLATES / "dashboard.html").read_text()
     side = re.search(r'dash-boot-side">(.*?)</div>', page, re.S).group(1)
     main = re.search(r'dash-boot-main">(.*?)</div>', page, re.S).group(1)
-    assert side.count("_boot_card.html") == 2
+    assert side.count("_boot_card.html") == 1
     assert main.count("_boot_card.html") == 3
 
 

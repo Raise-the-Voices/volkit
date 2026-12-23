@@ -116,7 +116,7 @@ def dashboard(request, dashboard="home"):
         "board_url": board_url(),
         # What the staff have to do: the asks for a certificate nobody has issued.
         # Read for the staff only, so a volunteer's page makes no such query and
-        # the card is not in their HTML at all.
+        # the row that says it is not in their HTML at all.
         "cert_requests_waiting": open_requests() if request.user.is_staff else 0,
     })
 

@@ -1,7 +1,7 @@
-"""The staff's card on the home page: how many asks for a certificate wait.
+"""The staff's row on the home page: how many asks for a certificate wait.
 
 The server decides who sees it. The count is read for the staff only, so for a
-volunteer the card is not in the page and no query for it is made.
+volunteer the row is not in the page and no query for it is made.
 """
 
 import json
@@ -16,7 +16,7 @@ from dashboard import certificates, nav
 from dashboard.models import Certificate, CertificateRequest
 
 HOME = Path(__file__).resolve().parents[1] / "dashboards" / "home.json"
-CARD = 'data-card="cert-requests-waiting"'
+ROW = 'class="admin-strip"'
 
 
 def asks(open_count, issued_count=0):
@@ -42,9 +42,9 @@ def home(client, user):
 def test_staff_see_the_count_and_the_link(client, editor):
     asks(2)
     page = home(client, editor)
-    assert CARD in page
+    assert ROW in page
     assert "2 certificate requests waiting" in page
-    assert 'href="/certificates/requests/">Review requests</a>' in page
+    assert 'href="/certificates/requests/">2 certificate requests waiting</a>' in page
 
 
 def test_one_request_is_singular(client, editor):
@@ -54,18 +54,18 @@ def test_one_request_is_singular(client, editor):
     assert "1 certificate requests" not in page
 
 
-def test_with_nothing_waiting_the_card_says_so(client, editor):
+def test_with_nothing_waiting_the_row_says_so(client, editor):
     asks(0, issued_count=1)
     page = home(client, editor)
-    assert CARD in page
+    assert ROW in page
     assert "No certificate requests waiting" in page
 
 
-def test_a_volunteer_sees_no_card_and_no_query_is_made(client, started):
+def test_a_volunteer_sees_no_row_and_no_query_is_made(client, started):
     asks(2)
     with CaptureQueriesContext(connection) as seen:
         page = home(client, started)
-    assert CARD not in page
+    assert ROW not in page
     assert "certificate requests waiting" not in page
     # Their own asks are read for the certificates card; the staff's count is not.
     assert not [q for q in seen if "dashboard_certificaterequest" in q["sql"] and "COUNT" in q["sql"]]
@@ -79,21 +79,21 @@ def test_staff_load_does_query_the_requests(client, editor):
     assert [q for q in seen if "dashboard_certificaterequest" in q["sql"] and "COUNT" in q["sql"]]
 
 
-def test_signed_out_gets_the_landing_page_without_the_card(client, db):
+def test_signed_out_gets_the_landing_page_without_the_row(client, db):
     asks(2)
     response = client.get("/")
     assert response.status_code == 200
-    assert CARD not in response.content.decode()
+    assert ROW not in response.content.decode()
     assert client.get("/d/home/").status_code == 302
 
 
-def test_the_card_is_in_the_sidebar_not_the_grid():
-    cards = {c["id"]: c for c in json.loads(HOME.read_text())["cards"]}
-    card = cards["cert-requests-waiting"]
-    assert card["sidebar"] is True and "w" not in card
+def test_it_is_not_a_card_of_the_page():
+    """What the staff have to do is in one row, never between a person's own cards."""
+    cards = [c["id"] for c in json.loads(HOME.read_text())["cards"]]
+    assert "cert-requests-waiting" not in cards
 
 
-def test_the_nav_and_the_card_say_one_number(client, editor, monkeypatch):
+def test_the_nav_and_the_row_say_one_number(client, editor, monkeypatch):
     """links_for reads the count from open_requests(), not a count of its own."""
     asks(2)
     monkeypatch.setattr(nav, "open_requests", lambda: 7)

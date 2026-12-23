@@ -348,21 +348,25 @@ counter to the next; a locked level the person asked for (`asked` on the entry: 
 line too, "Asked for. It needs N points again before the team can issue it.", so an ask never vanishes unsaid; it writes the level's name as text; its
 colours are `--theme-level-*`. There is one certificate, Case Advocate, and it has the levels: migration 0030 starts its row at Silver 2, Gold 3, Platinum 5, only when the row has no levels, and the admin changes the three numbers whenever they like. The badge beside the name is the highest level the team has *issued*, and nothing before.
 
-Staff also get a card in the sidebar under Getting started: "N certificate requests waiting"
-and a "Review requests" link to `/certificates/requests/`
-(`dashboard/templates/dashboard/cert_requests_waiting.html`). The server reads the count with
-`certificates.open_requests()` for `is_staff` only, so a volunteer's page makes no query for it
-and has no markup for it; at zero the card stays and says none are waiting. The nav's account menu reads the
-same function.
+The staff read how many requests wait in the row at the top of the home page (see
+"The way into the control dashboard").
 
 ## The way into the control dashboard
 
-A superuser gets a strip at the top of the home page, above the heading row
-(`dashboard/templates/dashboard/_admin_strip.html`): "You help run this site", a line on what
-the control dashboard (the Django admin) is for, and the button "Open the control dashboard" to
-`/admin/`. It is there so the people who run the site need no address. The server decides who
-sees it: `is_superuser` only, so an editor and a volunteer get no markup for it, and it is on
-the home dashboard only. It carries no permission; the admin checks the person itself.
+The people who help run the site get one compact row at the top of the home page, above the
+heading row (`dashboard/templates/dashboard/_admin_strip.html`): "You help run this site", then
+its links. It is the only place on the page for what is theirs to do, so it stays one line (two
+or three on a phone) and "Do this next" stays near the top. The server decides who sees what:
+
+- `is_staff`: "N certificate requests waiting", to `/certificates/requests/`. The count is
+  `certificates.open_requests()`, read for the staff only, so a volunteer's page makes no query
+  for it; at zero the link stays and says none are waiting. The nav's account menu reads the same
+  function.
+- `is_superuser`: also "Open the control dashboard", to `/admin/` (the Django admin), so nobody
+  has to know the address.
+
+A volunteer gets no markup for it, and it is on the home dashboard only. It carries no
+permission; each page checks the person itself.
 
 **The admin's own pages** say things in plain words. `dashboard/adminsite.py` puts the tables under
 headings by what they are for (`GROUPS`); it hides nothing, and a test fails when a new table has no
@@ -612,7 +616,7 @@ to bottom and left to right, `--theme-stagger` apart; a card below the fold come
 
 The hold is CSS only (`dashboard.css`, "The page coming in"), and only for a page with scripting: the
 sidebar, the grid, the tools, the tour button and the footer are `visibility: hidden` while the grid is
-pending, and `.dash-boot` (two cards beside three, bars and no words, `aria-hidden`) stands over the
+pending, and `.dash-boot` (one card beside three, bars and no words, `aria-hidden`) stands over the
 columns. Both let go by the clock after `--theme-boot-limit` (6 s), whatever the script does, so a card that
 never answers does not hold the page. With less motion asked for, the cards still appear after the same
 hold and only the rise is left out. The tokens are `--theme-duration-enter`, `--theme-stagger`,
