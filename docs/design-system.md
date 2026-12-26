@@ -5,10 +5,11 @@ size, a space or a duration is written down. Every rule in every stylesheet name
 `--theme-*` variable; `tests/test_theme.py` holds them to that, and holds the published
 components' fallbacks to the theme's own values.
 
-The palette and the type are the Raise the Voices volunteer dashboard mock's
+The look is a white page with white cards held by a hairline, a deep purple bar across the
+top, one typeface, and one block of colour on the page: the task in hand. It replaced the warm
+page of the mock, and the shapes, the marks and the team badges are still the mock's
 (`UI/Work on the visual styling of the... (1).png` in this repo, and
-`demos.linkedtrust.us/i/rtv-volunteer-dash/`, Taiga #1). The values below were read off that
-mock: each was sampled from the artwork and compared with the theme.
+`demos.linkedtrust.us/i/rtv-volunteer-dash/`, Taiga #1).
 
 ## The light and the dark
 
@@ -40,15 +41,15 @@ names `--theme-bg` is a rule that reads whichever page is on, and a rule that na
 
 | Token | Light | Dark | What it is |
 |---|---|---|---|
-| `--theme-bg` | `#faf7f2` | `#1b1612` | the page itself, a warm beige close to white |
-| `--theme-surface` | `#ffffff` | `#2a211b` | a card on it |
-| `--theme-ink` | `#1f1a16` | `#f5eee5` | the text on a card |
-| `--theme-ink-2` | `#4a423a` | `#c8c1b6` | the text that is not the darkest |
-| `--theme-muted` | `#564d43` | `#a49b8d` | the grey of the meta text (dates, counts, hints) |
-| `--theme-border` | `rgba(31, 26, 22, 0.12)` | `rgba(243, 239, 233, 0.12)` | a border that is barely there |
-| `--theme-border-strong` | `#e8e1d6` | `#322c26` | a border you can see |
-| `--theme-neutral-soft` | `#f2ede4` | `#2a2521` | the ground of a pressed row |
-| `--theme-skeleton` | `#f2ede4` | `#4d4138` | a placeholder's bar: on the dark card it has to stand out from the card |
+| `--theme-bg` | `#ffffff` | `#17111d` | the page itself |
+| `--theme-surface` | `#ffffff` | `#221a2a` | a card on it |
+| `--theme-ink` | `#21172b` | `#f5eee5` | the text on a card |
+| `--theme-ink-2` | `#4b4155` | `#c8c1b6` | the text that is not the darkest |
+| `--theme-muted` | `#5f5569` | `#a49b8d` | the grey of the meta text (dates, counts, hints) |
+| `--theme-border` | `rgba(33, 23, 43, 0.12)` | `rgba(243, 239, 233, 0.12)` | a border that is barely there |
+| `--theme-border-strong` | `#ddd5e4` | `#3b3046` | a border you can see |
+| `--theme-neutral-soft` | `#f3eef7` | `#2b2234` | the ground of a pressed row |
+| `--theme-skeleton` | `#efe9f4` | `#4d3e5b` | a placeholder's bar: on the dark card it has to stand out from the card |
 
 ### The theme switch
 
@@ -58,9 +59,9 @@ ink of the bar.
 
 | Token | Light | Dark | What it is |
 |---|---|---|---|
-| `--theme-toggle-ink` | `#4a423a` | `#c8c1b6` | the mark on the button |
-| `--theme-toggle-ink-hover` | `#1f1a16` | `#f5eee5` | the mark when a finger is on it |
-| `--theme-toggle-bg-hover` | `#f2ede4` | `#322c26` | the ground under the button when a finger is on it |
+| `--theme-toggle-ink` | `#4b4155` | `#c8c1b6` | the mark on the button |
+| `--theme-toggle-ink-hover` | `#21172b` | `#f5eee5` | the mark when a finger is on it |
+| `--theme-toggle-bg-hover` | `#f3eef7` | `#2b2234` | the ground under the button when a finger is on it |
 
 ### The accent
 
@@ -71,48 +72,63 @@ Purple. It is the fill of a button and the colour of a link.
 | `--theme-accent` | `#6b3fa0` | `#b18ae0` | the fill of the primary action |
 | `--theme-accent-deep` | `#5b2d91` | `#cbb0ef` | the accent as words: a heading, a link |
 | `--theme-accent-soft` | `#efe6f7` | `#2c2338` | a soft accent: a mark, without shouting |
-| `--theme-accent-line` | `#cdbfdd` | `#594638` | the hairline round a card of the accent |
-| `--theme-accent-edge` | `#5b2d91` | `#b18ae0` | the accent as a block of colour: the edge down the left of a task card |
+| `--theme-accent-line` | `#cdbfdd` | `#544463` | the hairline round a card of the accent |
+| `--theme-accent-edge` | `#5b2d91` | `#b18ae0` | the accent as a block of colour |
 | `--theme-on-accent` | `#ffffff` | `#151210` | the words on a filled accent |
+| `--theme-task-bg` | `#f5f0fa` | `#2d2338` | the ground of a task in the list |
 
-### The tan frame
+### The bar
 
-The mock's own frame: the rail the sections sit on, the card's border, the rule inside a card.
+This app's own bar across the top. `dashboard.css` gives these to `<site-nav>` under the names it
+reads, so another app that mounts the nav keeps its own page's colours.
 
 | Token | Light | Dark | What it is |
 |---|---|---|---|
-| `--theme-rail` | `#cdb891` | `#816638` | the rail down the content column |
-| `--theme-rail-cap` | `#a5813a` | `#816638` | the darker cap where a section starts |
-| `--theme-rail-tick` | `#b79a61` | `#816638` | the short bar at a section's head |
-| `--theme-rail-rule` | `#c2a979` | `#594638` | the rule between two sections |
-| `--theme-tan-hairline` | `#e6ddd0` | `#594638` | the border of a card and of a chip |
-| `--theme-tan-rule` | `#ede7de` | `#2f241d` | the rule inside a card, between rows |
+| `--theme-nav-bg` | `#3b1d5e` | `#3b1d5e` | the bar, and the menus that open from it |
+| `--theme-nav-raised` | `#52307a` | `#52307a` | a pill, a hover, the page you are on |
+| `--theme-nav-ink` | `#ffffff` | `#ffffff` | the site's name, a place under the pointer |
+| `--theme-nav-ink-2` | `#eee6f6` | `#eee6f6` | a place |
+| `--theme-nav-muted` | `#cfc0df` | `#cfc0df` | the note beside a place |
+
+### The frame
+
+The card's border and the rule inside a card. The rail and its marks are clear: the room between
+the sections does their job.
+
+| Token | Light | Dark | What it is |
+|---|---|---|---|
+| `--theme-rail` | `transparent` | `transparent` | the rail down the content column |
+| `--theme-rail-cap` | `transparent` | `transparent` | the darker cap where a section starts |
+| `--theme-rail-tick` | `transparent` | `transparent` | the short bar at a section's head |
+| `--theme-rail-rule` | `transparent` | `transparent` | the rule between two sections |
+| `--theme-tan-hairline` | `#ddd5e4` | `#3b3046` | the border of a card and of a chip |
+| `--theme-tan-rule` | `#e8e2ed` | `#332a3d` | the rule inside a card, between rows |
 
 ### The soft grounds
 
-The grounds of the mock's chips. Each ground says what kind of fact the chip is.
+The chips of a task share one ground, so they stay quiet; only the points stand out.
 
 | Token | Light | Dark | What it is |
 |---|---|---|---|
 | `--theme-chip-moss` | `#edf1ec` | `#363126` | a team |
-| `--theme-chip-sand` | `#f3eee5` | `#3d3021` | a length of time |
+| `--theme-chip-sand` | `#e9e2f0` | `#40334d` | a length of time |
 | `--theme-chip-lilac` | `#efedf0` | `#382e2d` | what it earns |
 | `--theme-chip-peach` | `#f6edea` | `#3c2d25` | the help tool's disc |
-| `--theme-chip-ground` | `#f1e8dc` | `#33271f` | the badge and the pill of a plain row |
-| `--theme-chip-ink` | `#71685d` | `#a09488` | the letters on that ground |
-| `--theme-chip-team-bg` | `#edf1ec` | `#363126` | the ground of a team chip |
-| `--theme-chip-team-line` | `#d7e0d2` | `#363126` | the hairline round it |
-| `--theme-chip-team-ink` | `#4f7440` | `#a9c58e` | the words in it |
-| `--theme-chip-time-bg` | `#f3eee5` | `#3d3021` | the ground of a time chip |
-| `--theme-chip-time-ink` | `#8a5b00` | `#e8b65d` | the words in it |
-| `--theme-chip-time-line` | `#decfb7` | `#3d3021` | the hairline round it |
-| `--theme-chip-cert-bg` | `#efedf0` | `#382e2d` | the ground of a certificate chip |
-| `--theme-chip-cert-ink` | `#624c70` | `#bca9d1` | the words in it |
-| `--theme-chip-cert-line` | `#d4cdd6` | `#382e2d` | the hairline round it |
-| `--theme-quote-bg` | `#f8f3ed` | `#2f241d` | the ground of a quote |
-| `--theme-quote-ink` | `#4c443c` | `#d1c6b9` | the words in it |
+| `--theme-chip-ground` | `#e9e2f0` | `#40334d` | the badge and the pill of a plain row |
+| `--theme-chip-ink` | `#4b4155` | `#d6cbe0` | the letters on that ground |
+| `--theme-chip-team-bg` | `#e9e2f0` | `#40334d` | the ground of a team chip |
+| `--theme-chip-team-line` | `#e9e2f0` | `#40334d` | the hairline round it |
+| `--theme-chip-team-ink` | `#4b4155` | `#d6cbe0` | the words in it |
+| `--theme-chip-time-bg` | `#e9e2f0` | `#40334d` | the ground of a time chip |
+| `--theme-chip-time-ink` | `#4b4155` | `#d6cbe0` | the words in it |
+| `--theme-chip-time-line` | `#e9e2f0` | `#40334d` | the hairline round it |
+| `--theme-chip-cert-bg` | `#e9e2f0` | `#40334d` | the ground of a certificate chip |
+| `--theme-chip-cert-ink` | `#4b4155` | `#d6cbe0` | the words in it |
+| `--theme-chip-cert-line` | `#e9e2f0` | `#40334d` | the hairline round it |
+| `--theme-quote-bg` | `#f5f0fa` | `#2d2338` | the ground of a quote |
+| `--theme-quote-ink` | `#33283d` | `#d6cbe0` | the words in it |
 | `--theme-note-bg` | `transparent` | `transparent` | the ground of the callout under a task: the card's own, so the callout is a clean ground with a rule beside it |
-| `--theme-note-ink` | `#4a423a` | `#c8c1b6` | the words in it |
+| `--theme-note-ink` | `#4b4155` | `#c8c1b6` | the words in it |
 | `--theme-note-rule` | `#ded5e9` | `#443642` | the rule beside it |
 | `--theme-pill-active` | `#efe6f7` | `#2c2338` | the nav bar's place that is the page you are on |
 
@@ -139,9 +155,9 @@ beside the row too, so they are a mark and not the whole of the meaning.
 | `--theme-cases-urgent` | `#9b3033` | `#d78071` | a case that has gone quiet a long time |
 | `--theme-cases-warn` | `#8a5b00` | `#e8b65d` | a case that has gone quiet |
 | `--theme-cases-rail` | `#c4ad7f` | `#9b7a42` | the stem the case's dots sit on |
-| `--theme-cert-seal-bg` | `#eeeaf4` | `#372b2f` | the ground of the round mark |
-| `--theme-cert-seal-line` | `#c5b6d9` | `#524156` | the hairline round it |
-| `--theme-cert-seal-dash` | `#c8c5c0` | `#4a3a2f` | the same, on the seal not earned yet |
+| `--theme-cert-seal-bg` | `#eeeaf4` | `#332a3d` | the ground of the round mark |
+| `--theme-cert-seal-line` | `#c5b6d9` | `#544463` | the hairline round it |
+| `--theme-cert-seal-dash` | `#c8c5c0` | `#544463` | the same, on the seal not earned yet |
 | `--theme-level-silver-bg` | `#eceef0` | `#3a3d42` | the ground of the pill, for Silver |
 | `--theme-level-silver-ink` | `#4a5058` | `#d5d9de` | the word in it, for Silver |
 | `--theme-level-silver-line` | `#b9bec5` | `#6a7078` | the hairline round it, for Silver |
@@ -157,8 +173,8 @@ beside the row too, so they are a mark and not the whole of the meaning.
 
 | Token | Stack |
 |---|---|
-| `--theme-font-head` | `"Newsreader", "Lora", Charter, "Bitstream Charter", "Iowan Old Style", Georgia, Cambria, serif` |
-| `--theme-font-body` | `"Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif` |
+| `--theme-font-head` | `"Commissioner", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif` |
+| `--theme-font-body` | `"Commissioner", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif` |
 | `--theme-font-mono` | `ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace` |
 
 ### The scale
@@ -167,23 +183,25 @@ A ladder: the steps go down, one step per job. A rule names the job, not the siz
 
 | Token | Size | Job |
 |---|---|---|
-| `--theme-size-section` | 24px | the dashboard's title, a section's heading |
-| `--theme-size-page` | 20px | a page's own heading |
-| `--theme-size-wordmark` | 17px | the site name in the nav bar |
-| `--theme-size-dialog-title` | 17px | the editor form's own title |
-| `--theme-size-card-title` | 16.5px | a card's title |
-| `--theme-size-task-title` | 16.5px | the title of a task |
-| `--theme-size-body` | 14.5px | the page's text |
-| `--theme-size-row` | 13.5px | a row's text |
-| `--theme-size-nav` | 13px | the nav bar, the grid's tabs |
-| `--theme-size-control` | 13px | a control's label, a small chip |
-| `--theme-size-meta` | 13px | dates, counts, hints |
-| `--theme-size-label` | 12.5px | an eyebrow, a small caption |
-| `--theme-size-badge` | 12px | a badge |
+| `--theme-size-welcome` | 40px | the front page's own heading |
+| `--theme-size-section` | 29px | the dashboard's title, a section's heading |
+| `--theme-size-page` | 26px | a page's own heading |
+| `--theme-size-wordmark` | 19px | the site name in the nav bar |
+| `--theme-size-dialog-title` | 19px | the editor form's own title |
+| `--theme-size-card-title` | 19px | a card's title |
+| `--theme-size-task-title` | 19px | the title of a task |
+| `--theme-size-side-title` | 17px | a card's title in the narrow sidebar |
+| `--theme-size-body` | 16px | the page's text |
+| `--theme-size-row` | 15px | a row's text |
+| `--theme-size-nav` | 14px | the nav bar, the grid's tabs |
+| `--theme-size-control` | 14px | a control's label, a small chip |
+| `--theme-size-meta` | 14px | dates, counts, hints |
+| `--theme-size-label` | 13px | an eyebrow, a small caption |
+| `--theme-size-badge` | 13px | a badge |
 
 Weights: `--theme-weight-bold` 700, `--theme-weight-medium` 600, `--theme-weight-regular` 400.
-Tracking: `--theme-track-tight` -0.01em, `--theme-track-eyebrow` 0.06em.
-Leading: `--theme-leading` 1.45, `--theme-leading-tight` 1.3.
+Tracking: `--theme-track-tight` -0.015em, `--theme-track-eyebrow` 0.
+Leading: `--theme-leading` 1.5, `--theme-leading-tight` 1.3.
 
 ## Space
 
@@ -211,13 +229,13 @@ wherever it is used.
 
 | Token | Value | What it is |
 |---|---|---|
-| `--theme-radius` | 7px | a control |
-| `--theme-radius-card` | 10px | a card |
-| `--theme-radius-pill` | 999px | a chip, a pill button |
+| `--theme-radius` | 9px | a control |
+| `--theme-radius-card` | 14px | a card |
+| `--theme-radius-pill` | 999px | a chip |
 | `--theme-hairline` | 1px | a border between things |
 | `--theme-hairline-strong` | 1.5px | an emphasised border |
 | `--theme-focus-ring` | 2px | the ring round the thing being used |
-| `--theme-shadow` | `0 1px 3px rgba(31, 26, 22, 0.09)` | `none` | under a card: in the dark the card sits on the page with its hairline and nothing else |
+| `--theme-shadow` | `none` | `none` | under a card: none, a hairline holds it |
 | `--theme-shadow-menu` | `0 6px 20px rgba(31, 26, 22, 0.10)` | `0 6px 20px rgba(0, 0, 0, 0.45)` | under a menu: a menu floats over the page, so in the dark its shadow spreads into the dark |
 
 ## Widths and sizes of things
@@ -237,7 +255,7 @@ wherever it is used.
 | `--theme-width-menu` | 12rem | the add menu of the grid's controls |
 | `--theme-width-menu-account` | 9rem | the menu under the person's own initials |
 | `--theme-width-tour` | 34rem | the guided tour's card, fixed at the foot of the page |
-| `--theme-height-bar` | 48px | the nav bar's height |
+| `--theme-height-bar` | 60px | the nav bar's height |
 | `--theme-height-tools` | 22px | the row of the grid's own controls |
 | `--theme-height-step` | 44px | a row of the getting-started list |
 | `--theme-indent-step` | 58px | the room at the left of a step's row |
@@ -291,7 +309,7 @@ when they arrive.
 | `--theme-enter-distance` | 14px | how far under its place a card starts |
 | `--theme-boot-limit` | 6s | the longest the page stays behind its placeholder |
 | `--theme-wait-app` | 3s | another app's script may be on its way before its card says it did not come |
-| `--theme-ease` | `cubic-bezier(0.2, 0, 0,  1)` | how a change moves |
+| `--theme-ease` | `cubic-bezier(0.2, 0, 0, 1)` | how a change moves |
 
 ## The mock's own shapes
 
@@ -339,8 +357,8 @@ are named as themselves.
 | `--theme-shape-toggle-moon-bite` | 4px | how far the bite is set from the moon's centre |
 | `--theme-shape-toggle-moon-bite-disc` | 15px | the size of the disc that bites into the moon |
 
-The round marks: `--theme-shape-badge` 26px (an author), `--theme-shape-badge-post` 28px (a
-post), `--theme-shape-badge-team` 30px (a team member), `--theme-shape-clock` 12px (a case's
+The round marks: `--theme-shape-badge` 32px (an author), `--theme-shape-badge-post` 34px (a
+post), `--theme-shape-badge-team` 36px (a team member), `--theme-shape-clock` 12px (a case's
 row).
 
 The calendar on the team's call line: `--theme-shape-calendar` 14px (the calendar's own

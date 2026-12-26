@@ -26,10 +26,9 @@ Not used: workers.vc, GovKit, proxies.
 ## Ready now, no dependency on HQ
 
 1. **Run it.** README, "Run it".
-2. **Look and feel.** `theme.css`: the RTV volunteer dashboard mock's palette and type,
-   [the mock](https://demos.linkedtrust.us/i/rtv-volunteer-dash/) (Taiga `#1`). Newsreader for
-   the headings, Inter for the text, a purple accent, a hairline between things, a soft shadow
-   under a card, dark mode with the reader's system. The mock's panels are VolKit's card slots,
+2. **Look and feel.** `theme.css`: a white page, a deep purple bar, a purple accent, a hairline round a
+   card, Commissioner for all the text ([docs/design-system.md](design-system.md)), over the shapes of
+   [the mock](https://demos.linkedtrust.us/i/rtv-volunteer-dash/) (Taiga `#1`), dark mode with the reader's system. The mock's panels are VolKit's card slots,
    in the same order.
 3. **Nav.** `deploy/seed.json`: the cases app, tasks, and the onboarding guide. Rows that
    exist are never changed.

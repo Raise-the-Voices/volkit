@@ -1,26 +1,25 @@
 /* The dashboard app's look, as CSS custom properties only (CONTRACT.md section 7).
-   The palette is Raise the Voices' own: a warm, light page and pure white
-   cards; dark brown ink; a purple accent for the headings and the primary
-   actions; the logo's other colours held back for small marks. The type is
-   the RTV volunteer dashboard mock's (demos.linkedtrust.us/i/rtv-volunteer-dash/,
-   Taiga #1): Inter for the text and Newsreader for the headings, both served
-   from this app (fonts.css).
+   The palette is Raise the Voices' own purple: a white page with white cards
+   held by a hairline, plum ink, a deep purple bar across the top, and the
+   purple accent kept for the actions. The logo's other colours are held back
+   for small marks. The type is one family, Commissioner, for the headings and
+   the text, served from this app (fonts.css).
    The names here are published: only their values change. */
 :root {
 
   color-scheme: light;
-  /* The page: a warm beige, close to white. The cards are white on it. */
-  --theme-bg: #faf7f2;
+  /* The page and its cards are both white: a hairline holds a card, not a ground. */
+  --theme-bg: #ffffff;
   --theme-surface: #ffffff;
-  --theme-ink: #1f1a16;
-  --theme-ink-2: #4a423a;
-  /* The grey of the 12px meta text. WCAG 2.2 AA asks 4.5:1: 5.4:1 on the
-     page, 5.8:1 on a card. */
-  --theme-muted: #564d43;
-  --theme-border: rgba(31, 26, 22, 0.12);
-  --theme-border-strong: #e8e1d6;
-  --theme-neutral-soft: #f2ede4;
-  --theme-skeleton: #f2ede4;    /* a placeholder's bar */
+  --theme-ink: #21172b;
+  --theme-ink-2: #4b4155;
+  /* The grey of the meta text. WCAG 2.2 AA asks 4.5:1: 7:1 on the
+     page and on a card. */
+  --theme-muted: #5f5569;
+  --theme-border: rgba(33, 23, 43, 0.12);
+  --theme-border-strong: #ddd5e4;
+  --theme-neutral-soft: #f3eef7;
+  --theme-skeleton: #efe9f4;    /* a placeholder's bar */
   /* The accent: purple. The fill of a button, and the colour of a link:
      7.4:1 on white. The deep one is the same purple for words: 9.4:1. */
   --theme-accent: #6b3fa0;
@@ -36,6 +35,16 @@
      one it uses for words. */
   --theme-accent-edge: #5b2d91;
   --theme-on-accent: #ffffff;
+  /* The ground of a task in the list: the one block of colour on the page, so
+     the task in hand is what the eye meets first. */
+  --theme-task-bg: #f5f0fa;
+  /* This app's own bar across the top of the page: deep purple, with its words
+     light on it, in the light page and in the dark one. */
+  --theme-nav-bg: #3b1d5e;
+  --theme-nav-raised: #52307a;   /* a pill, a hover, the page you are on */
+  --theme-nav-ink: #ffffff;
+  --theme-nav-ink-2: #eee6f6;
+  --theme-nav-muted: #cfc0df;
   /* The kind of thing an entry was: the colours of the logo's leaves — blue,
      coral, green, plum, amber, teal. They mark a row, and every one of them
      is named beside the row too, so they are a mark and not the whole of the
@@ -47,46 +56,47 @@
      they sit a step lighter than the dots and each has its own hue: 5.4:1 on
      the card, 4.6:1 on a soft chip. */
   --theme-ok: #1d7a16; --theme-warn: #80690d; --theme-bad: #bf3c2e;
-  --theme-font-body: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --theme-font-head: "Newsreader", "Lora", Charter, "Bitstream Charter", "Iowan Old Style", Georgia, Cambria, serif;
+  --theme-font-body: "Commissioner", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --theme-font-head: "Commissioner", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   /* The tan of the mock's own frame: the rail the sections sit on, the cap at
      a section's head, the rule between two sections, and the hairline that
-     divides the rows inside a card. */
-  --theme-rail: #cdb891;         /* the rail down the content column */
-  --theme-rail-cap: #a5813a;     /* the darker cap where a section starts */
-  --theme-rail-tick: #b79a61;    /* the short bar at a section's head */
-  --theme-rail-rule: #c2a979;    /* the rule between two sections */
-  --theme-tan-hairline: #e6ddd0; /* the border of a card and of a chip */
-  --theme-tan-rule: #ede7de;     /* the rule inside a card, between rows */
+     divides the rows inside a card. The rail and its marks are clear now: the
+     room between the sections does their job. */
+  --theme-rail: transparent;         /* the rail down the content column */
+  --theme-rail-cap: transparent;     /* the darker cap where a section starts */
+  --theme-rail-tick: transparent;    /* the short bar at a section's head */
+  --theme-rail-rule: transparent;    /* the rule between two sections */
+  --theme-tan-hairline: #ddd5e4; /* the border of a card and of a chip */
+  --theme-tan-rule: #e8e2ed;     /* the rule inside a card, between rows */
   /* The tree of the getting-started card: the leaf of a step that is done, the
      sprout of one that is not, and the stem they sit on. */
   --theme-tree-leaf: #4f7440;
   --theme-tree-sprout: #8a5b00;
   --theme-tree-stem: #a7b99f;
-  /* The soft grounds of the mock's chips: moss, sand and lilac. Each one is
-     the ground of a chip whose words are the colour that goes with it. */
+  /* The soft grounds. The chips of a task share one, so they stay quiet and
+     only the points stand out. */
   --theme-chip-moss: #edf1ec;
-  --theme-chip-sand: #f3eee5;
+  --theme-chip-sand: #e9e2f0;
   --theme-chip-lilac: #efedf0;
   --theme-chip-peach: #f6edea;    /* the ground of the help tool's disc */
-  --theme-chip-ground: #f1e8dc;   /* the badge and the pill of a plain row */
-  --theme-chip-ink: #71685d;      /* the letters on that ground */
+  --theme-chip-ground: #e9e2f0;   /* the badge and the pill of a plain row */
+  --theme-chip-ink: #4b4155;      /* the letters on that ground */
   /* The ground of the nav bar's pill that stands for the page you are on.
      It says which one it is, without shouting over the row. */
   --theme-pill-active: #efe6f7;
   /* A chip: the ground it sits on, the colour of its words, and the hairline
      around it. The ground says what kind of fact the chip is. */
-  --theme-chip-team-bg: #edf1ec;      /* a team */
-  --theme-chip-team-ink: #4f7440;
-  --theme-chip-team-line: #d7e0d2;   /* the hairline round it */
-  --theme-chip-time-bg: #f3eee5;      /* a length of time */
-  --theme-chip-time-ink: #8a5b00;
-  --theme-chip-time-line: #decfb7;
-  --theme-chip-cert-bg: #efedf0;      /* what it earns */
-  --theme-chip-cert-ink: #624c70;
-  --theme-chip-cert-line: #d4cdd6;
-  --theme-quote-bg: #f8f3ed;      /* the ground of a quote */
-  --theme-quote-ink: #4c443c;     /* the words of a quote */
+  --theme-chip-team-bg: #e9e2f0;      /* a team */
+  --theme-chip-team-ink: #4b4155;
+  --theme-chip-team-line: #e9e2f0;   /* the hairline round it */
+  --theme-chip-time-bg: #e9e2f0;      /* a length of time */
+  --theme-chip-time-ink: #4b4155;
+  --theme-chip-time-line: #e9e2f0;
+  --theme-chip-cert-bg: #e9e2f0;      /* what it earns */
+  --theme-chip-cert-ink: #4b4155;
+  --theme-chip-cert-line: #e9e2f0;
+  --theme-quote-bg: #f5f0fa;      /* the ground of a quote */
+  --theme-quote-ink: #33283d;     /* the words of a quote */
   --theme-note-rule: #ded5e9;     /* the rule beside a note */
   /* How urgent a case is: the days since its last report, and the dot on the
      case's own stem. */
@@ -121,25 +131,27 @@
   --theme-font-mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
   /* The type scale, from the mock's sizes: one step per job, so a rule says what
      the text is, not how big it is. */
-  --theme-size-section: 24px;     /* the dashboard's title, a section's heading */
-  --theme-size-page: 20px;        /* a page's own heading */
-  --theme-size-wordmark: 17px;    /* the site name in the nav bar */
-  --theme-size-dialog-title: 17px;/* the editor form's own title */
-  --theme-size-card-title: 16.5px; /* a card's title */
-  --theme-size-task-title: 16.5px; /* the title of a task: its own card's heading */
-  --theme-size-body: 14.5px;      /* the page's text */
-  --theme-size-row: 13.5px;       /* a row's text */
-  --theme-size-nav: 13px;         /* the nav bar, the grid's tabs */
-  --theme-size-control: 13px;   /* a control's label, a small chip */
-  --theme-size-meta: 13px;        /* dates, counts, hints */
-  --theme-size-label: 12.5px;     /* an eyebrow, a small caption */
-  --theme-size-badge: 12px;       /* a badge */
+  --theme-size-welcome: 40px;     /* the front page's own heading */
+  --theme-size-section: 29px;     /* the dashboard's title, a section's heading */
+  --theme-size-page: 26px;        /* a page's own heading */
+  --theme-size-wordmark: 19px;    /* the site name in the nav bar */
+  --theme-size-dialog-title: 19px;/* the editor form's own title */
+  --theme-size-card-title: 19px; /* a card's title */
+  --theme-size-task-title: 19px; /* the title of a task: its own card's heading */
+  --theme-size-side-title: 17px;  /* a card's title in the narrow sidebar */
+  --theme-size-body: 16px;      /* the page's text */
+  --theme-size-row: 15px;       /* a row's text */
+  --theme-size-nav: 14px;         /* the nav bar, the grid's tabs */
+  --theme-size-control: 14px;   /* a control's label, a small chip */
+  --theme-size-meta: 14px;        /* dates, counts, hints */
+  --theme-size-label: 13px;     /* an eyebrow, a small caption */
+  --theme-size-badge: 13px;       /* a badge */
   --theme-weight-bold: 700;
   --theme-weight-regular: 400;
   --theme-weight-medium: 600;
-  --theme-track-tight: -0.01em;
-  --theme-track-eyebrow: 0.06em;
-  --theme-leading: 1.45;
+  --theme-track-tight: -0.015em;
+  --theme-track-eyebrow: 0;
+  --theme-leading: 1.5;
   --theme-leading-tight: 1.3;
   /* The size of the things a row holds, where the text size is not enough:
      the dot that marks an entry's kind. */
@@ -150,7 +162,7 @@
      left side and nothing else. The ground is the card's own, so it stays
      clean. */
   --theme-note-bg: transparent;
-  --theme-note-ink: #4a423a;
+  --theme-note-ink: #4b4155;
   /* The height of a meter: how much of a certificate is done. */
   --theme-size-meter: 8px;
   /* The shapes of the tree marks: the onboarding strip's leaf and the branch
@@ -187,13 +199,13 @@
   --theme-shape-tree-sprout-stem-x: 5px;  /* the stem, across the plant */
   --theme-shape-tree-ground-w: 12px;      /* the line of ground under it */
   --theme-shape-tree-ground-h: 2px;       /* the ground's own thickness */
-  --theme-shape-badge: 26px;        /* the round badge of an author */
+  --theme-shape-badge: 32px;        /* the round badge of an author */
   --theme-shape-clock: 12px;        /* the clock on a case's row */
   --theme-shape-calendar: 14px;     /* the calendar on the team's call line */
   --theme-shape-calendar-band: 4px; /* the band's height across the calendar's top */
   --theme-shape-calendar-rings: 3px; /* the two rings that hold the calendar up */
-  --theme-shape-badge-post: 28px;   /* the round badge on a post */
-  --theme-shape-badge-team: 30px;   /* the round badge on a team member */
+  --theme-shape-badge-post: 34px;   /* the round badge on a post */
+  --theme-shape-badge-team: 36px;   /* the round badge on a team member */
   /* The tick on the seal of a certificate that is earned: the mark the mock
      draws, and the same geometry whichever size the seal is. */
   --theme-shape-check-tick-x: 4.5px;   /* the tick, across the seal */
@@ -276,7 +288,7 @@
   --theme-width-menu: 12rem;        /* the add menu of the grid's controls */
   --theme-width-tour: 34rem;        /* the guided tour's card, fixed at the foot of the page */
   --theme-width-menu-account: 9rem; /* the menu under the person's own initials */
-  --theme-height-bar: 48px;       /* the nav bar's height */
+  --theme-height-bar: 60px;       /* the nav bar's height */
   --theme-height-boot: 60vh;       /* the room the grid holds while its cards answer */
   --theme-height-tools: 22px;     /* the row of the grid's own controls */
   --theme-control-box: 28px;      /* a square control, like the form's close */
@@ -292,9 +304,9 @@
      ground it sits on, the colour of its mark, and the ground it takes when
      a finger is on it. The mark is drawn, not a character, so the reader's
      own fonts need not have it: a sun and a moon, in the ink of the bar. */
-  --theme-toggle-ink: #4a423a;
-  --theme-toggle-ink-hover: #1f1a16;
-  --theme-toggle-bg-hover: #f2ede4;
+  --theme-toggle-ink: #4b4155;
+  --theme-toggle-ink-hover: #21172b;
+  --theme-toggle-bg-hover: #f3eef7;
   /* The mark of the sun and the mark of the moon, drawn by the button: the
      size of the sun, the size of its disc, the thickness of its rays, the
      size of the moon, the size of the disc that bites into it and how far
@@ -321,36 +333,35 @@
   --theme-enter-distance: 14px;    /* how far under its place a card starts */
   --theme-boot-limit: 6s;          /* the longest the page stays behind its placeholder */
   --theme-wait-app: 3s;            /* how long another app's script may be on its way before its card says it did not come */
-  --theme-radius: 7px;
-  --theme-radius-card: 10px;
+  --theme-radius: 9px;
+  --theme-radius-card: 14px;
   --theme-radius-pill: 999px;
   /* The corner of a small mark: the calendar on the team's call line. It is
      small, so it is not the radius of a card. */
   --theme-radius-mark: 3px;
-  --theme-shadow: 0 1px 3px rgba(31, 26, 22, 0.09);
+  --theme-shadow: none;
   --theme-shadow-menu: 0 6px 20px rgba(31, 26, 22, 0.10);
 
   /* The dark half of the palette: the same names read the other way round:
-     a warm dark page, a card a shade lighter than it, warm off-white ink.
-     The mock's own dark page: #1b1612 on the page, #2a211b on a card.
+     a plum-dark page, a card a shade lighter than it, warm off-white ink.
      Every colour of the page has a value here, and each one is written
      once. The rules below put them in place — the one for a person who
      chose the dark page, and the one for a reader whose own system asks
      for it — so there is one place to change a colour, not two. */
-  --theme-dark-bg: #1b1612;
-  --theme-dark-surface: #2a211b;
+  --theme-dark-bg: #17111d;
+  --theme-dark-surface: #221a2a;
   --theme-dark-ink: #f5eee5;
   --theme-dark-ink-2: #c8c1b6;
   --theme-dark-muted: #a49b8d;
   --theme-dark-border: rgba(243, 239, 233, 0.12);
-  --theme-dark-border-strong: #322c26;
-  --theme-dark-neutral-soft: #2a2521;
-  --theme-dark-skeleton: #4d4138;
+  --theme-dark-border-strong: #3b3046;
+  --theme-dark-neutral-soft: #2b2234;
+  --theme-dark-skeleton: #4d3e5b;
   /* The button that switches the page between the light and the dark: the
      same three, read for the dark bar. */
   --theme-dark-toggle-ink: #c8c1b6;
   --theme-dark-toggle-ink-hover: #f5eee5;
-  --theme-dark-toggle-bg-hover: #322c26;
+  --theme-dark-toggle-bg-hover: #2b2234;
   /* The purple, turned for the dark: the fill is the light one now, and the
      deep one is lighter still, because a dark purple on a dark page cannot
      be read. */
@@ -362,35 +373,42 @@
   --theme-dark-accent-deep: #cbb0ef;
   --theme-dark-accent-soft: #2c2338;
   --theme-dark-on-accent: #151210;
+  /* The task's ground and the bar, read for the dark: the bar keeps its colour. */
+  --theme-dark-task-bg: #2d2338;
+  --theme-dark-nav-bg: #3b1d5e;
+  --theme-dark-nav-raised: #52307a;
+  --theme-dark-nav-ink: #ffffff;
+  --theme-dark-nav-ink-2: #eee6f6;
+  --theme-dark-nav-muted: #cfc0df;
   /* The callout under a task: the mock sets it apart with a rule down its
      left side and nothing else, so the ground is the card's own. */
   --theme-dark-note-bg: transparent;
   --theme-dark-note-ink: #c8c1b6;
   --theme-dark-note-rule: #443642;
   /* The chip grounds, read the other way round. */
-  --theme-dark-chip-sand: #3d3021;
+  --theme-dark-chip-sand: #40334d;
   --theme-dark-chip-moss: #363126;
   --theme-dark-chip-lilac: #382e2d;
   --theme-dark-chip-peach: #3c2d25;
   /* The plain chip's ground: the badge and the pill of a row, and the
      nav bar's own pills. The mock's dark ground for them. */
-  --theme-dark-chip-ground: #33271f;
-  --theme-dark-chip-ink: #a09488;
+  --theme-dark-chip-ground: #40334d;
+  --theme-dark-chip-ink: #d6cbe0;
   /* A chip's own hairline. The mock draws the light chips with a line round
      them and the dark ones with none, so the line here is the chip's own
      ground: it is there, but it does not show as an edge on the dark card. */
-  --theme-dark-chip-time-line: #3d3021;
-  --theme-dark-chip-cert-line: #382e2d;
-  --theme-dark-chip-team-line: #363126;
+  --theme-dark-chip-time-line: #40334d;
+  --theme-dark-chip-cert-line: #40334d;
+  --theme-dark-chip-team-line: #40334d;
   /* The chips of a task, on the dark card: the same three kinds of fact,
      each on its own ground, with its words lifted to be read on it. A chip
      that keeps its pale ground would be a light pill on a dark card. */
-  --theme-dark-chip-team-bg: #363126;
-  --theme-dark-chip-team-ink: #a9c58e;
-  --theme-dark-chip-time-bg: #3d3021;
-  --theme-dark-chip-time-ink: #e8b65d;
-  --theme-dark-chip-cert-bg: #382e2d;
-  --theme-dark-chip-cert-ink: #bca9d1;
+  --theme-dark-chip-team-bg: #40334d;
+  --theme-dark-chip-team-ink: #d6cbe0;
+  --theme-dark-chip-time-bg: #40334d;
+  --theme-dark-chip-time-ink: #d6cbe0;
+  --theme-dark-chip-cert-bg: #40334d;
+  --theme-dark-chip-cert-ink: #d6cbe0;
   /* The ground of the nav bar's pill that stands for the page you are on:
      the pale lavender, turned for the dark. */
   --theme-dark-pill-active: #2c2338;
@@ -403,28 +421,28 @@
   --theme-dark-team-you: #aa84d6;
   /* The tan of the mock's own frame, read for the dark: the rail the
      sections sit on, and the hairlines that hold a card and a row. */
-  --theme-dark-rail: #816638;
-  --theme-dark-rail-cap: #816638;
-  --theme-dark-rail-tick: #816638;
-  --theme-dark-rail-rule: #594638;
-  --theme-dark-tan-hairline: #594638;
-  --theme-dark-tan-rule: #2f241d;
-  --theme-dark-accent-line: #594638;
+  --theme-dark-rail: transparent;
+  --theme-dark-rail-cap: transparent;
+  --theme-dark-rail-tick: transparent;
+  --theme-dark-rail-rule: transparent;
+  --theme-dark-tan-hairline: #3b3046;
+  --theme-dark-tan-rule: #332a3d;
+  --theme-dark-accent-line: #544463;
   /* The plant of the mock's own mark, read for the dark. */
   --theme-dark-tree-leaf: #a9c58e;
   --theme-dark-tree-sprout: #e8b65d;
   --theme-dark-tree-stem: #4a5a42;
   /* The ground of a quote, read for the dark. */
-  --theme-dark-quote-bg: #2f241d;
-  --theme-dark-quote-ink: #d1c6b9;
+  --theme-dark-quote-bg: #2d2338;
+  --theme-dark-quote-ink: #d6cbe0;
   /* The cases' own marks, read for the dark. */
   --theme-dark-cases-urgent: #d78071;
   --theme-dark-cases-warn: #e8b65d;
   --theme-dark-cases-rail: #9b7a42;
   /* The seal of a certificate, read for the dark. */
-  --theme-dark-cert-seal-bg: #372b2f;
-  --theme-dark-cert-seal-line: #524156;
-  --theme-dark-cert-seal-dash: #4a3a2f;
+  --theme-dark-cert-seal-bg: #332a3d;
+  --theme-dark-cert-seal-line: #544463;
+  --theme-dark-cert-seal-dash: #544463;
   /* The marks of the levels, read for the dark. */
   --theme-dark-level-silver-bg: #3a3d42;
   --theme-dark-level-silver-ink: #d5d9de;
@@ -470,6 +488,12 @@
   --theme-accent-deep: var(--theme-dark-accent-deep);
   --theme-accent-soft: var(--theme-dark-accent-soft);
   --theme-on-accent: var(--theme-dark-on-accent);
+  --theme-task-bg: var(--theme-dark-task-bg);
+  --theme-nav-bg: var(--theme-dark-nav-bg);
+  --theme-nav-raised: var(--theme-dark-nav-raised);
+  --theme-nav-ink: var(--theme-dark-nav-ink);
+  --theme-nav-ink-2: var(--theme-dark-nav-ink-2);
+  --theme-nav-muted: var(--theme-dark-nav-muted);
   --theme-note-bg: var(--theme-dark-note-bg);
   --theme-note-ink: var(--theme-dark-note-ink);
   --theme-note-rule: var(--theme-dark-note-rule);
@@ -556,6 +580,12 @@
     --theme-accent-deep: var(--theme-dark-accent-deep);
     --theme-accent-soft: var(--theme-dark-accent-soft);
     --theme-on-accent: var(--theme-dark-on-accent);
+    --theme-task-bg: var(--theme-dark-task-bg);
+    --theme-nav-bg: var(--theme-dark-nav-bg);
+    --theme-nav-raised: var(--theme-dark-nav-raised);
+    --theme-nav-ink: var(--theme-dark-nav-ink);
+    --theme-nav-ink-2: var(--theme-dark-nav-ink-2);
+    --theme-nav-muted: var(--theme-dark-nav-muted);
     --theme-note-bg: var(--theme-dark-note-bg);
     --theme-note-ink: var(--theme-dark-note-ink);
     --theme-note-rule: var(--theme-dark-note-rule);

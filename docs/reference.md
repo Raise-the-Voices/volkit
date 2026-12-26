@@ -577,7 +577,7 @@ so a card of width 12 is a band under the columns and reads after them. `sidebar
 the card goes in the page's own column beside the grid, where it stays in view while the
 page scrolls. `in_section`: the card sits inside a section, where the section's own heading
 is — it is not a card of the grid, it has no place on it, and the section renders it.
-`title_level`: `eyebrow` for a card whose title is the mock's small uppercase
+`title_level`: `eyebrow` for a card whose title is a small
 label; it is a heading all the same. A card that cannot be shown keeps its place and says it is not set up, and the reason is logged.
 Each person's arrangement is theirs.
 
