@@ -27,7 +27,7 @@ def test_the_page_preloads_the_two_latin_files_and_links_fonts_css_before_the_th
 
 def test_every_file_fonts_css_names_exists():
     urls = re.findall(r"url\('([^']+)'\)", FONTS_CSS.read_text())
-    assert len(urls) == 6
+    assert len(urls) == 8
     for url in urls:
         assert (STATIC / url).is_file(), f"{url} is not in dashboard/static"
 
