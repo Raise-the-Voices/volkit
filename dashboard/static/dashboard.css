@@ -15,12 +15,23 @@ main.page { flex: 1 0 auto; }
 .btn { display: inline-block; font: var(--theme-weight-bold) var(--theme-size-row)/var(--theme-leading) var(--theme-font-body); color: var(--theme-on-accent); background: var(--theme-accent); border: var(--theme-hairline) solid var(--theme-accent); border-radius: var(--theme-radius); padding: var(--theme-space-8) var(--theme-space-16); text-decoration: none; cursor: pointer; }
 .btn:hover { background: var(--theme-accent-deep); border-color: var(--theme-accent-deep); }
 .note { color: var(--theme-bad); }
+/* This app's own bar: the nav reads the theme's names, so here they are given the
+   bar's colours. Another app that mounts <site-nav> keeps its own page's. */
+site-nav { --theme-bg: var(--theme-nav-bg); --theme-surface: var(--theme-nav-bg); --theme-tan-hairline: var(--theme-nav-raised); --theme-border: var(--theme-nav-raised); --theme-border-strong: var(--theme-nav-raised); --theme-ink: var(--theme-nav-ink); --theme-ink-2: var(--theme-nav-ink-2); --theme-muted: var(--theme-nav-muted); --theme-accent: var(--theme-nav-ink); --theme-accent-deep: var(--theme-nav-ink); --theme-accent-soft: var(--theme-nav-raised); --theme-neutral-soft: var(--theme-nav-raised); --theme-pill-active: var(--theme-nav-raised); --theme-chip-ground: var(--theme-nav-raised); --theme-toggle-ink: var(--theme-nav-ink-2); --theme-toggle-ink-hover: var(--theme-nav-ink); --theme-toggle-bg-hover: var(--theme-nav-raised); }
+/* The whole row does not fit at these widths: the month gives way, as it does on a laptop. */
+@media (min-width: 1401px) and (max-width: 1620px) { site-nav .bn-account .bn-since { display: none; } }
+@media (max-width: 480px) {
+  site-nav .bn-inner .bn-bar, site-nav .bn-bar .bn-right, site-nav .bn-right .bn-account { gap: var(--theme-space-4); }
+  site-nav .bn-bar .bn-site { font-size: var(--theme-size-body); }
+  site-nav .bn-account .bn-points { padding-inline: var(--theme-space-8); }
+  site-nav .bn-bar .bn-burger { padding-inline: var(--theme-space-6); }
+}
 /* The signed-out entrance: the front page and the sign-in page. One calm column,
    the leaf mark, the heading, one button. */
 .welcome { max-width: var(--theme-width-post); margin: var(--theme-space-48) auto var(--theme-space-24); text-align: center; display: grid; justify-items: center; gap: var(--theme-space-12); }
 .welcome > * { margin: 0; }
 .welcome-leaf { display: block; width: var(--theme-space-44); height: var(--theme-space-44); border-radius: 100% 0 100% 0; background: var(--theme-accent-soft); border: var(--theme-hairline-strong) solid var(--theme-accent); }
-.welcome-title { margin: 0; }
+.welcome-title { margin: 0; font-size: var(--theme-size-welcome); }
 .welcome-lede { color: var(--theme-ink-2); max-width: var(--theme-width-onboarding); }
 .welcome-act { margin-top: var(--theme-space-12); }
 .welcome-btn { min-height: var(--theme-space-44); padding: var(--theme-space-12) var(--theme-space-32); font-size: var(--theme-size-body); }
@@ -37,6 +48,7 @@ main.page { flex: 1 0 auto; }
 .welcome-facts p { margin: 0; color: var(--theme-ink-2); font-size: var(--theme-size-row); }
 @media (max-width: 600px) {
   .welcome { margin-top: var(--theme-space-32); }
+  .welcome-title { font-size: var(--theme-size-section); }
   .welcome-act, .welcome-btn { display: block; width: 100%; }
   .welcome-facts { grid-template-columns: minmax(0, 1fr); }
 }
@@ -48,9 +60,20 @@ main.page { flex: 1 0 auto; }
 .onb-lede { margin: 0 0 var(--theme-space-16); color: var(--theme-muted); }
 .onb-card { padding: var(--theme-space-16); }
 .onb-card .card-header { margin-bottom: var(--theme-space-8); }
-.card { background: var(--theme-surface); border: var(--theme-hairline) solid var(--theme-tan-hairline); border-radius: var(--theme-radius-card); padding: var(--theme-space-20); box-shadow: var(--theme-shadow); }
+.card { position: relative; background: var(--theme-surface); border: var(--theme-hairline) solid var(--theme-tan-hairline); border-radius: var(--theme-radius-card); padding: var(--theme-space-24); box-shadow: var(--theme-shadow); }
 .card[hidden] { display: none; }
 .card > * + * { margin-top: var(--theme-space-12); }
+/* A card with nothing to give yet steps back: no ground, a dashed line. */
+.off-card, .card:has(> .source-note:last-child) { background: transparent; border-style: dashed; padding-block: var(--theme-space-16); }
+/* The controls that move and hide a card stand in its top corner, so while they
+   are out of sight they take no room beside the heading's words. A touch screen
+   shows them always, and there they keep their place in the row. */
+@media (hover: hover) and (pointer: fine) {
+  .card .next-heading { position: static; }
+  .card .bg-handle:not(.cases-grip) .bg-hide, .card .bg-handle:not(.cases-grip) .bg-move { position: absolute; top: 0; margin: 0; padding: var(--theme-space-2) var(--theme-space-8); }
+  .card .bg-handle:not(.cases-grip) .bg-hide { inset-inline-end: var(--theme-space-4); }
+  .card .bg-handle:not(.cases-grip) .bg-move { inset-inline-end: var(--theme-space-32); }
+}
 /* the card's heading: the title, and the count a card puts beside it */
 .card-header { display: flex; align-items: baseline; gap: var(--theme-space-8); }
 /* Two roles, two sizes: a band's name is a section's heading (.dash-band-title), and
@@ -61,7 +84,7 @@ main.page { flex: 1 0 auto; }
 .activity-all .activity-heading { font-size: var(--theme-size-section); }
 /* An eyebrow: the small label that says what a card is about. A card's own file
    says which of its titles is one. */
-.eyebrow { font: var(--theme-weight-bold) var(--theme-size-label)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-eyebrow); text-transform: uppercase; color: var(--theme-muted); }
+.eyebrow { font: var(--theme-weight-bold) var(--theme-size-label)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-eyebrow); color: var(--theme-muted); }
 .card-app { margin-inline-start: auto; font-size: var(--theme-size-meta); color: var(--theme-muted); text-decoration: none; }
 
 /* The placeholder for a thing that is still coming: a bar of grey in the
@@ -154,7 +177,7 @@ main.page { flex: 1 0 auto; }
   .btn, .next-add, .amplify-add, .events-add, .cases-page-btn, .team-more, .amp-share-btn, .ask-btn,
   .next-alt, .amp-alt, .events-alt, .cases-act, .cases-guide, .cases-name, .activity-see-all, .footer-place, .card-app { transition: none; }
 }
-@media (max-width: 760px) { .page { padding: 0 var(--theme-space-12) var(--theme-space-32); } .next-section { padding: var(--theme-space-16); } .field-row { grid-template-columns: 1fr; } .next-actions { gap: var(--theme-space-12); } .next-item-edit { gap: var(--theme-space-12); } }
+@media (max-width: 760px) { .page { padding: 0 var(--theme-space-12) var(--theme-space-32); } .card, .next-section { padding: var(--theme-space-16); } .field-row { grid-template-columns: 1fr; } .next-actions { gap: var(--theme-space-12); } .next-item-edit { gap: var(--theme-space-12); } }
 .dash-title { margin: var(--theme-space-16) 0 var(--theme-space-10); font: var(--theme-weight-bold) var(--theme-size-section)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-tight); }
 /* The page's two columns: the sidebar with Getting started, and the grid of
    cards. The sidebar stays in view while the page scrolls: the mock's rule
@@ -189,6 +212,7 @@ main.page { flex: 1 0 auto; }
 .dash-tools { display: flex; align-items: baseline; gap: var(--theme-space-16); flex-wrap: wrap; margin-inline-start: auto; min-width: 0; }
 .dash-tools .bg-tools { padding: 0; }
 .dash-side .card { width: var(--theme-width-side); }
+.dash-side .card-title { font-size: var(--theme-size-side-title); }
 /* The band: the name of a group of cards, and the row of cards under it.
    The name sits on the rail, and the rail runs down the column of bands: a
    line the eye can follow down the page, with the names of the bands on it.
@@ -203,7 +227,7 @@ main.page { flex: 1 0 auto; }
   flex-wrap: wrap;
   padding: var(--theme-space-4) 0 var(--theme-space-12);
 }
-.dash-band-title { margin: 0; position: relative; font: var(--theme-weight-bold) var(--theme-size-section)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-tight); color: var(--theme-accent-deep); }
+.dash-band-title { margin: 0; position: relative; font: var(--theme-weight-bold) var(--theme-size-section)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-tight); color: var(--theme-ink); }
 /* The tick at a band's head: the short bar where the band starts, reaching
    from the rail to the name. It is the mark that says a new band begins
    here. It hangs off the name, so it sits on the name's own line, and it
@@ -249,7 +273,7 @@ main.page { flex: 1 0 auto; }
   width: var(--theme-shape-tree-stem);
   background: var(--theme-rail);
 }
-/* The rule between two bands: a thin tan line across the column. The first
+/* The rule between two bands: room now, its line is clear. The first
    band has none: it stands at the top of the content, where the page's own
    heading already is. */
 .dash-band { border-top: var(--theme-hairline) solid var(--theme-rail-rule); padding-top: var(--theme-space-24); margin-top: var(--theme-space-24); }
@@ -275,7 +299,7 @@ main.page { flex: 1 0 auto; }
    Colours and the type come from embed/theme.css.
 
    The section is a card like the others: the same surface, border and padding.
-   The task inside it keeps the purple edge down its left side. */
+   The task inside it has a ground of its own. */
 .next-section { display: grid; gap: var(--theme-space-12); }
 /* The card's own rhythm of margins is replaced by the section's gap. */
 .card.next-section > * + * { margin-top: 0; }
@@ -305,13 +329,13 @@ volkit-do-this-next { display: grid; gap: var(--theme-space-8); }
    comes after, so a task added here is never mistaken for one of the board's. */
 .next-group { display: grid; gap: var(--theme-space-10); }
 .next-group + .next-group { margin-top: var(--theme-space-16); }
-.next-group-label { margin: 0; font: var(--theme-weight-bold) var(--theme-size-label)/var(--theme-leading-tight) var(--theme-font-body); color: var(--theme-muted); text-transform: uppercase; letter-spacing: var(--theme-track-eyebrow); }
+.next-group-label { margin: 0; font: var(--theme-weight-bold) var(--theme-size-label)/var(--theme-leading-tight) var(--theme-font-body); color: var(--theme-muted); letter-spacing: var(--theme-track-eyebrow); }
 /* The tasks, one under the other. One is on show to begin with; the rest is
    behind the button that opens them. */
 .next-list { display: grid; margin: 0; padding: 0; list-style: none; }
-/* A task is a card of its own: a soft border, a purple edge down its left
-   side, and room around it. The mock's task card. */
-.next-item { display: grid; gap: var(--theme-space-12); margin: 0; padding: var(--theme-space-20); background: var(--theme-surface); border: var(--theme-hairline) solid var(--theme-accent-line); border-inline-start: var(--theme-space-4) solid var(--theme-accent-deep); border-radius: var(--theme-radius-card); }
+/* A task is a card of its own: a soft purple ground and room around it. It is
+   the one block of colour on the page. */
+.next-item { display: grid; gap: var(--theme-space-12); margin: 0; padding: var(--theme-space-20); background: var(--theme-task-bg); border-radius: var(--theme-radius-card); }
 .next-item + .next-item { margin-top: var(--theme-space-12); }
 /* The first of the rows kept back sits in a list of its own, so it has no
    sibling to take the rule above: it takes the same room itself. The group
@@ -344,8 +368,8 @@ volkit-do-this-next { display: grid; gap: var(--theme-space-8); }
 .next-chip-team { color: var(--theme-chip-team-ink); background: var(--theme-chip-team-bg); border-color: var(--theme-chip-team-bg); }
 .next-chip-time { color: var(--theme-chip-time-ink); background: var(--theme-chip-time-bg); border-color: var(--theme-chip-time-line); }
 .next-chip-certificate { color: var(--theme-chip-cert-ink); background: var(--theme-chip-cert-bg); border-color: var(--theme-chip-cert-line); }
-/* What a task earns stands out among the chips: the gold of a level. */
-.next-chip-points { color: var(--theme-level-gold-ink); background: var(--theme-level-gold-bg); border-color: var(--theme-level-gold-line); font-weight: var(--theme-weight-medium); }
+/* What a task earns stands out among the chips: the card's own ground and the accent. */
+.next-chip-points { color: var(--theme-accent-deep); background: var(--theme-surface); border-color: var(--theme-surface); font-weight: var(--theme-weight-medium); }
 .next-chip-first { color: var(--theme-chip-team-ink); background: var(--theme-chip-team-bg); border-color: var(--theme-chip-team-line); font-weight: var(--theme-weight-medium); }
 .next-chip-tag { color: var(--theme-ink-2); background: var(--theme-chip-sand); border-color: var(--theme-chip-time-line); }
 /* The row of what a person can do with a task. The button and the link sit on
@@ -355,9 +379,8 @@ volkit-do-this-next { display: grid; gap: var(--theme-space-8); }
    not what a volunteer comes here for, so they do not crowd the offer. */
 .next-item-edit { display: flex; align-items: baseline; gap: var(--theme-space-20); flex-basis: 100%; justify-content: flex-end; }
 .next-alt { font: var(--theme-size-nav)/var(--theme-leading) var(--theme-font-body); color: var(--theme-accent-deep); background: none; border: 0; padding: 0; text-decoration: none; cursor: pointer; }
-/* The claim: the one filled button in the card, a pill with a soft end, the
-   way the mock draws it. */
-.next-claim { border-radius: var(--theme-radius-pill); padding: var(--theme-space-10) var(--theme-space-20); }
+/* The claim: the filled button of a task that is free. */
+.next-claim { padding: var(--theme-space-10) var(--theme-space-20); }
 .next-alt:hover { text-decoration: underline; }
 .next-alt:focus-visible { outline: var(--theme-focus-ring) solid var(--theme-accent); outline-offset: var(--theme-space-2); }
 /* The button that opens the rest of the list: the same quiet look as the other
@@ -366,7 +389,9 @@ volkit-do-this-next { display: grid; gap: var(--theme-space-8); }
 /* The quiet way to the board: the system that owns the tasks. It sits after
    the row's own buttons, on a line of its own. */
 .next-board { flex: 1 0 100%; margin-top: var(--theme-space-8); }
+/* A task that is yours says so in plain words: it is a fact, not a button. */
 .next-claimed, .next-claimed:hover { color: var(--theme-ink-2); background: var(--theme-neutral-soft); border-color: var(--theme-border-strong); cursor: default; }
+.next-claimed:not(.next-limited), .next-claimed:not(.next-limited):hover { background: transparent; border-color: transparent; padding-inline: 0; }
 /* The way to the board, beside the claim. The mock sets it in the accent, so
    the eye reads it as part of the same offer. */
 .next-other { color: var(--theme-accent); }
@@ -392,10 +417,10 @@ volkit-do-this-next { display: grid; gap: var(--theme-space-8); }
 /* Alone in its row, the link has nothing above it to keep apart from: the
    card's own gap is the room, as it is above a task's first button. */
 .next-actions > .next-board-link:only-child { margin-top: 0; }
-/* "I finished it": quiet, like the card's other buttons, so it does not
-   compete with the claim the volunteer came here for. */
-.next-done { color: var(--theme-accent-deep); background: transparent; border-color: var(--theme-border-strong); }
-.next-done:hover { background: var(--theme-neutral-soft); border-color: var(--theme-accent); }
+/* "I finished it": the filled button of a task that is yours. A task shows this
+   or the claim, never both, so one button in it is filled. */
+.next-done { color: var(--theme-on-accent); background: var(--theme-accent); border-color: var(--theme-accent); }
+.next-done:hover { background: var(--theme-accent-deep); border-color: var(--theme-accent-deep); }
 /* The task is done: a quiet note, not a button. */
 .next-done-note { font: var(--theme-weight-bold) var(--theme-size-badge)/var(--theme-leading-tight) var(--theme-font-body); color: var(--theme-ok); background: var(--theme-neutral-soft); border-radius: var(--theme-radius-pill); padding: var(--theme-space-4) var(--theme-space-10); white-space: nowrap; }
 /* The editor's form: the same fields for everyone, the messages under the ones
@@ -478,7 +503,7 @@ volkit-do-this-next { display: grid; gap: var(--theme-space-8); }
 .amp-name { font: var(--theme-weight-bold) var(--theme-size-row)/var(--theme-leading-tight) var(--theme-font-body); }
 .amp-handle { font: var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
 .amp-spacer { flex: 1; }
-.amp-when { font: var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.amp-when { font: var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); white-space: nowrap; }
 /* Where a post comes from: quiet, no box. */
 .amp-source { font: var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); white-space: nowrap; }
 .amp-post-text { margin: 0; font: var(--theme-size-row)/var(--theme-leading) var(--theme-font-body); }
@@ -488,13 +513,13 @@ volkit-do-this-next { display: grid; gap: var(--theme-space-8); }
 /* The row of what a person can do with a post: the share buttons, and the
    editor's own controls at the other end of it. */
 .amp-share { display: flex; align-items: center; gap: var(--theme-space-8); flex-wrap: wrap; padding-top: var(--theme-space-12); border-top: var(--theme-hairline) solid var(--theme-tan-rule); }
-.amp-share-btn { font: var(--theme-weight-bold) var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink); background: var(--theme-bg); border: var(--theme-hairline) solid var(--theme-tan-hairline); border-radius: var(--theme-radius-pill); padding: var(--theme-space-8) var(--theme-space-16); cursor: pointer; text-decoration: none; white-space: nowrap; }
+.amp-share-btn { font: var(--theme-weight-bold) var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink); background: var(--theme-bg); border: var(--theme-hairline) solid var(--theme-tan-hairline); border-radius: var(--theme-radius); padding: var(--theme-space-8) var(--theme-space-16); cursor: pointer; text-decoration: none; white-space: nowrap; }
 .amp-share-btn:hover { border-color: var(--theme-accent); }
 .amp-share-btn:focus-visible { outline: var(--theme-focus-ring) solid var(--theme-accent); outline-offset: var(--theme-space-2); }
 /* The share button that opens the phone's own share sheet: the one that is
    filled, like the rest of the page's primary buttons. The other ways to share
    are quiet beside it. */
-.btn.amp-share-btn { font: var(--theme-weight-bold) var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-on-accent); background: var(--theme-accent-deep); border-color: var(--theme-accent-deep); border-radius: var(--theme-radius-pill); padding: var(--theme-space-8) var(--theme-space-16); }
+.btn.amp-share-btn { font: var(--theme-weight-bold) var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-on-accent); background: var(--theme-accent-deep); border-color: var(--theme-accent-deep); border-radius: var(--theme-radius); padding: var(--theme-space-8) var(--theme-space-16); }
 .btn.amp-share-btn:hover { background: var(--theme-accent); border-color: var(--theme-accent); }
 .amp-copied { font: var(--theme-weight-bold) var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ok); }
 /* Empty, it takes no room in the row and stays where a screen reader can hear it fill. */
@@ -523,7 +548,7 @@ volkit-share { display: contents; }
 .card.amp-page > * + * { margin-top: 0; }
 .amp-page-title { margin: 0; font: var(--theme-weight-bold) var(--theme-size-section)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-tight); }
 .amp-source { margin: 0; font: var(--theme-size-row)/var(--theme-leading) var(--theme-font-body); }
-.amp-source-label { margin-inline-end: var(--theme-space-8); font: var(--theme-weight-medium) var(--theme-size-label)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); text-transform: uppercase; letter-spacing: var(--theme-track-eyebrow); }
+.amp-source-label { margin-inline-end: var(--theme-space-8); font: var(--theme-weight-medium) var(--theme-size-label)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); letter-spacing: var(--theme-track-eyebrow); }
 .amp-source-link { color: var(--theme-accent-deep); }
 .amp-shared-note { margin: 0; font: var(--theme-weight-medium) var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ok); }
 
@@ -564,7 +589,7 @@ volkit-company-ask { display: grid; gap: var(--theme-space-12); }
 .ask-note { margin: 0; font: var(--theme-size-label)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
 /* The row of what a person can do with an ask. */
 .ask-actions { display: flex; align-items: center; gap: var(--theme-space-8); flex-wrap: wrap; }
-.ask-btn { font: var(--theme-weight-bold) var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink); background: var(--theme-bg); border: var(--theme-hairline) solid var(--theme-tan-hairline); border-radius: var(--theme-radius-pill); padding: var(--theme-space-8) var(--theme-space-16); cursor: pointer; text-decoration: none; white-space: nowrap; }
+.ask-btn { font: var(--theme-weight-bold) var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink); background: var(--theme-bg); border: var(--theme-hairline) solid var(--theme-tan-hairline); border-radius: var(--theme-radius); padding: var(--theme-space-8) var(--theme-space-16); cursor: pointer; text-decoration: none; white-space: nowrap; }
 .ask-btn:hover { border-color: var(--theme-accent); }
 .ask-btn:focus-visible { outline: var(--theme-focus-ring) solid var(--theme-accent); outline-offset: var(--theme-space-2); }
 /* "Edit the draft": the quiet one at the end of the row. It changes the words,
@@ -660,8 +685,11 @@ volkit-certificates { display: grid; gap: var(--theme-space-8); }
 .cert-progress-wrap { display: grid; gap: var(--theme-space-8); margin-top: var(--theme-space-8); }
 .cert-meter { height: var(--theme-space-4); border-radius: var(--theme-radius-pill); background: var(--theme-chip-ground); overflow: hidden; }
 .cert-meter-fill { height: 100%; border-radius: var(--theme-radius-pill); background: var(--theme-accent-deep); }
-.cert-progress { font: var(--theme-size-body)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); font-variant-numeric: tabular-nums; }
+.cert-progress { font: var(--theme-size-body)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
 .cert-action { display: flex; align-items: center; flex-wrap: wrap; gap: var(--theme-space-8) var(--theme-space-12); margin-top: var(--theme-space-8); }
+/* A request is outlined: it waits, and the task in hand is what comes first. */
+.cert-request { color: var(--theme-accent-deep); background: transparent; border-color: var(--theme-accent-line); }
+.cert-request:hover { color: var(--theme-accent-deep); background: var(--theme-accent-soft); }
 .cert-request:disabled { cursor: default; color: var(--theme-muted); background: var(--theme-neutral-soft); border-color: var(--theme-border-strong); }
 .cert-consent { flex-basis: 100%; font: var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
 .cert-problem { font: var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-bad); }
@@ -700,7 +728,6 @@ volkit-cases { display: grid; gap: var(--theme-space-8); align-content: start; }
    each case. The dot says how much that case needs attention, so a volunteer
    sees which of them has gone quiet without reading a word. */
 .cases-list { display: grid; margin: 0; padding: 0; list-style: none; position: relative; }
-.cases-list::before { content: ""; position: absolute; left: var(--theme-space-4); top: var(--theme-space-8); bottom: var(--theme-space-8); width: var(--theme-space-2); background: var(--theme-cases-rail); }
 /* One case. The row is laid out by the width of the card it is in, not of the
    window: the card is seven of the grid's twelve columns, so on a wide screen it
    is narrow and on a narrow screen it is wide. The card is a container (above),
@@ -733,7 +760,7 @@ volkit-cases { display: grid; gap: var(--theme-space-8); align-content: start; }
 .cases-foot { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; column-gap: var(--theme-space-16); row-gap: var(--theme-space-4); }
 /* How long ago the case was last reported on, in the colour that says how much
    it needs attention. */
-.cases-stale { display: inline-flex; align-items: center; gap: var(--theme-space-8); font: var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink-2); font-variant-numeric: tabular-nums; }
+.cases-stale { display: inline-flex; align-items: center; gap: var(--theme-space-8); font: var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink-2); }
 /* The clock, drawn: a round face with two hands on it, in the colour of the
    days beside it. A character would be a mark the reader's own fonts may not
    have. The face is the mock's own size, and the hands are drawn from its
@@ -759,7 +786,7 @@ volkit-cases { display: grid; gap: var(--theme-space-8); align-content: start; }
 .cases-how { margin: 0; }
 .cases-none[hidden], .cases-pager[hidden] { display: none; }
 .cases-pager { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--theme-space-8) var(--theme-space-12); }
-.cases-range { flex: 1 1 auto; text-align: center; font: var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink-2); font-variant-numeric: tabular-nums; }
+.cases-range { flex: 1 1 auto; text-align: center; font: var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink-2); }
 .cases-page-btn { min-height: var(--theme-space-44); font: var(--theme-weight-bold) var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-accent-deep); background: transparent; border: var(--theme-hairline) solid var(--theme-border-strong); border-radius: var(--theme-radius); padding: var(--theme-space-8) var(--theme-space-16); cursor: pointer; }
 .cases-page-btn:hover:not(:disabled) { background: var(--theme-neutral-soft); border-color: var(--theme-accent); }
 .cases-page-btn:focus-visible { outline: var(--theme-focus-ring) solid var(--theme-accent); outline-offset: var(--theme-focus-ring); }
@@ -809,7 +836,7 @@ a.my-cases-name:focus-visible { outline: var(--theme-focus-ring) solid var(--the
 .my-cases-status:empty { display: none; }
 /* The days since the last report, and the dot that says how much the case
    needs attention. A case that is fine is quiet: muted days, the rail's dot. */
-.my-cases-stale { display: inline-flex; align-items: center; gap: var(--theme-space-8); font: var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.my-cases-stale { display: inline-flex; align-items: center; gap: var(--theme-space-8); font: var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); white-space: nowrap; }
 .my-cases-stale.my-cases-warn { color: var(--theme-cases-warn); }
 .my-cases-stale.my-cases-serious { color: var(--theme-cases-urgent); }
 .my-cases-dot { flex: none; width: var(--theme-size-dot); height: var(--theme-size-dot); border-radius: 50%; background: var(--theme-cases-rail); }
@@ -949,7 +976,7 @@ volkit-team { display: grid; gap: var(--theme-space-12); }
 .activity-card-sub { font: var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); font-weight: var(--theme-weight-regular); }
 .act-group { display: grid; gap: var(--theme-space-8); }
 .act-group + .act-group { margin-top: var(--theme-space-16); }
-.act-group-heading { margin: 0; font: var(--theme-weight-bold) var(--theme-size-label)/var(--theme-leading-tight) var(--theme-font-body); color: var(--theme-muted); text-transform: uppercase; letter-spacing: var(--theme-track-eyebrow); }
+.act-group-heading { margin: 0; font: var(--theme-weight-bold) var(--theme-size-label)/var(--theme-leading-tight) var(--theme-font-body); color: var(--theme-muted); letter-spacing: var(--theme-track-eyebrow); }
 .act-more { justify-self: start; font: var(--theme-size-nav)/var(--theme-leading) var(--theme-font-body); color: var(--theme-accent-deep); background: none; border: 0; padding: 0; cursor: pointer; }
 .act-more:hover { text-decoration: underline; }
 .act-more:focus-visible { outline: var(--theme-focus-ring) solid var(--theme-accent); outline-offset: var(--theme-space-2); }
@@ -969,7 +996,7 @@ volkit-team { display: grid; gap: var(--theme-space-12); }
    it was. The news is not the person's own doing, so there is no badge. */
 .act-row-news { display: flex; align-items: baseline; gap: var(--theme-space-10); }
 .act-row-news > * { min-width: 0; }
-/* The mark beside a news row: a round badge on a beige ground. It carries the
+/* The mark beside a news row: a round badge on a soft ground. It carries the
    letters of the person who did the thing, or the mark of the kind of thing
    it was. */
 .act-mark { flex: none; display: grid; place-items: center; width: var(--theme-shape-badge-post); height: var(--theme-shape-badge-post); border-radius: 50%; font: var(--theme-weight-bold) var(--theme-size-badge)/var(--theme-leading-tight) var(--theme-font-body); color: var(--theme-chip-ink); background: var(--theme-chip-ground); }
@@ -982,7 +1009,7 @@ a.act-title:hover { text-decoration: underline; }
 .act-detail { font: var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
 /* The time, in the words a person reads: "2h", "5h", "Tue". In the person's own
    list it stands on the left, in the news it sits beside its own line. */
-.act-when { flex: none; font: var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.act-when { flex: none; font: var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); white-space: nowrap; }
 /* The kind of thing it was, in words. The mock shows it as a chip of sand, so
    it reads as a note on the row and not as a button. */
 .act-badge { font: var(--theme-size-badge)/var(--theme-leading-tight) var(--theme-font-body); color: var(--theme-ink-2); background: var(--theme-chip-ground); border-radius: var(--theme-radius-pill); padding: var(--theme-space-4) var(--theme-space-12); white-space: nowrap; }
@@ -1030,7 +1057,7 @@ a.act-title:hover { text-decoration: underline; }
 .task-fact > * { min-width: 0; }
 /* A fact with nothing to say yet (not taken, not finished) keeps its row, out of sight. */
 .task-fact[hidden] { display: none; }
-.task-fact-label { font: var(--theme-weight-bold) var(--theme-size-label)/var(--theme-leading-tight) var(--theme-font-body); color: var(--theme-muted); text-transform: uppercase; letter-spacing: var(--theme-track-eyebrow); }
+.task-fact-label { font: var(--theme-weight-bold) var(--theme-size-label)/var(--theme-leading-tight) var(--theme-font-body); color: var(--theme-muted); letter-spacing: var(--theme-track-eyebrow); }
 .task-fact-value { margin: 0; font: var(--theme-size-row)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink); display: flex; gap: var(--theme-space-8); flex-wrap: wrap; }
 /* What the page says about the task's state: one line, before the actions. */
 .task-status { margin: 0; font: var(--theme-weight-medium) var(--theme-size-row)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink); }
@@ -1070,7 +1097,7 @@ a.act-title:hover { text-decoration: underline; }
 .dones-what:hover { text-decoration: underline; }
 .dones-what:focus-visible { outline: var(--theme-focus-ring) solid var(--theme-accent); outline-offset: var(--theme-space-2); }
 .dones-team { font: var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
-.dones-when { font: var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.dones-when { font: var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); white-space: nowrap; }
 .dones-delete { margin-inline-start: auto; }
 .dones-remove { font: var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-bad); background: transparent; border: var(--theme-hairline) solid var(--theme-border-strong); border-radius: var(--theme-radius); padding: var(--theme-space-4) var(--theme-space-10); cursor: pointer; }
 .dones-remove:hover { background: var(--theme-neutral-soft); border-color: var(--theme-bad); }
@@ -1128,7 +1155,7 @@ a.act-title:hover { text-decoration: underline; }
 .events-list { display: grid; gap: var(--theme-space-12); margin: 0; padding: 0; list-style: none; }
 .events-item { display: grid; gap: var(--theme-space-4); padding: var(--theme-space-16); border: var(--theme-hairline) solid var(--theme-tan-hairline); border-radius: var(--theme-radius-card); min-width: 0; }
 .events-title { margin: 0; font: var(--theme-weight-bold) var(--theme-size-row)/var(--theme-leading-tight) var(--theme-font-body); overflow-wrap: break-word; }
-.events-when { font: var(--theme-weight-medium) var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink-2); font-variant-numeric: tabular-nums; }
+.events-when { font: var(--theme-weight-medium) var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink-2); }
 .events-speaker { margin: 0; font: var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); overflow-wrap: anywhere; }
 .events-links { display: flex; align-items: baseline; gap: var(--theme-space-20); flex-wrap: wrap; padding-top: var(--theme-space-8); }
 .events-link, .events-alt { font: var(--theme-size-nav)/var(--theme-leading) var(--theme-font-body); color: var(--theme-accent-deep); background: none; border: 0; padding: 0; text-decoration: none; cursor: pointer; }

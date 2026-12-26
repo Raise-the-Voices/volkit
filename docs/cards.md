@@ -472,7 +472,8 @@ action. The card, not the window, decides which.
 
 The band's name is above the card, so the card has no title row. The grid's own controls (move,
 hide, the place to drag by) stand in the card's top edge, `.cases-grip`; on a touch screen, where
-they are always in sight, they keep a row.
+they are always in sight, they keep a row. Every other card keeps move and hide in its top corner
+with a mouse, out of the heading's row, and in that row on a touch screen.
 
 The list shows six cases at a time, whatever the cases app sends. Under it a row says
 "Previous", the range ("7–12 of 165") and "Next"; Previous is disabled on the first page
@@ -665,7 +666,7 @@ column ends where the heading row ends. GridStack leaves half a gap around each 
 `dashboard.css` lets the grid out by that half, read from the grid's own `--gs-item-margin-*`;
 one column and one card at a time take no such room. Beside the rail the grid keeps the length
 of a band's tick (`--theme-space-10`) at its left. The tick reaches from the rail to a band's
-name, so it is drawn only above 1100px, where the rail is, and only for a name in the band's own
+name, so it is placed only above 1100px (the theme gives the rail and its marks a clear colour today), where the rail is, and only for a name in the band's own
 row: "Do this next" says its band's name inside the card and has none.
 
 Getting started (`volkit.js` and `volkit.css`) is a list to read on the dashboard

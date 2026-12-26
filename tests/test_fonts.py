@@ -1,4 +1,4 @@
-"""The two typefaces are this app's own files: the page asks no other host for them."""
+"""The typefaces are this app's own files: the page asks no other host for them."""
 
 import re
 from pathlib import Path
@@ -15,9 +15,9 @@ def test_the_page_asks_no_font_host():
     assert "gstatic" not in text
 
 
-def test_the_page_preloads_the_two_latin_files_and_links_fonts_css_before_the_theme():
+def test_the_page_preloads_its_latin_file_and_links_fonts_css_before_the_theme():
     text = BASE.read_text()
-    for name in ("inter-normal-latin.woff2", "newsreader-normal-latin.woff2"):
+    for name in ("commissioner-normal-latin.woff2",):
         tag = re.search(r"<link rel=\"preload\"[^>]*" + re.escape(name) + r"[^>]*>", text)
         assert tag, f"{name} is not preloaded"
         for part in ('as="font"', 'type="font/woff2"', "crossorigin"):
@@ -27,7 +27,7 @@ def test_the_page_preloads_the_two_latin_files_and_links_fonts_css_before_the_th
 
 def test_every_file_fonts_css_names_exists():
     urls = re.findall(r"url\('([^']+)'\)", FONTS_CSS.read_text())
-    assert len(urls) == 6
+    assert len(urls) == 8
     for url in urls:
         assert (STATIC / url).is_file(), f"{url} is not in dashboard/static"
 

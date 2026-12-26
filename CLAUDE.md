@@ -37,7 +37,7 @@ another system owns is shown there and linked to by URL.
 | `dashboard/admin.py`, `dashboard/adminsite.py` | The Django admin: each table's page, and the headings its home puts them under |
 | `dashboard/context.py`, `dashboard/net.py` | The page's own facts (its name, its own origin, the cases URL); the origins, written once; `open_secret`, how a request with a secret is sent: it follows no redirect to another host |
 | `dashboard/logtext.py` | No email address in the log: `NoEmailFormatter`, on the one handler in `LOGGING`, takes them out of every finished line, tracebacks and libraries included. A line of our own still never names one |
-| `dashboard/static/fonts.css`, `dashboard/static/fonts/` | The two typefaces, Inter and Newsreader (variable woff2, latin and latin-ext), served from this app. `base.html` preloads the two latin files and links `fonts.css` before `theme.css`; no request leaves the page for a font |
+| `dashboard/static/fonts.css`, `dashboard/static/fonts/` | The typeface, Commissioner (variable woff2, latin and latin-ext), served from this app; Inter and Newsreader, the faces before it, stay declared. `base.html` preloads its latin file and links `fonts.css` before `theme.css`; no request leaves the page for a font |
 | `dashboard/static/embed/` | `kit.js` (the shared kit), `nav.js` (`<site-nav>`), `grid.js` (the `<dashboard-grid>` door), `volkit.js` and `volkit.css` (the cards, and their own styles), `theme.css` (`--theme-*`); `grid/` (the grid's parts, ES modules, and `grid.css` beside them, see [The grid](docs/cards.md)); `vendor/` (GridStack, third party. Do not edit) |
 | `dashboard/static/next.js`, `dashboard/static/next/schema.mjs` | The "Do this next" element, and the rules of its form (Zod); `dashboard/static/vendor/zod.mjs` (third party. Do not edit) |
 | `dashboard/static/amplify.js`, `dashboard/static/amplify/schema.mjs` | The Amplify element (`<volkit-amplify>`, `<volkit-share>`), and the rules of its form (Zod) |
@@ -159,8 +159,8 @@ different things, both are wanted, and unsetting one does not unset the other.
 - Build the DOM with `textContent` and `document.createElement`, never `innerHTML`.
 - `kit.js` holds the shared kit: `getJSON`, `post`, `request`, `empty`, `changed`; `kit.empty(host, message)` draws the card's one quiet line.
 - Look and feel lives in `theme.css` as `--theme-*` variables, the one place the values are
-  written: a warm light page with white cards, dark brown ink and a purple accent.
-  Newsreader for the headings, Inter for the text, hairlines, a soft shadow under a card.
+  written: a white page with white cards held by a hairline, plum ink, a deep purple bar and a
+  purple accent. Commissioner for the headings and the text. The task in hand has the one coloured ground.
   The page is light by default and goes dark only when the person chooses it with the toggle
   in the nav bar; `theme.js` keeps the choice in `localStorage` (key `volkit-theme`). Only a
   page that loads no `theme.js` follows the reader's system.
