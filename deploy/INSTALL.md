@@ -82,6 +82,7 @@ If the app started failing after a deploy, "Going back" below says how to return
 `volkit-backup.timer` copies the database every night to `/opt/volkit/backups/nightly-<date>.dump`
 and keeps the last 14. The copies the deploy makes before a migration are counted apart, so neither
 kind deletes the other's. A run that fails leaves no file and deletes none.
+The staff read on the home page when the last one was made; "No backup since …" there means a night failed.
 The copies stay on this server only: a copy somewhere else waits on the owner's decision.
 
 ```

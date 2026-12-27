@@ -18,6 +18,7 @@ from django.urls import reverse
 from ghost import client as ghost_client
 
 from . import amplify, linkedtrust
+from .backups import last_backup
 from .event_steps import closed
 from .projects import active_projects
 from .cards import cards_for, load_dashboard
@@ -118,6 +119,7 @@ def dashboard(request, dashboard="home"):
         # Read for the staff only, so a volunteer's page makes no such query and
         # the row that says it is not in their HTML at all.
         "cert_requests_waiting": open_requests() if request.user.is_staff else 0,
+        "last_backup": last_backup() if request.user.is_staff else None,
     })
 
 
