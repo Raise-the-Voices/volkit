@@ -41,3 +41,12 @@ def test_every_action_is_pinned_to_a_commit():
     for path in WORKFLOWS.glob("*.yml"):
         for used in re.findall(r"uses: (.+)", path.read_text()):
             assert re.fullmatch(r"[\w./-]+@[0-9a-f]{40}  # v\d+\.\d+\.\d+", used), f"{path.name}: {used}"
+
+
+def test_the_one_check_waits_for_every_part_of_ci():
+    """`checks` is the name main can require: a part it does not wait for could fail unseen."""
+    ci = (WORKFLOWS / "ci.yml").read_text()
+    jobs = re.findall(r"^  ([\w-]+):$", ci[ci.index("\njobs:\n"):], re.M)
+    needs = re.search(r"^    needs: \[(.+)\]$", ci, re.M).group(1).split(", ")
+    assert sorted([*needs, "checks"]) == sorted(jobs)
+    assert "    if: always()\n" in ci[ci.index("\n  checks:\n"):]

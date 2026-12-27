@@ -301,12 +301,13 @@ Before a task or a PR is called done:
    forms' schemas) with `node --check --input-type=module`. The CI workflow finds
    them with `find`, not with a list, so a new component is checked the day it lands.
 3. `node --test tests/*.test.mjs` — the component tests pass.
-   CI also runs the suite on Postgres (`DATABASE_URL=postgres://… pytest`, then `pytest -m concurrency`)
+   CI runs on a pull request and on `main`, its parts side by side; `checks` passes when all of them did.
+   It also runs the suite on Postgres (`DATABASE_URL=postgres://… pytest`, then `pytest -m concurrency`)
    and in a browser (`DATABASE_URL=postgres://… pytest -m browser`: the browser tests need Postgres; after `pip install -r requirements-dev.txt` and
    `playwright install chromium`).
 4. `ruff check .` — error rules only (`ruff.toml`), the version pinned in `requirements-dev.txt`.
 5. `git status` — clean: no stray files, no half-done edits. If `.github/workflows/` holds a
-   workflow, it passes on the branch.
+   workflow, it passes on the pull request.
 
 `.github/workflows/audit.yml` checks `requirements.txt` for known vulnerabilities weekly and when it
 changes. It is not part of CI, so an advisory never holds back a deploy. Every action in a workflow is
