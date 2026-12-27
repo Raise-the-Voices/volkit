@@ -266,13 +266,18 @@ def test_a_touch_screen_shows_the_hide_control(open_as):
     expect(hide).to_have_css("opacity", "1")
 
 
+def height(locator):
+    """How tall it is on the page. The browser counts in fractions, and 36 can come back as 35.99998."""
+    return round(locator.bounding_box()["height"], 1)
+
+
 def test_quiet_controls_are_a_taps_height_on_touch(open_as):
     Task.objects.create(title="t", description="d")
     page = open_as("v", width=390, touch=True)
     link = page.locator("volkit-do-this-next a.next-alt").first
     expect(link).to_be_visible()
-    assert link.bounding_box()["height"] >= 36
-    assert page.get_by_role("button", name="One at a time").bounding_box()["height"] >= 36
+    assert height(link) >= 36
+    assert height(page.get_by_role("button", name="One at a time")) >= 36
 
 
 def test_copying_a_link_is_said_in_a_status(open_as):
