@@ -310,7 +310,8 @@ Before a task or a PR is called done:
    workflow, it passes on the pull request.
 
 `.github/workflows/audit.yml` checks `requirements.txt` for known vulnerabilities weekly and when it
-changes. It is not part of CI, so an advisory never holds back a deploy. Every action in a workflow is
+changes. It is not part of CI, so an advisory never holds back a deploy. `watch.yml` opens the live front
+page every 15 minutes; a run that fails is the alarm that the site is down. Every action in a workflow is
 pinned to a commit.
 
 Then look at it as a person would: open the page, click every card, check the phone width. A

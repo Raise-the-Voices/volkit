@@ -63,6 +63,20 @@ Not yours: "To do next" (Taiga) waits on baobab; cases stays a link. Framework p
 Done: a volunteer signs in at the hostname, registry pushed, URL on its own line in your last reply.
 ```
 
+## When the site is down
+
+`.github/workflows/watch.yml` opens the front page every 15 minutes, and a run that fails is an email
+from GitHub to the person who last changed its schedule. On the server:
+
+```
+systemctl status volkit                      # is the app running
+sudo journalctl -u volkit -n 50              # what it said last
+sudo nginx -t && systemctl status nginx      # the server in front of it
+sudo systemctl restart volkit                # start it again
+```
+
+If the app started failing after a deploy, "Going back" below says how to return to the version before.
+
 ## The nightly backup
 
 `volkit-backup.timer` copies the database every night to `/opt/volkit/backups/nightly-<date>.dump`
