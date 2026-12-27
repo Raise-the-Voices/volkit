@@ -6,7 +6,8 @@ app. A place with no address is left out, the way the nav bar leaves one out:
 an unset place means off, never an error.
 
 Beside them are the site's own pages, "About & contact" and "Privacy", each from
-its own setting. They are the footer's alone: the nav bar does not carry them."""
+its own setting. They are the footer's alone: the nav bar does not carry them.
+So is "Had a problem? Tell us", which only a signed-in person gets."""
 
 from urllib.parse import urlsplit
 
@@ -21,6 +22,14 @@ def about_links():
     """The site's own pages, each with an https address. One with none is left out."""
     named = (("About & contact", settings.VOLKIT_ABOUT_URL), ("Privacy", settings.VOLKIT_PRIVACY_URL))
     return [{"label": label, "url": web_url(url)} for label, url in named if web_url(url)]
+
+
+def feedback_url(request):
+    """Where a signed-in person says what went wrong, or "" for no link.
+
+    The address is the setting's and carries nothing about the person or the page."""
+    user = getattr(request, "user", None)
+    return web_url(settings.VOLKIT_FEEDBACK_URL) if user and user.is_authenticated else ""
 
 
 def places(request):

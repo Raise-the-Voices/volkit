@@ -32,7 +32,7 @@ another system owns is shown there and linked to by URL.
 | `dashboard/expiry.py` | How long an unfinished claim is held, and letting go of those that ran out |
 | `dashboard/boardclaims.py` | A volunteer's claim on a board item: `POST /api/board-claims/`, `POST /api/board-claims/<id>/done/`, `DELETE /api/board-claims/<id>/` |
 | `dashboard/navtools.py` | The places in the nav bar: the tools, each from a setting or from the onboarding guide's own URL |
-| `dashboard/footer.py` | The places in the page's footer: the nav places, each with an address a browser follows, and the site's own pages (`VOLKIT_ABOUT_URL`, `VOLKIT_PRIVACY_URL`) |
+| `dashboard/footer.py` | The places in the page's footer: the nav places, each with an address a browser follows, the site's own pages (`VOLKIT_ABOUT_URL`, `VOLKIT_PRIVACY_URL`), and where a signed-in person says what went wrong (`VOLKIT_FEEDBACK_URL`) |
 | `dashboard/auth.py`, `dashboard/session.py`, `dashboard/security.py` | LinkedTrust sign-in, linking an account only by a verified, unique email (an unverified one is never stored; a verified one changed at LinkedTrust replaces the old at the next sign-in, unless another account has it); an email in `VOLKIT_ADMIN_EMAILS`, verified, makes the person staff and marks it (`Identity.admin_by_setting`), and taken out of the setting, a marked person loses staff at their next sign-in or by `manage.py sync_admins`, never a superuser or an admin somebody made; what the sign-in leaves in the session; `EmbedSessionAuthentication` (X-Embed, Origin), `ScriptPolicyMiddleware` (the CSP, with `form-action` this app and the sign-in only; and `Permissions-Policy`, on the admin too: a browser feature a page starts to use comes off its list) |
 | `dashboard/admin.py`, `dashboard/adminsite.py` | The Django admin: each table's page, and the headings its home puts them under |
 | `dashboard/context.py`, `dashboard/net.py` | The page's own facts (its name, its own origin, the cases URL); the origins, written once; `open_secret`, how a request with a secret is sent: it follows no redirect to another host |
@@ -193,7 +193,8 @@ different things, both are wanted, and unsetting one does not unset the other.
 - The link a card points at is the one the system that owns the record uses. Keep its shape.
 - A card's link to another site opens in a tab of its own (`target="_blank"`, `rel="noopener noreferrer"`),
   so the dashboard stays where the person left it; a link to a page of this app stays in the tab. The nav
-  bar and the footer are the way between the apps and stay in the tab. Another app's component keeps its own
+  bar and the footer are the way between the apps and stay in the tab, except the footer's
+  "Had a problem? Tell us": the page the person is stuck on stays open. Another app's component keeps its own
   links. Where an address may be either, the file's `away()` decides by the origin.
 - A card that cannot be shown keeps its place and says it is not set up, and the reason is
   logged; only a nameless entry or a part inside a section is left out. Never show it broken.

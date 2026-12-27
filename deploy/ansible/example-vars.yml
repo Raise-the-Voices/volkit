@@ -63,6 +63,9 @@ volkit_hsts_seconds: ""
 # address only once its page is published.
 volkit_about_url: ""
 volkit_privacy_url: ""
+# The footer's "Had a problem? Tell us" link, for signed-in people: the address of a chat channel or
+# a form, https only. Empty: no link.
+volkit_feedback_url: ""
 # The address of the proxy in front of this server's nginx, comma separated if several. Empty: the
 # limit on the admin sign-in counts everyone together. INSTALL.md says how to find it.
 volkit_trusted_proxy: ""
