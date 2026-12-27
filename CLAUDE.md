@@ -318,7 +318,7 @@ service that starts is not a test.
 
 The repo: `/home/aya/volkit`. Dev server: `.venv/bin/python manage.py runserver 8099`; 8000 is
 Taiga on this host, another app with its own repo and deploy; VolKit does not read it. Sign in
-at `/admin/` as the superuser: VolKit's LinkedTrust client is not registered yet. The deployed
+at `/admin/` as the superuser when `.env` holds no LinkedTrust client. The deployed
 copy is `/opt/volkit` behind nginx: it is not edited by hand, a change reaches it through
 `deploy/ansible/` and a pull request. `volkit-dev.sqlite3` and `.claude/` stay out of git.
 
