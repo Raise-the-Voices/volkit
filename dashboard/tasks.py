@@ -36,7 +36,7 @@ from .board import board_tasks, item_id, parse_item
 from .boardclaims import assigned_elsewhere, assignee_for, board_is_on
 from .claimlimits import check_limit, state as claim_limit_state
 from .event_steps import closed, is_offered, link_of, step_for
-from .expiry import held_until, release_expired
+from .expiry import held_until, last_day, release_expired
 from . import points
 from django.core.exceptions import ValidationError
 
@@ -150,6 +150,7 @@ class TaskSerializer(serializers.ModelSerializer):
     past_due = serializers.SerializerMethodField()
     page_url = serializers.SerializerMethodField()
     held_until = serializers.SerializerMethodField()
+    last_day = serializers.SerializerMethodField()
     claim_limited = serializers.SerializerMethodField()
     step_link = serializers.SerializerMethodField()
     open_to_all = serializers.SerializerMethodField()
@@ -159,9 +160,9 @@ class TaskSerializer(serializers.ModelSerializer):
         fields = ["id", "source", "title", "description", "team", "tags", "minutes", "capacity", "points",
                   "due_on", "overdue", "past_due", "certificate", "certificate_name", "url", "good_first", "order", "active", "claimed",
                   "claimed_by", "completed", "completed_by", "taken", "done_count", "full",
-                  "page_url", "held_until", "claim_limited", "step_link", "open_to_all"]
+                  "page_url", "held_until", "last_day", "claim_limited", "step_link", "open_to_all"]
         read_only_fields = ["id", "source", "certificate_name", "order", "active", "claimed", "claimed_by",
-                            "completed", "completed_by", "taken", "done_count", "full", "overdue", "past_due", "page_url", "held_until",
+                            "completed", "completed_by", "taken", "done_count", "full", "overdue", "past_due", "page_url", "held_until", "last_day",
                             "claim_limited", "step_link", "open_to_all"]
 
     def validate_due_on(self, value):
@@ -238,15 +239,24 @@ class TaskSerializer(serializers.ModelSerializer):
         """Whether every place is taken and this reader holds none of them."""
         return self.stand(task)["full"]
 
-    def get_held_until(self, task):
-        """When this reader's unfinished claim runs out, or nothing."""
+    def runs_out(self, task):
+        """The moment this reader's unfinished claim runs out, or nothing."""
         mine = next((c for c in self.context.get("holders", {}).get(task.id, [])
                      if self.viewer is not None and c.user_id == self.viewer.id
                      and not c.completed_at), None)
         if not mine:
             return None
         days = task.claim_days or self.context.get("claim_days") or PointsRule.current_claim_days()
-        return held_until(mine.created_at, days).date().isoformat()
+        return held_until(mine.created_at, days)
+
+    def get_held_until(self, task):
+        """The day this reader's unfinished claim runs out, or nothing."""
+        until = self.runs_out(task)
+        return until.date().isoformat() if until else None
+
+    def get_last_day(self, task):
+        """Whether this reader's unfinished claim has less than a day left."""
+        return last_day(self.runs_out(task))
 
     def get_claim_limited(self, task):
         """Whether taking this task counts toward the day's and the week's limit:
@@ -303,16 +313,26 @@ class BoardTaskSerializer(serializers.Serializer):
     not_listed = serializers.SerializerMethodField()
     assigned_elsewhere = serializers.SerializerMethodField()
     held_until = serializers.SerializerMethodField()
+    last_day = serializers.SerializerMethodField()
 
-    def get_held_until(self, task):
-        """When this reader's unfinished claim runs out. Nothing for an item the board no
+    def runs_out(self, task):
+        """The moment this reader's unfinished claim runs out. Nothing for an item the board no
         longer lists: such a claim is not let go."""
         held = self.context.get("board_claims", {}).get(item_id(task))
         viewer = self.context.get("viewer")
         if (held is None or viewer is None or held.user_id != viewer.id or held.done_at
                 or task.get("not_listed")):
             return None
-        return held_until(held.claimed_at, self.context["claim_days"]).date().isoformat()
+        return held_until(held.claimed_at, self.context["claim_days"])
+
+    def get_held_until(self, task):
+        """The day this reader's unfinished claim runs out, or nothing."""
+        until = self.runs_out(task)
+        return until.date().isoformat() if until else None
+
+    def get_last_day(self, task):
+        """Whether this reader's unfinished claim has less than a day left."""
+        return last_day(self.runs_out(task))
 
     def get_assigned_elsewhere(self, task):
         """True when the board gives the item to somebody else: it cannot be claimed here.

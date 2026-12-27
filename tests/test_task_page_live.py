@@ -18,7 +18,7 @@ def live(html):
     """Each marked part of the page: its name, its text, and whether it (or the
     row of the fact it is in) is hidden."""
     parts = {}
-    for row in re.finditer(r'<(div class="task-fact"|p class="task-status")([^>]*)>(.*?)</(?:div|p)>', html, re.S):
+    for row in re.finditer(r'<(div class="task-fact"|p class="task-status[^"]*")([^>]*)>(.*?)</(?:div|p)>', html, re.S):
         marked = re.search(r'data-task-live="([a-z]+)"[^>]*>(.*?)(?:</dd>|$)', row.group(2) + ">" + row.group(3), re.S)
         if marked:
             parts[marked.group(1)] = (" ".join(marked.group(2).split()), "hidden" in row.group(2))
@@ -50,6 +50,7 @@ def test_each_press_changes_what_the_page_says_when_it_is_read_again(client, per
     assert parts["status"] == ("You have this task.", False)
     assert parts["took"][0] and not parts["took"][1]
     assert parts["until"][0].startswith("Yours until ") and not parts["until"][1]
+    assert parts["last"] == ("", True)
     assert parts["finished"] == ("", True)
 
     assert client.post(f"/api/tasks/{task.id}/complete/", **EMBED).status_code == 200

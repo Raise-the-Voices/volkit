@@ -2,11 +2,13 @@
 
 from datetime import timedelta
 
+import pytest
 from django.utils import timezone
 
 from conftest import EMBED
 from dashboard.expiry import release_expired
 from dashboard.models import BoardClaim, PointsRule, Task, TaskClaim
+from dashboard.tasks import BoardTaskSerializer, item_id
 
 ITEM = "board:sudan:task:4"
 
@@ -79,3 +81,59 @@ def test_the_holder_is_told_until_when(client, person):
     client.force_login(person)
     row = client.get("/api/tasks/").json()["tasks"][0]
     assert row["held_until"] == (timezone.now() + timedelta(days=4)).date().isoformat()
+
+
+def the_row(client, person):
+    client.force_login(person)
+    return client.get("/api/tasks/").json()["tasks"][0]
+
+
+@pytest.mark.parametrize("days_ago, last", [(3.9, False), (4.1, True)])
+def test_the_last_day_is_said(client, person, days_ago, last):
+    claimed(person, a_task(), days_ago)
+    assert the_row(client, person)["last_day"] is last
+
+
+def test_the_last_day_follows_the_task_s_own_days(client, person):
+    claimed(person, a_task(claim_days=30), 4.5)
+    assert the_row(client, person)["last_day"] is False
+
+
+def test_a_finished_claim_has_no_last_day(client, person):
+    claimed(person, a_task(), 4.5, completed_at=timezone.now(), points=1)
+    assert the_row(client, person)["last_day"] is False
+
+
+def test_only_the_holder_is_told(client, person, other):
+    claimed(person, a_task(), 4.5)
+    row = the_row(client, other)
+    assert row["last_day"] is False and row["held_until"] is None
+
+
+def test_the_task_s_page_says_the_last_day_in_place_of_the_date(client, person):
+    task = a_task()
+    claimed(person, task, 4.5)
+    client.force_login(person)
+    page = client.get(f"/tasks/{task.id}/").content.decode()
+    assert "Less than a day left to finish it." in page
+    assert "Yours until" not in page
+
+
+def test_an_archived_task_is_not_said_to_have_a_day_to_finish_it(client, person):
+    task = a_task(active=False)
+    claimed(person, task, 4.5)
+    client.force_login(person)
+    page = client.get(f"/tasks/{task.id}/").content.decode()
+    assert "Less than a day left" not in page
+    assert "Yours until" in page
+
+
+@pytest.mark.parametrize("days_ago, last", [(3.9, False), (4.1, True)])
+def test_the_last_day_of_a_board_claim_is_said(person, days_ago, last):
+    claim = BoardClaim(user=person, item=ITEM, title="t",
+                       claimed_at=timezone.now() - timedelta(days=days_ago))
+    seen = BoardTaskSerializer(context={"viewer": person, "claim_days": 5, "board_claims": {ITEM: claim}})
+    row = {"kind": "task", "id": 4, "project_slug": "sudan", "ref": 4}
+    assert item_id(row) == ITEM
+    assert seen.get_last_day(row) is last
+    assert seen.get_last_day({**row, "not_listed": True}) is False

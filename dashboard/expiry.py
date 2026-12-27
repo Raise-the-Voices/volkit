@@ -17,6 +17,11 @@ def held_until(claimed_at, days):
     return claimed_at + timedelta(days=days)
 
 
+def last_day(until):
+    """Whether a claim that runs out then has less than a day left."""
+    return until is not None and until - timezone.now() < timedelta(days=1)
+
+
 def release_expired(open_items=()):
     """Let go of the claims that have run out.
 

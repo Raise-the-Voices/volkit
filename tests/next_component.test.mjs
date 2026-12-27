@@ -1918,3 +1918,46 @@ test('a delete the server did not take says so in the form as well', async () =>
   await settle();
   assert.equal(slot.textContent, 'The task was not taken off the board.');
 });
+
+// --- the last day of a claim -------------------------------------------------
+
+const LAST = 'Less than a day left to finish it. After that it is free for others.';
+const untilOf = (host) => host.querySelector('.next-until');
+
+test('a claim with days left says the day, quietly', async () => {
+  const { host } = await mount({ answer: anAnswer([aTask({ claimed: true, held_until: '2027-01-04', last_day: false })]) });
+  assert.equal(untilOf(host).textContent, 'Yours until 4 Jan 2027. After that it is free for others.');
+  assert.equal(host.querySelector('.next-last-day'), null);
+});
+
+test('a claim on its last day says so, on both lists', async () => {
+  const over = { held_until: '2027-01-04', last_day: true };
+  const local = await mount({ answer: anAnswer([aTask({ claimed: true, ...over })]) });
+  assert.equal(local.host.querySelector('.next-last-day').textContent, LAST);
+  const board = await mount({ answer: anAnswer([], { board_tasks: [claimable(mine(), over)] }) });
+  assert.equal(board.host.querySelector('.next-last-day').textContent, LAST);
+});
+
+test('a task let go and taken again does not carry the old last day', async () => {
+  const { host } = await mount({ answer: anAnswer([aTask({ claimed: true, held_until: '2027-01-04', last_day: true })]) });
+  buttonNamed(host, 'Let it go').click();
+  await settle();
+  assert.equal(untilOf(host), null);
+  buttonNamed(host, 'Claim this task').click();
+  await settle();
+  assert.ok(buttonNamed(host, 'Let it go'));
+  assert.equal(untilOf(host), null);
+});
+
+test('a board task let go and taken again does not carry the old last day', async () => {
+  const { host } = await mount({
+    answer: anAnswer([], { board_tasks: [claimable(mine(), { held_until: '2027-01-04', last_day: true })] }),
+    respond: () => Promise.resolve({ status: 200, data: mine() }),
+  });
+  buttonNamed(host, 'Let it go').click();
+  await settle();
+  buttonNamed(host, 'Claim this task').click();
+  await settle();
+  assert.ok(buttonNamed(host, 'I finished it'));
+  assert.equal(untilOf(host), null);
+});
