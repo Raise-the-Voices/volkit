@@ -15,6 +15,7 @@ for key, value in {
     "VOLKIT_TASK_BOARD_MEMBERS_PROJECT": "",
     "VOLKIT_ABOUT_URL": "",
     "VOLKIT_PRIVACY_URL": "",
+    "VOLKIT_FEEDBACK_URL": "",
 }.items():
     os.environ.setdefault(key, value)
 

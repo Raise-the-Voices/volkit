@@ -184,3 +184,45 @@ def test_a_page_that_is_not_https_is_left_out(client, db, settings, url):
 def test_the_sites_own_pages_are_not_in_the_nav_bar(db, settings):
     settings.VOLKIT_ABOUT_URL, settings.VOLKIT_PRIVACY_URL = ABOUT, PRIVACY
     assert not {ABOUT, PRIVACY} & {place["url"] for place in row()}
+
+
+# --- "Had a problem? Tell us" ---
+
+FEEDBACK = "https://chat.example/archives/C1"
+FEEDBACK_WORDS = "Had a problem? Tell us"
+
+
+def test_a_signed_in_person_can_say_what_went_wrong(client, started, settings):
+    """It opens a tab of its own, so the page the person is stuck on stays open."""
+    settings.VOLKIT_FEEDBACK_URL = FEEDBACK
+    client.force_login(started)
+    link = re.search(rf"<a [^>]*>{re.escape(FEEDBACK_WORDS)}</a>", client.get("/").content.decode())
+    assert link, "no feedback link"
+    for part in (f'href="{FEEDBACK}"', 'target="_blank"', 'rel="noopener noreferrer"',
+                 f'aria-label="{FEEDBACK_WORDS} (opens in a new tab)"'):
+        assert part in link.group(0)
+
+
+def test_a_visitor_gets_no_feedback_link(client, db, settings):
+    settings.VOLKIT_FEEDBACK_URL = FEEDBACK
+    post = ShareablePost.objects.create(author="Leyla A.", summary="A case that needs a voice.")
+    for path in ("/", f"/amplify/{post.id}/"):
+        assert FEEDBACK_WORDS not in client.get(path).content.decode()
+
+
+@pytest.mark.parametrize("url", ["", "http://chat.example/", "javascript:alert(1)", "/chat/", "chat"])
+def test_no_https_feedback_address_is_no_link(client, started, settings, url):
+    settings.VOLKIT_FEEDBACK_URL = url
+    client.force_login(started)
+    body = client.get("/").content.decode()
+    assert FEEDBACK_WORDS not in body
+    assert 'aria-label="About this site"' not in body
+
+
+def test_the_other_footer_links_stay_in_the_tab(client, started, places_rows, settings):
+    settings.VOLKIT_ABOUT_URL, settings.VOLKIT_FEEDBACK_URL = ABOUT, FEEDBACK
+    client.force_login(started)
+    body = client.get("/").content.decode()
+    footer = body[body.index("<footer"):body.index("</footer>")]
+    assert footer.count('target="_blank"') == 1
+    assert f'<a class="footer-place" href="{ABOUT}">About &amp; contact</a>' in footer

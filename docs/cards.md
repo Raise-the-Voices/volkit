@@ -591,6 +591,11 @@ are absolute. A place with no address is left out: an unset place means off, nev
 Under the note are "About & contact" (`VOLKIT_ABOUT_URL`) and "Privacy" (`VOLKIT_PRIVACY_URL`),
 each only while its setting holds an https address. They are the footer's alone, not the nav bar's.
 
+Beside them a signed-in person gets "Had a problem? Tell us" (`VOLKIT_FEEDBACK_URL`, https): the
+team's chat channel, or a form. A visitor who is not signed in does not. It opens a tab of its own,
+the one footer link that does, so the page the person is stuck on stays open. The address is the
+setting's as it is: nothing about the person or the page is added, and nothing is stored here.
+
 ## The grid
 
 `dashboard/static/embed/grid.js` stays one file and one plain script: another app mounts the

@@ -242,5 +242,7 @@ VOLKIT_TASK_BOARD_TOKEN = env("VOLKIT_TASK_BOARD_TOKEN", default="").strip()
 # kept about a person. Each https; unset (or not https), its link is left out.
 VOLKIT_ABOUT_URL = env("VOLKIT_ABOUT_URL", default="").strip()
 VOLKIT_PRIVACY_URL = env("VOLKIT_PRIVACY_URL", default="").strip()
+# Where a signed-in person says what went wrong: a chat channel or a form, https. Unset: no link.
+VOLKIT_FEEDBACK_URL = env("VOLKIT_FEEDBACK_URL", default="").strip()
 # This app's public address, for the link an admin sends a new person. Unset: this request's own.
 VOLKIT_PUBLIC_URL = env("VOLKIT_PUBLIC_URL", default="").rstrip("/")

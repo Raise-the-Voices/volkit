@@ -534,6 +534,7 @@ Under the note are the site's own pages. They are not in the nav bar.
 |---|---|
 | `VOLKIT_ABOUT_URL` | The "About & contact" link. Unset, or not https: no link |
 | `VOLKIT_PRIVACY_URL` | The "Privacy" link. Unset, or not https: no link. Set it once the page is published |
+| `VOLKIT_FEEDBACK_URL` | The "Had a problem? Tell us" link, for signed-in people: a chat channel or a form. Unset, or not https: no link |
 
 ## Dashboards
 
