@@ -194,6 +194,9 @@ site-nav { --theme-bg: var(--theme-nav-bg); --theme-surface: var(--theme-nav-bg)
 .admin-strip { display: flex; align-items: baseline; gap: var(--theme-space-4) var(--theme-space-20); flex-wrap: wrap; margin: var(--theme-space-12) 0 0; padding: var(--theme-space-8) var(--theme-space-12); background: var(--theme-accent-soft); border: var(--theme-hairline) solid var(--theme-accent-line); border-radius: var(--theme-radius); font: var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); }
 .admin-strip-title { margin: 0; color: var(--theme-ink-2); }
 .admin-strip-link { font-weight: var(--theme-weight-medium); color: var(--theme-accent-deep); text-decoration: none; }
+.admin-strip-note { margin: 0; color: var(--theme-ink-2); }
+/* On the card's own ground: the warning colour is too faint on the strip's tint. */
+.admin-strip-warn { padding: 0 var(--theme-space-8); background: var(--theme-surface); border-radius: var(--theme-radius-mark); font-weight: var(--theme-weight-bold); color: var(--theme-warn); }
 .admin-strip-link:hover { text-decoration: underline; }
 .admin-strip-link:focus-visible { outline: var(--theme-focus-ring) solid var(--theme-accent); outline-offset: var(--theme-focus-ring); border-radius: var(--theme-radius-mark); }
 /* The grid leaves half a gap around every card, and that half would push the outer

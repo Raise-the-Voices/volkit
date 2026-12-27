@@ -364,6 +364,10 @@ or three on a phone) and "Do this next" stays near the top. The server decides w
   `certificates.open_requests()`, read for the staff only, so a volunteer's page makes no query
   for it; at zero the link stays and says none are waiting. The nav's account menu reads the same
   function.
+- `is_staff`: also when the nightly backup was last made (`dashboard/backups.py`), as text and not a
+  link. It reads the names and times of the files in the `backups` folder beside the app, nothing in
+  them. Past 36 hours it says "No backup since …" in the warning colour; a folder with no nightly copy
+  and a folder that cannot be read each say so. It does not say that a copy can be restored.
 - `is_superuser`: also "Open the control dashboard", to `/admin/` (the Django admin), so nobody
   has to know the address.
 

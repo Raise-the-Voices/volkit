@@ -1,6 +1,6 @@
 {% comment %}
 One compact row at the top of the home page for the people who help run the site: the
-certificate requests that wait, for the staff, and the way into the control dashboard
+certificate requests that wait and the last nightly backup, for the staff, and the way into the control dashboard
 (the Django admin), for a superuser. It is the one place on the page for what is the
 staff's to do, so nothing of theirs stands between a volunteer's own cards. The server
 decides who sees it and each link in it: a volunteer gets no markup. Nothing here
@@ -11,6 +11,15 @@ carries a permission; each page checks the person itself.
   <p class="admin-strip-title" id="admin-strip-title">You help run this site</p>
   {% if request.user.is_staff %}
   <a class="admin-strip-link" href="{% url 'certificate-requests' %}">{% if cert_requests_waiting %}{{ cert_requests_waiting }} certificate request{{ cert_requests_waiting|pluralize }} waiting{% else %}No certificate requests waiting{% endif %}</a>
+  {% if last_backup.state == "ok" %}
+  <p class="admin-strip-note">Last backup: {{ last_backup.at|date:"j M, H:i" }} UTC</p>
+  {% elif last_backup.state == "late" %}
+  <p class="admin-strip-note admin-strip-warn">No backup since {{ last_backup.at|date:"j M" }}</p>
+  {% elif last_backup.state == "none" %}
+  <p class="admin-strip-note admin-strip-warn">No nightly backup yet</p>
+  {% else %}
+  <p class="admin-strip-note">Backups cannot be checked here</p>
+  {% endif %}
   {% endif %}
   {% if request.user.is_superuser %}
   <a class="admin-strip-link admin-strip-open" href="{% url 'admin:index' %}">Open the control dashboard</a>
