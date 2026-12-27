@@ -26,7 +26,7 @@ from .models import (BoardClaim, CERT_LINK_MAX, CERT_REASON_MAX, LEVEL_LABELS, A
                      PostShare, ShareablePost, Task, TaskClaim)
 from .navtools import guide_url
 from .net import url_host, url_origin
-from .expiry import held_until, release_expired
+from .expiry import held_until, last_day, release_expired
 from .onboarding import onboarding
 from .people import (BATCH_LIMIT, EXACT_EMAIL, PAGE_BUDGET, Batch, add_person, board_on, crm_on,
                      handoff_message, parse_emails)
@@ -192,6 +192,8 @@ def task_page(request, pk):
     holder = claim.user if claim else None
     holder_name = name_for(request.user, holder)
     is_holder = stand["claimed"]
+    until = next((held_until(c.created_at, task.claim_days or claim_days) for c in claims
+                  if c.user_id == request.user.id and not c.completed_at), None)
     return render(request, "dashboard/task.html", {
         "task": task,
         "group": group,
@@ -206,8 +208,9 @@ def task_page(request, pk):
         "is_holder": is_holder,
         "is_held": claim is not None,
         "is_done": stand["completed"],
-        "held_until": next((held_until(c.created_at, task.claim_days or claim_days) for c in claims
-                            if c.user_id == request.user.id and not c.completed_at), None),
+        "held_until": until,
+        # Not for an archived task: it cannot be finished any more.
+        "last_day": task.active and last_day(until),
         "archived": not task.active,
         "over": over,
         # The reader's own claim: when they took it and when they finished.

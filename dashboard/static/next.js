@@ -528,8 +528,11 @@
       if (until && (isBoard ? task.claim && task.claim.mine && !task.claim.done
         : task.claimed && !task.completed)) {
         var held = document.createElement('p');
-        held.className = 'next-note next-until';
-        held.textContent = 'Yours until ' + until + '. After that it is free for others.';
+        // Its last day is said so it is seen: past it the claim is gone, with no other word.
+        held.className = 'next-note next-until' + (task.last_day ? ' next-last-day' : '');
+        held.textContent = task.last_day
+          ? 'Less than a day left to finish it. After that it is free for others.'
+          : 'Yours until ' + until + '. After that it is free for others.';
         li.appendChild(held);
       }
 
@@ -971,6 +974,8 @@
         .then(function () {
           task.pending = false;
           task.claim = null;
+          task.held_until = null;
+          task.last_day = false;
           task.note = '';
           host.forgetLimit();
           // A row made from the claim is not in the board's open list, so once it is
@@ -1044,6 +1049,9 @@
         .then(function () {
           task.pending = false;
           task.claimed = false;
+          // The days of the claim that was let go are not those of the next one.
+          task.held_until = null;
+          task.last_day = false;
           task.taken = Math.max(0, (task.taken || 0) - 1);
           task.note = '';
           host.forgetLimit();

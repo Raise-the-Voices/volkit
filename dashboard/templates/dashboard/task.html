@@ -72,7 +72,8 @@ copies their text, so the words are written once, here.
   </dl>
 
   <p class="task-status" data-task-live="status">{{ status }}</p>
-  <p class="task-status" data-task-live="until"{% if not held_until %} hidden{% endif %}>{% if held_until %}Yours until {{ held_until|date:"j M Y" }}. After that it is free for others.{% endif %}</p>
+  <p class="task-status" data-task-live="until"{% if not held_until or last_day %} hidden{% endif %}>{% if held_until and not last_day %}Yours until {{ held_until|date:"j M Y" }}. After that it is free for others.{% endif %}</p>
+  <p class="task-status task-last-day" data-task-live="last"{% if not last_day %} hidden{% endif %}>{% if last_day %}Less than a day left to finish it. After that it is free for others.{% endif %}</p>
 
   {% if not archived and not over %}
   <volkit-task-actions

@@ -221,7 +221,9 @@ and the server checks it again.
 **A claim runs out.** A claim that is not finished is held for `PointsRule.claim_days` (1..365,
 default 5, the admin's), or for the task's own `Task.claim_days` (admin only) when it has one.
 Past that it is let go when the work is next listed or taken (`dashboard/expiry.py`), and the holder
-is told the day ("Yours until …"). A board claim is let go only while the board still lists its item
+is told the day ("Yours until …"), and on its last 24 hours that less than a day is left, in the
+warning colour, on the row and on the task's page (`last_day` in the API). Nobody is told after it ran
+out: the claim is gone and nothing is kept of it. A board claim is let go only while the board still lists its item
 as open: one that left the list may be closed, and its holder still has "I finished it". A finished
 claim is never let go.
 
@@ -265,7 +267,7 @@ The page has a "Back to the dashboard" link at the top, the same link as the **A
 page's (`.people-back`), on every state of the task: taken, done, archived, over.
 
 The page stays true after a press. Every sentence is the template's, written once: the parts a
-press changes (the status line, "Yours until …", when the reader took and finished it, what it
+press changes (the status line, "Yours until …" or the last day's line, when the reader took and finished it, what it
 counts toward) are marked `data-task-live` and are always on the page, hidden while they have
 nothing to say. After a claim, a done, an undo or a let go, the element reads the task's page
 again (`GET /tasks/<id>/`, one read, the newest one counts), copies the text of those parts with

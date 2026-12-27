@@ -1076,6 +1076,8 @@ a.act-title:hover { text-decoration: underline; }
 .task-due { display: inline-flex; gap: var(--theme-space-8); }
 .next-overdue, .task-overdue { font-weight: var(--theme-weight-bold); color: var(--theme-bad); }
 .task-places { font: var(--theme-weight-medium) var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
+/* The last day of a claim that is not finished: the words say it, the colour only helps. */
+.next-last-day, .task-last-day { font-weight: var(--theme-weight-bold); color: var(--theme-warn); }
 .task-status-line-error { color: var(--theme-bad); }
 /* On a narrow screen the label sits above its value: two columns of a fact do
    not fit side by side in a phone's width. */
