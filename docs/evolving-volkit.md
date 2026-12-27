@@ -19,23 +19,23 @@ numbers below are its sections.
 | Sensitive records (cases) | Never on a card. A card may show counts; the records stay on the cases app's own pages. | 2 |
 | Template updates | `copier update` from baobab | |
 | Goals, principles, patterns | HQ, a baobab backend: [HQ design](https://github.com/Whats-Cookin/projects/blob/main/Internal/11-25-2026-hq-design.md). Works without AI; anything AI proposes waits until a person accepts it. HQ is not built yet. | |
-| Tasks | RTV's Taiga, `tasks.raisethevoices.org`. A goal links to its story or epic. The "Do this next" card reads Taiga's tasks and shows them, read-only. | 3, 12 |
+| Tasks | RTV's Taiga, `tasks.raisethevoices.org`. A goal links to its story or epic. The "Do this next" card reads Taiga's tasks; a volunteer's claim on one is kept in VolKit (`BoardClaim`), and nothing is written to Taiga. | 3, 12 |
 
 Not used: workers.vc, GovKit, proxies.
 
-## Ready now, no dependency on HQ
+## Built, no dependency on HQ
 
 1. **Run it.** README, "Run it".
 2. **Look and feel.** `theme.css`: a white page, a deep purple bar, a purple accent, a hairline round a
    card, Commissioner for all the text ([docs/design-system.md](design-system.md)), over the shapes of
-   [the mock](https://demos.linkedtrust.us/i/rtv-volunteer-dash/) (Taiga `#1`), dark mode with the reader's system. The mock's panels are VolKit's card slots,
+   [the mock](https://demos.linkedtrust.us/i/rtv-volunteer-dash/) (Taiga `#1`), light by default and dark when the person
+   chooses it. The mock's panels are VolKit's card slots,
    in the same order.
 3. **Nav.** `deploy/seed.json`: the cases app, tasks, and the onboarding guide. Rows that
    exist are never changed.
-4. **Cases card.** In the cases app: LinkedTrust sign-in next to Google (section 12 step 1: copy
-   `template/backend/api/auth.py` and its `Identity` model), then `static/embed/cases.js` showing
-   counts from the existing `/api/persons/statistics/` (cases repo, `backend/cases/views.py`, `def statistics`), `dash.raisethevoices.org` in `EMBED_ORIGINS`. It replaces the
-   link-only card `dashboard/templates/dashboard/cards/cases.html`.
+4. **Cases card.** VolKit's own `<volkit-cases>` (`dashboard/static/cases.js`) shows the rows its
+   backend reads from the cases app, masked there: [cards.md](cards.md), "Cases that need a voice".
+   "Cases you follow" is the cases app's own component, `embed/my-cases.js`.
 5. **Getting started card.** VolKit's own onboarding list, `dashboard/onboarding.json`: the
    guide's steps, each a link into the guide at help.raisethevoices.org. The person's ticks
    are one row each (`OnboardingState`); the counts and the certificate's state follow from
@@ -47,7 +47,15 @@ Not used: workers.vc, GovKit, proxies.
 
 | What | State |
 |---|---|
-| DNS record `dash.raisethevoices.org` | Missing (NXDOMAIN, 2026-11-29); the app answers on the RTV server |
-| VolKit's LinkedTrust OIDC client | Not registered |
 | HQ (`hq.js`: `<hq-statements>`, `<hq-goals>`, `<hq-principles>`) | Models written (Org, Statement, Principle, Goal, Measure, Reading, Link), not on GitHub; no API, components, database or service yet |
-| Tasks card from Taiga | Neither Taiga nor the Marten fork ships a component. What VolKit does have is a read of Taiga's own task API: the "Do this next" card shows the board's tasks under "From the task board", read-only, each row linking to the board. A Taiga-side component would replace the read. |
+| Tasks card from Taiga | Neither Taiga nor the Marten fork ships a component. What VolKit does have is a read of Taiga's own task API: the "Do this next" card shows the board's tasks under "From the task board", each row linking to the board, and lets a volunteer claim one. A Taiga-side component would replace the read. |
+
+The site is live at `https://dash.raisethevoices.org`, and its LinkedTrust client is registered.
+
+## Next, each needs the project owner's OK
+
+| What | State |
+|---|---|
+| Events filled from Google Calendar and Mobilize | Not built; an editor types each event |
+| My impact | Not built; no source of record chosen |
+| Learning | Not built |

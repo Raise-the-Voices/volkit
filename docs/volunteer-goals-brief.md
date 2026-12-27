@@ -51,16 +51,16 @@ people directly affected, more than we elevate ourselves."
 
 | Task | Where | Note |
 |---|---|---|
-| Restyle VolKit | volkit | Taiga `voluntask` #1: the mock, [demos.linkedtrust.us/i/rtv-volunteer-dash/](https://demos.linkedtrust.us/i/rtv-volunteer-dash/). #7 wires it into VolunTask and waits on #6 |
-| Nav rows: cases, tasks, onboarding guide | VolKit admin, `deploy/seed.json` | No code |
+| Restyle VolKit | volkit | Done. Taiga `voluntask` #1: the mock, [demos.linkedtrust.us/i/rtv-volunteer-dash/](https://demos.linkedtrust.us/i/rtv-volunteer-dash/). #7 wires it into VolunTask and waits on #6 |
+| Nav rows: cases, tasks, onboarding guide | VolKit admin, `deploy/seed.json` | Done, no code |
 | LinkedTrust sign-in next to Google | testimonies-world | CONTRACT section 12 step 1 |
-| Cases counts card (`static/embed/cases.js`), replacing the link-only card | testimonies-world, volkit `home.json` | Counts only |
+| Cases card, replacing the link-only card | volkit `home.json` | Done: masked rows from the cases app, see [cards.md](cards.md) |
 | Tasks card (a campaign's open tasks) | Chiku/Marten fork or a layer over Taiga, on `raisethevoices.org` | Taiga's LinkedTrust sign-in: `taiga-contrib-linkedtrust-auth` |
 | Move Elm's hostname rule into env | elm | Elm README, "Note for reuse". Elm also serves LinkedTrust and workers.vc |
 | Campaign contacts card | elm | After RTV has a CRM |
 | Decide which contacts live in the cases app and which in the CRM | team | |
 | Project owner decisions: where RTV's Odoo runs; VolKit membership table | | |
-| DNS record `dash.raisethevoices.org`; VolKit's LinkedTrust OIDC client | infrastructure | Missing |
+| DNS record `dash.raisethevoices.org`; VolKit's LinkedTrust OIDC client | infrastructure | Done, the site is live |
 
 ## Working context
 
