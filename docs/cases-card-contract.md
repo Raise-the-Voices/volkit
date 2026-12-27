@@ -1,7 +1,16 @@
 # The "Cases that need a voice" card: the contract, and the four things it waits for
 
-Written 2026-12-06, for Golda's sign-off. Nothing here is implemented: this is the shape of the
-card, and the four decisions that have to come first.
+**Status, 2026-12-27.** Written 2026-12-06 for Golda's sign-off, before the card was built. The card is
+live, and how it works now is in [cards.md](cards.md), "Cases that need a voice". Where the two
+differ, cards.md is right:
+
+- VolKit draws the card with its own `<volkit-cases>`, from its own backend's `/api/cases/`. It does
+  not mount the cases app's `<cases-watchdog>`, which is published at `embed/cases.js`.
+- The rows are masked by the cases app, not counts only.
+- "Your team" reads its members from the task board (blocker 4).
+
+"The second element, `<rtv-my-cases>`" and its markup contract are in use as written. The blockers and
+the order at the end are kept as the record of what was asked.
 
 Every endpoint, field name and setting below was read in the source of the two apps:
 
