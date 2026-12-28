@@ -288,6 +288,8 @@
   --theme-width-menu: 12rem;        /* the add menu of the grid's controls */
   --theme-width-tour: 34rem;        /* the guided tour's card, fixed at the foot of the page */
   --theme-width-menu-account: 9rem; /* the menu under the person's own initials */
+  --theme-width-menu-notes: 22rem;  /* the bell's list of what is new */
+  --theme-height-menu-notes: 26rem; /* how tall the bell's list grows before it scrolls */
   --theme-height-bar: 60px;       /* the nav bar's height */
   --theme-height-boot: 60vh;       /* the room the grid holds while its cards answer */
   --theme-height-tools: 22px;     /* the row of the grid's own controls */
@@ -317,6 +319,12 @@
   --theme-shape-toggle-moon: 13px;
   --theme-shape-toggle-moon-bite: 4px;
   --theme-shape-toggle-moon-bite-disc: 15px;
+  /* The mark of the bell in the nav bar, drawn by the button: the width and the
+     height of its body, the width of its clapper, and the round count on it. */
+  --theme-shape-bell-width: 14px;
+  --theme-shape-bell-height: 12px;
+  --theme-shape-bell-clapper: 5px;
+  --theme-shape-bell-badge: 18px;
   --theme-hairline: 1px;          /* a border between things */
   --theme-hairline-strong: 1.5px; /* an emphasised border, on the section's card */
   --theme-focus-ring: 2px;        /* the ring around the thing being used */

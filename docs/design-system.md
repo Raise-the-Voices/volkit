@@ -254,6 +254,8 @@ wherever it is used.
 | `--theme-width-cases-why` | 110px | the status column of a case's row |
 | `--theme-width-menu` | 12rem | the add menu of the grid's controls |
 | `--theme-width-menu-account` | 9rem | the menu under the person's own initials |
+| `--theme-width-menu-notes` | 22rem | the bell's list of what is new |
+| `--theme-height-menu-notes` | 26rem | how tall the bell's list grows before it scrolls |
 | `--theme-width-tour` | 34rem | the guided tour's card, fixed at the foot of the page |
 | `--theme-height-bar` | 60px | the nav bar's height |
 | `--theme-height-tools` | 22px | the row of the grid's own controls |
@@ -356,6 +358,10 @@ are named as themselves.
 | `--theme-shape-toggle-moon` | 13px | the moon on the theme button |
 | `--theme-shape-toggle-moon-bite` | 4px | how far the bite is set from the moon's centre |
 | `--theme-shape-toggle-moon-bite-disc` | 15px | the size of the disc that bites into the moon |
+| `--theme-shape-bell-width` | 14px | the width of the bell's body on the nav bar |
+| `--theme-shape-bell-height` | 12px | the height of the bell's body |
+| `--theme-shape-bell-clapper` | 5px | the width of the bell's clapper |
+| `--theme-shape-bell-badge` | 18px | the round count on the bell |
 
 The round marks: `--theme-shape-badge` 32px (an author), `--theme-shape-badge-post` 34px (a
 post), `--theme-shape-badge-team` 36px (a team member), `--theme-shape-clock` 12px (a case's
