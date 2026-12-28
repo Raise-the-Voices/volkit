@@ -124,6 +124,7 @@ Editors are staff accounts. They see extra buttons: add a task, a post, an event
 
 - **Certificate requests** (`/certificates/requests/`): who asked, and the tasks they finished. Press **Issue**, with a link to the certificate or, when LinkedTrust is set up, without one.
 - **Finished tasks** (`/tasks/completions/`): what was done. A task that someone took is archived, not deleted.
+- **Volunteer numbers** (`/people/progress/`): how many volunteers signed in, took a first task, finished one and came back after 30 days. Totals only.
 - **Add people** (`/people/`): one email makes an account here, in the CRM and on the task board, then shows a message to copy to the new person. No email is sent.
 
 ## For developers

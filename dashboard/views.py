@@ -17,7 +17,7 @@ from django.urls import reverse
 
 from ghost import client as ghost_client
 
-from . import amplify, deletions, linkedtrust
+from . import amplify, deletions, linkedtrust, progress
 from .backups import last_backup
 from .event_steps import closed
 from .projects import active_projects
@@ -261,6 +261,17 @@ def completions_page(request):
         "rows": rows,
         "page_obj": page,
     })
+
+
+def progress_page(request):
+    """What the staff read to see how volunteers do: totals only, no names or emails. The
+    check is the one of the other staff pages, and it runs before anything is counted."""
+    if not request.user.is_authenticated:
+        return redirect_to_login(request.get_full_path(), "/auth/login/")
+    if not request.user.is_staff:
+        raise PermissionDenied
+    return render(request, "dashboard/progress.html", {
+        "n": progress.numbers(), "return_days": progress.RETURN_DAYS})
 
 
 def certificate_requests_page(request):

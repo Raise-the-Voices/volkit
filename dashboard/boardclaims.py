@@ -28,6 +28,7 @@ from rest_framework.views import APIView
 from .board import board_item, board_tasks, item_allowed, item_id, projects
 from .expiry import release_expired
 from .claimlimits import check_limit
+from . import milestones
 from .models import BOARD_ITEM_MAX, BOARD_TITLE_MAX, BoardClaim, PointsRule
 from .session import SOMEBODY, is_address, is_called, name_for
 
@@ -117,6 +118,7 @@ class BoardClaimView(APIView):
                 check_limit(request.user)
                 claim = BoardClaim.objects.create(user=request.user, item=item,
                                                   title=(row.get("title") or "")[:BOARD_TITLE_MAX])
+                milestones.claimed(request.user)
         except IntegrityError:
             # Somebody else took it between the look and the write.
             held = BoardClaim.objects.filter(item=item).select_related("user").first()

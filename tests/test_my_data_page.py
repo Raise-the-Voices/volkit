@@ -183,3 +183,19 @@ def test_another_persons_sign_in_id_is_not_shown(client, started, other):
     from dashboard.models import Identity
     Identity.objects.create(user=other, issuer="https://lt.example", sub="did:lt:theirs")
     assert "did:lt:theirs" not in sign_in(client, started).get(PAGE).content.decode()
+
+
+@pytest.mark.django_db
+def test_the_first_dates_are_shown_and_an_estimate_is_marked(client, person):
+    from dashboard.models import VolunteerMilestone
+    VolunteerMilestone.objects.create(user=person, first_signed_in_at="2026-02-03T10:00:00Z",
+                                      first_sign_in_estimated=True, first_claimed_at="2026-03-04T10:00:00Z")
+    html = sign_in(client, person).get(PAGE).content.decode()
+    assert "3 February 2026 (an estimate: the day your account was made)" in html
+    assert "4 March 2026" in html
+
+
+@pytest.mark.django_db
+def test_without_a_record_the_first_dates_say_not_recorded(client, person):
+    html = sign_in(client, person).get(PAGE).content.decode()
+    assert html.count("not recorded") >= 2

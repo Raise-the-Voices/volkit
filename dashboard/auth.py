@@ -11,6 +11,7 @@ from django.shortcuts import redirect, render
 from django.utils.http import url_has_allowed_host_and_scheme
 from linkedtrust_auth import views as lt
 
+from . import milestones
 from .models import Identity
 from .people import admin_at_sign_in
 from .session import EMAIL_VERIFIED, is_address
@@ -140,6 +141,7 @@ class Callback(lt.CallbackView):
 
     def _success(self, request, tokens):
         login(request, self._person, backend="django.contrib.auth.backends.ModelBackend")
+        milestones.signed_in(self._person)
         # VolKit: "My articles" matches Ghost authors by email, so only a verified one.
         request.session[EMAIL_VERIFIED] = self._email_verified
         return redirect(safe_next(request, request.session.pop(NEXT_KEY, "/")))

@@ -87,6 +87,7 @@ The same client withdraws a claim (`DELETE /api/claims/<id>`) when a superuser d
 | `/me/data/download/` | GET the person's own data as a JSON attachment (`my-data-<date>.json`, `Cache-Control: no-store`); a page view, no CORS header |
 | `/people/deletions/` | The superuser's list of requested account deletions, oldest first; `?confirm=<id>` asks before one is deleted; POST `request_id` deletes it (superusers only) |
 | `/tasks/completions/` | The staff's list of finished tasks: who did what and when, and the way to take a task off the board (staff only). 50 a page (`?page=N`), newest first |
+| `/people/progress/` | The staff's volunteer numbers: signed in, took a first task, finished one, came back after 30 days, and people added who never signed in. Totals only, no names (staff only) |
 | `/certificates/requests/` | The staff's list of certificate requests: who asked, for which level, the tasks they finished, and the link to issue with (staff only). 50 a page (`?page=N`), what waits first |
 | `/auth/login/?next=` | Sign in; `next` may be a path here or a URL on an origin in `EMBED_ORIGINS` |
 | `/static/embed/nav.js` | `<site-nav data-up="<this app>">`: the nav bar, for any other app to mount so everything looks like one place |

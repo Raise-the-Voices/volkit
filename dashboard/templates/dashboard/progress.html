@@ -1,0 +1,42 @@
+{% extends "dashboard/base.html" %}
+{% comment %}
+What the staff read to see how volunteers do: four totals and one line of people who were
+added and never signed in. Counts only: no name, no email, no list of people.
+{% endcomment %}
+{% block title %}Volunteer numbers · {{ site_name }}{% endblock %}
+{% block content %}
+<section class="card dones-page numbers-page">
+  <span class="eyebrow">For editors</span>
+  <h1 class="dones-title">Volunteer numbers</h1>
+  <p class="numbers-lede">Counts of volunteers who have signed in. Editors and admins are not counted.</p>
+
+  <dl class="numbers-list">
+    <div class="numbers-row">
+      <dt>Signed in</dt>
+      <dd class="numbers-count">{{ n.signed_in }}</dd>
+      <dd class="numbers-note">Volunteers who have signed in at least once.</dd>
+    </div>
+    <div class="numbers-row">
+      <dt>Took a first task</dt>
+      <dd class="numbers-count">{{ n.claimed }}{% if n.claimed_percent is not None %} <span class="numbers-percent">{{ n.claimed_percent }}%</span>{% endif %}</dd>
+      <dd class="numbers-note">Volunteers who took a task on, even if they let it go or it ran out later.{% if n.claimed_percent is None %} Nobody has signed in yet, so there is no percentage.{% else %} The percentage is of those who signed in.{% endif %}</dd>
+    </div>
+    <div class="numbers-row">
+      <dt>Finished a task</dt>
+      <dd class="numbers-count">{{ n.finished }}{% if n.finished_percent is not None %} <span class="numbers-percent">{{ n.finished_percent }}%</span>{% endif %}</dd>
+      <dd class="numbers-note">Volunteers who finished at least one task, an event step or a task board item. Each person counts once.{% if n.finished_percent is None %} Nobody has signed in yet, so there is no percentage.{% else %} The percentage is of those who signed in.{% endif %}</dd>
+    </div>
+    <div class="numbers-row">
+      <dt>Came back after {{ return_days }} days</dt>
+      <dd class="numbers-count">{{ n.returned }}{% if n.returned_percent is not None %} <span class="numbers-percent">{{ n.returned_percent }}%</span>{% endif %}</dd>
+      <dd class="numbers-note">Volunteers who signed in again {{ return_days }} days or more after their first sign-in, out of the {{ n.returned_of }} whose first sign-in was at least {{ return_days }} days ago.{% if n.returned_percent is None %} There is nobody to count yet.{% endif %}</dd>
+    </div>
+  </dl>
+
+  {% if n.estimated %}
+  <p class="numbers-note">{{ n.estimated }} first sign-in date{{ n.estimated|pluralize }} {{ n.estimated|pluralize:"is,are" }} an estimate: the day the account was made, because the real first sign-in was not kept.</p>
+  {% endif %}
+
+  <p class="numbers-note">Added and never signed in: <strong>{{ n.never_signed_in }}</strong>. Accounts made for people who have not signed in; they are not in the numbers above.</p>
+</section>
+{% endblock %}

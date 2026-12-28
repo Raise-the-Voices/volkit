@@ -368,6 +368,7 @@ or three on a phone) and "Do this next" stays near the top. The server decides w
   link. It reads the names and times of the files in the `backups` folder beside the app, nothing in
   them. Past 36 hours it says "No backup since …" in the warning colour; a folder with no nightly copy
   and a folder that cannot be read each say so. It does not say that a copy can be restored.
+- `is_staff`: also "Volunteer numbers", to `/people/progress/`. No count is computed for the link.
 - `is_superuser`: also "N account deletions waiting", to `/people/deletions/`, only while something waits (`deletions.waiting()`, read for superusers only); and "Open the control dashboard", to `/admin/` (the Django admin), so nobody
   has to know the address.
 
@@ -547,12 +548,39 @@ holds no vocabulary of its own.
 
 The whole feed has a page of its own, `/d/activity/`, and "See everything →" points at it.
 
+## Volunteer numbers
+
+`/people/progress/` (`dashboard/progress.py`, `dashboard/templates/dashboard/progress.html`) is for `is_staff`: signed out goes to
+sign-in, a volunteer gets the 403 page, and the check runs before anything is counted. Server-rendered, no script, no chart, and
+no name or email: totals only. The same two queries answer however many people there are.
+
+**Who is counted.** The base is every active account that is not `is_staff`, not `is_superuser`, and whose
+`VolunteerMilestone.first_signed_in_at` is set. A person who signed in twice counts once.
+
+- **Signed in**: the base.
+- **Took a first task**: the base with `first_claimed_at` set. A claim that was let go or ran out still counts.
+- **Finished a task**: the base with a `TaskClaim.completed_at` or a `BoardClaim.done_at`. Each person counts once; event steps are task claims.
+- **Came back after 30 days**: the base with `last_login` at or after `first_signed_in_at` plus 30 days (`progress.RETURN_DAYS`).
+  Its denominator is only the base whose first sign-in was 30 days ago or more. The percentages of the second and third are of "Signed in".
+- **Added, never signed in** (a line of its own, outside the base): active non-staff accounts with no `Identity` and no first sign-in date.
+
+With nothing to divide by there is no percentage and the page says there is nobody to count yet.
+
+**Where the dates come from.** `VolunteerMilestone` holds `first_signed_in_at`, `first_sign_in_estimated` and `first_claimed_at`, because an
+unfinished claim is deleted when it is let go or expires, and `date_joined` is the invite date for a person added by the staff.
+`milestones.signed_in` runs in the sign-in callback after `login()`; `milestones.claimed` runs in the same transaction as the new
+`TaskClaim` or `BoardClaim`. Each sets its column only while it is empty, so a date never changes, and both are safe to repeat and to
+race. The migration filled the table for people who already existed: a person with an `Identity` got `date_joined` as the first sign-in,
+marked as an estimate (the page says how many are estimates); the first task is the earliest claim still held. Claims deleted before the
+migration cannot be recovered, so a person who took a task and let it go earlier is not counted as having taken one. The table is read-only in the
+admin, under "Technical records", and is in the download of "Your data".
+
 ## Your data
 
 `/me/data/` (`dashboard/mydata.py`, `dashboard/templates/dashboard/my_data.html`) is a page for anyone signed in: a
 volunteer who has not finished onboarding, staff and a superuser alike. Signed out goes to sign-in and back. It is
 server-rendered with plain forms and CSRF and loads no script of its own. It shows, in order: what is kept (the name and
-email on the account, the join date, the last sign-in ("not recorded" when there is none), the LinkedTrust sign-in ID ("none" when the account has no identity), and counts of the tasks and board items taken and finished, points, certificate requests, posts
+email on the account, the join date, the last sign-in ("not recorded" when there is none), the LinkedTrust sign-in ID ("none" when the account has no identity), the first sign-in (marked as an estimate when it is one) and the first task date ("not recorded" when there is none), and counts of the tasks and board items taken and finished, points, certificate requests, posts
 shared, own words for company asks, asks sent, ticked getting-started steps and saved layouts); "Download my data"; and
 "Delete my account".
 

@@ -17,7 +17,7 @@ GROUPS = [
     ("What volunteers did", ["taskclaim", "boardclaim"]),
     ("People and access", ["user", "group", "deletionrequest"]),
     ("Technical records", ["identity", "onboardingstate", "dashlayout", "postshare",
-                           "companyaskdraft", "companyaskshare"]),
+                           "companyaskdraft", "companyaskshare", "volunteermilestone"]),
 ]
 OTHER = "Other tables"
 
