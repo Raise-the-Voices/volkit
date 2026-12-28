@@ -16,6 +16,7 @@ from .cases import stale_cases
 from .certificates import open_requests
 from .models import NavPlace
 from .navtools import row
+from .notifications import unread_count
 from .net import login_url
 from .session import email_verified, is_called, name_of
 from .team import team_for
@@ -119,6 +120,7 @@ class NavView(APIView):
                 me["team"] = team["name"]
             me["links"] = links_for(u, request)
             me["points"] = points.total(u)
+            me["unread"] = unread_count(u, request.build_absolute_uri)
         return Response({
             "site": {"name": settings.SITE_NAME, "url": request.build_absolute_uri("/")},
             "places": places,

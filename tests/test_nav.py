@@ -368,4 +368,5 @@ def test_the_waiting_requests_are_not_counted_for_a_volunteer(client, person):
     client.force_login(person)
     with CaptureQueriesContext(connection) as seen:
         _links(client)
-    assert not [q for q in seen if "dashboard_certificaterequest" in q["sql"]]
+    # The bell reads the person's own requests; the staff's count of open ones is a COUNT.
+    assert not [q for q in seen if "COUNT" in q["sql"] and "dashboard_certificaterequest" in q["sql"]]
