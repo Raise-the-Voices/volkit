@@ -1,0 +1,73 @@
+{% extends "dashboard/base.html" %}
+{% comment %}
+What this app keeps about the signed-in person, the download, and the request to delete
+the account. A plain page: forms with CSRF, no script. The page says what a deletion does
+not reach and promises no time, because an admin carries it out by hand.
+{% endcomment %}
+{% block title %}Your data · {{ site_name }}{% endblock %}
+{% block content %}
+<section class="card mydata-page">
+  <a class="people-back" href="/">&larr; Back to the dashboard</a>
+  <h1 class="people-title">Your data</h1>
+
+  {% for m in messages %}<p class="mydata-status" role="status">{{ m }}</p>{% endfor %}
+
+  <h2 class="people-sub">What {{ site_name }} keeps about you</h2>
+  <dl class="mydata-list">
+    <div><dt>Account</dt><dd>{% if kept.name %}{{ kept.name }}, {% endif %}{{ kept.email|default:"no email" }}</dd></div>
+    <div><dt>Tasks you took</dt><dd>{{ kept.task_claims }} ({{ kept.task_claims_done }} finished)</dd></div>
+    <div><dt>Task board items you took</dt><dd>{{ kept.board_claims }} ({{ kept.board_claims_done }} finished)</dd></div>
+    <div><dt>Points</dt><dd>{{ kept.points }}</dd></div>
+    <div><dt>Certificate requests</dt><dd>{{ kept.certificate_requests }}</dd></div>
+    <div><dt>Posts you shared</dt><dd>{{ kept.post_shares }}</dd></div>
+    <div><dt>Your own words for company asks</dt><dd>{{ kept.drafts }}</dd></div>
+    <div><dt>Company asks you sent</dt><dd>{{ kept.asks_sent }}</dd></div>
+    <div><dt>Getting-started steps you ticked</dt><dd>{{ kept.steps }}</dd></div>
+    <div><dt>Saved dashboard layouts</dt><dd>{{ kept.layouts }}</dd></div>
+  </dl>
+
+  <h2 class="people-sub">Download my data</h2>
+  <p class="people-lede">One file with everything above, with the full text of your own words.</p>
+  <p><a class="btn" href="{% url 'my-data-download' %}">Download my data</a></p>
+
+  <h2 class="people-sub" id="delete-title">Delete my account</h2>
+  <ul class="mydata-facts">
+    <li>An admin reviews your request. Nothing is deleted until they do, and you can cancel until then.</li>
+    <li>Deleted with the account: your finished tasks and points, your certificate records, your own words and your shares.</li>
+    <li>Not deleted: {{ others|join:", " }}.</li>
+    <li>Certificates already public on LinkedTrust stay public unless you choose to withdraw them.</li>
+    <li>Backup copies keep your data for a while after it is deleted here.</li>
+    <li>If you sign in again later, you get a new account with nothing in it.</li>
+  </ul>
+  {% if privacy_url %}<p class="people-lede"><a href="{{ privacy_url }}">Privacy</a></p>{% endif %}
+
+  {% if pending %}
+  <div class="mydata-box" aria-labelledby="delete-title">
+    <p class="people-lede">You asked on <time datetime="{{ pending.requested_at|date:'c' }}">{{ pending.requested_at|date:"j F Y" }}</time>. An admin has not carried it out yet.
+      {% if pending.withdraw_claims %}Your public certificates on LinkedTrust will be withdrawn first.{% else %}Your public certificates on LinkedTrust stay public.{% endif %}</p>
+    <form method="post">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="cancel">
+      <button type="submit" class="dones-remove">Cancel my request</button>
+    </form>
+  </div>
+  {% else %}
+  <form class="people-form mydata-box" method="post" aria-labelledby="delete-title">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="request">
+    {% if claims %}
+    <fieldset class="mydata-claims">
+      <legend class="people-label">Your public certificates on LinkedTrust</legend>
+      <ul>
+        {% for c in claims %}<li>{% if c.link %}<a href="{{ c.link }}" target="_blank" rel="noopener noreferrer">{{ c.name }}{% if c.level %} ({{ c.level }}){% endif %}</a>{% else %}{{ c.name }}{% if c.level %} ({{ c.level }}){% endif %}{% endif %}</li>{% endfor %}
+      </ul>
+      <label class="people-admin"><input type="checkbox" name="withdraw"> Also withdraw these certificates from LinkedTrust before my account is deleted</label>
+    </fieldset>
+    {% endif %}
+    <label class="people-admin"><input type="checkbox" name="confirm" required aria-describedby="{% if error %}mydata-error{% endif %}"> I understand this cannot be undone</label>
+    {% if error %}<p class="people-bad" id="mydata-error" role="alert" data-error="form">{{ error }}</p>{% endif %}
+    <button type="submit" class="dones-remove">Ask for my account to be deleted</button>
+  </form>
+  {% endif %}
+</section>
+{% endblock %}

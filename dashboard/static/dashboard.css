@@ -1300,3 +1300,21 @@ site-nav { display: block; min-height: var(--theme-height-bar); }
   .next-alt, .amp-alt, .events-alt, .cases-act, .cases-guide, .activity-see-all, .amp-share-btn, .tour-open, .admin-strip-link { min-height: var(--theme-control-tap); }
   a.next-alt, a.amp-alt, a.events-alt, a.cases-act, a.cases-guide, a.activity-see-all, a.amp-share-btn, .admin-strip-link { display: inline-flex; align-items: center; }
 }
+
+/* Your data (/me/data/): what is kept, the download, and the deletion request. The look of the
+   Add people page, with a list of facts and a box for the request. */
+.card.mydata-page { display: grid; gap: var(--theme-space-16); max-width: var(--theme-width-post); margin: var(--theme-space-24) auto 0; }
+.card.mydata-page > * + * { margin-top: 0; }
+.mydata-status { margin: 0; padding: var(--theme-space-8) var(--theme-space-12); border: var(--theme-hairline) solid var(--theme-border); border-radius: var(--theme-radius); background: var(--theme-neutral-soft); color: var(--theme-ink); }
+.mydata-list { display: grid; margin: 0; }
+.mydata-list > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--theme-space-4) var(--theme-space-16); padding: var(--theme-space-8) 0; border-top: var(--theme-hairline) solid var(--theme-border); }
+.mydata-list > div:first-child { border-top: 0; }
+.mydata-list dt { color: var(--theme-ink-2); }
+.mydata-list dd { margin: 0; font-weight: var(--theme-weight-bold); overflow-wrap: anywhere; }
+.mydata-facts { display: grid; gap: var(--theme-space-8); margin: 0; padding-inline-start: var(--theme-space-20); color: var(--theme-ink); }
+.mydata-box { padding: var(--theme-space-16); border: var(--theme-hairline) solid var(--theme-border); border-radius: var(--theme-radius); }
+.mydata-claims { display: grid; gap: var(--theme-space-8); margin: 0; padding: 0; border: 0; min-width: 0; }
+.mydata-claims ul { margin: 0; padding-inline-start: var(--theme-space-20); }
+.mydata-claims a { color: var(--theme-accent-deep); }
+.mydata-page .people-admin { align-items: flex-start; }
+.mydata-page input[type="checkbox"] { flex: none; margin-top: var(--theme-space-4); }
