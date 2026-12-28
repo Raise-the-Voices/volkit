@@ -156,3 +156,30 @@ def test_a_form_without_the_csrf_token_is_refused(started):
     strict.force_login(started)
     assert strict.post(PAGE, {"action": "request", "confirm": "on"}).status_code == 403
     assert not DeletionRequest.objects.exists()
+
+
+def test_the_list_holds_the_join_date_the_last_sign_in_and_the_sign_in_id(client, started):
+    from datetime import datetime, timezone
+
+    from dashboard.models import Identity
+    Identity.objects.create(user=started, issuer="https://lt.example", sub="did:lt:abc")
+    client.force_login(started)   # a sign-in sets last_login, so it is set after
+    type(started).objects.filter(pk=started.pk).update(
+        date_joined=datetime(2026, 3, 4, tzinfo=timezone.utc), last_login=datetime(2026, 5, 6, 7, 8, tzinfo=timezone.utc))
+    html = client.get(PAGE).content.decode()
+    assert "Joined" in html and "4 March 2026" in html
+    assert "Last signed in" in html and "6 May 2026, 07:08 UTC" in html
+    assert "Your LinkedTrust sign-in ID" in html and "did:lt:abc" in html
+
+
+def test_no_identity_and_no_sign_in_read_well(client, started):
+    client.force_login(started)
+    type(started).objects.filter(pk=started.pk).update(last_login=None)
+    html = client.get(PAGE).content.decode()
+    assert "not recorded" in html and "<dd>none</dd>" in html
+
+
+def test_another_persons_sign_in_id_is_not_shown(client, started, other):
+    from dashboard.models import Identity
+    Identity.objects.create(user=other, issuer="https://lt.example", sub="did:lt:theirs")
+    assert "did:lt:theirs" not in sign_in(client, started).get(PAGE).content.decode()

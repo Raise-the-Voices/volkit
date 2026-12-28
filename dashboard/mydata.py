@@ -15,7 +15,7 @@ from django.shortcuts import redirect, render
 
 from . import points
 from .models import (LEVEL_LABELS, BoardClaim, CertificateRequest, CompanyAskDraft, CompanyAskShare,
-                     DashLayout, DeletionRequest, OnboardingState, PostShare, TaskClaim)
+                     DashLayout, DeletionRequest, Identity, OnboardingState, PostShare, TaskClaim)
 from .onboarding import web_url
 from .people import board_on, crm_on
 
@@ -29,6 +29,9 @@ def kept(user) -> dict:
     return {
         "name": user.get_full_name(),
         "email": user.email,
+        "joined": user.date_joined,
+        "last_sign_in": user.last_login,
+        "sign_in_ids": list(Identity.objects.filter(user=user).order_by("pk").values_list("sub", flat=True)),
         "task_claims": tasks["all"], "task_claims_done": tasks["done"],
         "board_claims": board["all"], "board_claims_done": board["done"],
         "points": points.total(user),

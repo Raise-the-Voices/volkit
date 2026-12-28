@@ -552,7 +552,7 @@ The whole feed has a page of its own, `/d/activity/`, and "See everything →" p
 `/me/data/` (`dashboard/mydata.py`, `dashboard/templates/dashboard/my_data.html`) is a page for anyone signed in: a
 volunteer who has not finished onboarding, staff and a superuser alike. Signed out goes to sign-in and back. It is
 server-rendered with plain forms and CSRF and loads no script of its own. It shows, in order: what is kept (the name and
-email on the account, and counts of the tasks and board items taken and finished, points, certificate requests, posts
+email on the account, the join date, the last sign-in ("not recorded" when there is none), the LinkedTrust sign-in ID ("none" when the account has no identity), and counts of the tasks and board items taken and finished, points, certificate requests, posts
 shared, own words for company asks, asks sent, ticked getting-started steps and saved layouts); "Download my data"; and
 "Delete my account".
 
