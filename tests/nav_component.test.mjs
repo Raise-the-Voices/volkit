@@ -148,7 +148,8 @@ function makePage({ nav, at = 'http://testserver/d/' } = {}) {
   // a signal goes when the signal does, as in the browser.
   const heard = {};
   // What the backend answers with now; a test changes it between two reads.
-  const server = { nav, fails: false };
+  const server = { nav, fails: false, notes: { unread: 0, entries: [] }, notesFail: false, seenFail: false };
+  const calls = [];
   const document = {
     currentScript: { src: 'http://testserver/static/embed/nav.js' },
     head,
@@ -209,8 +210,17 @@ function makePage({ nav, at = 'http://testserver/d/' } = {}) {
     Date,
     location: { href: at, pathname: new URL(at).pathname, origin: new URL(at).origin },
     AbortController,
-    fetch(url) {
+    fetch(url, options) {
       asked.push(url);
+      calls.push({ url, options: options || {} });
+      if (url.endsWith('/api/me/notifications/')) {
+        if (server.notesFail) return Promise.resolve({ ok: false, status: 503 });
+        return Promise.resolve({ ok: true, json: () => Promise.resolve(server.notes) });
+      }
+      if (url.endsWith('/api/me/notifications/seen/')) {
+        if (server.seenFail) return Promise.resolve({ ok: false, status: 503 });
+        return Promise.resolve({ ok: true, json: () => Promise.resolve({ unread: 0 }) });
+      }
       if (server.fails) return Promise.resolve({ ok: false, status: 503 });
       return Promise.resolve({ ok: true, json: () => Promise.resolve(server.nav) });
     },
@@ -219,7 +229,7 @@ function makePage({ nav, at = 'http://testserver/d/' } = {}) {
   });
   context.globalThis = context;
   vm.runInContext(SOURCE, context, { filename: 'nav.js' });
-  return { context, document, defined, asked, head, server };
+  return { context, document, defined, asked, calls, head, server };
 }
 
 // The bar as it stands on the page once it has answered.
@@ -535,4 +545,260 @@ test('the bar listens for the names the three cards say', () => {
     assert.ok(source.includes("kit.changed('points'"), file + ' never says the points changed');
     assert.ok(SOURCE.includes("'" + slug + ":changed'"), slug);
   }
+});
+
+// --- the bell ----------------------------------------------------------------
+
+const settle = async () => {
+  for (let i = 0; i < 6; i++) await new Promise((resolve) => setImmediate(resolve));
+};
+
+const withUnread = (n) => ({ ...NAV, me: { ...NAV.me, unread: n } });
+
+const NOW = Date.now();
+const ENTRIES = [
+  { id: 'event-soon-1', kind: 'event-soon', title: 'Starting soon: Briefing', detail: 'Zoom',
+    url: 'https://events.example/b', at: new Date(NOW - 5 * 3600 * 1000).toISOString(),
+    due: new Date(NOW + 19 * 3600 * 1000 + 30000).toISOString(), unread: true },
+  { id: 'claim-ending-4', kind: 'claim-ending', title: 'Last day to finish: Call',
+    detail: '', url: 'http://testserver/tasks/4/', at: new Date(NOW - 5 * 60 * 1000).toISOString(),
+    due: new Date(NOW + 23 * 3600 * 1000 + 30000).toISOString(), unread: false },
+];
+
+async function bellOn(unread, notes) {
+  const page = await mounted(withUnread(unread));
+  if (notes) page.server.notes = notes;
+  return page;
+}
+
+const badgeOf = (element) => element.querySelector('.bn-badge');
+const seenCalls = (page) => page.calls.filter((c) => c.url.endsWith('/seen/'));
+
+test('the bell stands between the theme button and the person', async () => {
+  const { element } = await bellOn(3);
+  const right = element.querySelector('.bn-right');
+  assert.deepEqual(right.children.map((c) => c.className),
+    ['bn-burger', 'bn-theme', 'bn-bell-wrap', 'bn-account']);
+});
+
+test('the badge says 0, 3 and more than nine', async () => {
+  for (const [n, shown, hidden, label] of [
+    [0, '0', true, 'Notifications'],
+    [3, '3', false, 'Notifications, 3 unread'],
+    [9, '9', false, 'Notifications, 9 unread'],
+    [10, '9+', false, 'Notifications, 10 unread'],
+    [57, '9+', false, 'Notifications, 57 unread'],
+  ]) {
+    const { element } = await bellOn(n);
+    const badge = badgeOf(element);
+    assert.equal(badge.hidden, hidden, `badge for ${n}`);
+    if (!hidden) assert.equal(badge.textContent, shown);
+    assert.equal(element.querySelector('.bn-bell').getAttribute('aria-label'), label);
+  }
+});
+
+test('signed out there is no bell', async () => {
+  const { element } = await mounted({ ...NAV, me: null });
+  assert.equal(element.querySelector('.bn-bell'), null);
+});
+
+test('an older server that sends no count gets no bell', async () => {
+  const { element } = await mounted(NAV);
+  assert.equal(element.querySelector('.bn-bell'), null);
+  const odd = await mounted({ ...NAV, me: { ...NAV.me, unread: '3' } });
+  assert.equal(odd.element.querySelector('.bn-bell'), null);
+});
+
+test('the bell reads nothing until it is opened', async () => {
+  const page = await bellOn(3, { unread: 2, entries: ENTRIES });
+  assert.deepEqual(page.asked, ['http://testserver/api/nav/']);
+});
+
+test('opening the bell shows the list, then tells the server it was seen', async () => {
+  const page = await bellOn(2, { unread: 1, entries: ENTRIES });
+  const { element } = page;
+  const button = element.querySelector('.bn-bell');
+  button.click();
+  assert.equal(element.querySelector('.bn-notes').hidden, true, 'shown before the list was read');
+  assert.deepEqual(seenCalls(page), []);
+  await settle();
+  const panel = element.querySelector('.bn-notes');
+  assert.equal(panel.hidden, false);
+  assert.equal(button.getAttribute('aria-expanded'), 'true');
+  const rows = element.querySelectorAll('.bn-note');
+  assert.equal(rows.length, 2);
+  assert.deepEqual(rows.map((r) => r.querySelector('.bn-note-title').text),
+    ['Starting soon: Briefing', 'Last day to finish: Call']);
+  assert.equal(rows[0].querySelector('.bn-note-detail').text, 'Zoom');
+  assert.equal(rows[1].querySelector('.bn-note-detail'), null);
+  assert.equal(rows[0].querySelector('.bn-note-time').text, 'New · Starts in 19 hours');
+  assert.equal(rows[1].querySelector('.bn-note-time').text, 'Ends in 23 hours');
+  // Unread rows stay marked while the list is open, though the count has gone.
+  assert.deepEqual(rows.map((r) => r.getAttribute('data-unread')), ['true', 'false']);
+  const [seen] = seenCalls(page);
+  assert.equal(seen.options.method, 'POST');
+  assert.equal(seen.options.headers['X-Embed'], '1');
+  assert.equal(badgeOf(element).hidden, true);
+  assert.equal(button.getAttribute('aria-label'), 'Notifications');
+  assert.deepEqual(rows.map((r) => r.getAttribute('data-unread')), ['true', 'false']);
+});
+
+test('a link to another site opens in a tab of its own; this app stays in the tab', async () => {
+  const page = await bellOn(2, { unread: 1, entries: ENTRIES });
+  page.element.querySelector('.bn-bell').click();
+  await settle();
+  const [out, here] = page.element.querySelectorAll('.bn-note');
+  assert.equal(out.getAttribute('href'), 'https://events.example/b');
+  assert.equal(out.getAttribute('target'), '_blank');
+  assert.equal(out.getAttribute('rel'), 'noopener noreferrer');
+  assert.equal(here.getAttribute('href'), 'http://testserver/tasks/4/');
+  assert.equal(here.getAttribute('target'), null);
+});
+
+test('nothing new says so', async () => {
+  const page = await bellOn(0, { unread: 0, entries: [] });
+  page.element.querySelector('.bn-bell').click();
+  await settle();
+  assert.equal(page.element.querySelector('.bn-notes-empty').text, 'Nothing new.');
+  assert.equal(page.element.querySelector('.bn-notes').hidden, false);
+  assert.deepEqual(seenCalls(page), [], 'told it was seen when nothing was unread');
+});
+
+test('a list that cannot be read is not drawn as an empty one', async () => {
+  const page = await bellOn(3);
+  page.server.notesFail = true;
+  page.element.querySelector('.bn-bell').click();
+  await settle();
+  const line = page.element.querySelector('.bn-notes-empty');
+  assert.equal(line.text, 'Your notifications could not be loaded.');
+  assert.equal(line.getAttribute('role'), 'alert');
+  assert.equal(page.element.querySelectorAll('.bn-note').length, 0);
+  assert.deepEqual(seenCalls(page), []);
+  assert.equal(badgeOf(page.element).hidden, false);
+});
+
+test('an answer that is not a list is a failed read', async () => {
+  const page = await bellOn(3);
+  page.server.notes = { unread: 0 };
+  page.element.querySelector('.bn-bell').click();
+  await settle();
+  assert.equal(page.element.querySelector('.bn-notes-empty').text, 'Your notifications could not be loaded.');
+});
+
+test('a seen that fails keeps the badge', async () => {
+  const page = await bellOn(2, { unread: 2, entries: ENTRIES });
+  page.server.seenFail = true;
+  page.element.querySelector('.bn-bell').click();
+  await settle();
+  assert.equal(seenCalls(page).length, 1);
+  assert.equal(page.element.querySelectorAll('.bn-note').length, 2);
+  assert.equal(badgeOf(page.element).hidden, false);
+  assert.equal(badgeOf(page.element).textContent, '2');
+});
+
+test('Escape closes the bell and brings the focus back', async () => {
+  const page = await bellOn(2, { unread: 1, entries: ENTRIES });
+  const button = page.element.querySelector('.bn-bell');
+  button.click();
+  await settle();
+  button.focused = false;
+  page.document.dispatchEvent({ type: 'keydown', key: 'Escape' });
+  assert.equal(page.element.querySelector('.bn-notes').hidden, true);
+  assert.equal(button.getAttribute('aria-expanded'), 'false');
+  assert.equal(button.focused, true);
+});
+
+test('a press elsewhere closes the bell, a second press on it too', async () => {
+  const page = await bellOn(2, { unread: 1, entries: ENTRIES });
+  const button = page.element.querySelector('.bn-bell');
+  button.click();
+  await settle();
+  page.document.dispatchEvent({ type: 'click' });
+  assert.equal(page.element.querySelector('.bn-notes').hidden, true);
+  button.click();
+  await settle();
+  assert.equal(page.element.querySelector('.bn-notes').hidden, false);
+  button.click();
+  assert.equal(page.element.querySelector('.bn-notes').hidden, true);
+});
+
+test('a bell closed before its list came back stays closed', async () => {
+  const page = await bellOn(2, { unread: 1, entries: ENTRIES });
+  const button = page.element.querySelector('.bn-bell');
+  button.click();
+  page.document.dispatchEvent({ type: 'keydown', key: 'Escape' });
+  button.click();
+  button.click();
+  await settle();
+  assert.equal(page.element.querySelector('.bn-notes').hidden, true);
+  assert.deepEqual(seenCalls(page), []);
+});
+
+test('opening the bell closes the account menu, and the other way round', async () => {
+  const page = await bellOn(2, { unread: 1, entries: ENTRIES });
+  const bell = page.element.querySelector('.bn-bell');
+  const me = page.element.querySelector('.bn-me');
+  const menu = page.element.querySelector('.bn-menu');
+  me.click();
+  assert.equal(menu.hidden, false);
+  bell.click();
+  await settle();
+  assert.equal(menu.hidden, true);
+  assert.equal(page.element.querySelector('.bn-notes').hidden, false);
+  me.click();
+  assert.equal(menu.hidden, false);
+  assert.equal(page.element.querySelector('.bn-notes').hidden, true);
+  assert.equal(bell.getAttribute('aria-expanded'), 'false');
+});
+
+test('a press on the account does not open the bell nor leave it open', async () => {
+  const page = await bellOn(0, { unread: 0, entries: [] });
+  page.element.querySelector('.bn-me').click();
+  assert.equal(page.element.querySelector('.bn-notes').hidden, true);
+});
+
+test('the bell takes its colours and sizes from the theme', async () => {
+  const { head } = await bellOn(1);
+  const css = head.all().find((n) => n.getAttribute('id') === 'site-nav-styles').textContent;
+  const bell = css.split('\n').filter((l) => l.includes('.bn-bell') || l.includes('.bn-note') || l.includes('.bn-badge'));
+  assert.ok(bell.length > 10);
+  for (const line of bell) assert.ok(!/#[0-9a-f]{3,6}\b(?![^()]*\))/i.test(line.replace(/var\([^)]*\)/g, '')),
+    'a colour of its own: ' + line);
+});
+
+// --- the time a reminder shows -----------------------------------------------
+
+async function timeOf(kind, dueInMs, extra = {}) {
+  const entry = { id: kind + '-1', kind, title: 'T', detail: '', url: 'http://testserver/',
+    at: new Date(NOW - 3600 * 1000).toISOString(),
+    due: dueInMs === null ? null : new Date(Date.now() + dueInMs).toISOString(), unread: false, ...extra };
+  const page = await bellOn(0, { unread: 0, entries: [entry] });
+  page.element.querySelector('.bn-bell').click();
+  await settle();
+  return page.element.querySelector('.bn-note-time').text;
+}
+
+const MIN = 60 * 1000;
+const HOUR = 60 * MIN;
+
+test('a reminder shows the time left, rounded down, with the right singulars', async () => {
+  assert.equal(await timeOf('event-soon', 19 * HOUR + 30000), 'Starts in 19 hours');
+  assert.equal(await timeOf('event-soon', HOUR + 30000), 'Starts in 1 hour');
+  assert.equal(await timeOf('event-soon', 59 * MIN + 30000), 'Starts in 59 minutes');
+  assert.equal(await timeOf('event-soon', MIN + 30000), 'Starts in 1 minute');
+  assert.equal(await timeOf('event-soon', 30000), 'Starts in less than a minute');
+  assert.equal(await timeOf('event-soon', 2 * 24 * HOUR + 30000), 'Starts in 2 days');
+  assert.equal(await timeOf('claim-ending', 19 * HOUR + 30000), 'Ends in 19 hours');
+  assert.equal(await timeOf('board-claim-ending', 5 * MIN + 30000), 'Ends in 5 minutes');
+});
+
+test('a reminder whose time passed while the page was open says so', async () => {
+  assert.equal(await timeOf('event-soon', -MIN), 'Started');
+  assert.equal(await timeOf('claim-ending', -MIN), 'Ended');
+});
+
+test('a certificate keeps how long ago, and a new reminder keeps its New', async () => {
+  const at = new Date(Date.now() - 2 * 24 * HOUR - 1000).toISOString();
+  assert.equal(await timeOf('certificate-issued', null, { at }), '2 days ago');
+  assert.equal(await timeOf('event-soon', 3 * HOUR + 30000, { unread: true }), 'New · Starts in 3 hours');
 });

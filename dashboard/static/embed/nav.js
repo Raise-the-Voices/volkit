@@ -171,6 +171,31 @@
       'site-nav .bn-theme[data-theme="light"] .bn-theme-sun { display: block; }',
       'site-nav .bn-theme[data-theme="dark"] .bn-theme-moon { display: block; }',
 
+      // --- the bell: what is new for the person ---
+      // It stands in the group at the right, before the person. The mark is
+      // drawn by the button, in the ink of the bar: a dome and a clapper. The
+      // count sits on its corner and is not there at 0.
+      'site-nav .bn-bell-wrap { position: relative; flex: none; }',
+      'site-nav .bn-bell { position: relative; display: inline-flex; align-items: center; justify-content: center; width: var(--theme-control-tap, 36px); height: var(--theme-control-tap, 36px); flex: none; padding: 0; background: none; border: 0; border-radius: var(--theme-radius-pill, 999px); color: var(--theme-toggle-ink, #4b4155); cursor: pointer; transition: background-color var(--theme-duration-quick, 150ms) var(--theme-ease, cubic-bezier(0.2, 0, 0, 1)), color var(--theme-duration-quick, 150ms) var(--theme-ease, cubic-bezier(0.2, 0, 0, 1)); }',
+      'site-nav .bn-bell:hover { color: var(--theme-toggle-ink-hover, #21172b); background: var(--theme-toggle-bg-hover, #f3eef7); }',
+      'site-nav .bn-bell:focus-visible { outline: var(--theme-focus-ring, 2px) solid var(--theme-accent, #6b3fa0); outline-offset: var(--theme-focus-ring, 2px); }',
+      // The body is a dome, its rim is a wider bar across the foot, and the clapper hangs below.
+      'site-nav .bn-bell-mark { position: relative; display: block; width: var(--theme-shape-bell-width, 14px); height: var(--theme-shape-bell-height, 12px); margin-bottom: var(--theme-space-4, 4px); background: currentColor; border-radius: var(--theme-shape-bell-width, 14px) var(--theme-shape-bell-width, 14px) 0 0; }',
+      'site-nav .bn-bell-mark::before { content: ""; position: absolute; left: calc(var(--theme-space-2, 2px) * -1); right: calc(var(--theme-space-2, 2px) * -1); bottom: 0; height: var(--theme-space-2, 2px); background: currentColor; border-radius: var(--theme-radius-pill, 999px); }',
+      'site-nav .bn-bell-mark::after { content: ""; position: absolute; left: 50%; top: 100%; width: var(--theme-shape-bell-clapper, 5px); height: var(--theme-space-4, 4px); margin-left: calc(var(--theme-shape-bell-clapper, 5px) / -2); background: currentColor; border-radius: 0 0 var(--theme-shape-bell-clapper, 5px) var(--theme-shape-bell-clapper, 5px); }',
+      'site-nav .bn-badge { position: absolute; top: 0; right: 0; box-sizing: border-box; min-width: var(--theme-shape-bell-badge, 18px); height: var(--theme-shape-bell-badge, 18px); padding: 0 var(--theme-space-4, 4px); display: inline-flex; align-items: center; justify-content: center; border-radius: var(--theme-radius-pill, 999px); background: var(--theme-accent, #6b3fa0); color: var(--theme-on-accent, #ffffff); font: var(--theme-weight-bold, 700) var(--theme-size-label, 13px)/1 var(--theme-font-body, system-ui, sans-serif); pointer-events: none; }',
+      'site-nav .bn-badge[hidden] { display: none; }',
+      'site-nav .bn-notes { position: absolute; right: 0; top: 100%; z-index: 50; box-sizing: border-box; width: var(--theme-width-menu-notes, 22rem); max-height: var(--theme-height-menu-notes, 26rem); overflow-y: auto; background: var(--theme-surface, #ffffff); border: var(--theme-hairline, 1px) solid var(--theme-border, rgba(33, 23, 43, 0.12)); border-radius: var(--theme-radius, 9px); box-shadow: var(--theme-shadow-menu, 0 6px 20px rgba(31, 26, 22, 0.10)); }',
+      'site-nav .bn-notes[hidden] { display: none; }',
+      'site-nav .bn-note { display: block; padding: var(--theme-space-10, 10px) var(--theme-space-12, 12px); border-top: var(--theme-hairline, 1px) solid var(--theme-border, rgba(33, 23, 43, 0.12)); color: var(--theme-ink, #21172b); overflow-wrap: anywhere; line-height: var(--theme-leading-tight, 1.3); }',
+      'site-nav .bn-note:hover { background: var(--theme-neutral-soft, #f3eef7); color: var(--theme-ink, #21172b); }',
+      'site-nav .bn-note[data-unread="true"] { background: var(--theme-accent-soft, #efe6f7); }',
+      'site-nav .bn-note:focus-visible { outline: var(--theme-focus-ring, 2px) solid var(--theme-accent, #6b3fa0); outline-offset: calc(var(--theme-focus-ring, 2px) * -1); }',
+      'site-nav .bn-note-title { display: block; font-weight: var(--theme-weight-medium, 600); }',
+      'site-nav .bn-note-detail, site-nav .bn-note-time { display: block; margin-top: var(--theme-space-4, 4px); color: var(--theme-muted, #5f5569); font-size: var(--theme-size-meta, 14px); }',
+      'site-nav .bn-note[data-unread="true"] .bn-note-time { color: var(--theme-accent-deep, #5b2d91); font-weight: var(--theme-weight-medium, 600); }',
+      'site-nav .bn-notes-empty { margin: 0; padding: var(--theme-space-12, 12px); color: var(--theme-muted, #5f5569); font-size: var(--theme-size-meta, 14px); }',
+
       // --- the button that opens the places on a narrow screen ---
       'site-nav .bn-burger { display: none; align-items: center; gap: var(--theme-space-8, 8px); flex: none; font: var(--theme-weight-medium, 600) var(--theme-size-nav, 14px)/1 var(--theme-font-body, system-ui, sans-serif); color: var(--theme-ink-2, #4b4155); background: none; border: 0; padding: var(--theme-space-8, 8px) var(--theme-space-10, 10px); border-radius: var(--theme-radius-pill, 999px); cursor: pointer; white-space: nowrap; }',
       'site-nav .bn-burger:hover { color: var(--theme-ink, #21172b); background: var(--theme-neutral-soft, #f3eef7); }',
@@ -201,8 +226,12 @@
       'site-nav .bn-places .bn-tool { width: 100%; padding: var(--theme-space-10, 10px) var(--theme-space-12, 12px); border-radius: var(--theme-radius, 9px); }',
       'site-nav .bn-places .bn-tool:hover { background: var(--theme-neutral-soft, #f3eef7); }',
 
+      // On a phone the bell's list spans the bar, so it is never wider than the
+      // screen: the bar is the box it is set against.
+      '@media (max-width: 600px) { site-nav .bn-bell-wrap { position: static; } site-nav .bn-bar { position: relative; } site-nav .bn-notes { left: 0; right: 0; width: auto; } }',
+
       // --- the motion off: the bar still does everything, it just does not move ---
-      '@media (prefers-reduced-motion: reduce) { site-nav .bn-tool, site-nav .bn-me, site-nav a { transition: none; } }',
+      '@media (prefers-reduced-motion: reduce) { site-nav .bn-tool, site-nav .bn-me, site-nav .bn-bell, site-nav a { transition: none; } }',
     ].join('\n');
     document.head.appendChild(s);
   }
@@ -235,12 +264,49 @@
     return d.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
   }
 
+  // When a thing happened, the way a person says it: "5 minutes ago".
+  function ago(iso) {
+    var then = new Date(iso).getTime();
+    if (isNaN(then)) return '';
+    var minutes = Math.floor((Date.now() - then) / 60000);
+    if (minutes < 1) return 'Just now';
+    if (minutes < 60) return minutes + (minutes === 1 ? ' minute ago' : ' minutes ago');
+    var hours = Math.floor(minutes / 60);
+    if (hours < 24) return hours + (hours === 1 ? ' hour ago' : ' hours ago');
+    var days = Math.floor(hours / 24);
+    return days + (days === 1 ? ' day ago' : ' days ago');
+  }
+
+  // The time left to something that is still to come: "Starts in 19 hours". It is
+  // rounded down. Once it has passed, a page left open says so: "Started".
+  function timeLeft(iso, kind) {
+    var due = new Date(iso).getTime();
+    if (isNaN(due)) return '';
+    var starts = kind === 'event-soon';
+    var minutes = Math.floor((due - Date.now()) / 60000);
+    if (due - Date.now() <= 0) return starts ? 'Started' : 'Ended';
+    var verb = starts ? 'Starts in ' : 'Ends in ';
+    if (minutes < 1) return verb + 'less than a minute';
+    if (minutes < 60) return verb + minutes + (minutes === 1 ? ' minute' : ' minutes');
+    var hours = Math.floor(minutes / 60);
+    if (hours < 24) return verb + hours + (hours === 1 ? ' hour' : ' hours');
+    var days = Math.floor(hours / 24);
+    return verb + days + (days === 1 ? ' day' : ' days');
+  }
+
+  // Whether an address is on another site than this page.
+  function away(href) {
+    try { return new URL(href, location.href).origin !== location.origin; } catch (e) { return false; }
+  }
+
   class SiteNav extends HTMLElement {
     connectedCallback() {
       // The things to undo when this bar goes: the listeners it put on the
       // document. One abort controller takes them all off at once, so a bar
       // that is taken off the page takes nothing of its own with it.
       this.abort = new AbortController();
+      // The menus of the bar, each with the way to close it: opening one closes the others.
+      this.closers = [];
       ensureStyles();
       var up = this.up = (this.dataset.up || ORIGIN).replace(/\/$/, '');
       var self = this;
@@ -325,6 +391,9 @@
       // is there for everyone, signed in or out: the page is the light or
       // the dark page whoever is looking at it.
       right.appendChild(this.themeButton());
+      // The bell, for someone signed in. A server that does not count what is
+      // new (an older one) sends no number, and then there is no bell.
+      if (nav.me && typeof nav.me.unread === 'number') right.appendChild(this.bell(nav.me.unread));
       if (nav.me) {
         right.appendChild(this.account(nav.me, nav.site.url));
       } else if (location.href !== nav.site.url) {
@@ -465,6 +534,152 @@
       return a;
     }
 
+    // Closes every menu of the bar but the one that is being opened.
+    closeOthers(keep) {
+      this.closers.forEach(function (close) { if (close !== keep) close(); });
+    }
+
+    // The bell: a button, and under it the list of what is new. The count on it
+    // came with the bar's facts. Opening it reads the list; only once the list
+    // is on the screen is the bell told it was seen, and only then does the count
+    // go. A list that cannot be read says so, and is not drawn as an empty one.
+    bell(unread) {
+      var up = this.up;
+      var self = this;
+      var wrap = document.createElement('span');
+      wrap.className = 'bn-bell-wrap';
+      var button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'bn-bell';
+      button.setAttribute('aria-haspopup', 'true');
+      button.setAttribute('aria-expanded', 'false');
+      var mark = document.createElement('span');
+      mark.className = 'bn-bell-mark';
+      mark.setAttribute('aria-hidden', 'true');
+      var badge = document.createElement('span');
+      badge.className = 'bn-badge';
+      badge.setAttribute('aria-hidden', 'true');
+      button.append(mark, badge);
+      var panel = document.createElement('div');
+      panel.className = 'bn-notes';
+      panel.id = 'bn-notes-' + (++SEQ);
+      panel.hidden = true;
+      button.setAttribute('aria-controls', panel.id);
+
+      function paint(count) {
+        badge.hidden = !(count > 0);
+        badge.textContent = count > 9 ? '9+' : String(count);
+        button.setAttribute('aria-label', count > 0 ? 'Notifications, ' + count + ' unread' : 'Notifications');
+      }
+      paint(unread);
+
+      // Whether the person wants it open: a press that is still waiting for the
+      // list is not shown if they have closed it since.
+      var wanted = false;
+      var turn = 0;
+      function close(returnFocus) {
+        wanted = false;
+        turn += 1;
+        var was = !panel.hidden;
+        panel.hidden = true;
+        button.setAttribute('aria-expanded', 'false');
+        if (returnFocus && was) button.focus();
+      }
+      this.closers.push(close);
+
+      function say(text) {
+        var p = document.createElement('p');
+        p.className = 'bn-notes-empty';
+        p.textContent = text;
+        return p;
+      }
+
+      function row(entry) {
+        var a = document.createElement('a');
+        a.className = 'bn-note';
+        a.href = entry.url;
+        a.setAttribute('data-unread', entry.unread ? 'true' : 'false');
+        if (away(entry.url)) {
+          a.setAttribute('target', '_blank');
+          a.setAttribute('rel', 'noopener noreferrer');
+        }
+        var title = document.createElement('span');
+        title.className = 'bn-note-title';
+        title.textContent = entry.title || '';
+        a.appendChild(title);
+        if (entry.detail) {
+          var detail = document.createElement('span');
+          detail.className = 'bn-note-detail';
+          detail.textContent = entry.detail;
+          a.appendChild(detail);
+        }
+        var time = document.createElement('span');
+        time.className = 'bn-note-time';
+        time.textContent = (entry.unread ? 'New · ' : '') + (entry.due ? timeLeft(entry.due, entry.kind) : ago(entry.at));
+        a.appendChild(time);
+        return a;
+      }
+
+      function show(children) {
+        var head = document.createElement('div');
+        head.className = 'bn-menu-head';
+        head.textContent = 'Notifications';
+        panel.textContent = '';
+        panel.appendChild(head);
+        children.forEach(function (c) { panel.appendChild(c); });
+        panel.hidden = false;
+        button.setAttribute('aria-expanded', 'true');
+      }
+
+      // The bell is told only after the list is shown. If it cannot be told, the
+      // count stays, so the next visit still says there is something new.
+      function markSeen() {
+        return fetch(up + '/api/me/notifications/seen/', {
+          method: 'POST', credentials: 'include', headers: { 'X-Embed': '1' },
+        }).then(function (r) {
+          if (!r.ok) throw new Error(r.status);
+          paint(0);
+        }).catch(function () {});
+      }
+
+      function open() {
+        wanted = true;
+        var mine = ++turn;
+        self.closeOthers(close);
+        fetch(up + '/api/me/notifications/', { credentials: 'include' })
+          .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+          .then(function (body) {
+            if (!body || !Array.isArray(body.entries)) throw new Error('not a list');
+            return body;
+          })
+          .then(function (body) {
+            if (!wanted || mine !== turn) return;
+            show(body.entries.length ? body.entries.map(row) : [say('Nothing new.')]);
+            if (body.unread > 0) return markSeen();
+            paint(0);
+          }, function () {
+            if (!wanted || mine !== turn) return;
+            var failed = say('Your notifications could not be loaded.');
+            failed.setAttribute('role', 'alert');
+            show([failed]);
+          });
+      }
+
+      button.addEventListener('click', function (e) {
+        e.stopPropagation();
+        if (wanted) close(false);
+        else open();
+      });
+      // A press inside the list is not a press elsewhere.
+      panel.addEventListener('click', function (e) { e.stopPropagation(); });
+      document.addEventListener('click', function () { close(false); }, { signal: this.abort.signal });
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && wanted) close(true);
+      }, { signal: this.abort.signal });
+      wrap.append(button, panel);
+      return wrap;
+    }
+
     // The person's initials open a menu with what is known of them, and Sign
     // out. Signing out ends the session on this dashboard app and lands on its
     // front page; the sign-in provider keeps its own session, so signing back
@@ -544,10 +759,17 @@
           });
       });
       menu.appendChild(out);
+      var self = this;
+      this.closers.push(function () {
+        menu.hidden = true;
+        toggle.setAttribute('aria-expanded', 'false');
+      });
+      var closeMe = this.closers[this.closers.length - 1];
       toggle.addEventListener('click', function (e) {
         e.stopPropagation();
         menu.hidden = !menu.hidden;
         toggle.setAttribute('aria-expanded', String(!menu.hidden));
+        if (!menu.hidden) self.closeOthers(closeMe);
       });
       // A click elsewhere closes the menu. The listener goes with the bar.
       document.addEventListener('click', function () {

@@ -87,7 +87,9 @@ LinkedTrust sign-in cannot be published; the link is pasted.
 | `/static/embed/nav.js` | `<site-nav data-up="<this app>">`: the nav bar, for any other app to mount so everything looks like one place |
 | `/static/embed/theme.css` | The `--theme-*` variables |
 | `/static/embed/grid.js` | `<dashboard-grid>`, the arrangeable dashboard |
-| `/api/nav/` | The nav bar's facts: `site`, `places`, `me` (with `links`: the staff pages a person may open, and `points`: the sum of what the tasks they finished were worth), `login_url`, `tools` |
+| `/api/nav/` | The nav bar's facts: `site`, `places`, `me` (with `links`: the staff pages a person may open, and `points`: the sum of what the tasks they finished were worth, and `unread`: how many of the bell's notifications are new), `login_url`, `tools` |
+| `/api/me/notifications/` | GET the person's own notifications, newest first, at most 20: `{unread, entries: [{id, kind, title, detail, url, at, due, unread}]}`. `at` is when it became true (for an event, 24 hours before it starts, or when it was last changed if that is later); `due` is when the thing it reminds of happens (an event's start, a claim's end) and `null` for a certificate. Worked out from existing rows on each read; writes nothing, calls no other system. `kind` is `certificate-issued`, `certificate-rejected`, `claim-ending`, `board-claim-ending` or `event-soon`; `url` is absolute |
+| `/api/me/notifications/seen/` | POST with `X-Embed: 1`, no body: the person opened the bell; the time is kept (`OnboardingState.notifications_seen_at`) and `{unread: 0}` answered |
 | `/api/logout/` | POST with `X-Embed: 1`: sign out, from the nav on any page |
 | `/api/me/layouts/<dashboard>/` | GET, PUT, DELETE the person's arrangement |
 | `/api/me/onboarding/` | GET, POST the person's own onboarding: the list, their ticks, the certificate's state |
@@ -624,7 +626,7 @@ none was removed or renamed, and no address changed. `/api/me/certificates/<slug
 `/certificates/requests/`, `/api/me/certificates/`, `/api/me/certificates/<slug>/request/`,
 `/api/certificates/requests/<id>/issue/`, `/static/certificate_requests.js`, `/static/certificates.js`,
 `/api/articles/team/`, `/api/articles/mine/`, `/api/amplify/`,
-`/api/amplify/<id>/`, `/api/me/tour/`, `/api/amplify/<id>/share/`, `/api/amplify/ghost:<id>/share/`, `/api/events/`, `/api/events/<id>/`, `/api/events/<id>/steps/`, `/api/cases/`, `/api/asks/`,
+`/api/amplify/<id>/`, `/api/me/tour/`, `/api/me/notifications/`, `/api/me/notifications/seen/`, `/api/amplify/<id>/share/`, `/api/amplify/ghost:<id>/share/`, `/api/events/`, `/api/events/<id>/`, `/api/events/<id>/steps/`, `/api/cases/`, `/api/asks/`,
 `/api/asks/<id>/`, `/api/asks/<id>/draft/`, `/api/activity/mine/`, `/api/news/`,
 `/static/embed/volkit.js`, `/static/embed/volkit.css`, `/static/embed/grid.js`,
 `/static/amplify.js`, `/static/amplify/schema.mjs`, `/static/events.js`, `/static/events/schema.mjs`, `/static/cases.js`,

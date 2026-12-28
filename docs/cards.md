@@ -564,6 +564,19 @@ channel the team talks in, the name of the person to ask. The page you are on ha
 of its own.
 Its facts come from `GET /api/nav/`: `site`, `places`, `me`, `login_url`, `tools`.
 `me.links` is the server's list of staff pages for the account menu, under the name and above Sign out, headed "For editors": empty for a volunteer, so the menu is as it was; for `is_staff` the certificate requests (with the number still open) and the finished tasks; the Django admin only for a superuser or someone with a `dashboard` permission. "Add people" stays a place in the bar.
+The bell stands in the bar's right-hand group between the light/dark button and the person, for someone signed in.
+Its mark is drawn in CSS, and the count on it is `me.unread` from `GET /api/nav/`: hidden at 0, "9+" above 9, and
+the button's name says it ("Notifications, 3 unread"). A server that sends no number gets no bell. The count is
+read with the bar and not again: nothing polls. Opening the bell reads `GET /api/me/notifications/` and shows the
+list; only once it is shown does the bar `POST /api/me/notifications/seen/` (`X-Embed: 1`) and clear the count, and a
+POST that fails keeps it. Rows that were unread stay marked, with "New", while the list is open. A row is a title,
+a detail line when there is one, a time, and a link. The time is how long ago for a certificate, and the time left for a reminder (an entry with `due`): "Starts in 19 hours" for an event, "Ends in 19 hours" for a claim, rounded down, in minutes under an hour and "less than a minute" under one; once `due` has passed while the page is open it says "Started" or "Ended". A link to another site opens in a tab of its own, this app's pages
+stay in the tab. A list with nothing says "Nothing new."; a list that cannot be read says "Your notifications could
+not be loaded." and is never drawn as an empty one. It follows the account menu's rules: `aria-expanded`, Escape
+closes it and returns the focus, a press elsewhere closes it, and opening one of the two closes the other. Below
+600px the list spans the bar. `dashboard/notifications.py` works the list out from existing rows on each read (a
+certificate issued or turned down in the last 30 days, a claim of a task here or on the board on its last day, an
+active event starting within 24 hours; it is new 24 hours before it starts, or when it was last changed if that is later); the only thing stored is `OnboardingState.notifications_seen_at`.
 `dashboard/nav.py` holds who is signed in and the notes; `dashboard/navtools.py` holds the
 places, each one from a setting or from the onboarding guide's own URL, and the kind of
 each. A tool with no URL is left out. One address is one link: a place whose address the
