@@ -556,6 +556,12 @@ email on the account, the join date, the last sign-in ("not recorded" when there
 shared, own words for company asks, asks sent, ticked getting-started steps and saved layouts); "Download my data"; and
 "Delete my account".
 
+**Where it is found.** Three places, all named "Your data" and all in the same tab: the account menu (`me.data_url`), a plain link in the
+home page's heading row (`.dash-head` in `dashboard.html`, the home dashboard only, after the tour button) and, in the footer, the first
+link of the "About this site" group. The heading link is drawn by the server, so it does not wait for the grid or for JavaScript, and it is
+not a card: no layout holds it. It looks like the tour button (an outlined pill, theme variables), so it stays quieter than "Do this next",
+and on a touch screen it has the full tap height.
+
 **Deleting is a request, never immediate.** `POST /me/data/` with `action=request` needs the "I understand this cannot be
 undone" box (without it, 400 and a line in the form) and makes one `DeletionRequest` for `request.user`. A second press
 changes nothing and makes no second row. The box to withdraw public LinkedTrust certificates shows only when the person
