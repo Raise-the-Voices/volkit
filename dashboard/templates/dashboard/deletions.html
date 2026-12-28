@@ -8,7 +8,8 @@ account is deleted, so the checklist is noted down first.
 {% block title %}Account deletions · {{ site_name }}{% endblock %}
 {% block content %}
 <section class="card dones-page">
-  <a class="people-back" href="{% url 'people' %}">&larr; Add people</a>
+  <a class="people-back" href="/">&larr; Back to the dashboard</a>
+  {% include "dashboard/_staff_nav.html" %}
   <span class="eyebrow">Accounts</span>
   <h1 class="dones-title">Account deletions</h1>
 

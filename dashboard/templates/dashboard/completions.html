@@ -11,6 +11,8 @@ completions.js only asks before it is sent.
 {% block title %}What has been done · {{ site_name }}{% endblock %}
 {% block content %}
 <section class="card dones-page">
+  <a class="people-back" href="/">&larr; Back to the dashboard</a>
+  {% include "dashboard/_staff_nav.html" %}
   <span class="eyebrow">Completed tasks</span>
   <h1 class="dones-title">What has been done</h1>
 

@@ -100,5 +100,5 @@ def test_the_nav_and_the_row_say_one_number(client, editor, monkeypatch):
     client.force_login(editor)
     monkeypatch.setattr(nav, "team_for", lambda email: None)
     links = client.get("/api/nav/").json()["me"]["links"]
-    assert links[0]["count"] == 7
+    assert next(x for x in links if x["label"] == "Certificate requests")["count"] == 7
     assert certificates.open_requests() == 2

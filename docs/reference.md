@@ -351,7 +351,7 @@ The whole feed has a page of its own, `/d/activity/`, and "See everything →" p
 
 ## Add people (admins)
 
-An admin opens **Add people** in the nav or on the **Your team** card (`/people/`), types emails (one per line), ticks
+An admin opens **Add people** from the account menu ("For editors"), the home page's strip, the row of staff pages on every staff page, or the **Your team** card (`/people/`), types emails (one per line), ticks
 **Make them admins** for people who should add others too (only a superuser has that box; other staff add volunteers), and presses **Add**. Each email then gets:
 
 - **This app** (the page calls it by `SITE_NAME`): an account; an admin is staff here. It has no name until the person signs in: then an
@@ -487,7 +487,7 @@ the address keeps its place in the row. A seeded place the settings name takes t
 address the setting gives it, so a development seed points at the development places
 and a deployment at the live ones.
 
-`GET /api/nav/` gives the bar its facts: `site`, `places`, `me`, `login_url` and `tools`. `me.data_url` is the absolute address of the person's "Your data" page; the account menu draws it above Sign out, outside "For editors", and draws no link when the key is missing. `me.links` is a list of `{label, url, count?}` for the account menu's "For editors" group: empty for a volunteer; for staff, the certificate requests (`count` is the open ones) and the finished tasks, and the Django admin for a superuser or someone with a `dashboard` permission.
+`GET /api/nav/` gives the bar its facts: `site`, `places`, `me`, `login_url` and `tools`. `me.data_url` is the absolute address of the person's "Your data" page; the account menu draws it above Sign out, outside "For editors", and draws no link when the key is missing. `me.links` is a list of `{label, url, count?}` for the account menu's "For editors" group: empty for a volunteer; for staff, the pages of `dashboard/staffpages.py` in its order (Volunteer numbers, Finished tasks, Certificate requests with `count` for the open ones, Add people, and Account deletions for a superuser only), then the Django admin for a superuser or someone with a `dashboard` permission.
 `me` holds the person's name and, for a volunteer, the month they joined and their team
 when the board knows them one.
 

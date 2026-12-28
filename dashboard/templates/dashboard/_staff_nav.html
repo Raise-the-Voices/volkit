@@ -1,0 +1,12 @@
+{% load dashboard_tags %}
+{% comment %}
+The way between the staff pages: one row of plain links, the one for this page marked. It is
+the same list the account menu reads (dashboard/staffpages.py). A volunteer is offered none,
+so the server draws nothing for them. The links grant nothing: each page checks the person itself.
+{% endcomment %}
+{% staff_pages as pages %}
+{% if pages %}
+<nav class="staff-nav" aria-label="Staff pages">
+  {% for p in pages %}<a class="staff-nav-link" href="{{ p.path }}"{% if p.current %} aria-current="page"{% endif %}>{{ p.label }}</a>{% endfor %}
+</nav>
+{% endif %}

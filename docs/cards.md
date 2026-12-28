@@ -355,6 +355,13 @@ The staff read how many requests wait in the row at the top of the home page (se
 
 ## The way into the control dashboard
 
+**The staff pages reach each other.** The list is written once, in `dashboard/staffpages.py` (label, URL name, who is
+offered it): Volunteer numbers, Finished tasks, Certificate requests, Add people (all `is_staff`), Account deletions
+(`is_superuser`). The account menu and `_staff_nav.html` both read it. `_staff_nav.html` is a `<nav aria-label="Staff pages">`
+of plain links, the current one `aria-current="page"`, no counts, on all five pages; each of them also has "Back to the
+dashboard" above its title. A volunteer is offered none, and the 403 page carries none of it. A link grants nothing: every
+page checks the person itself. A page added to the list must include the partial; a test fails when it does not.
+
 The people who help run the site get one compact row at the top of the home page, above the
 heading row (`dashboard/templates/dashboard/_admin_strip.html`): "You help run this site", then
 its links. It is the only place on the page for what is theirs to do, so it stays one line (two
@@ -368,7 +375,7 @@ or three on a phone) and "Do this next" stays near the top. The server decides w
   link. It reads the names and times of the files in the `backups` folder beside the app, nothing in
   them. Past 36 hours it says "No backup since …" in the warning colour; a folder with no nightly copy
   and a folder that cannot be read each say so. It does not say that a copy can be restored.
-- `is_staff`: also "Volunteer numbers", to `/people/progress/`. No count is computed for the link.
+- `is_staff`: also "Volunteer numbers", "Finished tasks" and "Add people". No count is computed for these links.
 - `is_superuser`: also "N account deletions waiting", to `/people/deletions/`, only while something waits (`deletions.waiting()`, read for superusers only); and "Open the control dashboard", to `/admin/` (the Django admin), so nobody
   has to know the address.
 
@@ -654,7 +661,7 @@ of the board's items (an open task, or a story with no task to do) are this pers
 channel the team talks in, the name of the person to ask. The page you are on has a ground
 of its own.
 Its facts come from `GET /api/nav/`: `site`, `places`, `me`, `login_url`, `tools`.
-`me.data_url` is the absolute address of `/me/data/`, for everyone signed in: the account menu draws "Your data" under the name, above the editors' group and Sign out, and an answer without the key draws no link. `me.links` is the server's list of staff pages for the account menu, under the name and above Sign out, headed "For editors": empty for a volunteer, so the menu is as it was; for `is_staff` the certificate requests (with the number still open) and the finished tasks; the Django admin only for a superuser or someone with a `dashboard` permission. "Add people" stays a place in the bar.
+`me.data_url` is the absolute address of `/me/data/`, for everyone signed in: the account menu draws "Your data" under the name, above the editors' group and Sign out, and an answer without the key draws no link. `me.links` is the server's list of staff pages for the account menu, under the name and above Sign out, headed "For editors": empty for a volunteer, so the menu is as it was; for `is_staff` the pages of `dashboard/staffpages.py`, in its order: Volunteer numbers, Finished tasks, Certificate requests (with the number still open), Add people, and Account deletions for a superuser only; then the Django admin, only for a superuser or someone with a `dashboard` permission. `places` in the `/api/nav/` answer is not drawn by `nav.js`, so a staff page is never put there to be reached.
 The bell stands in the bar's right-hand group between the light/dark button and the person, for someone signed in.
 Its mark is drawn in CSS, and the count on it is `me.unread` from `GET /api/nav/`: hidden at 0, "9+" above 9, and
 the button's name says it ("Notifications, 3 unread"). A server that sends no number gets no bell. The count is

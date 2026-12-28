@@ -332,14 +332,24 @@ def test_a_signed_out_request_answers_as_before(client):
     assert got["me"] is None and got["places"] == []
 
 
-def test_staff_get_the_three_pages_with_the_open_requests_counted(client, editor):
+def test_staff_get_their_pages_in_the_list_s_order_with_the_open_requests_counted(client, editor):
     _open_and_issued(editor)
     client.force_login(editor)
     assert _links(client) == [
-        {"label": "Certificate requests", "url": "http://testserver/certificates/requests/", "count": 2},
-        {"label": "Finished tasks", "url": "http://testserver/tasks/completions/"},
         {"label": "Volunteer numbers", "url": "http://testserver/people/progress/"},
+        {"label": "Finished tasks", "url": "http://testserver/tasks/completions/"},
+        {"label": "Certificate requests", "url": "http://testserver/certificates/requests/", "count": 2},
+        {"label": "Add people", "url": "http://testserver/people/"},
     ]
+
+
+def test_a_superuser_also_gets_account_deletions_and_the_admin_last(client, db):
+    from django.contrib.auth import get_user_model
+    boss = get_user_model().objects.create_superuser("boss", "boss@example.com", "x")
+    client.force_login(boss)
+    assert [x["label"] for x in _links(client)] == [
+        "Volunteer numbers", "Finished tasks", "Certificate requests", "Add people",
+        "Account deletions", "Django admin"]
 
 
 def test_staff_without_dashboard_permissions_get_no_admin_link(client, editor):
