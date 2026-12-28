@@ -6,6 +6,7 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.admin import UserAdmin
 from django.core.exceptions import ValidationError
 from django.db import transaction
+from django.db.models import Exists, OuterRef
 from django.forms import BaseModelFormSet
 from django.http import HttpResponse
 from django.urls import reverse
@@ -496,7 +497,28 @@ class PersonAdmin(KeptRecordMixin, UserAdmin):
         return [*TaskClaim.objects.filter(user__in=objs, completed_at__isnull=False).select_related("user", "task"),
                 *BoardClaim.objects.filter(user__in=objs, done_at__isnull=False).select_related("user")]
 
+    def awaiting_withdrawal(self, objs) -> list:
+        """The deletion requests of these people that ask for their public LinkedTrust
+        certificates to be withdrawn first, where some are still up."""
+        public = CertificateRequest.objects.filter(user=OuterRef("user")).exclude(linkedtrust_claim_id="")
+        return list(DeletionRequest.objects.filter(user__in=objs, withdraw_claims=True)
+                    .filter(Exists(public)).select_related("user"))
+
     def get_deleted_objects(self, objs, request):
+        """What a delete would remove, and what stops it. A person who asked for their public
+        certificates to be withdrawn is stopped here too: only /people/deletions/ takes them
+        down first, and this page would delete the account and leave them up."""
+        to_delete, counts, lacking, protected = self.deleted_with_work(objs, request)
+        held = self.awaiting_withdrawal(objs)
+        if held:
+            messages.warning(request, format_html(
+                'These people asked for their public certificates on LinkedTrust to be withdrawn first, and only '
+                '<a href="{}">Account deletions</a> does that. Nothing is deleted here.', reverse("deletions")))
+            protected = [*protected, *("A deletion request: their public certificates are to be withdrawn first"
+                                       for _ in held)]
+        return to_delete, counts, lacking, protected
+
+    def deleted_with_work(self, objs, request):
         if not request.user.is_superuser or not self.kept_records(objs):
             return super().get_deleted_objects(objs, request)
         # Past the mixin, which would protect the finished claims.
