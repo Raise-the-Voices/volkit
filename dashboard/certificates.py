@@ -20,6 +20,8 @@ is worked out on every read and never stored. Each level is asked for, and issue
 an issued level stays, an open ask follows the points.
 """
 
+import logging
+
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.validators import URLValidator
@@ -38,6 +40,8 @@ from .models import (CERT_LINK_MAX, CERT_REASON_MAX, LEVEL_LABELS, LEVELS, Certi
 from .net import app_origin
 from .onboarding import onboarding
 from .security import IsEditor
+
+log = logging.getLogger(__name__)
 
 # The name the onboarding certificate is known by.
 VOLUNTEER_NAME = "Volunteer, Raise the Voices"
@@ -409,10 +413,27 @@ class CertificateIssueView(APIView):
             pk=asked.pk, issued_at__isnull=True, rejected_at__isnull=True).update(
             issued_at=timezone.now(), issued_by=request.user, link=link, linkedtrust_claim_id=claim_id)
         if not issued:
+            if claim_id and not CertificateRequest.objects.filter(pk=asked.pk).exists():
+                return self.account_deleted(claim_id)
             return Response({"detail": "This certificate was already issued."}, status=409)
         asked.refresh_from_db()
         return Response({"id": asked.id, "issued_at": asked.issued_at.isoformat(), "link": asked.link,
                          "linkedtrust": bool(claim_id)})
+
+
+    @staticmethod
+    def account_deleted(claim_id):
+        """The row went while the claim was being published: the account was deleted, so the
+        claim was never recorded. It comes down at once, whatever the person chose, since
+        nothing says it was issued."""
+        try:
+            linkedtrust.withdraw(claim_id)
+        except linkedtrust.LinkedTrustError:
+            log.warning("a claim published for a deleted account is still public: %s", claim_id)
+            return Response({"detail": "The account was deleted, so nothing was issued. "
+                                       f"The claim {claim_id} is still public on LinkedTrust and "
+                                       "could not be withdrawn."}, status=409)
+        return Response({"detail": "The account was deleted, so nothing was issued."}, status=409)
 
 
 class CertificateRejectView(APIView):
