@@ -94,3 +94,14 @@ def admin_glance(context):
             {"label": "LinkedTrust publishing", "on": linkedtrust.on()},
         ]
     return {"lines": lines, "places": places}
+
+
+@register.simple_tag(takes_context=True)
+def staff_pages(context):
+    """The staff pages the signed-in person is offered, each with whether it is this page.
+    Empty for a volunteer, so the partial draws nothing."""
+    from dashboard import staffpages
+    request = context["request"]
+    current = request.resolver_match.url_name if request.resolver_match else None
+    return [{"label": p.label, "path": p.path(), "current": p.url_name == current}
+            for p in staffpages.for_user(request.user)]

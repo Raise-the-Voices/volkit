@@ -37,8 +37,9 @@ def open_as(browser, live_server):
     """A page of the dashboard, signed in as a new person; errors in it fail the test."""
     contexts, errors = [], []
 
-    def _open(name, staff=False, width=1280, before=None, touch=False):
-        user = finished_list(get_user_model().objects.create_user(name, is_staff=staff))
+    def _open(name, staff=False, width=1280, before=None, touch=False, superuser=False):
+        user = finished_list(get_user_model().objects.create_user(
+            name, is_staff=staff or superuser, is_superuser=superuser))
         OnboardingState.objects.filter(user=user).update(tour_seen_at=timezone.now())
         client = Client()
         client.force_login(user)
@@ -329,3 +330,25 @@ def test_the_bar_does_not_push_the_page_sideways(open_as, width):
     page = open_as("v", width=width)
     expect(page.locator("site-nav .bn-me")).to_be_visible()
     assert page.evaluate("document.documentElement.scrollWidth") <= width
+
+
+STAFF_LINKS = [("Volunteer numbers", "Volunteer numbers"), ("Finished tasks", "What has been done"),
+               ("Certificate requests", "Requests"), ("Add people", "Add people"),
+               ("Account deletions", "Account deletions")]
+
+
+@pytest.mark.parametrize("width", [1280, 390])
+def test_every_staff_page_is_reached_by_clicking_and_none_scrolls_sideways(open_as, width):
+    page = open_as("boss", width=width, superuser=True)
+    home = page.url
+    for label, heading in STAFF_LINKS:
+        page.goto(home)
+        page.locator("aside.admin-strip").get_by_role("link", name=label).first.click()
+        expect(page.get_by_role("heading", level=1, name=heading)).to_be_visible()
+        assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth"), label
+        # From here, every other staff page is one click, and so is the way back.
+        nav = page.get_by_role("navigation", name="Staff pages")
+        expect(nav.locator("a")).to_have_count(5)
+        expect(nav.locator("[aria-current=page]")).to_have_text(label)
+        page.get_by_role("link", name="Back to the dashboard").click()
+        expect(page.locator("dashboard-grid")).to_have_attribute("data-state", "ready")

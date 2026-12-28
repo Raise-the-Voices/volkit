@@ -6,6 +6,8 @@ added and never signed in. Counts only: no name, no email, no list of people.
 {% block title %}Volunteer numbers · {{ site_name }}{% endblock %}
 {% block content %}
 <section class="card dones-page numbers-page">
+  <a class="people-back" href="/">&larr; Back to the dashboard</a>
+  {% include "dashboard/_staff_nav.html" %}
   <span class="eyebrow">For editors</span>
   <h1 class="dones-title">Volunteer numbers</h1>
   <p class="numbers-lede">Counts of volunteers who have signed in. Editors and admins are not counted.</p>
