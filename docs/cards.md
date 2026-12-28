@@ -587,7 +587,9 @@ be noted down first, since the email is gone afterwards. "Review and delete" ope
 2. with `withdraw_claims`, withdraws each claim that has an id (`linkedtrust.withdraw`) and clears its `linkedtrust_claim_id` at once, so a retry
    carries on; an answer that the claim is gone already counts as done;
 3. deletes nothing if a withdrawal fails or LinkedTrust is not set up while claims remain, and says why;
-4. in one transaction locks and re-reads the request (cancelled meanwhile: nothing is deleted), takes the name out of the admin history
+4. in one transaction locks and re-reads the request (cancelled meanwhile: nothing is deleted) and locks the person's certificate rows; with
+   `withdraw_claims`, a row that holds a claim id now (a certificate published after step 2 listed the claims) deletes nothing and says to press
+   again, and that press withdraws it; then takes the name out of the admin history
    (`forget_in_history`), leaves one history entry, "a deleted account", for who deleted it and when, and deletes the account.
 
 No network call is made inside the transaction. Withdrawing stops after `deletions.BUDGET` seconds (20, under gunicorn's 30) and tells the

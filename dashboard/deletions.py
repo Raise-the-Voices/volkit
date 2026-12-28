@@ -93,6 +93,13 @@ def carry_out(pk, by) -> Outcome:
         if deletion is None:
             return Outcome(False, "The person cancelled their request meanwhile. Nothing was deleted.")
         user = deletion.user
+        # The person's certificates are locked too, so an issue that lands now waits for this
+        # transaction. One published after the claims were listed is seen here, and nothing
+        # is deleted: the next press withdraws it.
+        held = list(CertificateRequest.objects.select_for_update().filter(user_id=user.pk))
+        if deletion.withdraw_claims and any(row.linkedtrust_claim_id for row in held):
+            return Outcome(False, "A certificate was published meanwhile. Press the button again "
+                                  "to withdraw it. Nothing was deleted.")
         User = get_user_model()
         forget_in_history(User.objects.filter(pk=user.pk))
         LogEntry.objects.create(

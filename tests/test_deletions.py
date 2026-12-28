@@ -341,3 +341,44 @@ def test_the_strip_counts_waiting_deletions_for_a_superuser_only(client, root, d
     volunteer = finished_list(User.objects.create_user("vo@example.com", "vo@example.com"))
     client.force_login(volunteer)
     assert "account deletion" not in client.get("/").content.decode()
+
+
+# --- a certificate published while the account is being deleted -----------------
+
+def publish_during_withdrawal(lt, user, claim_id="99"):
+    """After the first claim comes down, a new one is published for the same person."""
+    original = lt.open
+    state = {"done": False}
+
+    def open_then_publish(req, timeout=None):
+        got = original(req, timeout)
+        if not state["done"]:
+            state["done"] = True
+            cert = Certificate.objects.create(name="Late", slug="late")
+            CertificateRequest.objects.create(user=user, certificate=cert, issued_at="2026-02-01T00:00:00Z",
+                                              link=f"{BASE}/api/share/{claim_id}", linkedtrust_claim_id=claim_id)
+        return got
+
+    lt.open = open_then_publish
+
+
+def test_a_claim_published_during_the_withdrawal_stops_the_deletion_and_the_next_press_takes_it_down(
+        boss, lt, db):
+    victim = User.objects.create_user("v@example.com", "v@example.com")
+    waiting = asked(victim, withdraw=True, claims=["11"])
+    publish_during_withdrawal(lt, victim)
+    html = delete(boss, waiting).content.decode()
+    assert "published meanwhile" in html and "Nothing was deleted" in html
+    assert User.objects.filter(pk=victim.pk).exists()
+    assert list(CertificateRequest.objects.exclude(linkedtrust_claim_id="")
+                .values_list("linkedtrust_claim_id", flat=True)) == ["99"]
+    delete(boss, waiting)
+    assert [u for u in (s[1] for s in lt.seen)][-1] == f"{BASE}/api/claims/99"
+    assert not User.objects.filter(pk=victim.pk).exists()
+
+
+def test_without_the_choice_a_published_claim_does_not_stop_the_deletion(boss, lt, db):
+    victim = User.objects.create_user("v@example.com", "v@example.com")
+    waiting = asked(victim, withdraw=False, claims=["11"])
+    delete(boss, waiting)
+    assert lt.seen == [] and not User.objects.filter(pk=victim.pk).exists()
