@@ -121,6 +121,8 @@ class NavView(APIView):
             me["links"] = links_for(u, request)
             me["points"] = points.total(u)
             me["unread"] = unread_count(u, request.build_absolute_uri)
+            # The person's own page of what is kept about them: for everyone signed in.
+            me["data_url"] = request.build_absolute_uri("/me/data/")
         return Response({
             "site": {"name": settings.SITE_NAME, "url": request.build_absolute_uri("/")},
             "places": places,
