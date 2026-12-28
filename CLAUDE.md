@@ -17,16 +17,17 @@ another system owns is shown there and linked to by URL.
 | Path | What |
 |---|---|
 | `config/settings.py`, `config/settings_test.py` | Every value from the environment (django-environ); `.env` is read at startup, except under tests, where the values are fixed: SQLite in memory unless `DATABASE_URL` is set (CI also runs the suite on Postgres) |
-| `dashboard/models.py` | The only tables: `Identity`, `App`, `NavPlace`, `DashLayout`, `OnboardingState`, `Certificate`, `Task`, `TaskClaim`, `BoardClaim`, `PointsRule`, `ClaimRule`, `CertificateRequest`, `Event`, `ShareablePost`, `PostShare`, `CompanyAsk`, `CompanyAskDraft`, `CompanyAskShare` |
+| `dashboard/models.py` | The only tables: `Identity`, `App`, `NavPlace`, `DashLayout`, `OnboardingState`, `Certificate`, `Task`, `TaskClaim`, `BoardClaim`, `PointsRule`, `ClaimRule`, `CertificateRequest`, `Event`, `ShareablePost`, `PostShare`, `CompanyAsk`, `CompanyAskDraft`, `CompanyAskShare`, `DeletionRequest` |
 | `dashboard/cards.py` | The rules for a card: what a dashboard file says, what shows, what is left out |
 | `dashboard/views.py`, `dashboard/templatetags/` | The pages: `/`, `/d/<dashboard>/` and `/amplify/<id>/`; `element_card` renders a custom element with its `data-*` attributes |
 | `dashboard/layouts.py`, `dashboard/nav.py`, `dashboard/onboarding.py`, `dashboard/tasks.py`, `dashboard/amplify.py` | The endpoints: `/api/me/layouts/<dashboard>/`, `/api/nav/`, `/api/logout/`, `/api/me/onboarding/`, `/api/tasks/`, `/api/tasks/<id>/`, `/api/tasks/<id>/claim/`, `/api/me/certificates/`, `/api/me/certificates/<slug>/request/`, `/api/certificates/requests/<id>/issue/`, `/api/amplify/`, `/api/amplify/<id>/`, `/api/amplify/<id>/share/` |
 | `dashboard/events.py`, `dashboard/event_steps.py` | `/api/events/` and the five task steps of an event. An event with a step someone took is never deleted: `DELETE` switches it off (`200 {"archived": true}`), so its steps stay outside the claim limit. Changing an event never brings back a step an editor archived |
 | `dashboard/cases.py`, `dashboard/team.py`, `dashboard/members.py`, `dashboard/certificates.py` | `/api/cases/`, the team card's read and write, and the certificates' endpoints |
 | `dashboard/views.py` (more pages) | `/onboarding/`, `/tasks/<id>/`, `/tasks/completions/`, `/certificates/requests/`, `/people/` |
+| `dashboard/mydata.py`, `dashboard/mydownload.py`, `dashboard/deletions.py` | "Your data": `/me/data/` (what is kept, the request to delete the account, cancelling it), `/me/data/download/` (the person's rows as JSON; `EXPORTED` and `EXCLUDED` decide every relation to the account, and a test fails on one that is in neither) and `/people/deletions/` (a superuser deletes the accounts people asked to have deleted; public LinkedTrust claims come down first when the person chose it, and a failed withdrawal deletes nothing). The admin's own delete of an account refuses the same case. `dashboard/forget.py` takes a name out of the admin's history |
 | `dashboard/asks.py` | The "Ask a company to help" endpoints: `/api/asks/`, `/api/asks/<id>/`, `/api/asks/<id>/draft/`, `/api/asks/<id>/share/` |
 | `dashboard/activity.py`, `dashboard/news.py` | The "What happened" endpoints: `/api/activity/mine/` (this app's own record of the person's doings) and `/api/news/` (this app's own site posts, from Ghost) |
-| `dashboard/linkedtrust.py` | Publishing one public claim on LinkedTrust when staff issue a certificate; off unless `VOLKIT_LINKEDTRUST_*` are set. The only place that writes to LinkedTrust |
+| `dashboard/linkedtrust.py` | Publishing one public claim on LinkedTrust when staff issue a certificate, and withdrawing it when a person who asked to have their account deleted chose that; off unless `VOLKIT_LINKEDTRUST_*` are set. The only place that writes to LinkedTrust |
 | `dashboard/people.py`, `/people/`, `manage.py add_people` | Adding people: one email makes an account here (`ensure_account`), an internal user in the CRM Elm reads (Odoo JSON-RPC) and a member of the one task board project (Taiga) named by `VOLKIT_TASK_BOARD_MEMBERS_PROJECT`, or the only project in `VOLKIT_TASK_BOARD_PROJECT` (with several and none named, not added to the board). Admins (`is_staff`) only; each place off when its settings are unset. The account is made here for the team card too (`dashboard/members.py`). People added together share one `Batch`: what is the same for all of them is asked once, and `/people/` starts nobody after `PAGE_BUDGET` (20 s; gunicorn kills a request at 30) and puts who is left back in the box; the command has no limit. `manage.py sync_admins` takes admin away from people `VOLKIT_ADMIN_EMAILS` no longer names |
 | `dashboard/board.py` | The task board's work, read from Taiga: the listed projects, tasks and user stories, the strict projection, the time budget and the cache, and `board_item()`, one fresh read of one item. The only place that talks to the board |
 | `dashboard/expiry.py` | How long an unfinished claim is held, and letting go of those that ran out |
@@ -86,7 +87,7 @@ From baobab, as checks on a diff:
   exception, the project owner's call: adding people (`dashboard/people.py`) makes the person
   a user in the CRM and a member on the task board, so one email lets them start everywhere. A second exception, also the owner's call:
   issuing a certificate publishes one claim on LinkedTrust (`dashboard/linkedtrust.py`, the only
-  place that writes there). Claims are public, so nothing about a person goes in one but their
+  place that writes there), and a superuser deleting the account of a person who chose it first withdraws those claims. Claims are public, so nothing about a person goes in one but their
   LinkedTrust ID: no name, no email, nothing from their profile. VolKit reads
   Ghost and Taiga, both outside the dashboard family, and copies nothing: a title, a link, a
   status, a project's name.
@@ -206,7 +207,7 @@ different things, both are wanted, and unsetting one does not unset the other.
 
 What each card and page does, and the rules that hold there, are in [docs/cards.md](docs/cards.md),
 a section for each. **Read a card's section before you change it, and keep it true in the same
-commit.** It covers: "Your team", "Do this next", A task's own page, The certificates, The way into the control dashboard, Amplify, "Ask a company to help", "Cases that need a voice", "What happened", The nav bar, The page's footer, The grid, The page coming in, The page's columns, The guided tour.
+commit.** It covers: "Your team", "Do this next", A task's own page, The certificates, The way into the control dashboard, Amplify, "Ask a company to help", "Cases that need a voice", "What happened", The nav bar, Your data, The page's footer, The grid, The page coming in, The page's columns, The guided tour.
 
 ## Security and data safety
 

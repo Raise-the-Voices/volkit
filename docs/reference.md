@@ -72,6 +72,8 @@ The claim is public: it holds the person's LinkedTrust ID (the sign-in's `sub`, 
 the level or certificate, the date and the organization. No name, no email. A person with no
 LinkedTrust sign-in cannot be published; the link is pasted.
 
+The same client withdraws a claim (`DELETE /api/claims/<id>`) when a superuser deletes the account of a person who chose that on /me/data/. See "Your data" in docs/cards.md.
+
 ## What it serves
 
 | Path | What |
@@ -81,13 +83,16 @@ LinkedTrust sign-in cannot be published; the link is pasted.
 | `/onboarding/` | The steps of getting started, on a page of their own |
 | `/amplify/<id>/` | One post's own page: public, and the link a volunteer shares |
 | `/robots.txt` | What a robot may read: the front page and the shared posts, nothing else. Every page but the front page also says `noindex` |
+| `/me/data/` | Your data (anyone signed in): what is kept about the person, the download, and the request to delete the account. POST `action=request` (with `confirm=on`, and `withdraw=on` to have public LinkedTrust certificates withdrawn first) or `action=cancel`; both act on the signed-in person only |
+| `/me/data/download/` | GET the person's own data as a JSON attachment (`my-data-<date>.json`, `Cache-Control: no-store`); a page view, no CORS header |
+| `/people/deletions/` | The superuser's list of requested account deletions, oldest first; `?confirm=<id>` asks before one is deleted; POST `request_id` deletes it (superusers only) |
 | `/tasks/completions/` | The staff's list of finished tasks: who did what and when, and the way to take a task off the board (staff only). 50 a page (`?page=N`), newest first |
 | `/certificates/requests/` | The staff's list of certificate requests: who asked, for which level, the tasks they finished, and the link to issue with (staff only). 50 a page (`?page=N`), what waits first |
 | `/auth/login/?next=` | Sign in; `next` may be a path here or a URL on an origin in `EMBED_ORIGINS` |
 | `/static/embed/nav.js` | `<site-nav data-up="<this app>">`: the nav bar, for any other app to mount so everything looks like one place |
 | `/static/embed/theme.css` | The `--theme-*` variables |
 | `/static/embed/grid.js` | `<dashboard-grid>`, the arrangeable dashboard |
-| `/api/nav/` | The nav bar's facts: `site`, `places`, `me` (with `links`: the staff pages a person may open, and `points`: the sum of what the tasks they finished were worth, and `unread`: how many of the bell's notifications are new), `login_url`, `tools` |
+| `/api/nav/` | The nav bar's facts: `site`, `places`, `me` (with `data_url`: the address of `/me/data/`, and `links`: the staff pages a person may open, and `points`: the sum of what the tasks they finished were worth, and `unread`: how many of the bell's notifications are new), `login_url`, `tools` |
 | `/api/me/notifications/` | GET the person's own notifications, newest first, at most 20: `{unread, entries: [{id, kind, title, detail, url, at, due, unread}]}`. `at` is when it became true (for an event, 24 hours before it starts, or when it was last changed if that is later); `due` is when the thing it reminds of happens (an event's start, a claim's end) and `null` for a certificate. Worked out from existing rows on each read; writes nothing, calls no other system. `kind` is `certificate-issued`, `certificate-rejected`, `claim-ending`, `board-claim-ending` or `event-soon`; `url` is absolute |
 | `/api/me/notifications/seen/` | POST with `X-Embed: 1`, no body: the person opened the bell; the time is kept (`OnboardingState.notifications_seen_at`) and `{unread: 0}` answered |
 | `/api/logout/` | POST with `X-Embed: 1`: sign out, from the nav on any page |
@@ -481,7 +486,7 @@ the address keeps its place in the row. A seeded place the settings name takes t
 address the setting gives it, so a development seed points at the development places
 and a deployment at the live ones.
 
-`GET /api/nav/` gives the bar its facts: `site`, `places`, `me`, `login_url` and `tools`. `me.links` is a list of `{label, url, count?}` for the account menu's "For editors" group: empty for a volunteer; for staff, the certificate requests (`count` is the open ones) and the finished tasks, and the Django admin for a superuser or someone with a `dashboard` permission.
+`GET /api/nav/` gives the bar its facts: `site`, `places`, `me`, `login_url` and `tools`. `me.data_url` is the absolute address of the person's "Your data" page; the account menu draws it above Sign out, outside "For editors", and draws no link when the key is missing. `me.links` is a list of `{label, url, count?}` for the account menu's "For editors" group: empty for a volunteer; for staff, the certificate requests (`count` is the open ones) and the finished tasks, and the Django admin for a superuser or someone with a `dashboard` permission.
 `me` holds the person's name and, for a volunteer, the month they joined and their team
 when the board knows them one.
 
@@ -623,7 +628,7 @@ certificate that has levels only), and `CertificateRequest` gained `level`. Fiel
 none was removed or renamed, and no address changed. `/api/me/certificates/<slug>/request/` takes an optional body `{"level"}`, and a levelled row adds `levels`; a request with no body is as it was.
 
 `/`, `/robots.txt`, `/d/<dashboard>/`, `/onboarding/`, `/amplify/<id>/`, `/tasks/<id>/`,
-`/certificates/requests/`, `/api/me/certificates/`, `/api/me/certificates/<slug>/request/`,
+`/certificates/requests/`, `/me/data/`, `/me/data/download/`, `/people/deletions/`, `/api/me/certificates/`, `/api/me/certificates/<slug>/request/`,
 `/api/certificates/requests/<id>/issue/`, `/static/certificate_requests.js`, `/static/certificates.js`,
 `/api/articles/team/`, `/api/articles/mine/`, `/api/amplify/`,
 `/api/amplify/<id>/`, `/api/me/tour/`, `/api/me/notifications/`, `/api/me/notifications/seen/`, `/api/amplify/<id>/share/`, `/api/amplify/ghost:<id>/share/`, `/api/events/`, `/api/events/<id>/`, `/api/events/<id>/steps/`, `/api/cases/`, `/api/asks/`,
@@ -632,7 +637,7 @@ none was removed or renamed, and no address changed. `/api/me/certificates/<slug
 `/static/amplify.js`, `/static/amplify/schema.mjs`, `/static/events.js`, `/static/events/schema.mjs`, `/static/cases.js`,
 `/static/activity.js`, `/static/asks.js`, `/static/ask/schema.mjs`,
 `/static/task.js`.
-Added: `/api/board-claims/`, `/api/board-claims/<id>/done/`, `/api/board-claims/<id>/`. Board rows in
+Added: `/me/data/`, `/me/data/download/`, `/people/deletions/` and, on `/api/nav/`, `me.data_url`; no key was removed or renamed. Added earlier: `/api/board-claims/`, `/api/board-claims/<id>/done/`, `/api/board-claims/<id>/`. Board rows in
 `/api/tasks/` gained `claim` and `points`, and `/api/activity/mine/` gained entries of kind
 `board-done` ("Finished a board task"); no key was removed or renamed. No new setting: the claims
 use `VOLKIT_TASK_BOARD_URL` and `VOLKIT_TASK_BOARD_PROJECT`, and are off when those are unset.
