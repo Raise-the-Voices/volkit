@@ -18,7 +18,7 @@ from django.utils.html import format_html
 from . import event_steps
 from .adminforms import ListField
 from .models import (App, BoardClaim, Certificate, CertificateRequest, ClaimRule, CompanyAsk,
-                     CompanyAskDraft, CompanyAskShare, DashLayout, Event, Identity,
+                     CompanyAskDraft, CompanyAskShare, DashLayout, DeletionRequest, Event, Identity,
                      NavPlace, OnboardingState, PointsRule, PostShare, ShareablePost, Task,
                      TaskClaim, check_due_on)
 
@@ -114,6 +114,15 @@ class IdentityAdmin(TechnicalAdmin):
     search_fields = ("user__email", "user__username", "sub")
     list_filter = ("issuer",)
     readonly_fields = ("issuer", "sub", "admin_by_setting")
+
+
+@admin.register(DeletionRequest)
+class DeletionRequestAdmin(TechnicalAdmin):
+    """Who asked for their account to be deleted. Read only, for a superuser: the person asks
+    and cancels on /me/data/, and a superuser carries it out on /people/deletions/."""
+
+    list_display = ("user", "requested_at", "withdraw_claims")
+    list_select_related = ("user",)
 
 
 @admin.register(DashLayout)

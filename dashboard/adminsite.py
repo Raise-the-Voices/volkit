@@ -15,7 +15,7 @@ GROUPS = [
     ("Everyday work", ["task", "event", "shareablepost", "companyask", "certificaterequest"]),
     ("Rules and settings", ["certificate", "pointsrule", "claimrule", "navplace", "app"]),
     ("What volunteers did", ["taskclaim", "boardclaim"]),
-    ("People and access", ["user", "group"]),
+    ("People and access", ["user", "group", "deletionrequest"]),
     ("Technical records", ["identity", "onboardingstate", "dashlayout", "postshare",
                            "companyaskdraft", "companyaskshare"]),
 ]
