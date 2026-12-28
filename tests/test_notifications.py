@@ -270,3 +270,29 @@ def test_the_number_of_queries_does_not_grow_with_the_rows(client, person, cert)
     BoardClaim.objects.update(claimed_at=ago(days=4, hours=12))
     assert len(entries(client)) == 16
     assert count() == few
+
+
+def test_an_event_added_after_the_bell_was_opened_is_unread_even_in_its_last_day(client, person):
+    client.force_login(person)
+    client.post(SEEN, **EMBED)
+    Event.objects.create(title="Briefing", starts_at=timezone.now() + timedelta(hours=10))
+    body = client.get(LIST).json()
+    assert body["unread"] == 1 and body["entries"][0]["unread"] is True
+
+
+def test_an_event_changed_inside_its_last_day_is_unread_again(client, person):
+    event = Event.objects.create(title="Briefing", starts_at=timezone.now() + timedelta(hours=10))
+    client.force_login(person)
+    client.post(SEEN, **EMBED)
+    assert client.get(LIST).json()["unread"] == 0
+    event.title = "Briefing, new room"
+    event.save()
+    assert client.get(LIST).json()["unread"] == 1
+
+
+def test_an_event_last_changed_days_ago_became_news_24_hours_before_it_starts(client, person):
+    event = Event.objects.create(title="Briefing", starts_at=timezone.now() + timedelta(hours=10))
+    Event.objects.filter(pk=event.pk).update(updated_at=ago(days=3))
+    client.force_login(person)
+    [e] = entries(client)
+    assert parse_datetime(e["at"]) == event.starts_at - timedelta(days=1)

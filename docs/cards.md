@@ -576,7 +576,7 @@ not be loaded." and is never drawn as an empty one. It follows the account menu'
 closes it and returns the focus, a press elsewhere closes it, and opening one of the two closes the other. Below
 600px the list spans the bar. `dashboard/notifications.py` works the list out from existing rows on each read (a
 certificate issued or turned down in the last 30 days, a claim of a task here or on the board on its last day, an
-active event starting within 24 hours); the only thing stored is `OnboardingState.notifications_seen_at`.
+active event starting within 24 hours; it is new 24 hours before it starts, or when it was last changed if that is later); the only thing stored is `OnboardingState.notifications_seen_at`.
 `dashboard/nav.py` holds who is signed in and the notes; `dashboard/navtools.py` holds the
 places, each one from a setting or from the onboarding guide's own URL, and the kind of
 each. A tool with no URL is left out. One address is one link: a place whose address the

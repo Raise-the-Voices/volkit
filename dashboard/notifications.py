@@ -6,7 +6,9 @@ already exist, on every read, and the same rows give the same list:
 
   * a certificate the staff issued, or turned down, in the last 30 days;
   * a claim, of a task here or of the board, on its last day;
-  * an event that starts within the next 24 hours (for everyone signed in).
+  * an event that starts within the next 24 hours (for everyone signed in). It became
+    true 24 hours before the start, or when the event was last changed, whichever is
+    later: an event added or edited inside its last day is new to everyone, not read.
 
 `at` is when it became true. It is unread when it is later than the time the person
 last opened the bell, or when they never have. Reading writes nothing, lets no claim
@@ -81,7 +83,8 @@ def _found(user, address):
 
     for event in Event.objects.filter(active=True, starts_at__gte=now, starts_at__lte=now + timedelta(days=1)):
         found.append(_entry(KIND_EVENT_SOON, event.pk, f"Starting soon: {event.title}",
-                            event.place, event.url or address("/"), event.starts_at - timedelta(days=1), event.starts_at))
+                            event.place, event.url or address("/"), max(event.starts_at - timedelta(days=1), event.updated_at),
+                            event.starts_at))
     return found
 
 
