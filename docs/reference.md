@@ -537,6 +537,8 @@ A place with no address is left out.
 
 Under the note are the site's own pages. They are not in the nav bar.
 
+For a signed-in person the same group also holds "Your data" (`/me/data/`), always: it needs no setting. It opens in the same tab.
+
 | Setting | What |
 |---|---|
 | `VOLKIT_ABOUT_URL` | The "About & contact" link. Unset, or not https: no link |

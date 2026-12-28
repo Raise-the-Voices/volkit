@@ -678,6 +678,11 @@ team's chat channel, or a form. A visitor who is not signed in does not. It open
 the one footer link that does, so the page the person is stuck on stays open. The address is the
 setting's as it is: nothing about the person or the page is added, and nothing is stored here.
 
+Also in that group, first, a signed-in person gets "Your data" (the page at `/me/data/`), whatever the three settings hold, so the
+group is there for them even with all unset. The address is built by `footer.data_url` the way the places are, on this app's own host,
+and it stays in the tab. A visitor who is not signed in has no such link. The error and refused pages draw the footer too; `500.html`
+stands on its own and has none.
+
 ## The grid
 
 `dashboard/static/embed/grid.js` stays one file and one plain script: another app mounts the

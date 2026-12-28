@@ -216,7 +216,9 @@ def test_no_https_feedback_address_is_no_link(client, started, settings, url):
     client.force_login(started)
     body = client.get("/").content.decode()
     assert FEEDBACK_WORDS not in body
-    assert 'aria-label="About this site"' not in body
+    # The group is there for a signed-in person now, and holds only "Your data".
+    group = body[body.index('aria-label="About this site"'):]
+    assert group[:group.index("</nav>")].count('class="footer-place"') == 1
 
 
 def test_the_other_footer_links_stay_in_the_tab(client, started, places_rows, settings):

@@ -4,8 +4,8 @@ The page's footer: what this page is, and the places it goes to.
 It is on every page, under the page's own chrome. The places come from the nav
 places: the rows an admin writes down, each a label and an address. A place
 with no address is left out. Under the note are the site's own pages, about and
-privacy, each only while its setting is set, and for a signed-in person the
-place to say what went wrong. That one opens a tab of its own, so the page the
+privacy, each only while its setting is set, and for a signed-in person "Your data"
+(always, the settings do not matter) and the place to say what went wrong. That one opens a tab of its own, so the page the
 person is stuck on stays open.
 {% endcomment %}
 <footer class="site-footer page">
@@ -13,9 +13,10 @@ person is stuck on stays open.
     <div class="footer-about">
       <p class="footer-name"><span class="footer-leaf" aria-hidden="true"></span>Raise the Voices · Volunteer Workspace</p>
       <p class="footer-note">Published cases, tasks and updates in one place. Private case records stay in the cases app.</p>
-      {% if footer_about or footer_feedback %}
+      {% if footer_about or footer_data or footer_feedback %}
       <nav class="footer-places" aria-label="About this site">
         {% for p in footer_about %}<a class="footer-place" href="{{ p.url }}">{{ p.label }}</a>{% endfor %}
+        {% if footer_data %}<a class="footer-place" href="{{ footer_data }}">Your data</a>{% endif %}
         {% if footer_feedback %}<a class="footer-place" href="{{ footer_feedback }}" target="_blank" rel="noopener noreferrer" aria-label="Had a problem? Tell us (opens in a new tab)">Had a problem? Tell us</a>{% endif %}
       </nav>
       {% endif %}

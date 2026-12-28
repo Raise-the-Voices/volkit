@@ -7,11 +7,12 @@ an unset place means off, never an error.
 
 Beside them are the site's own pages, "About & contact" and "Privacy", each from
 its own setting. They are the footer's alone: the nav bar does not carry them.
-So is "Had a problem? Tell us", which only a signed-in person gets."""
+So are "Your data" and "Had a problem? Tell us", which only a signed-in person gets."""
 
 from urllib.parse import urlsplit
 
 from django.conf import settings
+from django.urls import reverse
 
 from .models import NavPlace
 from .navtools import place_url
@@ -30,6 +31,15 @@ def feedback_url(request):
     The address is the setting's and carries nothing about the person or the page."""
     user = getattr(request, "user", None)
     return web_url(settings.VOLKIT_FEEDBACK_URL) if user and user.is_authenticated else ""
+
+
+def data_url(request):
+    """The address of "Your data" for a signed-in person, or "" for no link.
+
+    Built the way the places are: on this app's own host, so it is right on whatever host
+    the page is answered on (a shared post may be read from another)."""
+    user = getattr(request, "user", None)
+    return request.build_absolute_uri(reverse("my-data")) if user and user.is_authenticated else ""
 
 
 def places(request):
