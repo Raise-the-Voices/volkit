@@ -37,7 +37,7 @@ from .boardclaims import assigned_elsewhere, assignee_for, board_is_on
 from .claimlimits import check_limit, state as claim_limit_state
 from .event_steps import closed, is_offered, link_of, step_for
 from .expiry import held_until, last_day, release_expired
-from . import points
+from . import milestones, points
 from django.core.exceptions import ValidationError
 
 from .models import (BoardClaim, PointsRule, CAPACITY_MAX, CAPACITY_MIN, MINUTES_MAX, MINUTES_MIN, POINTS_MAX, POINTS_MIN, TAG_MAX,
@@ -650,6 +650,7 @@ class TaskClaimView(APIView):
             if counts_toward_limit(task):
                 check_limit(request.user)
             claim = TaskClaim.objects.create(user=request.user, task=task)
+            milestones.claimed(request.user)
         return Response({"id": task.id, "claimed": True, "taken": len(claims) + 1,
                          "claimed_by": holder_of(claim, request.user)
                          if task.capacity == 1 else None,
