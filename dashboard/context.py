@@ -6,7 +6,7 @@ once here."""
 
 from django.conf import settings
 
-from .footer import about_links, feedback_url, places as footer_places
+from .footer import about_links, data_url, feedback_url, places as footer_places
 from .net import app_origin
 
 
@@ -22,4 +22,6 @@ def volkit(request):
         "footer_about": about_links(),
         # Where a signed-in person says what went wrong, where it is set.
         "footer_feedback": feedback_url(request),
+        # Where a signed-in person sees and downloads what is kept about them.
+        "footer_data": data_url(request),
     }

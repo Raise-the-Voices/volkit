@@ -12,6 +12,7 @@
     <h1 class="dash-title">{{ title }}</h1>
     <div class="dash-tools" data-grid-tools></div>
     {% if dashboard == "home" %}<volkit-tour data-up="{{ app_origin }}"></volkit-tour>{% endif %}
+    {% if dashboard == "home" and request.user.is_authenticated %}<a class="dash-data" href="{% url 'my-data' %}">Your data</a>{% endif %}
   </div>
   <aside class="dash-side">
     {% for c in side_cards %}{% include "dashboard/card.html" with card=c %}{% endfor %}
