@@ -88,7 +88,7 @@ LinkedTrust sign-in cannot be published; the link is pasted.
 | `/static/embed/theme.css` | The `--theme-*` variables |
 | `/static/embed/grid.js` | `<dashboard-grid>`, the arrangeable dashboard |
 | `/api/nav/` | The nav bar's facts: `site`, `places`, `me` (with `links`: the staff pages a person may open, and `points`: the sum of what the tasks they finished were worth, and `unread`: how many of the bell's notifications are new), `login_url`, `tools` |
-| `/api/me/notifications/` | GET the person's own notifications, newest first, at most 20: `{unread, entries: [{id, kind, title, detail, url, at, unread}]}`. Worked out from existing rows on each read; writes nothing, calls no other system. `kind` is `certificate-issued`, `certificate-rejected`, `claim-ending`, `board-claim-ending` or `event-soon`; `url` is absolute |
+| `/api/me/notifications/` | GET the person's own notifications, newest first, at most 20: `{unread, entries: [{id, kind, title, detail, url, at, due, unread}]}`. `at` is when it became true; `due` is when the thing it reminds of happens (an event's start, a claim's end) and `null` for a certificate. Worked out from existing rows on each read; writes nothing, calls no other system. `kind` is `certificate-issued`, `certificate-rejected`, `claim-ending`, `board-claim-ending` or `event-soon`; `url` is absolute |
 | `/api/me/notifications/seen/` | POST with `X-Embed: 1`, no body: the person opened the bell; the time is kept (`OnboardingState.notifications_seen_at`) and `{unread: 0}` answered |
 | `/api/logout/` | POST with `X-Embed: 1`: sign out, from the nav on any page |
 | `/api/me/layouts/<dashboard>/` | GET, PUT, DELETE the person's arrangement |

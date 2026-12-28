@@ -6,6 +6,7 @@ import pytest
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
+from django.utils.dateparse import parse_datetime
 
 from conftest import EMBED
 from dashboard.models import (BoardClaim, Certificate, CertificateRequest, Event, OnboardingState,
@@ -64,6 +65,7 @@ def test_an_issued_certificate_is_news_for_thirty_days(client, person, cert):
     assert e["id"] == f"certificate-issued-{row.pk}"
     assert e["title"] == "Your certificate was issued: Thank You"
     assert e["url"] == "https://certs.example/1"
+    assert e["due"] is None
     CertificateRequest.objects.filter(pk=row.pk).update(issued_at=ago(days=30) - MINUTE)
     assert kinds(client) == []
 
@@ -96,6 +98,7 @@ def test_a_claim_on_its_last_day_is_news_a_day_earlier_is_not(client, person):
     assert e["kind"] == "claim-ending"
     assert e["title"] == "Last day to finish: Call"
     claim = TaskClaim.objects.get()
+    assert parse_datetime(e["due"]) == claim.created_at + timedelta(days=5)
     assert e["url"] == f"http://testserver/tasks/{claim.task_id}/"
 
 
@@ -131,6 +134,7 @@ def test_a_board_claim_on_its_last_day_is_news(client, person):
     assert kinds(client) == []
     BoardClaim.objects.filter(pk=claim.pk).update(claimed_at=ago(days=4, hours=12))
     [e] = entries(client)
+    assert parse_datetime(e["due"]) == BoardClaim.objects.get().claimed_at + timedelta(days=5)
     assert (e["kind"], e["title"], e["url"]) == (
         "board-claim-ending", "Last day to finish: Write to the clinic", "http://testserver/")
     BoardClaim.objects.filter(pk=claim.pk).update(claimed_at=ago(days=5) - MINUTE)
@@ -148,6 +152,7 @@ def test_an_event_in_the_next_day_is_news_for_everyone(client, person, other):
         client.force_login(who)
         [e] = entries(client)
         assert (e["kind"], e["title"], e["url"]) == ("event-soon", "Starting soon: Briefing", "https://events.example/b")
+        assert parse_datetime(e["due"]) == Event.objects.get().starts_at
 
 
 def test_an_event_past_the_limits_is_not_news(client, person):

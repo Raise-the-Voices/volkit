@@ -570,7 +570,7 @@ the button's name says it ("Notifications, 3 unread"). A server that sends no nu
 read with the bar and not again: nothing polls. Opening the bell reads `GET /api/me/notifications/` and shows the
 list; only once it is shown does the bar `POST /api/me/notifications/seen/` (`X-Embed: 1`) and clear the count, and a
 POST that fails keeps it. Rows that were unread stay marked, with "New", while the list is open. A row is a title,
-a detail line when there is one, how long ago, and a link: another site opens in a tab of its own, this app's pages
+a detail line when there is one, a time, and a link. The time is how long ago for a certificate, and the time left for a reminder (an entry with `due`): "Starts in 19 hours" for an event, "Ends in 19 hours" for a claim, rounded down, in minutes under an hour and "less than a minute" under one; once `due` has passed while the page is open it says "Started" or "Ended". A link to another site opens in a tab of its own, this app's pages
 stay in the tab. A list with nothing says "Nothing new."; a list that cannot be read says "Your notifications could
 not be loaded." and is never drawn as an empty one. It follows the account menu's rules: `aria-expanded`, Escape
 closes it and returns the focus, a press elsewhere closes it, and opening one of the two closes the other. Below

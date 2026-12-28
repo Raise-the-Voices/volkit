@@ -558,9 +558,11 @@ const withUnread = (n) => ({ ...NAV, me: { ...NAV.me, unread: n } });
 const NOW = Date.now();
 const ENTRIES = [
   { id: 'event-soon-1', kind: 'event-soon', title: 'Starting soon: Briefing', detail: 'Zoom',
-    url: 'https://events.example/b', at: new Date(NOW - 2 * 3600 * 1000).toISOString(), unread: true },
+    url: 'https://events.example/b', at: new Date(NOW - 5 * 3600 * 1000).toISOString(),
+    due: new Date(NOW + 19 * 3600 * 1000 + 30000).toISOString(), unread: true },
   { id: 'claim-ending-4', kind: 'claim-ending', title: 'Last day to finish: Call',
-    detail: '', url: 'http://testserver/tasks/4/', at: new Date(NOW - 5 * 60 * 1000).toISOString(), unread: false },
+    detail: '', url: 'http://testserver/tasks/4/', at: new Date(NOW - 5 * 60 * 1000).toISOString(),
+    due: new Date(NOW + 23 * 3600 * 1000 + 30000).toISOString(), unread: false },
 ];
 
 async function bellOn(unread, notes) {
@@ -629,8 +631,8 @@ test('opening the bell shows the list, then tells the server it was seen', async
     ['Starting soon: Briefing', 'Last day to finish: Call']);
   assert.equal(rows[0].querySelector('.bn-note-detail').text, 'Zoom');
   assert.equal(rows[1].querySelector('.bn-note-detail'), null);
-  assert.equal(rows[0].querySelector('.bn-note-time').text, 'New · 2 hours ago');
-  assert.equal(rows[1].querySelector('.bn-note-time').text, '5 minutes ago');
+  assert.equal(rows[0].querySelector('.bn-note-time').text, 'New · Starts in 19 hours');
+  assert.equal(rows[1].querySelector('.bn-note-time').text, 'Ends in 23 hours');
   // Unread rows stay marked while the list is open, though the count has gone.
   assert.deepEqual(rows.map((r) => r.getAttribute('data-unread')), ['true', 'false']);
   const [seen] = seenCalls(page);
@@ -762,4 +764,41 @@ test('the bell takes its colours and sizes from the theme', async () => {
   assert.ok(bell.length > 10);
   for (const line of bell) assert.ok(!/#[0-9a-f]{3,6}\b(?![^()]*\))/i.test(line.replace(/var\([^)]*\)/g, '')),
     'a colour of its own: ' + line);
+});
+
+// --- the time a reminder shows -----------------------------------------------
+
+async function timeOf(kind, dueInMs, extra = {}) {
+  const entry = { id: kind + '-1', kind, title: 'T', detail: '', url: 'http://testserver/',
+    at: new Date(NOW - 3600 * 1000).toISOString(),
+    due: dueInMs === null ? null : new Date(Date.now() + dueInMs).toISOString(), unread: false, ...extra };
+  const page = await bellOn(0, { unread: 0, entries: [entry] });
+  page.element.querySelector('.bn-bell').click();
+  await settle();
+  return page.element.querySelector('.bn-note-time').text;
+}
+
+const MIN = 60 * 1000;
+const HOUR = 60 * MIN;
+
+test('a reminder shows the time left, rounded down, with the right singulars', async () => {
+  assert.equal(await timeOf('event-soon', 19 * HOUR + 30000), 'Starts in 19 hours');
+  assert.equal(await timeOf('event-soon', HOUR + 30000), 'Starts in 1 hour');
+  assert.equal(await timeOf('event-soon', 59 * MIN + 30000), 'Starts in 59 minutes');
+  assert.equal(await timeOf('event-soon', MIN + 30000), 'Starts in 1 minute');
+  assert.equal(await timeOf('event-soon', 30000), 'Starts in less than a minute');
+  assert.equal(await timeOf('event-soon', 2 * 24 * HOUR + 30000), 'Starts in 2 days');
+  assert.equal(await timeOf('claim-ending', 19 * HOUR + 30000), 'Ends in 19 hours');
+  assert.equal(await timeOf('board-claim-ending', 5 * MIN + 30000), 'Ends in 5 minutes');
+});
+
+test('a reminder whose time passed while the page was open says so', async () => {
+  assert.equal(await timeOf('event-soon', -MIN), 'Started');
+  assert.equal(await timeOf('claim-ending', -MIN), 'Ended');
+});
+
+test('a certificate keeps how long ago, and a new reminder keeps its New', async () => {
+  const at = new Date(Date.now() - 2 * 24 * HOUR - 1000).toISOString();
+  assert.equal(await timeOf('certificate-issued', null, { at }), '2 days ago');
+  assert.equal(await timeOf('event-soon', 3 * HOUR + 30000, { unread: true }), 'New · Starts in 3 hours');
 });

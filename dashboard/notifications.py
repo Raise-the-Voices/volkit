@@ -37,8 +37,11 @@ KIND_BOARD_CLAIM_ENDING = "board-claim-ending"
 KIND_EVENT_SOON = "event-soon"
 
 
-def _entry(kind, row_id, title, detail, url, at):
-    return {"id": f"{kind}-{row_id}", "kind": kind, "title": title, "detail": detail, "url": url, "at": at}
+def _entry(kind, row_id, title, detail, url, at, due=None):
+    """`at` is when it became true; `due` is when the thing it reminds of happens (an
+    event's start, a claim's end), and None for what has already happened."""
+    return {"id": f"{kind}-{row_id}", "kind": kind, "title": title, "detail": detail, "url": url,
+            "at": at, "due": due}
 
 
 def _certificate_name(request_row):
@@ -68,17 +71,17 @@ def _found(user, address):
         until = held_until(claim.created_at, claim.task.claim_days or default_days)
         if until > now and last_day(until):
             found.append(_entry(KIND_CLAIM_ENDING, claim.pk, f"Last day to finish: {claim.task.title}",
-                                "", address(f"/tasks/{claim.task_id}/"), until - timedelta(days=1)))
+                                "", address(f"/tasks/{claim.task_id}/"), until - timedelta(days=1), until))
 
     for claim in BoardClaim.objects.filter(user=user, done_at__isnull=True):
         until = held_until(claim.claimed_at, default_days)
         if until > now and last_day(until):
             found.append(_entry(KIND_BOARD_CLAIM_ENDING, claim.pk, f"Last day to finish: {claim.title}",
-                                "", address("/"), until - timedelta(days=1)))
+                                "", address("/"), until - timedelta(days=1), until))
 
     for event in Event.objects.filter(active=True, starts_at__gte=now, starts_at__lte=now + timedelta(days=1)):
         found.append(_entry(KIND_EVENT_SOON, event.pk, f"Starting soon: {event.title}",
-                            event.place, event.url or address("/"), event.starts_at - timedelta(days=1)))
+                            event.place, event.url or address("/"), event.starts_at - timedelta(days=1), event.starts_at))
     return found
 
 
@@ -93,6 +96,7 @@ def notifications_of(user, address):
     for e in found:
         e["unread"] = seen is None or e["at"] > seen
         e["at"] = e["at"].isoformat()
+        e["due"] = e["due"].isoformat() if e["due"] else None
     return {"unread": sum(1 for e in found if e["unread"]), "entries": found}
 
 

@@ -277,6 +277,23 @@
     return days + (days === 1 ? ' day ago' : ' days ago');
   }
 
+  // The time left to something that is still to come: "Starts in 19 hours". It is
+  // rounded down. Once it has passed, a page left open says so: "Started".
+  function timeLeft(iso, kind) {
+    var due = new Date(iso).getTime();
+    if (isNaN(due)) return '';
+    var starts = kind === 'event-soon';
+    var minutes = Math.floor((due - Date.now()) / 60000);
+    if (due - Date.now() <= 0) return starts ? 'Started' : 'Ended';
+    var verb = starts ? 'Starts in ' : 'Ends in ';
+    if (minutes < 1) return verb + 'less than a minute';
+    if (minutes < 60) return verb + minutes + (minutes === 1 ? ' minute' : ' minutes');
+    var hours = Math.floor(minutes / 60);
+    if (hours < 24) return verb + hours + (hours === 1 ? ' hour' : ' hours');
+    var days = Math.floor(hours / 24);
+    return verb + days + (days === 1 ? ' day' : ' days');
+  }
+
   // Whether an address is on another site than this page.
   function away(href) {
     try { return new URL(href, location.href).origin !== location.origin; } catch (e) { return false; }
@@ -598,7 +615,7 @@
         }
         var time = document.createElement('span');
         time.className = 'bn-note-time';
-        time.textContent = (entry.unread ? 'New · ' : '') + ago(entry.at);
+        time.textContent = (entry.unread ? 'New · ' : '') + (entry.due ? timeLeft(entry.due, entry.kind) : ago(entry.at));
         a.appendChild(time);
         return a;
       }
