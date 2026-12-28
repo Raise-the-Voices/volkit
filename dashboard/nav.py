@@ -10,7 +10,7 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from . import points
+from . import points, staffpages
 from .board import board_tasks
 from .cases import stale_cases
 from .certificates import open_requests
@@ -35,24 +35,22 @@ def me_of(user):
 
 
 def links_for(user, request):
-    """The staff pages a person may open, for the account menu.
+    """The staff pages a person may open, for the account menu: the list in
+    `staffpages.py`, then Django's admin.
 
     The server decides who gets what: a volunteer gets none, and the count of
     waiting requests is not read for them. Django's admin is offered only to
     someone who can change something there, since staff alone would bring
-    them to a page with nothing on it. "Add people" is a place in the bar, so
-    it is not repeated here."""
+    them to a page with nothing on it. Nav.js draws `tools` and these links;
+    `places` is not drawn there, so a page is reached from here and not from it."""
     if not user.is_staff:
         return []
-    links = [
-        {"label": "Certificate requests",
-         "url": request.build_absolute_uri("/certificates/requests/"),
-         "count": open_requests()},
-        {"label": "Finished tasks",
-         "url": request.build_absolute_uri("/tasks/completions/")},
-        {"label": "Volunteer numbers",
-         "url": request.build_absolute_uri("/people/progress/")},
-    ]
+    links = []
+    for page in staffpages.for_user(user):
+        link = {"label": page.label, "url": request.build_absolute_uri(page.path())}
+        if page.url_name == "certificate-requests":
+            link["count"] = open_requests()
+        links.append(link)
     if user.is_superuser or user.has_module_perms("dashboard"):
         links.append({"label": "Django admin", "url": request.build_absolute_uri("/admin/")})
     return links
