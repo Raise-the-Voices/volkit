@@ -343,7 +343,12 @@ def test_every_staff_page_is_reached_by_clicking_and_none_scrolls_sideways(open_
     home = page.url
     for label, heading in STAFF_LINKS:
         page.goto(home)
-        page.locator("aside.admin-strip").get_by_role("link", name=label).first.click()
+        if label == "Account deletions":
+            # The strip shows it only while a request waits, so it is reached from the account menu.
+            page.locator("site-nav .bn-me").click()
+            page.locator("site-nav .bn-menu").get_by_role("link", name=label).click()
+        else:
+            page.locator("aside.admin-strip").get_by_role("link", name=label).first.click()
         expect(page.get_by_role("heading", level=1, name=heading)).to_be_visible()
         assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth"), label
         # From here, every other staff page is one click, and so is the way back.
