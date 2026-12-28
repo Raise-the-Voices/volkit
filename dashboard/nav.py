@@ -50,6 +50,8 @@ def links_for(user, request):
          "count": open_requests()},
         {"label": "Finished tasks",
          "url": request.build_absolute_uri("/tasks/completions/")},
+        {"label": "Volunteer numbers",
+         "url": request.build_absolute_uri("/people/progress/")},
     ]
     if user.is_superuser or user.has_module_perms("dashboard"):
         links.append({"label": "Django admin", "url": request.build_absolute_uri("/admin/")})

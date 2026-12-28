@@ -11,6 +11,7 @@ carries a permission; each page checks the person itself.
   <p class="admin-strip-title" id="admin-strip-title">You help run this site</p>
   {% if request.user.is_staff %}
   <a class="admin-strip-link" href="{% url 'certificate-requests' %}">{% if cert_requests_waiting %}{{ cert_requests_waiting }} certificate request{{ cert_requests_waiting|pluralize }} waiting{% else %}No certificate requests waiting{% endif %}</a>
+  <a class="admin-strip-link" href="{% url 'people-progress' %}">Volunteer numbers</a>
   {% if last_backup.state == "ok" %}
   <p class="admin-strip-note">Last backup: {{ last_backup.at|date:"j M, H:i" }} UTC</p>
   {% elif last_backup.state == "late" %}

@@ -332,12 +332,13 @@ def test_a_signed_out_request_answers_as_before(client):
     assert got["me"] is None and got["places"] == []
 
 
-def test_staff_get_the_two_pages_with_the_open_requests_counted(client, editor):
+def test_staff_get_the_three_pages_with_the_open_requests_counted(client, editor):
     _open_and_issued(editor)
     client.force_login(editor)
     assert _links(client) == [
         {"label": "Certificate requests", "url": "http://testserver/certificates/requests/", "count": 2},
         {"label": "Finished tasks", "url": "http://testserver/tasks/completions/"},
+        {"label": "Volunteer numbers", "url": "http://testserver/people/progress/"},
     ]
 
 

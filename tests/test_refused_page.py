@@ -4,7 +4,7 @@ chrome, one plain sentence and a way back, and nothing of what was refused."""
 import pytest
 from rest_framework.test import APIClient
 
-STAFF_PAGES = ["/people/", "/certificates/requests/", "/tasks/completions/"]
+STAFF_PAGES = ["/people/", "/certificates/requests/", "/tasks/completions/", "/people/progress/"]
 SENTENCE = "This page is for the team’s editors."
 
 
@@ -26,6 +26,7 @@ def test_a_volunteer_is_refused_with_the_sites_own_page(client, person, page):
     ("/people/", ["Add people", "Emails, one per line", "<form"]),
     ("/certificates/requests/", ["Certificate requests", "Issue", "<form"]),
     ("/tasks/completions/", ["Finished tasks", "completions", "<table"]),
+    ("/people/progress/", ["Took a first task", "Came back after", "Added and never signed in"]),
 ])
 def test_the_refused_page_says_nothing_of_what_the_page_holds(client, person, page, held):
     client.force_login(person)
