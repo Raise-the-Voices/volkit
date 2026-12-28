@@ -1,8 +1,9 @@
 """The staff's pages, written once: what each is called, which URL name it has, and who is offered it.
 
-The account menu (`nav.links_for`), the row on every staff page (`_staff_nav.html`) and the
-home page's strip all read this list. A link here grants nothing: each page checks the person
-itself. The Django admin is not on the list; the account menu adds it last by its own rule."""
+The account menu (`nav.links_for`) and the row on every staff page (`_staff_nav.html`) read this
+list. The home page's strip does not: its links are written in `_admin_strip.html`. A link here
+grants nothing: each page checks the person itself. The Django admin is not on the list; the
+account menu adds it last by its own rule."""
 
 from dataclasses import dataclass
 
