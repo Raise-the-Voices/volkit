@@ -17,6 +17,8 @@ not reach and promises no time, because an admin carries it out by hand.
     <div><dt>Account</dt><dd>{% if kept.name %}{{ kept.name }}, {% endif %}{{ kept.email|default:"no email" }}</dd></div>
     <div><dt>Joined</dt><dd>{{ kept.joined|date:"j F Y" }}</dd></div>
     <div><dt>Last signed in</dt><dd>{% if kept.last_sign_in %}{{ kept.last_sign_in|date:"j F Y, H:i" }} UTC{% else %}not recorded{% endif %}</dd></div>
+    <div><dt>First signed in</dt><dd>{% if kept.first_signed_in %}{{ kept.first_signed_in|date:"j F Y" }}{% if kept.first_sign_in_estimated %} (an estimate: the day your account was made){% endif %}{% else %}not recorded{% endif %}</dd></div>
+    <div><dt>First task taken</dt><dd>{% if kept.first_claimed %}{{ kept.first_claimed|date:"j F Y" }}{% else %}not recorded{% endif %}</dd></div>
     <div><dt>Your LinkedTrust sign-in ID</dt><dd>{{ kept.sign_in_ids|join:", "|default:"none" }}</dd></div>
     <div><dt>Tasks you took</dt><dd>{{ kept.task_claims }} ({{ kept.task_claims_done }} finished)</dd></div>
     <div><dt>Task board items you took</dt><dd>{{ kept.board_claims }} ({{ kept.board_claims_done }} finished)</dd></div>

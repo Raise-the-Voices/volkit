@@ -15,7 +15,7 @@ from django.shortcuts import redirect, render
 
 from . import points
 from .models import (LEVEL_LABELS, BoardClaim, CertificateRequest, CompanyAskDraft, CompanyAskShare,
-                     DashLayout, DeletionRequest, Identity, OnboardingState, PostShare, TaskClaim)
+                     DashLayout, DeletionRequest, Identity, OnboardingState, PostShare, TaskClaim, VolunteerMilestone)
 from .onboarding import web_url
 from .people import board_on, crm_on
 
@@ -26,12 +26,16 @@ def kept(user) -> dict:
     board = BoardClaim.objects.filter(user=user).aggregate(
         all=Count("pk"), done=Count("pk", filter=Q(done_at__isnull=False)))
     onboarding = OnboardingState.objects.filter(user=user).first()
+    milestone = VolunteerMilestone.objects.filter(user=user).first()
     return {
         "name": user.get_full_name(),
         "email": user.email,
         "joined": user.date_joined,
         "last_sign_in": user.last_login,
         "sign_in_ids": list(Identity.objects.filter(user=user).order_by("pk").values_list("sub", flat=True)),
+        "first_signed_in": milestone.first_signed_in_at if milestone else None,
+        "first_sign_in_estimated": bool(milestone and milestone.first_sign_in_estimated),
+        "first_claimed": milestone.first_claimed_at if milestone else None,
         "task_claims": tasks["all"], "task_claims_done": tasks["done"],
         "board_claims": board["all"], "board_claims_done": board["done"],
         "points": points.total(user),

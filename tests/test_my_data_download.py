@@ -10,7 +10,7 @@ from django.test.utils import CaptureQueriesContext
 from dashboard import mydownload
 from dashboard.models import (BoardClaim, Certificate, CertificateRequest, CompanyAsk, CompanyAskDraft,
                               CompanyAskShare, DashLayout, DeletionRequest, Identity, OnboardingState,
-                              PostShare, ShareablePost, Task, TaskClaim)
+                              PostShare, ShareablePost, Task, TaskClaim, VolunteerMilestone)
 
 URL = "/me/data/download/"
 
@@ -18,6 +18,8 @@ URL = "/me/data/download/"
 def populate(user, tag, staff=None):
     """One row of every kind this app keeps about `user`; every text carries `tag`."""
     Identity.objects.create(user=user, issuer="https://lt.example", sub=f"sub-{tag}")
+    VolunteerMilestone.objects.create(user=user, first_signed_in_at="2026-01-01T00:00:00Z",
+                                      first_sign_in_estimated=True, first_claimed_at="2026-01-02T00:00:00Z")
     OnboardingState.objects.create(user=user, done=[f"step-{tag}"], ticked_at={f"step-{tag}": "2026-01-01T00:00:00Z"})
     DashLayout.objects.create(user=user, dashboard=f"home{tag}", layout={"order": [f"card-{tag}"]})
     task = Task.objects.create(title=f"Task {tag}", points=2)

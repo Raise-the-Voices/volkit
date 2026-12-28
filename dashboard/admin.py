@@ -19,7 +19,7 @@ from .forget import forget_in_history
 from .models import (App, BoardClaim, Certificate, CertificateRequest, ClaimRule, CompanyAsk,
                      CompanyAskDraft, CompanyAskShare, DashLayout, DeletionRequest, Event, Identity,
                      NavPlace, OnboardingState, PointsRule, PostShare, ShareablePost, Task,
-                     TaskClaim, check_due_on)
+                     TaskClaim, VolunteerMilestone, check_due_on)
 
 
 admin.site.site_header = "VolKit admin"
@@ -121,6 +121,15 @@ class DeletionRequestAdmin(TechnicalAdmin):
     and cancels on /me/data/, and a superuser carries it out on /people/deletions/."""
 
     list_display = ("user", "requested_at", "withdraw_claims")
+    list_select_related = ("user",)
+
+
+@admin.register(VolunteerMilestone)
+class VolunteerMilestoneAdmin(TechnicalAdmin):
+    """When a person first signed in and first took a task on. Written by the sign-in and the
+    claim views only; read here."""
+
+    list_display = ("user", "first_signed_in_at", "first_sign_in_estimated", "first_claimed_at")
     list_select_related = ("user",)
 
 

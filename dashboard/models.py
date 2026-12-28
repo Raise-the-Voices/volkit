@@ -251,6 +251,31 @@ class DeletionRequest(models.Model):
         return f"deletion request of {self.user}"
 
 
+class VolunteerMilestone(models.Model):
+    """When a person first signed in here and first took a task on: two dates, kept for the
+    staff's numbers and for the person's own record.
+
+    An unfinished claim is deleted when it is let go or runs out, and `date_joined` is the
+    invite date for a person added by the staff, so neither can be read from the other rows.
+    A date is written once and never changes, after a claim is released or has expired too.
+    Finishes and returns are worked out from the claims and `last_login`, not stored."""
+
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="milestone")
+    first_signed_in_at = models.DateTimeField(null=True, blank=True)
+    first_sign_in_estimated = models.BooleanField(
+        default=False,
+        help_text="The date is the day the account was made, taken when this record began: "
+                  "the real first sign-in was not kept.")
+    first_claimed_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        verbose_name = "volunteer milestone"
+        verbose_name_plural = "Volunteer milestones"
+
+    def __str__(self):
+        return f"milestones of {self.user}"
+
+
 class Certificate(models.Model):
     """A certificate a volunteer can ask for, and what it takes: finish so many of
     the tasks that count toward it. The number is the admin's to change."""

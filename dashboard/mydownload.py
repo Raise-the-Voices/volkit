@@ -15,7 +15,7 @@ from django.utils import timezone
 
 from . import points
 from .models import (BoardClaim, CertificateRequest, CompanyAskDraft, CompanyAskShare, DashLayout, Identity,
-                     OnboardingState, PostShare, TaskClaim)
+                     OnboardingState, PostShare, TaskClaim, VolunteerMilestone)
 from .mydata import other_places, pending
 
 # Every relation that points at the account, and what the download does with it. A relation
@@ -33,6 +33,7 @@ EXPORTED = {
     "dashboard.CompanyAskDraft.user": "company_ask_drafts",
     "dashboard.CompanyAskShare.user": "company_ask_shares",
     "dashboard.DeletionRequest.user": "deletion_request",
+    "dashboard.VolunteerMilestone.user": "milestones",
 }
 EXCLUDED = {
     "dashboard.CertificateRequest.issued_by": "Another person's request: this account only issued it.",
@@ -57,6 +58,7 @@ def export(user) -> dict:
     read, and only this app's tables."""
     onboarding = OnboardingState.objects.filter(user=user).first()
     deletion = pending(user)
+    milestone = VolunteerMilestone.objects.filter(user=user).first()
     claims = TaskClaim.objects.filter(user=user).select_related("task").order_by("created_at", "pk")
     certificates = (CertificateRequest.objects.filter(user=user).select_related("certificate")
                     .order_by("requested_at", "pk"))
@@ -95,6 +97,10 @@ def export(user) -> dict:
         "company_ask_shares": [{"company": s.ask.company, "shared_at": s.created_at} for s in sent],
         "deletion_request": None if deletion is None else {
             "requested_at": deletion.requested_at, "withdraw_claims": deletion.withdraw_claims},
+        "milestones": None if milestone is None else {
+            "first_signed_in_at": milestone.first_signed_in_at,
+            "first_sign_in_estimated": milestone.first_sign_in_estimated,
+            "first_claimed_at": milestone.first_claimed_at},
         "not_in_this_file": NOT_HERE + ", ".join(other_places()) + ".",
     }
 
