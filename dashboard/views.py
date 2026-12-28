@@ -17,7 +17,7 @@ from django.urls import reverse
 
 from ghost import client as ghost_client
 
-from . import amplify, linkedtrust
+from . import amplify, deletions, linkedtrust
 from .backups import last_backup
 from .event_steps import closed
 from .projects import active_projects
@@ -120,6 +120,8 @@ def dashboard(request, dashboard="home"):
         # the row that says it is not in their HTML at all.
         "cert_requests_waiting": open_requests() if request.user.is_staff else 0,
         "last_backup": last_backup() if request.user.is_staff else None,
+        # The account deletions people asked for: a superuser carries them out.
+        "deletions_waiting": deletions.waiting() if request.user.is_superuser else 0,
     })
 
 

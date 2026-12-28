@@ -22,6 +22,9 @@ carries a permission; each page checks the person itself.
   {% endif %}
   {% endif %}
   {% if request.user.is_superuser %}
+  {% if deletions_waiting %}
+  <a class="admin-strip-link" href="{% url 'deletions' %}">{{ deletions_waiting }} account deletion{{ deletions_waiting|pluralize }} waiting</a>
+  {% endif %}
   <a class="admin-strip-link admin-strip-open" href="{% url 'admin:index' %}">Open the control dashboard</a>
   {% endif %}
 </aside>

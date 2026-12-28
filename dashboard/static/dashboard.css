@@ -1318,3 +1318,5 @@ site-nav { display: block; min-height: var(--theme-height-bar); }
 .mydata-claims a { color: var(--theme-accent-deep); }
 .mydata-page .people-admin { align-items: flex-start; }
 .mydata-page input[type="checkbox"] { flex: none; margin-top: var(--theme-space-4); }
+.mydata-status.is-bad { color: var(--theme-bad); border-color: var(--theme-bad); }
+.mydata-open { text-decoration: none; margin-inline-start: auto; }
