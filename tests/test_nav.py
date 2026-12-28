@@ -370,3 +370,28 @@ def test_the_waiting_requests_are_not_counted_for_a_volunteer(client, person):
         _links(client)
     # The bell reads the person's own requests; the staff's count of open ones is a COUNT.
     assert not [q for q in seen if "COUNT" in q["sql"] and "dashboard_certificaterequest" in q["sql"]]
+
+
+# --- the person's own page of what is kept ----------------------------------
+
+def _me(client):
+    with mock.patch.object(nav, "team_for", return_value=None):
+        return client.get("/api/nav/").json()["me"]
+
+
+def test_everyone_signed_in_gets_the_address_of_their_data_page(client, person, django_user_model):
+    client.force_login(person)
+    assert _me(client)["data_url"] == "http://testserver/me/data/"
+    staff = django_user_model.objects.create_user("st@example.com", "st@example.com", is_staff=True)
+    client.force_login(staff)
+    me = _me(client)
+    assert me["data_url"] == "http://testserver/me/data/" and me["links"]
+
+
+def test_the_data_address_is_added_and_nothing_is_renamed_or_removed(client, person):
+    client.force_login(person)
+    assert {"name", "since", "links", "points", "unread", "data_url"} <= set(_me(client))
+
+
+def test_signed_out_has_no_data_address(client, db):
+    assert client.get("/api/nav/").json()["me"] is None

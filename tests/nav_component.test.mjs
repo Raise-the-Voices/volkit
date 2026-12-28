@@ -430,6 +430,28 @@ test('a menu with no links is what it was: the note and Sign out', async () => {
   }
 });
 
+test('the menu has "Your data" above Sign out and outside the editors\' group', async () => {
+  const data = 'http://testserver/me/data/';
+  const { element } = await mounted({ ...NAV, me: { ...NAV.me, data_url: data, links: EDITOR_LINKS } });
+  const menu = element.querySelector('.bn-menu');
+  assert.deepEqual(menu.children.map((c) => c.className),
+    ['bn-menu-note', 'bn-menu-link', 'bn-menu-head', 'bn-menu-link', 'bn-menu-link', 'bn-menu-link', '']);
+  assert.equal(menu.children[1].textContent, 'Your data');
+  assert.equal(menu.children[1].getAttribute('href'), data);
+  assert.equal(menu.children.at(-1).textContent, 'Sign out');
+  // A volunteer has the link too, with no group.
+  const mine = await mounted({ ...NAV, me: { ...NAV.me, data_url: data } });
+  assert.deepEqual(mine.element.querySelector('.bn-menu').children.map((c) => c.className),
+    ['bn-menu-note', 'bn-menu-link', '']);
+});
+
+test('an answer without the key draws no "Your data" link', async () => {
+  for (const me of [NAV.me, { ...NAV.me, data_url: '' }, { ...NAV.me, data_url: null }]) {
+    const { element } = await mounted({ ...NAV, me });
+    assert.equal(element.querySelector('.bn-menu').querySelectorAll('a').length, 0);
+  }
+});
+
 
 // --- Points ---------------------------------------------------------------------
 

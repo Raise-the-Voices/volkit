@@ -114,7 +114,7 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
 _opener = urllib.request.build_opener(_NoRedirect)
 
 
-def _call(method, path, payload=None, signed=False):
+def _call(method, path, payload=None, signed=False, timeout=TIMEOUT):
     """One request. Returns (status, parsed JSON or None). Any answer, 4xx and 5xx too,
     is returned; only no answer at all raises."""
     data = json.dumps(payload).encode() if payload is not None else None
@@ -126,7 +126,7 @@ def _call(method, path, payload=None, signed=False):
         headers["x-lt-client-secret"] = settings.VOLKIT_LINKEDTRUST_CLIENT_SECRET
     req = urllib.request.Request(_base() + path, data, headers, method=method)
     try:
-        with _opener.open(req, timeout=TIMEOUT) as r:
+        with _opener.open(req, timeout=timeout) as r:
             status, raw = r.status, r.read()
     except urllib.error.HTTPError as e:
         status, raw = e.code, e.read()
@@ -195,6 +195,30 @@ def _delete(claim_id):
     status, _ = _call("DELETE", f"/api/claims/{claim_id}", signed=True)
     if status >= 300:
         log.warning("LinkedTrust claim %s was not signed and could not be deleted (%s)", claim_id, status)
+
+
+def withdraw(claim_id, timeout=TIMEOUT):
+    """Take down a public claim this client published: the person's own wish, when they ask
+    for their account to be deleted. Returns when the claim is gone, whether this call took it
+    down or it was gone already. Raises LinkedTrustError in every other case, and then the
+    claim is still there: the caller deletes nothing.
+
+    LinkedTrust's DELETE /api/claims/<id> (its `deleteClaim`) lets the client that issued a
+    claim delete it, signed or not; it does not look at the proof. It answers 404 with a
+    JSON `{"success": false}` for a claim that does not exist, which is the already-gone case.
+    Any other answer, and an answer that is not JSON, is a failure."""
+    if not on():
+        raise LinkedTrustError("LinkedTrust is not set up.")
+    if _as_id(claim_id) is None:
+        raise LinkedTrustError("The claim's id is not one this app can use.")
+    status, data = _call("DELETE", f"/api/claims/{claim_id}", signed=True, timeout=timeout)
+    if 200 <= status < 300:
+        return
+    if status == 404 and isinstance(data, dict) and data.get("success") is False:
+        return
+    if status in (401, 403):
+        raise LinkedTrustError("LinkedTrust did not let this app withdraw the claim.")
+    raise LinkedTrustError(f"LinkedTrust did not withdraw the claim ({status}).")
 
 
 def publish(asked, origin):

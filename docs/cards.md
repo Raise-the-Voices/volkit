@@ -323,7 +323,7 @@ deleted and nothing is issued (fail closed; so is an answer with no claim id). A
 deleted too. A duplicate answer (409 `DUPLICATE_CLAIM`) is the same claim, so a second press is safe; it was there before
 and may be issued already, so it is deleted only when it is read back with no proof, never for a failed read. The call is made before, and outside, the
 single `UPDATE` that issues; that one writes `issued_at`, `issued_by`, `link` (the claim's public page,
-`{base}/api/share/<id>`) and `linkedtrust_claim_id` together, and a lost race answers 409 and leaves the claim.
+`{base}/api/share/<id>`) and `linkedtrust_claim_id` together, and a lost race answers 409 and leaves the claim. If the person's account was deleted while the claim was being published, the row is gone: the claim is withdrawn at once and the answer is 409 "the account was deleted"; if that withdrawal fails the answer says the claim is still public, with its id, and the id is logged (nothing else).
 A failure answers 502 with a short message and nothing issued. The claim holds no name or email. The volunteer's
 card says so before they ask (`linkedtrust` on `GET /api/me/certificates/`): pressing the request is the consent. The words (your LinkedTrust ID, the level or the certificate's name, the date) are one list in `linkedtrust.py` (`FIELD_OF`, `note`); `tests/test_linkedtrust_consent.py` fails when the card's sentence or the payload's fields drift from it. The hint on the staff page is said once, above the list.
 The secret is never logged, returned or put in an error.
@@ -368,7 +368,7 @@ or three on a phone) and "Do this next" stays near the top. The server decides w
   link. It reads the names and times of the files in the `backups` folder beside the app, nothing in
   them. Past 36 hours it says "No backup since …" in the warning colour; a folder with no nightly copy
   and a folder that cannot be read each say so. It does not say that a copy can be restored.
-- `is_superuser`: also "Open the control dashboard", to `/admin/` (the Django admin), so nobody
+- `is_superuser`: also "N account deletions waiting", to `/people/deletions/`, only while something waits (`deletions.waiting()`, read for superusers only); and "Open the control dashboard", to `/admin/` (the Django admin), so nobody
   has to know the address.
 
 A volunteer gets no markup for it, and it is on the home dashboard only. It carries no
@@ -547,6 +547,63 @@ holds no vocabulary of its own.
 
 The whole feed has a page of its own, `/d/activity/`, and "See everything →" points at it.
 
+## Your data
+
+`/me/data/` (`dashboard/mydata.py`, `dashboard/templates/dashboard/my_data.html`) is a page for anyone signed in: a
+volunteer who has not finished onboarding, staff and a superuser alike. Signed out goes to sign-in and back. It is
+server-rendered with plain forms and CSRF and loads no script of its own. It shows, in order: what is kept (the name and
+email on the account, the join date, the last sign-in ("not recorded" when there is none), the LinkedTrust sign-in ID ("none" when the account has no identity), and counts of the tasks and board items taken and finished, points, certificate requests, posts
+shared, own words for company asks, asks sent, ticked getting-started steps and saved layouts); "Download my data"; and
+"Delete my account".
+
+**Deleting is a request, never immediate.** `POST /me/data/` with `action=request` needs the "I understand this cannot be
+undone" box (without it, 400 and a line in the form) and makes one `DeletionRequest` for `request.user`. A second press
+changes nothing and makes no second row. The box to withdraw public LinkedTrust certificates shows only when the person
+has a certificate request with a `linkedtrust_claim_id`, is never ticked, and is kept only when there is one. While the
+request waits the page shows its date, whether the certificates will be withdrawn, and "Cancel my request"
+(`action=cancel`, which deletes the row). Every write is POST only and acts on `request.user`; no user id is read from the client.
+
+The page says: an admin reviews the request and no time is promised; finished tasks, points, certificate records,
+drafts and shares are deleted with the account; the LinkedTrust account, the CRM user (only where `crm_on()`), the task
+board membership (only where `board_on()`) and the Ghost articles are not; public certificates stay public unless the person
+chooses to withdraw them; backup copies keep the data for a while (no duration: pre-migration copies are kept by number, not by age);
+signing in again makes a new, empty account. `VOLKIT_PRIVACY_URL` is linked when set.
+
+**The download.** `/me/data/download/` (`dashboard/mydownload.py`) is a signed-in GET that answers one JSON attachment, `Cache-Control:
+no-store`, named `my-data-<date>.json`. It is a page view, not an `/api/` endpoint, so CORS (`/api/` only) sends nothing for it. It
+holds the account (name, email, username, joined, last sign-in, staff), sign-in identities (issuer, sub), the onboarding state with
+its tour and notification times, dashboard layouts, task claims and board claims with the points total, certificate requests (certificate,
+level, dates, link, reject reason, `linkedtrust_claim_id`), post shares, company ask drafts in full, company ask shares, and the waiting
+deletion request. It leaves out the password hash, session data and anything about another person (who issued or turned down a
+certificate). It reads this app's tables only, and `not_in_this_file` names the systems it does not read. `EXPORTED` and `EXCLUDED` decide every relation to the
+user model; `tests/test_my_data_download.py` fails on a relation that is in neither, so a table added later is not forgotten.
+
+**The superuser's page.** `/people/deletions/` (`dashboard/deletions.py`) is for a superuser: signed out goes to sign-in, anyone else
+gets `PermissionDenied`. It lists the waiting requests, oldest first: name, email, date, finished work that goes, whether the certificates
+are to be withdrawn, and the places to clean by hand (CRM, task board, Ghost) with a link where the address is known. It says the list is to
+be noted down first, since the email is gone afterwards. "Review and delete" opens `?confirm=<id>`, which asks; its POST (`request_id`):
+
+1. refuses a request that is gone, and a superuser's own account (another superuser deletes it);
+2. with `withdraw_claims`, withdraws each claim that has an id (`linkedtrust.withdraw`) and clears its `linkedtrust_claim_id` at once, so a retry
+   carries on; an answer that the claim is gone already counts as done;
+3. deletes nothing if a withdrawal fails or LinkedTrust is not set up while claims remain, and says why;
+4. in one transaction locks and re-reads the request (cancelled meanwhile: nothing is deleted) and locks the person's certificate rows; with
+   `withdraw_claims`, a row that holds a claim id now (a certificate published after step 2 listed the claims) deletes nothing and says to press
+   again, and that press withdraws it; then takes the name out of the admin history
+   (`forget_in_history`), leaves one history entry, "a deleted account", for who deleted it and when, and deletes the account.
+
+No network call is made inside the transaction. Withdrawing stops after `deletions.BUDGET` seconds (20, under gunicorn's 30) and tells the
+superuser to press again. No log line holds a name or an email. If the email is in `VOLKIT_ADMIN_EMAILS`, the confirmation warns that signing
+in again makes the person an admin again until it is taken out of the setting.
+
+`/admin/` is another way to delete an account, so `PersonAdmin.get_deleted_objects` refuses both the single and the bulk delete of a person whose request asks for
+the withdrawal while claims remain, and points to `/people/deletions/`. Everything else in `PersonAdmin` is as it was.
+
+**LinkedTrust.** `linkedtrust.withdraw` sends `DELETE /api/claims/<id>` with the client id and secret. From LinkedTrust's public source
+(`deleteClaim` in its `src/api/claims.ts`): the client that issued a claim may delete it, signed or not, the proof is not looked at, and a claim
+that does not exist answers 404 with JSON `{"success": false}`. **Not verified against the live service**: it was never called, only the stand-in in `tests/linkedtrust_fake.py`. A refusal (403) or any
+other answer raises and stops the deletion.
+
 ## The nav bar
 
 `dashboard/static/embed/nav.js` is `<site-nav>`, mounted on this app's pages and on any
@@ -563,7 +620,7 @@ of the board's items (an open task, or a story with no task to do) are this pers
 channel the team talks in, the name of the person to ask. The page you are on has a ground
 of its own.
 Its facts come from `GET /api/nav/`: `site`, `places`, `me`, `login_url`, `tools`.
-`me.links` is the server's list of staff pages for the account menu, under the name and above Sign out, headed "For editors": empty for a volunteer, so the menu is as it was; for `is_staff` the certificate requests (with the number still open) and the finished tasks; the Django admin only for a superuser or someone with a `dashboard` permission. "Add people" stays a place in the bar.
+`me.data_url` is the absolute address of `/me/data/`, for everyone signed in: the account menu draws "Your data" under the name, above the editors' group and Sign out, and an answer without the key draws no link. `me.links` is the server's list of staff pages for the account menu, under the name and above Sign out, headed "For editors": empty for a volunteer, so the menu is as it was; for `is_staff` the certificate requests (with the number still open) and the finished tasks; the Django admin only for a superuser or someone with a `dashboard` permission. "Add people" stays a place in the bar.
 The bell stands in the bar's right-hand group between the light/dark button and the person, for someone signed in.
 Its mark is drawn in CSS, and the count on it is `me.unread` from `GET /api/nav/`: hidden at 0, "9+" above 9, and
 the button's name says it ("Notifications, 3 unread"). A server that sends no number gets no bell. The count is

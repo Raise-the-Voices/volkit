@@ -1,0 +1,68 @@
+{% extends "dashboard/base.html" %}
+{% comment %}
+Where a superuser carries out the account deletions people asked for. A plain page:
+the list, a confirmation page for one request, and a form that posts to delete. The
+checklist is for the places this app does not reach; the person's email is gone once the
+account is deleted, so the checklist is noted down first.
+{% endcomment %}
+{% block title %}Account deletions · {{ site_name }}{% endblock %}
+{% block content %}
+<section class="card dones-page">
+  <a class="people-back" href="{% url 'people' %}">&larr; Add people</a>
+  <span class="eyebrow">Accounts</span>
+  <h1 class="dones-title">Account deletions</h1>
+
+  {% for m in messages %}<p class="mydata-status{% if m.level_tag == 'error' %} is-bad{% endif %}" role="{% if m.level_tag == 'error' %}alert{% else %}status{% endif %}">{{ m }}</p>{% endfor %}
+
+  {% if confirming %}
+  <div class="mydata-box">
+    <h2 class="people-sub">Delete this account?</h2>
+    <p class="people-lede"><strong>{% if confirming.name %}{{ confirming.name }}, {% endif %}{{ confirming.email|default:"no email" }}</strong></p>
+    <ul class="mydata-facts">
+      <li>{{ confirming.finished }} finished task{{ confirming.finished|pluralize }} ({{ confirming.points }} point{{ confirming.points|pluralize }}), their certificate records, their own words and their shares are deleted with it. This cannot be undone.</li>
+      {% if confirming.request.withdraw_claims %}
+      <li>They chose to have their public certificates withdrawn from LinkedTrust first{% if confirming.public %}: {{ confirming.public }} to withdraw{% endif %}. If one cannot be withdrawn, nothing is deleted.</li>
+      {% else %}
+      <li>Their public certificates on LinkedTrust stay public: they did not choose to withdraw them.</li>
+      {% endif %}
+      {% if confirming.admin_by_setting %}
+      <li>Their email is in <code>VOLKIT_ADMIN_EMAILS</code>. If they sign in again they become an admin again until it is taken out of that setting.</li>
+      {% endif %}
+    </ul>
+    <p class="people-lede"><strong>Note down the places to clean first.</strong> Once the account is deleted, their email is not kept here to search by.</p>
+    {% include "dashboard/_deletion_places.html" %}
+    <form class="people-form" method="post">
+      {% csrf_token %}
+      <input type="hidden" name="request_id" value="{{ confirming.request.pk }}">
+      <button type="submit" class="dones-remove">Delete this account</button>
+      <a class="people-back" href="{% url 'deletions' %}">Not now</a>
+    </form>
+  </div>
+  {% endif %}
+
+  {% if rows %}
+  <ul class="dones-list">
+    {% for row in rows %}
+    <li class="dones-row creq-row">
+      <span class="dones-who">{% if row.name %}{{ row.name }}, {% endif %}{{ row.email|default:"no email" }}</span>
+      <time class="dones-when" datetime="{{ row.request.requested_at|date:'c' }}">Asked {{ row.request.requested_at|date:'j M Y' }}</time>
+      <span class="dones-team">{{ row.finished }} finished task{{ row.finished|pluralize }}, {{ row.points }} point{{ row.points|pluralize }}</span>
+      <span class="dones-team">{% if row.request.withdraw_claims %}Withdraw {{ row.public }} public certificate{{ row.public|pluralize }}{% else %}Public certificates stay{% endif %}</span>
+      {% if row.own %}
+      <span class="dones-team">Your own account: another superuser deletes it.</span>
+      {% else %}
+      <a class="dones-remove mydata-open" href="{% url 'deletions' %}?confirm={{ row.request.pk }}">Review and delete</a>
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+  {% if not confirming %}
+  <h2 class="people-sub">Places to clean by hand</h2>
+  <p class="people-lede">Note these down before deleting: once the account is gone, the person's email is gone with it.</p>
+  {% include "dashboard/_deletion_places.html" %}
+  {% endif %}
+  {% else %}
+  <p class="dones-empty">No account deletion is waiting.</p>
+  {% endif %}
+</section>
+{% endblock %}

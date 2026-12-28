@@ -291,3 +291,40 @@ def test_the_secret_is_in_no_response_and_no_log(client, signed_in, editor, lt, 
 
 def test_the_issue_address_is_the_one_that_was_published():
     assert any(str(p.pattern) == "certificates/requests/<int:pk>/issue/" for p in certificates.urls)
+
+
+# --- The account is deleted while the claim is published ------------------------
+
+def delete_the_row_after_publishing(monkeypatch, asked):
+    real = linkedtrust.publish
+
+    def publish_then_delete(*args):
+        got = real(*args)
+        CertificateRequest.objects.filter(pk=asked.pk).delete()
+        return got
+
+    monkeypatch.setattr(linkedtrust, "publish", publish_then_delete)
+
+
+def test_a_claim_published_for_an_account_deleted_meanwhile_is_withdrawn(
+        client, signed_in, editor, lt, monkeypatch):
+    asked = an_ask(signed_in)
+    delete_the_row_after_publishing(monkeypatch, asked)
+    client.force_login(editor)
+    got = issue(client, asked)
+    assert got.status_code == 409
+    assert "account was deleted" in got.json()["detail"] and "still public" not in got.json()["detail"]
+    assert lt.methods()[-1] == "DELETE" and lt.seen[-1][1].endswith("/api/claims/4242")
+
+
+def test_a_failed_withdrawal_says_the_claim_is_public_and_logs_its_id_only(
+        client, signed_in, editor, lt, monkeypatch, caplog):
+    asked = an_ask(signed_in)
+    delete_the_row_after_publishing(monkeypatch, asked)
+    lt.delete = Answer(500, {})
+    client.force_login(editor)
+    with caplog.at_level(logging.WARNING):
+        got = issue(client, asked)
+    assert got.status_code == 409
+    assert "4242" in got.json()["detail"] and "still public" in got.json()["detail"]
+    assert "4242" in caplog.text and signed_in.email not in caplog.text

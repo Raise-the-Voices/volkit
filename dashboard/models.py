@@ -227,6 +227,30 @@ class OnboardingState(models.Model):
         return f"onboarding for {self.user}"
 
 
+class DeletionRequest(models.Model):
+    """That one person asked for their account to be deleted, and is waiting.
+
+    A superuser carries it out on /people/deletions/; the person may cancel it until then,
+    which deletes the row. Deleting the account removes it with the rest. `withdraw_claims`
+    is the person's own choice: whether their public LinkedTrust certificates are taken
+    down before the account goes."""
+
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="deletion_request")
+    requested_at = models.DateTimeField(auto_now_add=True)
+    withdraw_claims = models.BooleanField(
+        default=False,
+        help_text="The person asked for their public certificates on LinkedTrust to be withdrawn "
+                  "before the account is deleted.")
+
+    class Meta:
+        verbose_name = "deletion request"
+        verbose_name_plural = "Deletion requests"
+        ordering = ["requested_at", "id"]
+
+    def __str__(self):
+        return f"deletion request of {self.user}"
+
+
 class Certificate(models.Model):
     """A certificate a volunteer can ask for, and what it takes: finish so many of
     the tasks that count toward it. The number is the admin's to change."""

@@ -3,8 +3,8 @@ from django.urls import include, path
 
 from linkedtrust_auth.views import RedirectView
 
-from dashboard import (activity, amplify, asks, auth, boardclaims, cases, certificates, events,
-                      layouts, members, nav, news, notifications, onboarding, tasks, team, views)
+from dashboard import (activity, amplify, asks, auth, boardclaims, cases, certificates, deletions, events,
+                      layouts, members, mydata, mydownload, nav, news, notifications, onboarding, tasks, team, views)
 from ghost import views as ghost_views
 
 urlpatterns = [
@@ -38,6 +38,9 @@ urlpatterns = [
     path("tasks/completions/<int:pk>/delete/", views.completion_delete, name="task-completion-delete"),
     path("tasks/<int:pk>/", views.task_page, name="task-page"),
     path("people/", views.people_page, name="people"),
+    path("people/deletions/", deletions.deletions_page, name="deletions"),
+    path("me/data/", mydata.data_page, name="my-data"),
+    path("me/data/download/", mydownload.download, name="my-data-download"),
 ]
 
 handler404 = "dashboard.errors.not_found"

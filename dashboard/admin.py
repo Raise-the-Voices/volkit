@@ -2,13 +2,11 @@ import csv
 
 from django import forms
 from django.contrib import admin, messages
-from django.contrib.admin.models import LogEntry
 from django.contrib.auth import get_user_model
 from django.contrib.auth.admin import UserAdmin
-from django.contrib.contenttypes.models import ContentType
 from django.core.exceptions import ValidationError
 from django.db import transaction
-from django.db.models import CASCADE
+from django.db.models import Exists, OuterRef
 from django.forms import BaseModelFormSet
 from django.http import HttpResponse
 from django.urls import reverse
@@ -17,8 +15,9 @@ from django.utils.html import format_html
 
 from . import event_steps
 from .adminforms import ListField
+from .forget import forget_in_history
 from .models import (App, BoardClaim, Certificate, CertificateRequest, ClaimRule, CompanyAsk,
-                     CompanyAskDraft, CompanyAskShare, DashLayout, Event, Identity,
+                     CompanyAskDraft, CompanyAskShare, DashLayout, DeletionRequest, Event, Identity,
                      NavPlace, OnboardingState, PointsRule, PostShare, ShareablePost, Task,
                      TaskClaim, check_due_on)
 
@@ -114,6 +113,15 @@ class IdentityAdmin(TechnicalAdmin):
     search_fields = ("user__email", "user__username", "sub")
     list_filter = ("issuer",)
     readonly_fields = ("issuer", "sub", "admin_by_setting")
+
+
+@admin.register(DeletionRequest)
+class DeletionRequestAdmin(TechnicalAdmin):
+    """Who asked for their account to be deleted. Read only, for a superuser: the person asks
+    and cancels on /me/data/, and a superuser carries it out on /people/deletions/."""
+
+    list_display = ("user", "requested_at", "withdraw_claims")
+    list_select_related = ("user",)
 
 
 @admin.register(DashLayout)
@@ -468,24 +476,6 @@ class PointsRuleAdmin(admin.ModelAdmin):
 admin.site.unregister(get_user_model())
 
 
-def forget_in_history(people):
-    """Take these people's names out of the admin's history, before they are deleted.
-
-    The history keeps the text of each record it is about: an account's is its username,
-    made from the email, and so is a claim's. What was done, when and by whom stays."""
-    User = get_user_model()
-    ids = list(people.values_list("pk", flat=True))
-    about = [(User, ids)]
-    for link in User._meta.related_objects:
-        if link.on_delete is CASCADE and link.related_model is not LogEntry:
-            rows = link.related_model._base_manager.filter(**{f"{link.field.name}__in": ids})
-            about.append((link.related_model, list(rows.values_list("pk", flat=True))))
-    for model, pks in about:
-        LogEntry.objects.filter(content_type=ContentType.objects.get_for_model(model),
-                                object_id__in=[str(pk) for pk in pks],
-                                ).update(object_repr="a deleted account", change_message="")
-
-
 @admin.register(get_user_model())
 class PersonAdmin(KeptRecordMixin, UserAdmin):
     """Django's own page for an account, with two things said in plain words:
@@ -507,7 +497,28 @@ class PersonAdmin(KeptRecordMixin, UserAdmin):
         return [*TaskClaim.objects.filter(user__in=objs, completed_at__isnull=False).select_related("user", "task"),
                 *BoardClaim.objects.filter(user__in=objs, done_at__isnull=False).select_related("user")]
 
+    def awaiting_withdrawal(self, objs) -> list:
+        """The deletion requests of these people that ask for their public LinkedTrust
+        certificates to be withdrawn first, where some are still up."""
+        public = CertificateRequest.objects.filter(user=OuterRef("user")).exclude(linkedtrust_claim_id="")
+        return list(DeletionRequest.objects.filter(user__in=objs, withdraw_claims=True)
+                    .filter(Exists(public)).select_related("user"))
+
     def get_deleted_objects(self, objs, request):
+        """What a delete would remove, and what stops it. A person who asked for their public
+        certificates to be withdrawn is stopped here too: only /people/deletions/ takes them
+        down first, and this page would delete the account and leave them up."""
+        to_delete, counts, lacking, protected = self.deleted_with_work(objs, request)
+        held = self.awaiting_withdrawal(objs)
+        if held:
+            messages.warning(request, format_html(
+                'These people asked for their public certificates on LinkedTrust to be withdrawn first, and only '
+                '<a href="{}">Account deletions</a> does that. Nothing is deleted here.', reverse("deletions")))
+            protected = [*protected, *("A deletion request: their public certificates are to be withdrawn first"
+                                       for _ in held)]
+        return to_delete, counts, lacking, protected
+
+    def deleted_with_work(self, objs, request):
         if not request.user.is_superuser or not self.kept_records(objs):
             return super().get_deleted_objects(objs, request)
         # Past the mixin, which would protect the finished claims.

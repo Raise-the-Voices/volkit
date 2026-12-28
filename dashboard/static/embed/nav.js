@@ -706,6 +706,15 @@
         ? me.name + ' — volunteer since ' + monthYear(me.since)
         : me.name;
       menu.appendChild(note);
+      // The person's own page of what this app keeps about them, for everyone signed in, so it
+      // is not in the editors' group. A server that sends no address gets no link.
+      if (typeof me.data_url === 'string' && me.data_url) {
+        var mine = document.createElement('a');
+        mine.className = 'bn-menu-link';
+        mine.href = me.data_url;
+        mine.textContent = 'Your data';
+        menu.appendChild(mine);
+      }
       // The pages an editor works on, from the server: a volunteer is given
       // none, and then there is no heading and no gap. Each is a real link.
       if (me.links && me.links.length) {
