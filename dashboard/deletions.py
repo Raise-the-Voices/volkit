@@ -108,9 +108,9 @@ def places_to_clean() -> list[dict]:
     the address is known."""
     ghost = settings.VOLKIT_GHOST_URL
     return [
-        {"name": "CRM", "url": settings.VOLKIT_CRM_URL},
-        {"name": "Task board", "url": settings.VOLKIT_TASK_BOARD_URL},
-        {"name": "Ghost", "url": f"{ghost}/ghost/" if ghost else ""},
+        {"name": "CRM", "todo": "close their user", "url": settings.VOLKIT_CRM_URL},
+        {"name": "Task board", "todo": "remove them from the project", "url": settings.VOLKIT_TASK_BOARD_URL},
+        {"name": "Ghost", "todo": "check for articles they wrote", "url": f"{ghost}/ghost/" if ghost else ""},
     ]
 
 

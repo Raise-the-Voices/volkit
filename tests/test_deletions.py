@@ -111,7 +111,7 @@ def test_the_checklist_links_where_the_address_is_known(boss, settings):
     asked(User.objects.create_user("a@example.com", "a@example.com"))
     html = boss.get(PAGE).content.decode()
     assert 'href="https://crm.example"' in html and 'href="https://news.example/ghost/"' in html
-    assert "Task board</a>" not in html and "Task board: remove" in html
+    assert "Task board</a>" not in html and "Task board: remove them" in html
 
 
 def test_it_asks_before_it_deletes(boss, db):

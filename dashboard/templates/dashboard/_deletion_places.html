@@ -1,3 +1,3 @@
 <ul class="mydata-facts" aria-label="Places to clean by hand">
-  {% for p in places %}<li>{% if p.url %}<a href="{{ p.url }}" target="_blank" rel="noopener noreferrer">{{ p.name }}</a>{% else %}{{ p.name }}{% endif %}: remove or close the person's user or articles{% if not p.url %} (no address is set){% endif %}.</li>{% endfor %}
+  {% for p in places %}<li>{% if p.url %}<a href="{{ p.url }}" target="_blank" rel="noopener noreferrer">{{ p.name }}</a>{% else %}{{ p.name }}{% endif %}: {{ p.todo }}{% if not p.url %} (no address is set){% endif %}.</li>{% endfor %}
 </ul>

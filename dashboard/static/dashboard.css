@@ -1312,7 +1312,7 @@ site-nav { display: block; min-height: var(--theme-height-bar); }
 .mydata-list dt { color: var(--theme-ink-2); }
 .mydata-list dd { margin: 0; font-weight: var(--theme-weight-bold); overflow-wrap: anywhere; }
 .mydata-facts { display: grid; gap: var(--theme-space-8); margin: 0; padding-inline-start: var(--theme-space-20); color: var(--theme-ink); }
-.mydata-box { padding: var(--theme-space-16); border: var(--theme-hairline) solid var(--theme-border); border-radius: var(--theme-radius); }
+.mydata-box { display: grid; gap: var(--theme-space-12); justify-items: start; padding: var(--theme-space-16); border: var(--theme-hairline) solid var(--theme-border); border-radius: var(--theme-radius); }
 .mydata-claims { display: grid; gap: var(--theme-space-8); margin: 0; padding: 0; border: 0; min-width: 0; }
 .mydata-claims ul { margin: 0; padding-inline-start: var(--theme-space-20); }
 .mydata-claims a { color: var(--theme-accent-deep); }
