@@ -213,6 +213,10 @@ class OnboardingState(models.Model):
         null=True, blank=True,
         help_text="When the person finished or skipped the guided tour. Set once; the tour "
                   "does not open by itself again.")
+    notifications_seen_at = models.DateTimeField(
+        null=True, blank=True,
+        help_text="When the person last opened the bell in the nav bar. What is newer than this "
+                  "is unread. The notifications themselves are worked out, never stored.")
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
