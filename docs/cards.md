@@ -558,8 +558,9 @@ The whole feed has a page of its own, `/d/activity/`, and "See everything →" p
 ## Volunteer numbers
 
 `/people/progress/` (`dashboard/progress.py`, `dashboard/templates/dashboard/progress.html`) is for `is_staff`: signed out goes to
-sign-in, a volunteer gets the 403 page, and the check runs before anything is counted. Server-rendered, no script, no chart, and
-no name or email: totals only. The same two queries answer however many people there are.
+sign-in, a volunteer gets the 403 page, and the check runs before anything about people is read. Server-rendered, no script, no
+chart. The numbers are on top, counted in two queries however many people there are; each is a link to the people behind it, who
+are listed under them ("The people", below).
 
 **Who is counted.** The base is every active account that is not `is_staff`, not `is_superuser`, and whose
 `VolunteerMilestone.first_signed_in_at` is set. A person who signed in twice counts once.
@@ -582,13 +583,27 @@ marked as an estimate (the page says how many are estimates); the first task is 
 migration cannot be recovered, so a person who took a task and let it go earlier is not counted as having taken one. The table is read-only in the
 admin, under "Technical records", and is in the download of "Your data".
 
+**The people.** `?group=` names the group listed under the numbers (`dashboard/followup.py`), 50 a page, newest first. A group
+behind a number (`signed-in`, `first-task`, `finished`, `returned`, `never-signed-in`) reads the same rule as the number, so the two
+cannot disagree. "Needs follow-up" has two groups, from the base without anyone whose `DeletionRequest` waits:
+
+- **Not started** (`not-started`, shown when the address names no group or an unknown one): no `first_claimed_at`, and the first
+  sign-in was `NOT_STARTED_DAYS` (7) days ago or more.
+- **Stopped** (`stopped`): a `first_claimed_at`, and the last sign-in was `STOPPED_DAYS` (21) days ago or more. With no `last_login` the
+  first sign-in stands for it. A session lasts three days, so `last_login` can be up to three days older than the last visit.
+
+A row has the name ("No name given" when there is none; the email never stands in for it), the email as a `mailto:` link, the last and
+first sign-in (an estimate is marked) and the first task; a person who never signed in has the day they were added instead. What
+people shared, drafted, asked for or earned is not shown. The page only reads: it sends nothing and does not keep who was contacted.
+"Your data" tells a volunteer what the editors can see.
+
 ## Your data
 
 `/me/data/` (`dashboard/mydata.py`, `dashboard/templates/dashboard/my_data.html`) is a page for anyone signed in: a
 volunteer who has not finished onboarding, staff and a superuser alike. Signed out goes to sign-in and back. It is
 server-rendered with plain forms and CSRF and loads no script of its own. It shows, in order: what is kept (the name and
 email on the account, the join date, the last sign-in ("not recorded" when there is none), the LinkedTrust sign-in ID ("none" when the account has no identity), the first sign-in (marked as an estimate when it is one) and the first task date ("not recorded" when there is none), and counts of the tasks and board items taken and finished, points, certificate requests, posts
-shared, own words for company asks, asks sent, ticked getting-started steps and saved layouts); "Download my data"; and
+shared, own words for company asks, asks sent, ticked getting-started steps and saved layouts), and one sentence on what the team's editors can see to follow up; "Download my data"; and
 "Delete my account".
 
 **Where it is found.** Three places, all named "Your data" and all in the same tab: the account menu (`me.data_url`), a plain link in the
