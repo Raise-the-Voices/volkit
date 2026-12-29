@@ -476,6 +476,7 @@ test('a server that does not send points gets no chip and no error', async () =>
   const { element } = await mounted(NAV);
   assert.equal(pointsOf(element), null);
   assert.ok(element.querySelector('.bn-me'), 'the account is not drawn');
+  assert.equal(element.querySelector('.bn-me').getAttribute('aria-label'), 'Aya Almadhon, AA');
 });
 
 test('the points sit in the account, beside the name', async () => {

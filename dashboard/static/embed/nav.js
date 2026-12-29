@@ -692,7 +692,8 @@
       toggle.type = 'button';
       toggle.className = 'bn-me';
       toggle.textContent = initials(me.name);
-      toggle.setAttribute('aria-label', me.name);
+      // The letters on the button are in its name too: a person who works by voice says what they see.
+      toggle.setAttribute('aria-label', me.name + ', ' + toggle.textContent);
       toggle.setAttribute('aria-haspopup', 'true');
       toggle.setAttribute('aria-expanded', 'false');
       var menu = document.createElement('div');
