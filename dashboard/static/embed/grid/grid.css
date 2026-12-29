@@ -24,7 +24,7 @@ dashboard-grid .bg-tabs button[aria-selected="true"] { color: var(--theme-ink, #
 dashboard-grid .grid-stack-item .bg-handle { cursor: grab; }
 dashboard-grid.bg-static .grid-stack-item .bg-handle { cursor: auto; }
 dashboard-grid .grid-stack-item.ui-draggable-dragging .bg-handle { cursor: grabbing; }
-dashboard-grid .bg-hide, dashboard-grid .bg-move { font: inherit; font-size: var(--theme-size-card-title, 19px); line-height: 1; color: var(--theme-muted, #5f5569); background: none; border: 0; padding: 0 var(--theme-space-2, 2px); margin-left: var(--theme-space-8, 8px); cursor: pointer; opacity: 0; }
+dashboard-grid .bg-hide, dashboard-grid .bg-move { min-width: var(--theme-control-min, 24px); min-height: var(--theme-control-min, 24px); font: inherit; font-size: var(--theme-size-card-title, 19px); line-height: 1; color: var(--theme-muted, #5f5569); background: none; border: 0; padding: 0 var(--theme-space-2, 2px); margin-left: var(--theme-space-8, 8px); cursor: pointer; opacity: 0; }
 dashboard-grid .grid-stack-item:hover .bg-hide, dashboard-grid .bg-hide:focus-visible { opacity: 1; }
 dashboard-grid .grid-stack-item:hover .bg-move, dashboard-grid .bg-move:focus-visible { opacity: 1; }
 dashboard-grid.bg-static .bg-hide { display: none; }

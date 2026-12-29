@@ -294,6 +294,7 @@
   --theme-height-boot: 60vh;       /* the room the grid holds while its cards answer */
   --theme-height-tools: 22px;     /* the row of the grid's own controls */
   --theme-control-box: 28px;      /* a square control, like the form's close */
+  --theme-control-min: 24px;      /* the least a pointer is given to press (WCAG 2.5.8) */
   --theme-control-check: 16px;    /* a checkbox in the form */
   --theme-control-avatar: 26px;   /* the badge on a post: an author's initials */
   --theme-control-seal: 46px;     /* the round mark beside a certificate's name */
