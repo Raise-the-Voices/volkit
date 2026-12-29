@@ -199,3 +199,10 @@ def test_the_first_dates_are_shown_and_an_estimate_is_marked(client, person):
 def test_without_a_record_the_first_dates_say_not_recorded(client, person):
     html = sign_in(client, person).get(PAGE).content.decode()
     assert html.count("not recorded") >= 2
+
+
+@pytest.mark.django_db
+def test_the_page_says_what_the_team_s_editors_can_see(client, person):
+    html = sign_in(client, person).get(PAGE).content.decode()
+    assert ("The team’s editors can see your name, email, sign-in dates, first task date and whether "
+            "you finished a task, so they can follow up with you.") in html
