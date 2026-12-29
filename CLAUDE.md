@@ -310,6 +310,10 @@ Before a task or a PR is called done:
    It also runs the suite on Postgres (`DATABASE_URL=postgres://… pytest`, then `pytest -m concurrency`)
    and in a browser (`DATABASE_URL=postgres://… pytest -m browser`: the browser tests need Postgres; after `pip install -r requirements-dev.txt` and
    `playwright install chromium`).
+   The browser tests hold the accessibility checks (`tests/browser/test_accessibility.py`): axe on every
+   page and on what opens over it, light and dark, wide and phone, then the keyboard's way through, a page
+   at 400%, wider text spacing and less motion. A new page goes in its `PAGES`, a new dialog or menu in
+   `STATES`. A finding is fixed in the page; there is no list of exceptions.
 4. `ruff check .` — error rules only (`ruff.toml`), the version pinned in `requirements-dev.txt`.
 5. `git status` — clean: no stray files, no half-done edits. If `.github/workflows/` holds a
    workflow, it passes on the pull request.
