@@ -669,7 +669,10 @@ is signed in on the right. The name opens a menu with what is known of them and 
 Up to 1400px, a laptop, the team and the month give way to the places, and a row that is still too
 long takes a second line: the bar never pushes the page sideways.
 Below 1100px the places would not fit in that row, so they go behind a "Menu" button and
-open under the bar.
+open under the bar. On a phone the site's name may take a second line, and at 360px and under
+the points give way, so a page zoomed to 400% does not scroll sideways.
+The person's button shows their initials, and its name holds both ("Aya Almadhon, AA"): who works by
+voice says what they see.
 A place is words on the bar's own ground: its name, and no box, no fill, no icon, no mark
 of what it is and no arrow. Beside the name is the place's note, on the same line: how many
 of the board's items (an open task, or a story with no task to do) are this person's, how many cases need attention, the
