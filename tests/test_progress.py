@@ -152,7 +152,7 @@ def test_a_volunteer_is_refused_before_anything_is_counted(client, person, monke
     assert client.get(PAGE).status_code == 403
 
 
-def test_an_editor_reads_the_numbers_and_no_name_or_email(client, editor):
+def test_an_editor_reads_the_numbers_and_no_name_or_email_among_them(client, editor):
     seen = volunteer(40, claimed=True, last_login_days_ago=0, estimated=True)
     finish_local(seen)
     volunteer(None)
@@ -163,8 +163,10 @@ def test_an_editor_reads_the_numbers_and_no_name_or_email(client, editor):
     for words in ("Volunteer numbers", "Signed in", "Took a first task", "Finished a task",
                   "Came back after 30 days", "Added and never signed in", "1 first sign-in date is an estimate"):
         assert words in html, words
+    # The people are listed under the numbers, in their own section (tests/test_followup.py).
+    numbers = html[:html.index('id="people"')]
     for private in (seen.email, seen.first_name, seen.last_name, editor.email):
-        assert private not in html, private
+        assert private not in numbers, private
 
 
 def test_an_empty_page_says_there_is_nobody_to_count(client, editor):

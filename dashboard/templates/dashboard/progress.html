@@ -1,7 +1,8 @@
 {% extends "dashboard/base.html" %}
 {% comment %}
-What the staff read to see how volunteers do: four totals and one line of people who were
-added and never signed in. Counts only: no name, no email, no list of people.
+What the staff read to see how volunteers do: four numbers and one line of people who were
+added and never signed in, each a link to the people behind it, and under them one group of
+people at a time. It opens on the ones who need a follow-up. Links only: nothing here writes.
 {% endcomment %}
 {% block title %}Volunteer numbers · {{ site_name }}{% endblock %}
 {% block content %}
@@ -10,27 +11,27 @@ added and never signed in. Counts only: no name, no email, no list of people.
   {% include "dashboard/_staff_nav.html" %}
   <span class="eyebrow">For editors</span>
   <h1 class="dones-title">Volunteer numbers</h1>
-  <p class="numbers-lede">Counts of volunteers who have signed in. Editors and admins are not counted.</p>
+  <p class="numbers-lede">Counts of volunteers who have signed in. Editors and admins are not counted. Open a number to see who is behind it.</p>
 
   <dl class="numbers-list">
     <div class="numbers-row">
       <dt>Signed in</dt>
-      <dd class="numbers-count">{{ n.signed_in }}</dd>
+      <dd class="numbers-count"><a class="numbers-link" href="?group=signed-in#people" aria-label="Signed in: {{ n.signed_in }}. Show the people"{% if group.key == "signed-in" %} aria-current="true"{% endif %}>{{ n.signed_in }}</a></dd>
       <dd class="numbers-note">Volunteers who have signed in at least once.</dd>
     </div>
     <div class="numbers-row">
       <dt>Took a first task</dt>
-      <dd class="numbers-count">{{ n.claimed }}{% if n.claimed_percent is not None %} <span class="numbers-percent">{{ n.claimed_percent }}%</span>{% endif %}</dd>
+      <dd class="numbers-count"><a class="numbers-link" href="?group=first-task#people" aria-label="Took a first task: {{ n.claimed }}. Show the people"{% if group.key == "first-task" %} aria-current="true"{% endif %}>{{ n.claimed }}</a>{% if n.claimed_percent is not None %} <span class="numbers-percent">{{ n.claimed_percent }}%</span>{% endif %}</dd>
       <dd class="numbers-note">Volunteers who took a task on, even if they let it go or it ran out later.{% if n.claimed_percent is None %} Nobody has signed in yet, so there is no percentage.{% else %} The percentage is of those who signed in.{% endif %}</dd>
     </div>
     <div class="numbers-row">
       <dt>Finished a task</dt>
-      <dd class="numbers-count">{{ n.finished }}{% if n.finished_percent is not None %} <span class="numbers-percent">{{ n.finished_percent }}%</span>{% endif %}</dd>
+      <dd class="numbers-count"><a class="numbers-link" href="?group=finished#people" aria-label="Finished a task: {{ n.finished }}. Show the people"{% if group.key == "finished" %} aria-current="true"{% endif %}>{{ n.finished }}</a>{% if n.finished_percent is not None %} <span class="numbers-percent">{{ n.finished_percent }}%</span>{% endif %}</dd>
       <dd class="numbers-note">Volunteers who finished at least one task, an event step or a task board item. Each person counts once.{% if n.finished_percent is None %} Nobody has signed in yet, so there is no percentage.{% else %} The percentage is of those who signed in.{% endif %}</dd>
     </div>
     <div class="numbers-row">
       <dt>Came back after {{ return_days }} days</dt>
-      <dd class="numbers-count">{{ n.returned }}{% if n.returned_percent is not None %} <span class="numbers-percent">{{ n.returned_percent }}%</span>{% endif %}</dd>
+      <dd class="numbers-count"><a class="numbers-link" href="?group=returned#people" aria-label="Came back after {{ return_days }} days: {{ n.returned }}. Show the people"{% if group.key == "returned" %} aria-current="true"{% endif %}>{{ n.returned }}</a>{% if n.returned_percent is not None %} <span class="numbers-percent">{{ n.returned_percent }}%</span>{% endif %}</dd>
       <dd class="numbers-note">Volunteers who signed in again {{ return_days }} days or more after their first sign-in, out of the {{ n.returned_of }} whose first sign-in was at least {{ return_days }} days ago.{% if n.returned_percent is None %} There is nobody to count yet.{% endif %}</dd>
     </div>
   </dl>
@@ -39,6 +40,35 @@ added and never signed in. Counts only: no name, no email, no list of people.
   <p class="numbers-note">{{ n.estimated }} first sign-in date{{ n.estimated|pluralize }} {{ n.estimated|pluralize:"is,are" }} an estimate: the day the account was made, because the real first sign-in was not kept.</p>
   {% endif %}
 
-  <p class="numbers-note">Added and never signed in: <strong>{{ n.never_signed_in }}</strong>. Accounts made for people who have not signed in; they are not in the numbers above.</p>
+  <p class="numbers-note">Added and never signed in: <strong><a class="numbers-link" href="?group=never-signed-in#people" aria-label="Added and never signed in: {{ n.never_signed_in }}. Show the people"{% if group.key == "never-signed-in" %} aria-current="true"{% endif %}>{{ n.never_signed_in }}</a></strong>. Accounts made for people who have not signed in; they are not in the numbers above.</p>
+
+  <section class="numbers-people" id="people" aria-labelledby="people-title">
+    <h2 class="people-sub">Needs follow-up</h2>
+    <nav class="staff-nav" aria-label="Needs follow-up">
+      {% for tab in tabs %}<a class="staff-nav-link" href="?group={{ tab.group.key }}#people"{% if tab.group.key == group.key %} aria-current="true"{% endif %}>{{ tab.group.title }} ({{ tab.count }})</a>{% endfor %}
+    </nav>
+    <h2 class="people-sub" id="people-title">{{ group.title }}</h2>
+    <p class="numbers-note">{{ group.why }}</p>
+    {% if rows %}
+    <ul class="dones-list">
+      {% for row in rows %}
+      <li class="dones-row numbers-person">
+        <span class="dones-who">{{ row.name|default:"No name given" }}</span>
+        {% if row.email %}<a class="numbers-email" href="{{ row.mailto }}">{{ row.email }}</a>{% else %}<span class="dones-team">No email on the account</span>{% endif %}
+        {% if group.key == "never-signed-in" %}
+        <span class="dones-when">Added {{ row.added|date:"j M Y" }}</span>
+        {% else %}
+        <span class="dones-when">Last sign-in: {{ row.last|date:"j M Y"|default:"not recorded" }}</span>
+        <span class="dones-when">First sign-in: {{ row.first|date:"j M Y"|default:"not recorded" }}{% if row.estimated %} (estimate){% endif %}</span>
+        <span class="dones-when">First task: {{ row.claimed|date:"j M Y"|default:"not recorded" }}</span>
+        {% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+    {% include "dashboard/_pager.html" with label="Pages of people" anchor="#people" %}
+    {% else %}
+    <p class="dones-empty">{% if group.follow_up %}Nobody needs a follow-up here right now.{% else %}Nobody is in this list yet.{% endif %}</p>
+    {% endif %}
+  </section>
 </section>
 {% endblock %}

@@ -15,7 +15,7 @@ from django.test import Client
 from django.utils import timezone
 
 from conftest import finished_list
-from dashboard.models import CompanyAsk, OnboardingState, ShareablePost, Task, TaskClaim
+from dashboard.models import CompanyAsk, OnboardingState, ShareablePost, Task, TaskClaim, VolunteerMilestone
 
 sync_api = pytest.importorskip("playwright.sync_api")
 expect = sync_api.expect
@@ -357,3 +357,23 @@ def test_every_staff_page_is_reached_by_clicking_and_none_scrolls_sideways(open_
         expect(nav.locator("[aria-current=page]")).to_have_text(label)
         page.get_by_role("link", name="Back to the dashboard").click()
         expect(page.locator("dashboard-grid")).to_have_attribute("data-state", "ready")
+
+
+@pytest.mark.parametrize("width", [1280, 390])
+def test_a_number_opens_the_people_behind_it(open_as, width):
+    ago = timezone.now() - timedelta(days=60)
+    user = get_user_model().objects.create_user(
+        "quiet", f"{'a-long-address-' * 5}@example.com", first_name="Quiet", last_name="Volunteer")
+    get_user_model().objects.filter(pk=user.pk).update(last_login=ago)
+    VolunteerMilestone.objects.create(user=user, first_signed_in_at=ago, first_claimed_at=ago)
+    page = open_as("ed", staff=True, width=width)
+    page.locator("aside.admin-strip").get_by_role("link", name="Volunteer numbers").click()
+    people = page.locator("#people")
+    expect(people.get_by_text("Nobody needs a follow-up here right now.")).to_be_visible()
+    page.get_by_role("link", name="Took a first task: 1. Show the people").click()
+    expect(people.get_by_role("heading", name="Took a first task")).to_be_in_viewport()
+    expect(people.get_by_text("Quiet Volunteer")).to_be_visible()
+    people.get_by_role("link", name="Stopped (1)").click()
+    expect(people.get_by_role("heading", name="Stopped")).to_be_in_viewport()
+    expect(people.get_by_text("Quiet Volunteer")).to_be_visible()
+    assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")

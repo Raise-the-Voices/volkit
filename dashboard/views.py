@@ -13,11 +13,12 @@ from django.db.models.functions import Coalesce
 from django.http import Http404, HttpResponse, HttpResponseNotAllowed
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils import timezone
 
 
 from ghost import client as ghost_client
 
-from . import amplify, deletions, linkedtrust, progress
+from . import amplify, deletions, followup, linkedtrust, progress
 from .backups import last_backup
 from .event_steps import closed
 from .projects import active_projects
@@ -264,14 +265,21 @@ def completions_page(request):
 
 
 def progress_page(request):
-    """What the staff read to see how volunteers do: totals only, no names or emails. The
-    check is the one of the other staff pages, and it runs before anything is counted."""
+    """What the staff read to see how volunteers do: the numbers, and one group of people at a
+    time: those behind a number, or those who need a follow-up. The check is the one of the
+    other staff pages, and it runs before anything about people is read."""
     if not request.user.is_authenticated:
         return redirect_to_login(request.get_full_path(), "/auth/login/")
     if not request.user.is_staff:
         raise PermissionDenied
+    now = timezone.now()
+    group = followup.group_of(request.GET.get("group"))
+    page = Paginator(group.listed(now), STAFF_PAGE_SIZE).get_page(request.GET.get("page"))
     return render(request, "dashboard/progress.html", {
-        "n": progress.numbers(), "return_days": progress.RETURN_DAYS})
+        "n": progress.numbers(now), "return_days": progress.RETURN_DAYS,
+        "group": group, "tabs": followup.tabs(now),
+        "rows": [followup.row(user) for user in page], "page_obj": page,
+    })
 
 
 def certificate_requests_page(request):
