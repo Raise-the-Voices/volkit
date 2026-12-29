@@ -1,8 +1,12 @@
 """What the tests share: the people a test acts on, and the headers a card sends."""
 
+import os
+
 import pytest
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
+from django.test import Client
+from django.utils import timezone
 
 # A write from a card on another origin: the header the browser sends after a
 # CORS preflight, and the origin it comes from.
@@ -88,3 +92,62 @@ def no_claim_limits(request, monkeypatch):
     A test of the limits themselves is marked `claim_limits` and has the real ones."""
     if not request.node.get_closest_marker("claim_limits"):
         monkeypatch.setattr("dashboard.claimlimits.limits", lambda: (0, 0))
+
+
+# --- The browser tests (tests/browser). They sit here because a second conftest.py would take
+# this one's name, and the tests import from it.
+
+@pytest.fixture(scope="session")
+def browser():
+    sync_api = pytest.importorskip("playwright.sync_api")
+    # Playwright keeps an event loop on this thread; the tests' queries are still made in turn.
+    with pytest.MonkeyPatch.context() as env, sync_api.sync_playwright() as playwright:
+        env.setenv("DJANGO_ALLOW_ASYNC_UNSAFE", "1")
+        chromium = playwright.chromium.launch(executable_path=os.environ.get("VOLKIT_BROWSER_PATH"))
+        yield chromium
+        chromium.close()
+
+
+@pytest.fixture
+def new_page(browser, live_server):
+    """A blank page of the site, signed in as `user` when one is given; errors in it fail the test."""
+    contexts, errors = [], []
+
+    def _new(user=None, width=1280, touch=False, **options):
+        context = browser.new_context(viewport={"width": width, "height": 900}, base_url=live_server.url,
+                                      has_touch=touch, is_mobile=touch, **options)
+        contexts.append(context)
+        if user:
+            client = Client()
+            client.force_login(user)
+            context.add_cookies([{"name": "volkit_session", "url": live_server.url,
+                                  "value": client.cookies["volkit_session"].value}])
+        page = context.new_page()
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        return page
+
+    yield _new
+    for context in contexts:
+        context.close()
+    assert errors == []
+
+
+@pytest.fixture
+def open_as(new_page):
+    """The dashboard, signed in as a new person who has finished the list and seen the tour."""
+    from playwright.sync_api import expect
+
+    from dashboard.models import OnboardingState
+
+    def _open(name, staff=False, before=None, superuser=False, **options):
+        user = finished_list(get_user_model().objects.create_user(
+            name, is_staff=staff or superuser, is_superuser=superuser))
+        OnboardingState.objects.filter(user=user).update(tour_seen_at=timezone.now())
+        page = new_page(user, **options)
+        if before:
+            before(page)
+        page.goto("/")
+        expect(page.locator("dashboard-grid")).to_have_attribute("data-state", "ready")
+        return page
+
+    return _open

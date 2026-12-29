@@ -6,60 +6,18 @@ Run with `pytest -m browser` after `pip install -r requirements-dev.txt` and
 The live server's threads share one connection on in-memory SQLite, and two requests at once break
 it, so these tests need Postgres: set DATABASE_URL."""
 
-import os
 from datetime import timedelta
 
 import pytest
 from django.contrib.auth import get_user_model
-from django.test import Client
 from django.utils import timezone
 
 from conftest import finished_list
-from dashboard.models import CompanyAsk, OnboardingState, ShareablePost, Task, TaskClaim, VolunteerMilestone
+from dashboard.models import CompanyAsk, ShareablePost, Task, TaskClaim, VolunteerMilestone
 
 sync_api = pytest.importorskip("playwright.sync_api")
 expect = sync_api.expect
 pytestmark = [pytest.mark.browser, pytest.mark.django_db(transaction=True)]
-
-
-@pytest.fixture(scope="module")
-def browser():
-    # Playwright keeps an event loop on this thread; the tests' queries are still made in turn.
-    with pytest.MonkeyPatch.context() as env, sync_api.sync_playwright() as playwright:
-        env.setenv("DJANGO_ALLOW_ASYNC_UNSAFE", "1")
-        chromium = playwright.chromium.launch(executable_path=os.environ.get("VOLKIT_BROWSER_PATH"))
-        yield chromium
-        chromium.close()
-
-
-@pytest.fixture
-def open_as(browser, live_server):
-    """A page of the dashboard, signed in as a new person; errors in it fail the test."""
-    contexts, errors = [], []
-
-    def _open(name, staff=False, width=1280, before=None, touch=False, superuser=False):
-        user = finished_list(get_user_model().objects.create_user(
-            name, is_staff=staff or superuser, is_superuser=superuser))
-        OnboardingState.objects.filter(user=user).update(tour_seen_at=timezone.now())
-        client = Client()
-        client.force_login(user)
-        context = browser.new_context(viewport={"width": width, "height": 900},
-                                      has_touch=touch, is_mobile=touch)
-        contexts.append(context)
-        context.add_cookies([{"name": "volkit_session", "url": live_server.url,
-                              "value": client.cookies["volkit_session"].value}])
-        page = context.new_page()
-        page.on("pageerror", lambda error: errors.append(str(error)))
-        if before:
-            before(page)
-        page.goto(live_server.url + "/")
-        expect(page.locator("dashboard-grid")).to_have_attribute("data-state", "ready")
-        return page
-
-    yield _open
-    for context in contexts:
-        context.close()
-    assert errors == []
 
 
 @pytest.mark.parametrize("width", [1280, 390])
