@@ -161,7 +161,7 @@ It hides when there is no `data-up`, and when the request answers 401, 403 or 40
 - Empty: `div.my-cases-empty` (a paragraph).
 - `a.my-cases-find`: in both states, may be absent.
 
-*Styles:* in `dashboard/static/dashboard.css`, next to the `.cases-*` rules (`volkit.css` holds only the `volkit-*` cards). `rtv-my-cases[hidden]` has its own rule so the component's `host.hidden = true` is not defeated by `display: block`. The browser
+*Styles:* in `dashboard/static/css/my-cases.css`, beside `cases.css` (`volkit.css` holds only the `volkit-*` cards). `rtv-my-cases[hidden]` has its own rule so the component's `host.hidden = true` is not defeated by `display: block`. The browser
 calls the cases app, so the VolKit origin must be in the cases app's `CORS_ALLOWED_ORIGINS`.
 
 **VolKit's side**, when the component exists:

@@ -1,9 +1,9 @@
 """The look of <rtv-my-cases>, the cases app's "Cases you follow" component.
-The markup is the cases app's; the rules are VolKit's, in dashboard.css."""
+The markup is the cases app's; the rules are VolKit's, in css/my-cases.css."""
 import re
-from pathlib import Path
+from sources import page_css
 
-CSS = (Path(__file__).resolve().parents[1] / "dashboard" / "static" / "dashboard.css").read_text()
+CSS = page_css()
 START = "rtv-my-cases { display: block;"
 END = ".my-cases-list ~ .my-cases-find:hover"
 

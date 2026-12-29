@@ -110,6 +110,6 @@ def test_the_development_server_sends_the_browser_back_for_the_stylesheet(client
     the stylesheet it has and a changed file shows up minutes later, or not at
     all. The development server tells the browser to check again instead."""
     with override_settings(DEBUG=True, WHITENOISE_USE_FINDERS=True):
-        got = client.get("/static/dashboard.css")
+        got = client.get("/static/css/base.css")
     assert got.status_code == 200
     assert got["Cache-Control"] == "max-age=0, public"

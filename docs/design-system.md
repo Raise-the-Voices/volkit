@@ -79,7 +79,7 @@ Purple. It is the fill of a button and the colour of a link.
 
 ### The bar
 
-This app's own bar across the top. `dashboard.css` gives these to `<site-nav>` under the names it
+This app's own bar across the top. `css/base.css` gives these to `<site-nav>` under the names it
 reads, so another app that mounts the nav keeps its own page's colours.
 
 | Token | Light | Dark | What it is |

@@ -1,0 +1,88 @@
+/* The Amplify section: the posts a volunteer can share — who they are from, the
+   facts they hold, and the link they point at. The mock's shape
+   (demos.linkedtrust.us/i/rtv-volunteer-dash/).
+   Colours and the type come from embed/theme.css. */
+.card.amplify-section, .card.events-section { display: grid; gap: var(--theme-space-12); }
+.card.events-section { grid-template-columns: minmax(0, 1fr); }
+.card.amplify-section > * + * { margin-top: 0; }
+/* The posts, under the heading row: the card's own title, the list, and the
+   line that says what the list is for. */
+.amplify-inner, .events-inner { display: grid; gap: var(--theme-space-12); }
+/* The card's own title row: the name of what is in the card, and the editor's
+   button at the other end. The band heading is on the rail above, so the title
+   here is the card's own. */
+.amplify-inner-head { display: flex; align-items: center; gap: var(--theme-space-16); flex-wrap: wrap; }
+/* The button stands at the row's end, after the controls the grid adds to the heading. */
+.amplify-inner-head .amplify-add { order: 1; margin-inline-start: auto; }
+.amplify-count { margin-inline-start: var(--theme-space-8); font: var(--theme-weight-medium) var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); white-space: nowrap; }
+.amplify-note { margin: 0; font: var(--theme-size-label)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
+.amp-list { display: grid; margin: 0; padding: 0; list-style: none; }
+/* The gap between the posts belongs between the rows, not between the two
+   groups: a gap that stayed behind when the list closed would be a jump. */
+.amp-list .vk-list-rows { display: grid; gap: var(--theme-space-12); }
+/* The rest of the list opens as a group of its own, so the gap between the last post on show and the first of the rest is the group's margin. */
+.amp-list .vk-list-rest .amp-post:first-child { margin-top: var(--theme-space-12); }
+/* A post, in its own box: who it is from, what it holds, where it points. */
+.amp-post { display: grid; gap: var(--theme-space-12); padding: var(--theme-space-16); border: var(--theme-hairline) solid var(--theme-tan-hairline); border-radius: var(--theme-radius-card); }
+/* A row of a post takes the room the card has, not the room its longest word
+   asks for. */
+.amp-post > * { min-width: 0; }
+/* A post that was just saved: it says so for a moment, then it is one of the
+   others. */
+.amp-post-new { animation: mark-new var(--theme-duration-mark) ease-out; }
+@media (prefers-reduced-motion: reduce) { .amp-post-new { animation: none; } }
+/* The post's head: the badge, the name, the handle, and how long ago it was. */
+.amp-post-head { display: flex; align-items: center; gap: var(--theme-space-8); flex-wrap: wrap; }
+.amp-badge { flex: none; display: grid; place-items: center; width: var(--theme-shape-badge-post); height: var(--theme-shape-badge-post); border-radius: 50%; font: var(--theme-weight-bold) var(--theme-size-badge)/var(--theme-leading-tight) var(--theme-font-body); color: var(--theme-chip-ink); background: var(--theme-chip-ground); }
+.amp-name { font: var(--theme-weight-bold) var(--theme-size-row)/var(--theme-leading-tight) var(--theme-font-body); }
+.amp-handle { font: var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
+.amp-spacer { flex: 1; }
+.amp-when { font: var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); white-space: nowrap; }
+/* Where a post comes from: quiet, no box. */
+.amp-source { font: var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); white-space: nowrap; }
+.amp-post-text { margin: 0; font: var(--theme-size-row)/var(--theme-leading) var(--theme-font-body); }
+/* The facts: short labels, what the post holds. */
+.amp-facts { display: flex; gap: var(--theme-space-8); flex-wrap: wrap; }
+.amp-fact { font: var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink-2); background: var(--theme-chip-ground); border-radius: var(--theme-radius-pill); padding: var(--theme-space-4) var(--theme-space-12); max-width: 100%; overflow-wrap: break-word; }
+/* The row of what a person can do with a post: the share buttons, and the
+   editor's own controls at the other end of it. */
+.amp-share { display: flex; align-items: center; gap: var(--theme-space-8); flex-wrap: wrap; padding-top: var(--theme-space-12); border-top: var(--theme-hairline) solid var(--theme-tan-rule); }
+.amp-share-btn { font: var(--theme-weight-bold) var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink); background: var(--theme-bg); border: var(--theme-hairline) solid var(--theme-tan-hairline); border-radius: var(--theme-radius); padding: var(--theme-space-8) var(--theme-space-16); cursor: pointer; text-decoration: none; white-space: nowrap; }
+.amp-share-btn:hover { border-color: var(--theme-accent); }
+.amp-share-btn:focus-visible { outline: var(--theme-focus-ring) solid var(--theme-accent); outline-offset: var(--theme-space-2); }
+/* The share button that opens the phone's own share sheet: the one that is
+   filled, like the rest of the page's primary buttons. The other ways to share
+   are quiet beside it. */
+.btn.amp-share-btn { font: var(--theme-weight-bold) var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-on-accent); background: var(--theme-accent-deep); border-color: var(--theme-accent-deep); border-radius: var(--theme-radius); padding: var(--theme-space-8) var(--theme-space-16); }
+.btn.amp-share-btn:hover { background: var(--theme-accent); border-color: var(--theme-accent); }
+.amp-copied { font: var(--theme-weight-bold) var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ok); }
+/* Empty, it takes no room in the row and stays where a screen reader can hear it fill. */
+.amp-copied:empty { position: absolute; }
+/* The editor's own controls, at the other end of the row: they are not what a
+   volunteer comes here for. */
+.amp-post-edit { display: flex; align-items: baseline; gap: var(--theme-space-20); margin-inline-start: auto; }
+.amp-alt { font: var(--theme-size-nav)/var(--theme-leading) var(--theme-font-body); color: var(--theme-accent-deep); background: none; border: 0; padding: 0; text-decoration: none; cursor: pointer; }
+.amp-alt:hover { text-decoration: underline; }
+.amp-alt:focus-visible { outline: var(--theme-focus-ring) solid var(--theme-accent); outline-offset: var(--theme-space-2); }
+.amp-remove { color: var(--theme-bad); }
+.amp-status { min-height: 1em; margin: 0; font: var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
+.amp-status-error { color: var(--theme-bad); }
+.amp-empty { margin: 0; color: var(--theme-muted); }
+/* The share row's element: it holds the buttons and takes no room of its own,
+   so the row lays them out as it would any other button. */
+volkit-share { display: contents; }
+/* A post this person has shared: it says so, beside the time. */
+.amp-shared { font: var(--theme-weight-bold) var(--theme-size-badge)/var(--theme-leading-tight) var(--theme-font-body); color: var(--theme-ok); background: var(--theme-neutral-soft); border-radius: var(--theme-radius-pill); padding: var(--theme-space-4) var(--theme-space-10); white-space: nowrap; }
+/* The button that opens the rest of the posts, and closes them again. */
+.amp-more { display: block; width: fit-content; margin-top: var(--theme-space-8); }
+/* What the share row says, where there is no card under it to say it in. */
+.amp-share-note { font: var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
+/* The post's own page: the one a volunteer shares. One column to read in. */
+.card.amp-page { display: grid; gap: var(--theme-space-16); max-width: var(--theme-width-post); margin: var(--theme-space-24) auto 0; }
+.card.amp-page > * + * { margin-top: 0; }
+.amp-page-title { margin: 0; font: var(--theme-weight-bold) var(--theme-size-section)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-tight); }
+.amp-source { margin: 0; font: var(--theme-size-row)/var(--theme-leading) var(--theme-font-body); }
+.amp-source-label { margin-inline-end: var(--theme-space-8); font: var(--theme-weight-medium) var(--theme-size-label)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); letter-spacing: var(--theme-track-eyebrow); }
+.amp-source-link { color: var(--theme-accent-deep); }
+.amp-shared-note { margin: 0; font: var(--theme-weight-medium) var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ok); }
+

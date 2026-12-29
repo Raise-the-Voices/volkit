@@ -1,0 +1,74 @@
+/* The "Your certificates" card: what the signed-in person has earned, and how
+   far they are on the way to what is next. It is a card of the grid, in the top
+   row beside "Do this next". The mock's shape
+   (demos.linkedtrust.us/i/rtv-volunteer-dash/). Colours and the type come from
+   embed/theme.css. */
+.cert-section { display: grid; gap: var(--theme-space-12); }
+/* The card's own rhythm of margins is replaced by the section's gap. */
+.card.cert-section > * + * { margin-top: 0; }
+/* The heading row: the section's name, and the line under it. */
+.cert-head { display: flex; align-items: baseline; gap: var(--theme-space-10); flex-wrap: wrap; }
+.cert-head-text { display: flex; align-items: baseline; gap: var(--theme-space-10); flex-wrap: wrap; }
+.cert-sub { font: var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
+/* The list of certificates, under the heading row. */
+volkit-certificates { display: grid; gap: var(--theme-space-8); }
+.cert-list { display: grid; margin: 0; padding: 0; list-style: none; }
+/* One certificate: the mark beside it, and what it says. The mark is a round
+   seal, filled when the certificate is earned and a ring of dashes when it is
+   not. */
+.cert-item { display: grid; grid-template-columns: var(--theme-control-seal) minmax(0, 1fr); align-items: start; gap: var(--theme-space-16); padding: var(--theme-space-16) 0; border-top: var(--theme-hairline) solid var(--theme-tan-rule); }
+.cert-item:first-child { padding-top: 0; border-top: 0; }
+.cert-item > * { min-width: 0; }
+/* The seal: a round mark on a lilac ground, with a hairline round it. */
+.cert-seal { display: block; position: relative; width: var(--theme-control-seal); height: var(--theme-control-seal); border-radius: 50%; border: var(--theme-hairline) solid var(--theme-cert-seal-line); background: var(--theme-cert-seal-bg); }
+/* An earned certificate: a purple disc with a check in it. */
+.cert-seal::before { content: ""; position: absolute; left: 50%; top: 50%; width: var(--theme-shape-badge); height: var(--theme-shape-badge); margin: calc(var(--theme-shape-badge) / -2) 0 0 calc(var(--theme-shape-badge) / -2); border-radius: 50%; background: var(--theme-accent-deep); }
+.cert-seal::after { content: ""; position: absolute; left: 50%; top: 50%; width: var(--theme-space-4); height: var(--theme-space-8); margin: calc(var(--theme-space-8) / -2) 0 0 calc(var(--theme-space-4) / -2); border: solid var(--theme-on-accent); border-width: 0 var(--theme-space-2) var(--theme-space-2) 0; transform: rotate(45deg); }
+/* A certificate that is not earned yet: the seal is a ring of dashes with a
+   little plant on it, the way the mock draws the tree's sprout. */
+.cert-seal-pending { border-style: dashed; border-color: var(--theme-cert-seal-dash); background: none; }
+.cert-seal-pending::before { content: ""; position: absolute; left: 50%; top: 50%; width: var(--theme-shape-tree-stem); height: var(--theme-shape-tree-leaf-h); margin: calc(var(--theme-shape-tree-leaf-h) / -2) 0 0 calc(var(--theme-shape-tree-stem) / -2); border-radius: 0; background: var(--theme-muted); }
+.cert-seal-pending::after { content: ""; position: absolute; left: 50%; top: 50%; width: var(--theme-shape-tree-sprout); height: var(--theme-shape-tree-leaf-h); margin: calc(var(--theme-shape-tree-leaf-h) / -2) 0 0 calc(var(--theme-shape-tree-sprout) / -2); border: 0; border-radius: 100% 0 100% 0; background: var(--theme-muted); transform: rotate(-30deg); }
+/* The name and, when the certificate has levels, the level the person is at, written
+   out in a pill. Each level has its own ground, ink and hairline; the word is what
+   tells them apart, the colour only helps. */
+.cert-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--theme-space-4) var(--theme-space-8); }
+.cert-level { padding: var(--theme-space-2) var(--theme-space-10); border: var(--theme-hairline) solid var(--theme-cert-seal-line); border-radius: var(--theme-radius-pill); background: var(--theme-chip-ground); color: var(--theme-ink-2); font: var(--theme-weight-bold) var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); white-space: nowrap; }
+.cert-level-silver { background: var(--theme-level-silver-bg); color: var(--theme-level-silver-ink); border-color: var(--theme-level-silver-line); }
+.cert-level-gold { background: var(--theme-level-gold-bg); color: var(--theme-level-gold-ink); border-color: var(--theme-level-gold-line); }
+.cert-level-platinum { background: var(--theme-level-platinum-bg); color: var(--theme-level-platinum-ink); border-color: var(--theme-level-platinum-line); }
+/* The levels: a line each under the meter, with no list marks. A level that is waiting for the
+   team reads as quiet text, not as a link; its name is the only bold. */
+.cert-levels { display: grid; gap: var(--theme-space-8); margin: var(--theme-space-8) 0 0; padding: 0; list-style: none; }
+.cert-levels-item { font: var(--theme-size-body)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
+.cert-levels-item .cert-action { margin-top: 0; }
+.cert-levels-item .cert-link, .cert-levels-item .cert-status { margin-top: 0; }
+.cert-levels-item .cert-status { font: var(--theme-size-body)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
+.cert-levels-label { font-weight: var(--theme-weight-bold); color: var(--theme-ink); }
+
+/* The levels issued before: a line each, under the action. */
+.cert-history { display: grid; gap: var(--theme-space-4); margin: var(--theme-space-8) 0 0; padding: 0; list-style: none; }
+.cert-history-item { font: var(--theme-size-body)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
+.cert-history-item .cert-link { margin-top: 0; }
+/* What the certificate is, what it means, and when it was earned. */
+.cert-body { display: grid; gap: var(--theme-space-4); }
+.cert-name { font: var(--theme-weight-bold) var(--theme-size-body)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-tight); }
+.cert-note { font: var(--theme-size-body)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
+.cert-when { font: var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
+/* How far along the certificate is: a bar, and the count behind it. */
+.cert-progress-wrap { display: grid; gap: var(--theme-space-8); margin-top: var(--theme-space-8); }
+.cert-meter { height: var(--theme-space-4); border-radius: var(--theme-radius-pill); background: var(--theme-chip-ground); overflow: hidden; }
+.cert-meter-fill { height: 100%; border-radius: var(--theme-radius-pill); background: var(--theme-accent-deep); }
+.cert-progress { font: var(--theme-size-body)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
+.cert-action { display: flex; align-items: center; flex-wrap: wrap; gap: var(--theme-space-8) var(--theme-space-12); margin-top: var(--theme-space-8); }
+/* A request is outlined: it waits, and the task in hand is what comes first. */
+.cert-request { color: var(--theme-accent-deep); background: transparent; border-color: var(--theme-accent-line); }
+.cert-request:hover { color: var(--theme-accent-deep); background: var(--theme-accent-soft); }
+.cert-request:disabled { cursor: default; color: var(--theme-muted); background: var(--theme-neutral-soft); border-color: var(--theme-border-strong); }
+.cert-consent { flex-basis: 100%; font: var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
+.cert-problem { font: var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-bad); }
+.cert-status { margin-top: var(--theme-space-4); font: var(--theme-weight-bold) var(--theme-size-body)/var(--theme-leading) var(--theme-font-body); color: var(--theme-accent-deep); }
+.cert-link { margin-top: var(--theme-space-4); font: var(--theme-weight-bold) var(--theme-size-body)/var(--theme-leading) var(--theme-font-body); color: var(--theme-accent-deep); text-decoration: none; justify-self: start; }
+.cert-link:hover { text-decoration: underline; }
+.cert-link:focus-visible { outline: var(--theme-focus-ring) solid var(--theme-accent); outline-offset: var(--theme-space-2); }
+

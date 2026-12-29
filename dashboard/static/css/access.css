@@ -1,0 +1,14 @@
+/* The skip link, forced colours, and room for a finger. */
+.skip-link { position: absolute; inset-inline-start: var(--theme-space-8); top: var(--theme-space-8); z-index: 70; padding: var(--theme-space-8) var(--theme-space-12); background: var(--theme-surface); color: var(--theme-accent-deep); border: var(--theme-hairline) solid var(--theme-accent); border-radius: var(--theme-radius); font: var(--theme-weight-medium) var(--theme-size-control)/1 var(--theme-font-body); transform: translateY(-200%); }
+.skip-link:focus-visible { transform: none; outline: var(--theme-focus-ring) solid var(--theme-accent); outline-offset: var(--theme-focus-ring); }
+.page:focus { outline: none; }
+
+@media (forced-colors: active) {
+  .card { border: var(--theme-hairline) solid CanvasText; }
+}
+/* A finger needs more room than a pointer: the quiet text controls take a tap's height. */
+@media (pointer: coarse) {
+  .next-alt, .amp-alt, .events-alt, .cases-act, .cases-guide, .activity-see-all, .amp-share-btn, .tour-open, .dash-data, .admin-strip-link, .staff-nav-link, .numbers-link, .numbers-email { min-height: var(--theme-control-tap); }
+  a.next-alt, a.amp-alt, a.events-alt, a.cases-act, a.cases-guide, a.activity-see-all, a.amp-share-btn, .admin-strip-link, .staff-nav-link, .numbers-link, .numbers-email { display: inline-flex; align-items: center; }
+}
+

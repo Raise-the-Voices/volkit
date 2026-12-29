@@ -11,6 +11,7 @@ from django.utils import timezone
 
 from dashboard.models import Task, TaskClaim
 from conftest import EMBED
+from sources import page_css
 
 
 
@@ -89,7 +90,7 @@ def test_the_element_is_given_everything_it_reads_again(client, person):
 
 def test_a_hidden_fact_is_out_of_sight():
     """The row is a grid, and a grid shows a hidden element unless it is told not to."""
-    css = open("dashboard/static/dashboard.css").read()
+    css = page_css()
     assert ".task-fact[hidden] { display: none; }" in css
 
 

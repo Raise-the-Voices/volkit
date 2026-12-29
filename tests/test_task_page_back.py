@@ -6,6 +6,7 @@ import pytest
 from django.utils import timezone
 
 from dashboard.models import Task, TaskClaim
+from sources import page_css
 
 LINK = '<a class="people-back" href="/">&larr; Back to the dashboard</a>'
 
@@ -35,4 +36,4 @@ def test_it_is_the_add_people_page_s_own_link(client, editor):
     client.force_login(editor)
     people = client.get("/people/").content.decode()
     assert LINK in people
-    assert len(re.findall(r"^\.people-back \{", open("dashboard/static/dashboard.css").read(), re.M)) == 1
+    assert len(re.findall(r"^\.people-back \{", page_css(), re.M)) == 1

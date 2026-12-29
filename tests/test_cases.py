@@ -17,6 +17,7 @@ from django.core.cache import cache
 from django.test import override_settings
 
 from dashboard.cases import stale_cases
+from sources import page_css
 
 ROOT = Path(__file__).resolve().parents[1]
 STATIC = ROOT / "dashboard" / "static"
@@ -148,7 +149,7 @@ def rules(css):
 def test_the_classes_the_component_uses_are_styled():
     """A class the script puts on the page has a rule in the stylesheet."""
     js = CASES_JS.read_text()
-    css = (STATIC / "dashboard.css").read_text()
+    css = page_css()
     for name in ("cases-list", "cases-row", "cases-name", "cases-why", "cases-foot",
                  "cases-stale", "cases-actions", "cases-act", "cases-pager",
                  "cases-page-btn", "cases-range"):
@@ -160,7 +161,7 @@ def test_the_classes_the_section_s_own_file_uses_are_styled():
     """The heading, the line under it, and the note under the list: the section's
     own file puts them there."""
     template = CASES_TEMPLATE.read_text()
-    css = (STATIC / "dashboard.css").read_text()
+    css = page_css()
     for name in ("cases-section", "cases-head", "cases-heading", "cases-sub",
                  "cases-note"):
         assert name in template, "%s is not used by the section" % name
@@ -170,7 +171,7 @@ def test_the_classes_the_section_s_own_file_uses_are_styled():
 def test_the_staleness_colours_come_from_the_theme():
     """A case that needs attention says so in colour, and the colours are the
     theme's."""
-    css = (STATIC / "dashboard.css").read_text()
+    css = page_css()
     for name, token in ((".cases-stale-warn", "--theme-cases-warn"),
                         (".cases-stale-urgent", "--theme-cases-urgent")):
         decls = [d for s, d in rules(css) if s == name]
@@ -186,7 +187,7 @@ def test_the_row_of_a_case_is_one_line_when_the_card_is_wide():
     Each part has a column of its own, so every case's days stand at the same
     edge and the eye reads down the column. The status takes the room that is
     left, with a floor of its own, so a longer status pushes nothing."""
-    css = (STATIC / "dashboard.css").read_text()
+    css = page_css()
     body = [b for h, b in blocks(css, "@container cases") if "(min-width:" in h][0]
     row = [d for s, d in rules(body) if s == ".cases-row"][0].replace(" ", "")
     assert "grid-template-columns:var(--theme-size-dot)" in row
@@ -209,7 +210,7 @@ def test_the_row_of_a_case_is_three_lines_when_the_card_is_narrow():
     first line with the dot, the status and where it is has the second, and the
     footer, the days and the action, has the third. The action stands at the end
     of its line, and drops to a line of its own when the days leave no room."""
-    css = (STATIC / "dashboard.css").read_text()
+    css = page_css()
     base = [d for s, d in rules(css) if s == ".cases-row"][0].replace(" ", "")
     assert "grid-template-columns:var(--theme-size-dot)minmax(0,1fr)" in base
     stacked = [d for s, d in rules(css) if s == ".cases-name, .cases-why, .cases-foot"]
@@ -222,7 +223,7 @@ def test_the_row_of_a_case_is_three_lines_when_the_card_is_narrow():
 
 def test_no_size_or_colour_of_the_section_is_written_outside_the_theme():
     """The section's rules name the theme's values, and write none of their own."""
-    css = (STATIC / "dashboard.css").read_text()
+    css = page_css()
     for selector, declarations in rules(css):
         if "cases" not in selector:
             continue
@@ -266,7 +267,7 @@ def blocks(css, at):
 def test_the_section_is_a_named_size_container():
     """The card asks itself how wide it is: the row reads the card, not the
     window, because the card is seven of the grid's twelve columns."""
-    css = (STATIC / "dashboard.css").read_text()
+    css = page_css()
     decls = [d for s, d in rules(css) if s == ".cases-section"]
     assert decls, ".cases-section has no rule"
     assert "container-type: inline-size" in decls[0]
@@ -276,7 +277,7 @@ def test_the_section_is_a_named_size_container():
 def test_the_row_is_one_line_only_when_the_card_is_wide():
     """One grid line, a column for each part, inside a container rule that reads
     the card; by default the row is the narrow, three-line layout."""
-    css = (STATIC / "dashboard.css").read_text()
+    css = page_css()
     wide = [body for head, body in blocks(css, "@container cases") if "(min-width:" in head]
     assert len(wide) == 1, "one container rule for the case row"
     row = [d for s, d in rules(wide[0]) if s == ".cases-row"][0]
@@ -291,7 +292,7 @@ def test_the_row_is_one_line_only_when_the_card_is_wide():
 def test_no_rule_for_the_row_reads_the_window():
     """A viewport rule breaks the row at the wrong moment: the card is narrower
     than the window by a different amount at every width."""
-    css = (STATIC / "dashboard.css").read_text()
+    css = page_css()
     for head, body in blocks(css, "@media"):
         if "width" not in head:
             continue  # reduced motion and the like do not lay anything out
@@ -302,13 +303,13 @@ def test_no_rule_for_the_row_reads_the_window():
 
 
 def test_the_footer_keeps_the_action_under_the_days_when_they_do_not_fit():
-    css = (STATIC / "dashboard.css").read_text()
+    css = page_css()
     foot = [d for s, d in rules(css) if s == ".cases-foot"]
     assert foot and "display: flex" in foot[0] and "flex-wrap: wrap" in foot[0]
 
 
 def test_the_name_and_the_status_wrap_and_nothing_is_cut():
-    css = (STATIC / "dashboard.css").read_text()
+    css = page_css()
     for name in (".cases-name", ".cases-why"):
         decls = [d for s, d in rules(css) if s == name][0]
         assert "overflow-wrap: anywhere" in decls, name
@@ -332,7 +333,7 @@ def test_the_list_is_paged_six_at_a_time_by_one_constant():
 def test_the_read_more_button_is_gone_from_the_cases_card():
     """The list is paged, not opened: no button, no hidden rest."""
     js = CASES_JS.read_text()
-    css = (STATIC / "dashboard.css").read_text()
+    css = page_css()
     for gone in ("cases-more", "Read more", "moreButton", "vk-list-rest", "vk-list-rows"):
         assert gone not in js, "%s is still in cases.js" % gone
     assert "cases-more" not in css, "a .cases-more rule is still styled"
@@ -346,7 +347,7 @@ def test_nothing_else_uses_the_cases_read_more_class():
 
 
 def test_the_pager_is_styled_with_the_theme_only():
-    css = (STATIC / "dashboard.css").read_text()
+    css = page_css()
     for name in PAGER_CLASSES:
         decls = [d for s, d in rules(css) if s.split(":")[0] == name]
         assert decls, "%s has no rule" % name
@@ -358,7 +359,7 @@ def test_the_pager_is_styled_with_the_theme_only():
 
 
 def test_the_buttons_have_the_look_of_the_other_text_buttons_and_a_finger_s_height():
-    css = (STATIC / "dashboard.css").read_text()
+    css = page_css()
     button = [d for s, d in rules(css) if s == ".cases-page-btn"][0]
     for part in ("color: var(--theme-accent-deep)", "border: var(--theme-hairline) solid var(--theme-border-strong)",
                  "border-radius: var(--theme-radius)", "var(--theme-size-control)",
@@ -371,7 +372,7 @@ def test_the_buttons_have_the_look_of_the_other_text_buttons_and_a_finger_s_heig
 
 
 def test_the_range_takes_its_own_line_when_the_card_is_too_narrow_for_one():
-    css = (STATIC / "dashboard.css").read_text()
+    css = page_css()
     narrow = [body for head, body in blocks(css, "@container cases") if "(max-width:" in head]
     assert narrow, "the pager has no rule for a narrow card"
     decls = [d for s, d in rules(narrow[0]) if s == ".cases-range"][0]
@@ -379,7 +380,7 @@ def test_the_range_takes_its_own_line_when_the_card_is_too_narrow_for_one():
 
 
 def test_the_pager_is_a_row_with_the_buttons_at_the_two_ends():
-    css = (STATIC / "dashboard.css").read_text()
+    css = page_css()
     row = [d for s, d in rules(css) if s == ".cases-pager"][0]
     assert "display: flex" in row and "justify-content: space-between" in row
     assert "flex-wrap: wrap" in row, "the pager cannot give way on a narrow card"
@@ -390,7 +391,7 @@ def test_the_card_keeps_the_list_and_the_pager_together_at_the_top():
     """The pager is under the last row. When the row is taller than the card needs
     (the card beside it is), the extra room goes under the pager, not between
     the list and the pager."""
-    css = (STATIC / "dashboard.css").read_text()
+    css = page_css()
     card = [d for s, d in rules(css) if s == "volkit-cases"][0]
     assert "align-content: start" in card, "the list and the pager can spread apart"
 
@@ -407,7 +408,7 @@ def test_a_dead_cases_app_is_asked_once_not_on_every_page(settings):
 def test_the_card_has_no_empty_row_above_its_list():
     """The name is on the band, so the row of the grid's controls stands in the card's
     top edge, with a place to drag by, and not in a row of its own."""
-    css = (STATIC / "dashboard.css").read_text()
+    css = page_css()
     grip = re.search(r"@media \(hover: hover\) and \(pointer: fine\) \{\s*\.cases-grip \{([^}]*)\}", css)
     assert grip and "position: absolute" in grip.group(1) and "inset: 0 0 auto" in grip.group(1)
     assert "position: relative" in re.search(r"\n\.cases-section \{([^}]*)\}", css).group(1)

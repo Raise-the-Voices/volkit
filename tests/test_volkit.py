@@ -7,12 +7,12 @@ they should. The page's own stylesheet is for the page.
 
 import re
 from pathlib import Path
+from sources import page_css
 
 ROOT = Path(__file__).resolve().parents[1]
 EMBED = ROOT / "dashboard" / "static" / "embed"
 VOLKIT_JS = EMBED / "volkit.js"
 VOLKIT_CSS = EMBED / "volkit.css"
-PAGE_CSS = ROOT / "dashboard" / "static" / "dashboard.css"
 
 QUOTED = re.compile(r"'([a-z][a-z0-9-]*(?: [a-z][a-z0-9-]*)*)'")
 
@@ -54,9 +54,9 @@ def test_every_rule_in_the_stylesheet_is_a_card_of_ours():
 
 def test_the_page_stylesheet_does_not_style_the_cards():
     """One rule, one place: the cards' rules are in the cards' stylesheet."""
-    css = PAGE_CSS.read_text()
+    css = page_css()
     for name in classes_the_component_uses():
-        assert not re.search(r"\.%s(?![\w-])" % name, css), f"{name} is styled in dashboard.css too"
+        assert not re.search(r"\.%s(?![\w-])" % name, css), f"{name} is styled in the page's css too"
 
 
 def test_the_component_brings_its_stylesheet():

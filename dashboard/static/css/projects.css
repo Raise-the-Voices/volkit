@@ -1,0 +1,22 @@
+/* The "Active projects" card: a short list, each a link and a note. */
+.projects-head { display: flex; align-items: baseline; gap: var(--theme-space-10); flex-wrap: wrap; }
+.projects-sub { font: var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
+.source-note { margin: 0; font: var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
+.act-problem { margin: 0; font: var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
+.app-down { display: none; }
+[hidden] + .app-down, :not(:defined) + .app-down { display: block; }
+/* The script may still be on its way: the line holds its room, so the card does not
+   grow when the component lands, and says it cannot be loaded only after a while. */
+:not(:defined) + .app-down { visibility: hidden; animation: dash-unmask 0s linear var(--theme-wait-app) forwards; }
+/* Signed out of the cases app: the line to sign in stands for the component. */
+.cases-signed-out rtv-my-cases { display: none; }
+.team-note { margin: var(--theme-space-8) 0 0; font: var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
+.source-down { color: var(--theme-cases-warn); }
+.projects-empty { margin: var(--theme-space-12) 0 0; color: var(--theme-muted); }
+.projects-list { list-style: none; margin: var(--theme-space-12) 0 0; padding: 0; display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--theme-space-12) var(--theme-space-24); }
+.projects-item { display: grid; gap: var(--theme-space-2); align-content: start; }
+.projects-link { font: var(--theme-weight-bold) var(--theme-size-body)/var(--theme-leading) var(--theme-font-body); color: var(--theme-accent-deep); text-decoration: none; justify-self: start; }
+.projects-link:hover { text-decoration: underline; }
+.projects-link:focus-visible { outline: var(--theme-focus-ring) solid var(--theme-accent); outline-offset: var(--theme-focus-ring); }
+.projects-note { font: var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
+

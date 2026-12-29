@@ -8,10 +8,10 @@ that cannot be used is left out and the reason is logged.
 import json
 
 import pytest
-from django.conf import settings
 
 from dashboard import cards
 from dashboard.models import App
+from sources import page_css
 
 ORIGIN = "https://cases.example"
 
@@ -113,5 +113,5 @@ def test_the_home_dashboard_leaves_the_card_out_without_the_cases_app(client, st
 def test_another_apps_card_carries_the_line_for_when_it_hides(client, started, tmp_path, monkeypatch, cases_app):
     body = _page(client, started, tmp_path, monkeypatch, _card("embed/my-cases.js")).content.decode()
     assert "</rtv-my-cases>" in body and 'class="source-note source-down app-down"' in body
-    css = (settings.BASE_DIR / "dashboard" / "static" / "dashboard.css").read_text()
+    css = page_css()
     assert "[hidden] + .app-down, :not(:defined) + .app-down { display: block; }" in css

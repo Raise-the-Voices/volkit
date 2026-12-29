@@ -256,7 +256,7 @@ the editor gave, not always the task board.
 "Claim this task", "I finished it", "Let it go" and "undo done", words the list in "Do this next"
 writes too, and a test holds the page's words to `next.js`.
 
-The description keeps its lines, as it does in the list (one rule in `dashboard.css` for both):
+The description keeps its lines, as it does in the list (one rule in `css/next.css` for both):
 a line break and a blank line are shown as written. It is text and stays text: no markup is
 made of it. The one thing made of it is a link out of an `http` or `https` address written in
 it (the owner's call), in a tab of its own, with the address as its words: the `linked` filter
@@ -507,7 +507,7 @@ says so in one quiet line.
 **`<rtv-my-cases>` ("Cases you follow") shows an invitation instead:** with an empty list a calm
 line and `a.my-cases-find`; it still hides on error, `!ok` and no `data-up`.
 Its class names (`.my-cases-*`, listed in `docs/cases-card-contract.md`) are the contract with the
-cases app, and its styles live in `dashboard.css`, not `volkit.css`.
+cases app, and its styles live in `css/my-cases.css`, not `volkit.css`.
 
 The staleness steps (a case that has gone 30 days without a report is stale, 90 is
 urgent) are the cases app's own, so the card and the app that holds the case say
@@ -767,7 +767,7 @@ says it cannot be loaded holds its room, unseen, until `--theme-wait-app` (3 s) 
 comes late takes that room. `grid/entrance.js` then brings the cards in, top
 to bottom and left to right, `--theme-stagger` apart; a card below the fold comes in when it is scrolled to.
 
-The hold is CSS only (`dashboard.css`, "The page coming in"), and only for a page with scripting: the
+The hold is CSS only (`css/entrance.css`, "The page coming in"), and only for a page with scripting: the
 sidebar, the grid, the tools, the tour button and the footer are `visibility: hidden` while the grid is
 pending, and `.dash-boot` (one card beside three, bars and no words, `aria-hidden`) stands over the
 columns. Both let go by the clock after `--theme-boot-limit` (6 s), whatever the script does, so a card that
@@ -778,7 +778,7 @@ hold and only the rise is left out. The tokens are `--theme-duration-enter`, `--
 ## The page's columns
 
 The dashboard page has two areas: the sidebar on the left, and the grid of cards beside
-it. The sidebar is the page's own column (`dashboard.css`: `.dash-cols` and `.dash-side`),
+it. The sidebar is the page's own column (`css/layout.css`: `.dash-cols` and `.dash-side`),
 not the grid's: a card the dashboard file marks `sidebar` goes there, it sticks to the top
 of the column and stays in view while the page scrolls, and it is not a card of the grid —
 the person cannot drag it about, and a card with nothing to show says so. Below the
@@ -793,10 +793,10 @@ The headings go down one level at a time: the page's name is the `h1`, a band's 
 a card's title an `h3` inside a band and an `h2` on its own (`card.level`, set in `cards.py`; a
 card's file writes `<h{{ card.level }}>`). What is grouped inside a card is one level further down.
 There is one size for each role: a band's name is `--theme-size-section`, every card's title
-`--theme-size-card-title` (one rule, at `.card-title` in `dashboard.css`), and the name of a thing
+`--theme-size-card-title` (one rule, at `.card-title` in `css/card.css`), and the name of a thing
 in a card `--theme-size-body`, or `--theme-size-task-title` for a task.
 
-Above the two areas is the page's heading row (`dashboard.css`: `.dash-head`): the
+Above the two areas is the page's heading row (`css/layout.css`: `.dash-head`): the
 dashboard's name on the left and the grid's own controls on the right, in one row, and on
 a narrow screen the controls wrap to a row of their own, still at the right. On a phone the
 tour's button stands beside the name, above them. The page
@@ -805,7 +805,7 @@ there when it finds one; without a place they stay at the top of the grid.
 
 The cards line up with the page: the first card starts at the top of the sidebar and the last
 column ends where the heading row ends. GridStack leaves half a gap around each card, so
-`dashboard.css` lets the grid out by that half, read from the grid's own `--gs-item-margin-*`;
+`css/layout.css` lets the grid out by that half, read from the grid's own `--gs-item-margin-*`;
 one column and one card at a time take no such room. Beside the rail the grid keeps the length
 of a band's tick (`--theme-space-10`) at its left. The tick reaches from the rail to a band's
 name, so it is placed only above 1100px (the theme gives the rail and its marks a clear colour today), where the rail is, and only for a name in the band's own

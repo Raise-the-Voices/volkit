@@ -14,6 +14,7 @@ from django.contrib.auth import get_user_model
 from django.test import override_settings
 
 from dashboard.models import OnboardingState, PostShare, ShareablePost, Task, TaskClaim
+from sources import page_css
 
 STATIC = "dashboard/static"
 HOME = Path(__file__).resolve().parents[1] / "dashboards" / "home.json"
@@ -148,7 +149,7 @@ def test_the_whole_feed_is_a_page_of_its_own(client, person):
 def test_the_two_columns_are_side_by_side(client, person):
     """On the feed page the news and the person's own activity are read
     across, not down: the times sit next to their own lines."""
-    css = (Path(__file__).resolve().parents[1] / STATIC / "dashboard.css").read_text()
+    css = page_css()
     rules = _rules(css)
     assert rules.get(".activity-all .activity-inner", {}).get("grid-template-columns"), \
         "the feed page does not put the two columns side by side"
@@ -209,7 +210,7 @@ def test_the_classes_the_script_uses_are_styled():
     """A class the script puts on the page has a rule in the stylesheet."""
     from pathlib import Path
     js = (Path(__file__).resolve().parents[1] / STATIC / "activity.js").read_text()
-    css = (Path(__file__).resolve().parents[1] / STATIC / "dashboard.css").read_text()
+    css = page_css()
     for name in ("act-row", "act-row-news", "act-mark", "act-text", "act-title",
                  "act-detail", "act-when", "act-badge", "act-group",
                  "act-group-heading", "act-list"):
@@ -221,7 +222,7 @@ def test_the_classes_the_templates_use_are_styled():
     """A class the template puts on the page has a rule in the stylesheet."""
     from pathlib import Path
     root = Path(__file__).resolve().parents[1]
-    css = (root / STATIC / "dashboard.css").read_text()
+    css = page_css()
     for name in ("activity-section", "activity-head", "activity-head-text",
                  "activity-heading", "activity-sub", "activity-inner",
                  "activity-card", "activity-card-title", "activity-card-sub",

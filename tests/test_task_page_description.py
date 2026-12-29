@@ -5,13 +5,14 @@ import re
 import pytest
 
 from dashboard.models import Task
+from sources import page_css
 
 WORDS = "Read the brief.\n\nThen:\n- note the sources\n- write two lines\n\nSee https://example.org/brief <b>now</b>"
 
 
 def rule(selector):
-    """The declarations of the rules that name the selector, in dashboard.css."""
-    css = open("dashboard/static/dashboard.css").read()
+    """The declarations of the rules that name the selector, in the page's css."""
+    css = page_css()
     return " ".join(body for names, body in re.findall(r"^([^{}\n/]+)\{([^}]*)\}", css, re.M)
                     if selector in [n.strip() for n in names.split(",")])
 
@@ -64,5 +65,5 @@ def test_the_page_and_the_list_keep_the_lines_by_one_rule():
     assert "white-space: pre-line" in rule(".task-desc")
     assert "white-space: pre-line" in rule(".next-task-why")
     # Written once, for both.
-    assert open("dashboard/static/dashboard.css").read().count(
+    assert page_css().count(
         ".next-task-why, .task-desc { white-space: pre-line; }") == 1

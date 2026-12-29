@@ -1,0 +1,42 @@
+/* The task's own page: what the volunteer is to do, and what they can do with
+   it. One column to read in, like the post's own page.
+   Colours and the type come from embed/theme.css. */
+.card.task-page { display: grid; gap: var(--theme-space-16); max-width: var(--theme-width-post); margin: var(--theme-space-24) auto 0; }
+.card.task-page > * + * { margin-top: 0; }
+.task-title { margin: 0; font: var(--theme-weight-bold) var(--theme-size-section)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-tight); }
+.task-desc { margin: 0; font: var(--theme-size-body)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink-2); }
+/* The facts of the task: a label and its value, one line each. The label is
+   quiet, the value is read. */
+.task-facts { display: grid; gap: var(--theme-space-8); margin: 0; }
+.task-fact { display: grid; grid-template-columns: var(--theme-width-fact) minmax(0, 1fr); gap: var(--theme-space-10); align-items: baseline; }
+.task-fact > * { min-width: 0; }
+/* A fact with nothing to say yet (not taken, not finished) keeps its row, out of sight. */
+.task-fact[hidden] { display: none; }
+.task-fact-label { font: var(--theme-weight-bold) var(--theme-size-label)/var(--theme-leading-tight) var(--theme-font-body); color: var(--theme-muted); letter-spacing: var(--theme-track-eyebrow); }
+.task-fact-value { margin: 0; font: var(--theme-size-row)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink); display: flex; gap: var(--theme-space-8); flex-wrap: wrap; }
+/* What the page says about the task's state: one line, before the actions. */
+.task-status { margin: 0; font: var(--theme-weight-medium) var(--theme-size-row)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink); }
+/* The row of what the volunteer can do with the task. */
+.task-actions { display: flex; align-items: baseline; gap: var(--theme-space-16); flex-wrap: wrap; }
+.task-release { color: var(--theme-accent-deep); }
+/* The quiet line under the row: what happened. */
+.task-status-line { min-height: 1em; margin: 0; font: var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
+/* A deadline is read before the chips are: the day in the ink, and the clock a case's row draws. */
+.next-due, .task-due { font: var(--theme-weight-bold) var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink); }
+.next-due { align-items: center; }
+.next-due-clock { flex: none; position: relative; width: var(--theme-shape-clock); height: var(--theme-shape-clock); border: var(--theme-hairline) solid currentColor; border-radius: 50%; margin-inline-end: calc(var(--theme-space-4) * -1); }
+.next-due-clock::before { content: ""; position: absolute; left: 50%; bottom: 50%; width: var(--theme-hairline); height: var(--theme-space-4); background: currentColor; }
+.next-due-clock::after { content: ""; position: absolute; left: 50%; top: 50%; width: var(--theme-space-4); height: var(--theme-hairline); background: currentColor; }
+.next-due { margin: 0; display: flex; gap: var(--theme-space-8); flex-wrap: wrap; }
+.task-due { display: inline-flex; gap: var(--theme-space-8); }
+.next-overdue, .task-overdue { font-weight: var(--theme-weight-bold); color: var(--theme-bad); }
+.task-places { font: var(--theme-weight-medium) var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
+/* The last day of a claim that is not finished: the words say it, the colour only helps. */
+.next-last-day, .task-last-day { font-weight: var(--theme-weight-bold); color: var(--theme-warn); }
+.task-status-line-error { color: var(--theme-bad); }
+/* On a narrow screen the label sits above its value: two columns of a fact do
+   not fit side by side in a phone's width. */
+@media (max-width: 480px) {
+  .task-fact { grid-template-columns: minmax(0, 1fr); gap: var(--theme-space-2); }
+}
+

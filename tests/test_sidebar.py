@@ -9,10 +9,11 @@ leaves the grid, and the page gives it a column of its own.
 
 import re
 from pathlib import Path
+from sources import page_css
 
 ROOT = Path(__file__).resolve().parents[1]
 STATIC = ROOT / "dashboard" / "static"
-CSS = (STATIC / "dashboard.css").read_text()
+CSS = page_css()
 
 
 def rule(selector):

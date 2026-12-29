@@ -12,6 +12,7 @@ from django.utils import timezone
 
 from conftest import called, EMBED
 from dashboard.models import Certificate, Task, TaskClaim
+from sources import page_css
 
 LIST = "/api/tasks/"
 ROOT = Path(__file__).resolve().parents[1]
@@ -1090,7 +1091,7 @@ def test_each_dialog_form_has_a_place_for_what_is_wrong_with_the_save(client, ed
 def test_a_hidden_row_of_the_form_stays_hidden():
     """The form's rows are laid out as flex rows, and `hidden` loses to a
     display rule: the stylesheet puts `hidden` back."""
-    css = (STATIC / "dashboard.css").read_text()
+    css = page_css()
     for dialog in (".next-dialog", ".amplify-dialog"):
         assert re.search(r"%s[^{]*\[hidden\][^{]*\{[^}]*display:\s*none" % re.escape(dialog),
                          css, re.S), dialog
@@ -1098,7 +1099,7 @@ def test_a_hidden_row_of_the_form_stays_hidden():
 
 def test_the_add_button_can_be_read_when_it_is_hovered():
     """It used to go dark under the pointer, with dark text on it."""
-    css = (STATIC / "dashboard.css").read_text()
+    css = page_css()
     for state in ("rest", "hover"):
         on = _on_the_button(css, state)
         text = _rgb(re.search(r"--theme-[\w-]+", on["color"]).group(0))
@@ -1109,7 +1110,7 @@ def test_the_add_button_can_be_read_when_it_is_hovered():
 
 
 def test_the_modal_s_title_is_bigger_than_a_field_s_label():
-    css = (STATIC / "dashboard.css").read_text()
+    css = page_css()
     title = _declarations(css, ".next-dialog-title")
     label = _declarations(css, ".field-label")
     assert _size(title["font"]) > _size(label["font"])
@@ -1120,7 +1121,7 @@ def test_the_modal_s_title_is_bigger_than_a_field_s_label():
 def test_nothing_in_the_list_touches():
     """There is room between the pills, between the button and the link, and
     between the editor's two controls. The room is a step of the theme."""
-    css = (STATIC / "dashboard.css").read_text()
+    css = page_css()
     for selector in (".next-head", ".next-meta", ".next-actions", ".next-item-edit"):
         gaps = [decls.get("gap") for name, decls in _rules(css) if name == selector]
         assert gaps, "%s has no rule" % selector
@@ -1227,7 +1228,7 @@ def test_a_task_that_was_just_saved_is_on_show():
 def test_the_classes_the_list_uses_are_styled():
     """A class the script puts on the page has a rule in the stylesheet."""
     js = (STATIC / "next.js").read_text()
-    css = (STATIC / "dashboard.css").read_text()
+    css = page_css()
     for name in ("next-list", "next-item", "next-item-new", "next-task-title",
                  "next-task-why", "next-meta", "next-chip", "next-actions",
                  "next-item-edit", "next-alt", "next-more", "next-empty",
@@ -1240,7 +1241,7 @@ def test_a_group_s_heading_carries_no_mark():
     """A group's heading says what the group is. The mock's heading is words
     and nothing else, so no mark is drawn beside it: a drawn mark says nothing
     the heading does not already say."""
-    css = (STATIC / "dashboard.css").read_text()
+    css = page_css()
     assert ".next-group-label::before" not in css, "the heading carries a mark"
     # The heading is drawn, not put in the page: the script adds no element of
     # its own, so the heading's words are the heading's words and nothing else.
@@ -1252,7 +1253,7 @@ def test_a_group_s_heading_carries_no_mark():
 def test_the_rows_of_a_task_keep_their_own_shape():
     """The rows below a heading are all the same, so the eye has one rail to
     scan. A mark on the heading does not change that."""
-    css = (STATIC / "dashboard.css").read_text()
+    css = page_css()
     # No row of a task carries a mark of its own.
     for line in css.splitlines():
         if "::before" in line:
@@ -1287,7 +1288,7 @@ def test_the_order_the_editor_gives_comes_first(client, person):
 def test_the_add_button_keeps_its_hover_wherever_it_stands(name):
     """The hover must not depend on the row the button is in: in a row of
     another class, .btn:hover paints the fill the colour of the text."""
-    css = (STATIC / "dashboard.css").read_text()
+    css = page_css()
     selectors = {selector for selector, _ in _rules(css)}
 
     assert {f".btn.{name}:hover", f".btn.{name}:active"} <= selectors

@@ -20,6 +20,7 @@ from dashboard.onboarding import onboarding_list
 pytestmark = pytest.mark.usefixtures("counted_by_tasks")
 
 from conftest import EMBED
+from sources import page_css
 
 ROOT = Path(__file__).resolve().parents[1]
 STATIC = ROOT / "dashboard" / "static"
@@ -283,7 +284,7 @@ def rules(css):
 def test_the_classes_the_component_uses_are_styled():
     """A class the script puts on the page has a rule in the stylesheet."""
     js = CERTS_JS.read_text()
-    css = (STATIC / "dashboard.css").read_text()
+    css = page_css()
     for name in ("cert-list", "cert-item", "cert-seal", "cert-seal-pending",
                  "cert-body", "cert-name", "cert-note", "cert-when",
                  "cert-meter", "cert-meter-fill", "cert-progress"):
@@ -295,7 +296,7 @@ def test_the_classes_the_section_s_own_file_uses_are_styled():
     """The heading and the line under it: the section's own file puts them
     there."""
     template = CERTS_TEMPLATE.read_text()
-    css = (STATIC / "dashboard.css").read_text()
+    css = page_css()
     for name in ("cert-section", "cert-head", "cert-heading", "cert-sub"):
         assert name in template, "%s is not used by the section" % name
         assert re.search(r"\.%s\b" % re.escape(name), css), "%s has no rule" % name
@@ -303,7 +304,7 @@ def test_the_classes_the_section_s_own_file_uses_are_styled():
 
 def test_no_size_or_colour_of_the_section_is_written_outside_the_theme():
     """The section's rules name the theme's values, and write none of their own."""
-    css = (STATIC / "dashboard.css").read_text()
+    css = page_css()
     for selector, declarations in rules(css):
         if "cert" not in selector:
             continue
