@@ -11,10 +11,11 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { makePage, importing, withImport } from './kit_shim.mjs';
+import { makePage, importing, partsOf, withImport } from './kit_shim.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const SOURCE = readFileSync(join(ROOT, 'dashboard/static/next.js'), 'utf8');
+const DOOR = readFileSync(join(ROOT, 'dashboard/static/next.js'), 'utf8');
+const SOURCE = partsOf('next');
 
 // --- the kit the component calls ------------------------------------------
 //
@@ -517,6 +518,17 @@ test('the title of a task is written as text, never as markup', async () => {
   assert.equal(title.children.length, 0, 'the title was built as markup');
 });
 
+test('the file the page loads fetches the element and tells it where it was served from', async () => {
+  const src = 'http://testserver/static/next.3f2a.js';
+  const asked = [];
+  const mounted = [];
+  const load = (url) => { asked.push(url); return Promise.resolve({ mount: (here) => mounted.push(here) }); };
+  new Function('document', 'URL', 'load', DOOR.replace('import(', 'load('))({ currentScript: { src } }, URL, load);
+  await Promise.resolve();
+  assert.deepEqual(asked, ['http://testserver/static/next/element.mjs']);
+  assert.deepEqual(mounted, [src]);
+});
+
 test('the file names no host of its own', () => {
   assert.ok(!SOURCE.includes('http://'), 'the file names a host');
   assert.ok(!SOURCE.includes('https://'), 'the file names a host');
@@ -904,18 +916,18 @@ test('the button in the section opens the form', async () => {
   assert.ok(add, 'there is no button in the section');
   add.click();
   await settle();
-  assert.equal(host.dialog.open, true, 'the form did not open');
+  assert.equal(host.editor.dialog.open, true, 'the form did not open');
 });
 
 test('the button in the section opens the form when there is no band', async () => {
-  const { host } = await mount({
+  const { host, section } = await mount({
     answer: anAnswer([aTask()], { can_edit: true }),
   });
-  const add = host.section.querySelector('[data-next-add]');
+  const add = section.querySelector('[data-next-add]');
   assert.ok(add, 'there is no button in the section');
   add.click();
   await settle();
-  assert.equal(host.dialog.open, true, 'the form did not open');
+  assert.equal(host.editor.dialog.open, true, 'the form did not open');
 });
 
 
@@ -1003,10 +1015,10 @@ test('"Read more" still counts a full task among the waiting ones', async () => 
 
 test('the editor`s form carries the number of places', async () => {
   const { host } = await mount({ answer: anAnswer([aTask({ capacity: 4 })], { can_edit: true }) });
-  const input = host.form.querySelector('[name="capacity"]');
-  host.openForm(null);
+  const input = host.editor.form.querySelector('[name="capacity"]');
+  host.editor.openForm(null);
   assert.equal(input.value, 1, 'a new task starts with one place');
-  host.openForm(host.tasks[0]);
+  host.editor.openForm(host.tasks[0]);
   assert.equal(input.value, 4);
 });
 
@@ -1073,18 +1085,18 @@ test('the editor`s form carries the deadline: empty for a new task, the date for
   const { host } = await mount({
     answer: anAnswer([aTask({ due_on: '2027-01-14' })], { can_edit: true }),
   });
-  const input = host.form.querySelector('[name="due_on"]');
-  host.openForm(null);
+  const input = host.editor.form.querySelector('[name="due_on"]');
+  host.editor.openForm(null);
   assert.equal(input.value, '');
   assert.match(input.min, /^\d{4}-\d{2}-\d{2}$/, 'the picker starts at today');
-  host.openForm(host.tasks[0]);
+  host.editor.openForm(host.tasks[0]);
   assert.equal(input.value, '2027-01-14');
 });
 
 test('a dateless task opens the form with an empty deadline', async () => {
   const { host } = await mount({ answer: anAnswer([aTask()], { can_edit: true }) });
-  host.openForm(host.tasks[0]);
-  assert.equal(host.form.querySelector('[name="due_on"]').value, '');
+  host.editor.openForm(host.tasks[0]);
+  assert.equal(host.editor.form.querySelector('[name="due_on"]').value, '');
 });
 
 
@@ -1115,10 +1127,10 @@ test('a board row says nothing of points', async () => {
 
 test('the editor`s form carries the points: one for a new task, the task`s own for an old one', async () => {
   const { host } = await mount({ answer: anAnswer([aTask({ points: 6 })], { can_edit: true }) });
-  const input = host.form.querySelector('[name="points"]');
-  host.openForm(null);
+  const input = host.editor.form.querySelector('[name="points"]');
+  host.editor.openForm(null);
   assert.equal(input.value, 1);
-  host.openForm(host.tasks[0]);
+  host.editor.openForm(host.tasks[0]);
   assert.equal(input.value, 6);
 });
 
@@ -1140,10 +1152,10 @@ test('a task that is not marked, or says nothing of it, has no such chip', async
 
 test('the editor`s form carries the tick: off for a new task, the task`s own for an old one', async () => {
   const { host } = await mount({ answer: anAnswer([aTask({ good_first: true })], { can_edit: true }) });
-  const box = host.form.querySelector('[name="good_first"]');
-  host.openForm(null);
+  const box = host.editor.form.querySelector('[name="good_first"]');
+  host.editor.openForm(null);
   assert.equal(box.checked, false);
-  host.openForm(host.tasks[0]);
+  host.editor.openForm(host.tasks[0]);
   assert.equal(box.checked, true);
 });
 
@@ -1426,12 +1438,12 @@ test('a second press while a claim, a save or a delete is on its way writes noth
   });
   const claims = host.querySelectorAll('.next-claim');
   for (const claim of claims) { claim.click(); claim.click(); }
-  host.editing = aTask();
-  host.remove();
-  host.remove();
-  host.schemaPromise = Promise.resolve({ taskSchema: { safeParse: (data) => ({ success: true, data }) } });
-  host.save();
-  host.save();
+  host.editor.editing = aTask();
+  host.editor.remove();
+  host.editor.remove();
+  host.editor.schemaPromise = Promise.resolve({ taskSchema: { safeParse: (data) => ({ success: true, data }) } });
+  host.editor.save();
+  host.editor.save();
   await settle();
   assert.equal(claims.length, 2);
   assert.deepEqual(kit.written.map((w) => w.method + ' ' + w.path).sort(), [
@@ -1440,17 +1452,25 @@ test('a second press while a claim, a save or a delete is on its way writes noth
 });
 
 test('a second press while done, undo, release, finish or let go is on its way writes nothing more', async () => {
-  const { host, kit } = await mount({
-    answer: { tasks: [], board_tasks: [] },
-    respond: () => new Promise(() => {}),
-  });
+  const mine = () => aTask({ claimed: true });
+  const done = () => aTask({ claimed: true, completed: true });
   const held = () => aBoardTask({ claim: { id: 3, mine: true, done: false } });
-  for (const [method, task] of [['complete', aTask()], ['undo', aTask()], ['release', aTask()],
-    ['finishBoard', held()], ['releaseBoard', held()]]) {
-    host[method](task);
-    host[method](task);
+  for (const [words, tasks, boardTasks, wrote] of [
+    ['I finished it', [mine()], [], 'POST /api/tasks/7/complete/'],
+    ['undo done', [done()], [], 'DELETE /api/tasks/7/complete/'],
+    ['Let it go', [mine()], [], 'DELETE /api/tasks/7/claim/'],
+    ['I finished it', [], [held()], 'POST /api/board-claims/3/done/'],
+    ['Let it go', [], [held()], 'DELETE /api/board-claims/3/'],
+  ]) {
+    const { host, kit } = await mount({
+      answer: { tasks, board_tasks: boardTasks },
+      respond: () => new Promise(() => {}),
+    });
+    const button = buttonNamed(host, words);
+    button.click();
+    button.click();
+    assert.deepEqual(kit.written.map((w) => w.method + ' ' + w.path), [wrote]);
   }
-  assert.equal(kit.written.length, 5);
 });
 
 test('only an editor is told to add a task to an empty list', async () => {
@@ -1871,10 +1891,10 @@ test('a save whose rules could not be fetched says so, and the next press saves'
   slot.hidden = true;
   form.appendChild(input);
   form.appendChild(slot);
-  host.form = form;
+  host.editor.form = form;
   const asked = importing(page.context, { taskSchema: { safeParse: (data) => ({ success: true, data }) } });
 
-  host.save();
+  host.editor.save();
   await settle();
   const said = 'The task was not saved. What you wrote is still here. Try again.';
   assert.equal(slot.textContent, said, 'the form, which covers the card, says nothing');
@@ -1883,7 +1903,7 @@ test('a save whose rules could not be fetched says so, and the next press saves'
   assert.equal(input.value, 'What I typed');
   assert.deepEqual(written, []);
 
-  host.save();
+  host.editor.save();
   await settle();
   assert.deepEqual(written, ['POST /api/tasks/']);
   assert.equal(slot.hidden, true, 'the old message stays on the form');
@@ -1898,9 +1918,9 @@ test('a save the server did not take says so in the form as well', async () => {
   const slot = page.document.createElement('p');
   slot.setAttribute('data-error', 'form');
   form.appendChild(slot);
-  host.form = form;
+  host.editor.form = form;
   importing(page.context, { taskSchema: { safeParse: (data) => ({ success: true, data }) } }, 0);
-  host.save();
+  host.editor.save();
   await settle();
   assert.equal(slot.textContent, 'The task was not saved.');
 });
@@ -1912,9 +1932,9 @@ test('a delete the server did not take says so in the form as well', async () =>
   const slot = page.document.createElement('p');
   slot.setAttribute('data-error', 'form');
   form.appendChild(slot);
-  host.form = form;
-  host.editing = aTask();
-  host.remove();
+  host.editor.form = form;
+  host.editor.editing = aTask();
+  host.editor.remove();
   await settle();
   assert.equal(slot.textContent, 'The task was not taken off the board.');
 });

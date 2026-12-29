@@ -1,0 +1,29 @@
+/* What every page has: the column, the headings, the button, and this app's bar. The other
+   files in css/ hold one card or one page each, in the shape of the RTV volunteer dashboard
+   mock (demos.linkedtrust.us/i/rtv-volunteer-dash/). Their order is in _styles.html.
+   Every colour and every size comes from embed/theme.css.
+   The cards that are published carry their own rules: embed/volkit.css. */
+* { box-sizing: border-box; }
+/* The page is a column as tall as the window, and the content takes what is
+   left, so the footer stands at the bottom of a short page and follows the
+   content on a long one. 100dvh follows the window where the address bar comes
+   and goes; 100vh is for a browser that does not know it. */
+body { display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; margin: 0; background: var(--theme-bg); color: var(--theme-ink); font: var(--theme-size-body)/var(--theme-leading) var(--theme-font-body); -webkit-font-smoothing: antialiased; }
+a { color: var(--theme-accent); }
+h1 { font: var(--theme-weight-bold) var(--theme-size-page)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-tight); margin: var(--theme-space-8) 0 var(--theme-space-16); }
+.page { width: 100%; max-width: var(--theme-width-page); margin: 0 auto; padding: 0 var(--theme-width-gutter) var(--theme-space-48); }
+main.page { flex: 1 0 auto; }
+.btn { display: inline-block; font: var(--theme-weight-bold) var(--theme-size-row)/var(--theme-leading) var(--theme-font-body); color: var(--theme-on-accent); background: var(--theme-accent); border: var(--theme-hairline) solid var(--theme-accent); border-radius: var(--theme-radius); padding: var(--theme-space-8) var(--theme-space-16); text-decoration: none; cursor: pointer; }
+.btn:hover { background: var(--theme-accent-deep); border-color: var(--theme-accent-deep); }
+.note { color: var(--theme-bad); }
+/* This app's own bar: the nav reads the theme's names, so here they are given the
+   bar's colours. Another app that mounts <site-nav> keeps its own page's. */
+site-nav { --theme-bg: var(--theme-nav-bg); --theme-surface: var(--theme-nav-bg); --theme-tan-hairline: var(--theme-nav-raised); --theme-border: var(--theme-nav-raised); --theme-border-strong: var(--theme-nav-raised); --theme-ink: var(--theme-nav-ink); --theme-ink-2: var(--theme-nav-ink-2); --theme-muted: var(--theme-nav-muted); --theme-accent: var(--theme-nav-ink); --theme-on-accent: var(--theme-nav-bg); --theme-accent-deep: var(--theme-nav-ink); --theme-accent-soft: var(--theme-nav-raised); --theme-neutral-soft: var(--theme-nav-raised); --theme-pill-active: var(--theme-nav-raised); --theme-chip-ground: var(--theme-nav-raised); --theme-toggle-ink: var(--theme-nav-ink-2); --theme-toggle-ink-hover: var(--theme-nav-ink); --theme-toggle-bg-hover: var(--theme-nav-raised); }
+/* The whole row does not fit at these widths: the month gives way, as it does on a laptop. */
+@media (min-width: 1401px) and (max-width: 1620px) { site-nav .bn-account .bn-since { display: none; } }
+@media (max-width: 480px) {
+  site-nav .bn-inner .bn-bar, site-nav .bn-bar .bn-right, site-nav .bn-right .bn-account { gap: var(--theme-space-4); }
+  site-nav .bn-bar .bn-site { font-size: var(--theme-size-body); }
+  site-nav .bn-account .bn-points { padding-inline: var(--theme-space-8); }
+  site-nav .bn-bar .bn-burger { padding-inline: var(--theme-space-6); }
+}

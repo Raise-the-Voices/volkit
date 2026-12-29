@@ -9,6 +9,7 @@ from django.test import override_settings
 
 from dashboard.amplify import cut
 from dashboard.models import PostShare, ShareablePost
+from sources import page_css
 
 LIST = "/api/amplify/"
 GHOST = {"VOLKIT_GHOST_URL": "https://ghost.example", "VOLKIT_GHOST_CONTENT_KEY": "k"}
@@ -219,7 +220,7 @@ STATIC = __import__("pathlib").Path(__file__).resolve().parents[1] / "dashboard"
 def test_the_card_tags_where_a_post_comes_from():
     js = (STATIC / "amplify.js").read_text()
     assert "post.source === 'ghost' ? 'Ghost' : 'By hand'" in js
-    assert ".amp-source" in (STATIC / "dashboard.css").read_text()
+    assert ".amp-source" in page_css()
 
 
 def test_the_card_carries_the_share_link_the_server_gave():

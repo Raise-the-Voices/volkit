@@ -15,6 +15,7 @@ from conftest import EMBED
 from dashboard.models import (AUTHOR_MAX, FACT_MAX, FACTS_MAX, HANDLE_MAX,
                               INITIALS_MAX, SUMMARY_MAX, URL_MAX, PostShare,
                               ShareablePost)
+from sources import page_css
 
 LIST = "/api/amplify/"
 PAGE = "/amplify/"
@@ -353,7 +354,7 @@ def test_the_handle_is_a_row_of_its_own():
 def test_a_field_s_input_fits_the_field_it_is_in():
     """An input keeps its own minimum width unless it is told otherwise, and a
     long value then runs out of the dialog and brings a scrollbar along."""
-    css = (STATIC / "dashboard.css").read_text()
+    css = page_css()
     rules = re.findall(r"\.field-input\s*\{([^}]*)\}", css)
     assert rules, "there is no rule for a field's input"
     body = " ".join(rules)
@@ -479,7 +480,7 @@ def test_the_card_is_wired_once():
 def test_the_classes_the_script_uses_are_styled():
     """A class the script puts on the page has a rule in the stylesheet."""
     js = (STATIC / "amplify.js").read_text()
-    css = (STATIC / "dashboard.css").read_text()
+    css = page_css()
     for name in ("amp-list", "amp-post", "amp-post-new", "amp-post-head", "amp-badge",
                  "amp-name", "amp-handle", "amp-spacer", "amp-when", "amp-post-text",
                  "amp-facts", "amp-fact", "amp-share", "amp-share-btn", "amp-copied",

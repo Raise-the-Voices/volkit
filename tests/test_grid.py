@@ -12,6 +12,7 @@ import json
 import re
 import subprocess
 from pathlib import Path
+from sources import page_css
 
 ROOT = Path(__file__).resolve().parents[1]
 EMBED = ROOT / "dashboard" / "static" / "embed"
@@ -557,7 +558,7 @@ def test_the_cards_line_up_with_the_page_s_edges():
     """GridStack leaves half a gap around every card. The page lets the grid out by the
     same half, read from the grid itself, so the two cannot come apart. One column and
     one card at a time have no such room: let out there, the cards would leave the page."""
-    css = (EMBED.parent / "dashboard.css").read_text()
+    css = page_css()
     rule = re.search(r"\.dash-cols > dashboard-grid:not\(\.bg-narrow, \.bg-one\) > \.grid-stack \{([^}]*)\}", css)
     assert rule, "the grid is not let out"
     for side in ("top", "right", "bottom", "left"):
@@ -568,7 +569,7 @@ def test_the_cards_line_up_with_the_page_s_edges():
 
 
 def test_the_controls_are_above_the_let_out_grid():
-    css = (EMBED.parent / "dashboard.css").read_text()
+    css = page_css()
     assert ".dash-head { position: relative; z-index: 20;" in css
 
 

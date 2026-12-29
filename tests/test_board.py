@@ -1340,6 +1340,16 @@ def test_a_dead_board_with_no_tag_is_remembered_under_the_projects_alone(clock):
     assert cache.get(f"volkit:board:partial:{BOARD_URL}:6,8:") == []
 
 
+def release(hang, before):
+    """Let a stuck read end and wait for its thread: it logs and writes the
+    cache when it does, and that must not land in the next test."""
+    import threading
+    hang.set()
+    for thread in threading.enumerate():
+        if thread not in before:
+            thread.join(5)
+
+
 # --- a board whose name will not resolve -------------------------------------
 
 @override_settings(VOLKIT_TASK_BOARD_URL=BOARD_URL, VOLKIT_TASK_BOARD_PROJECT="6")
@@ -1349,6 +1359,7 @@ def test_a_lookup_that_hangs_does_not_hold_the_request_past_the_budget():
     the page answered 502. The read now gives up when its budget is spent."""
     import threading
     import time
+    before = set(threading.enumerate())
     hang = threading.Event()
 
     def stuck(req, timeout=None):
@@ -1359,7 +1370,7 @@ def test_a_lookup_that_hangs_does_not_hold_the_request_past_the_budget():
     with mock.patch.object(board, "READ_BUDGET", 0.3), \
             mock.patch.object(board.urllib.request, "urlopen", stuck):
         rows = board.board_tasks()
-    hang.set()
+    release(hang, before)
     assert rows == []
     assert time.monotonic() - started < 5
 
@@ -1368,6 +1379,7 @@ def test_a_lookup_that_hangs_does_not_hold_the_request_past_the_budget():
 def test_a_board_that_hung_is_not_asked_again_at_once():
     import threading
     import time
+    before = set(threading.enumerate())
     hang = threading.Event()
     asked = []
 
@@ -1382,7 +1394,7 @@ def test_a_board_that_hung_is_not_asked_again_at_once():
         first = len(asked)
         started = time.monotonic()
         rows = board.board_tasks()
-    hang.set()
+    release(hang, before)
     assert rows == []
     assert len(asked) == first
     assert time.monotonic() - started < 0.2

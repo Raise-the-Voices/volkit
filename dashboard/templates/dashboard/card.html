@@ -20,7 +20,7 @@ the name of the band of cards under it.
   {% if card.template %}{% include card.template %}{% else %}{% element_card card %}{% endif %}
   {% if card.app %}
   {% comment %}Another app's component may hide itself, or never load. The card stays: this line
-  shows then, and only then (dashboard.css). While the script may still be on its way the
+  shows then, and only then (css/projects.css). While the script may still be on its way the
   line holds its room and says nothing.{% endcomment %}
   <p class="source-note source-down app-down">This can’t be loaded right now. You may need to sign in to <a href="{{ card.app.app_url }}">{{ card.app.name }}</a>.</p>
   {% endif %}

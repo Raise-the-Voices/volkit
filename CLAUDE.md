@@ -44,7 +44,8 @@ another system owns is shown there and linked to by URL.
 | `dashboard/logtext.py` | No email address in the log: `NoEmailFormatter`, on the one handler in `LOGGING`, takes them out of every finished line, tracebacks and libraries included. A line of our own still never names one |
 | `dashboard/static/fonts.css`, `dashboard/static/fonts/` | The typeface, Commissioner (variable woff2, latin and latin-ext), served from this app; Inter and Newsreader, the faces before it, stay declared. `base.html` preloads its latin file and links `fonts.css` before `theme.css`; no request leaves the page for a font |
 | `dashboard/static/embed/` | `kit.js` (the shared kit), `nav.js` (`<site-nav>`), `grid.js` (the `<dashboard-grid>` door), `volkit.js` and `volkit.css` (the cards, and their own styles), `theme.css` (`--theme-*`); `grid/` (the grid's parts, ES modules, and `grid.css` beside them, see [The grid](docs/cards.md)); `vendor/` (GridStack, third party. Do not edit) |
-| `dashboard/static/next.js`, `dashboard/static/next/schema.mjs` | The "Do this next" element, and the rules of its form (Zod); `dashboard/static/vendor/zod.mjs` (third party. Do not edit) |
+| `dashboard/static/css/`, `dashboard/templates/dashboard/_styles.html` | The page's own styles, one file for each card or page; `_styles.html` links them and holds their order, which the cascade reads. A new file is linked there. `500.html` links the few it needs |
+| `dashboard/static/next.js`, `dashboard/static/next/` | The "Do this next" element: `next.js` is the door, its parts are ES modules in `next/`, listed at the top of the door, and `next/schema.mjs` holds the rules of its form (Zod); `dashboard/static/vendor/zod.mjs` (third party. Do not edit) |
 | `dashboard/static/amplify.js`, `dashboard/static/amplify/schema.mjs` | The Amplify element (`<volkit-amplify>`, `<volkit-share>`), and the rules of its form (Zod) |
 | `dashboard/static/cases.js` | The "Cases that need a voice" element (`<volkit-cases>`) |
 | `dashboard/static/asks.js`, `dashboard/static/ask/schema.mjs` | The "Ask a company to help" element (`<volkit-company-ask>`), and the rules of its form (Zod) |
@@ -123,7 +124,7 @@ From baobab, as checks on a diff:
 - A model change ships with a migration and a test. A view module ends with its own `urls`
   list; `config/urls.py` includes it, so an app's API surface stays inside the app.
   `dashboard/models.py` is the only file with tables.
-- Pages are Django templates; there is no build step for CSS or JS: `dashboard.css` and
+- Pages are Django templates; there is no build step for CSS or JS: `css/` and
   `embed/theme.css` are served as they are.
 
 ## The external systems
@@ -171,12 +172,12 @@ different things, both are wanted, and unsetting one does not unset the other.
   page that loads no `theme.js` follows the reader's system.
 - **Colours and type come from `theme.css`.** Every colour, surface, border, text, state and
   accent is a `--theme-*` variable there, and so is every size, weight, tracking and leading:
-  the scale is the theme's. `dashboard.css` and a component's styles name the variable,
+  the scale is the theme's. The files in `css/` and a component's styles name the variable,
   never a hex, an rgba or a size.
   The type scale is `--theme-size-*`, one step per job, and it is a ladder: the steps go
   down. The spacing scale is `--theme-space-*`; the widths, the hairlines, the focus ring
-  and the durations have their own names. A test holds `dashboard.css` to that: it writes
-  no size of its own (a media or a container query takes no `var()`, so those are the exceptions).
+  and the durations have their own names. A test holds the files in `css/` to that: they write
+  no size of their own (a media or a container query takes no `var()`, so those are the exceptions).
 - **One rule, one place.** A value two files need is written once and read from there; a file
   does one thing. Nothing is copied to keep a file self-contained, except a published
   component's fallbacks: `nav.js`, `grid.css` and `volkit.css` carry the theme's values for a

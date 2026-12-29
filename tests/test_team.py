@@ -19,6 +19,7 @@ from django.test import override_settings
 
 from dashboard import team
 from dashboard.session import EMAIL_VERIFIED
+from sources import page_css
 
 ROOT = Path(__file__).resolve().parents[1]
 STATIC = ROOT / "dashboard" / "static"
@@ -467,7 +468,7 @@ def rules(css):
 def test_the_classes_the_component_uses_are_styled():
     """A class the script puts on the page has a rule in the stylesheet."""
     js = TEAM_JS.read_text()
-    css = (STATIC / "dashboard.css").read_text()
+    css = page_css()
     for name in ("team-list", "team-row", "team-badge", "team-name",
                  "team-role", "team-more", "team-call", "team-call-words",
                  "team-calendar",
@@ -482,7 +483,7 @@ def test_the_classes_the_section_s_own_file_uses_are_styled():
     """The heading and the line under it: the section's own file puts them
     there."""
     template = TEAM_TEMPLATE.read_text()
-    css = (STATIC / "dashboard.css").read_text()
+    css = page_css()
     for name in ("team-section", "team-head", "team-heading", "team-sub"):
         assert name in template, "%s is not used by the section" % name
         assert re.search(r"\.%s\b" % re.escape(name), css), "%s has no rule" % name
@@ -490,7 +491,7 @@ def test_the_classes_the_section_s_own_file_uses_are_styled():
 
 def test_the_badge_on_a_person_is_a_circle():
     """The letters on a badge sit in a round shape."""
-    css = (STATIC / "dashboard.css").read_text()
+    css = page_css()
     decls = [d for s, d in rules(css) if s == ".team-badge"]
     assert decls
     declarations = decls[0].replace(" ", "")
@@ -501,7 +502,7 @@ def test_the_badge_on_a_person_is_a_circle():
 
 def test_the_name_is_on_the_left_and_the_role_on_the_right():
     """The name takes the room, and the role sits at the other end."""
-    css = (STATIC / "dashboard.css").read_text()
+    css = page_css()
     name = [d for s, d in rules(css) if s == ".team-name"][0]
     role = [d for s, d in rules(css) if s == ".team-role"][0]
     assert "flex:1" in name.replace(" ", "")
@@ -511,7 +512,7 @@ def test_the_name_is_on_the_left_and_the_role_on_the_right():
 def test_the_element_holds_its_parts_one_under_the_other():
     """A custom element is inline otherwise, and the list, the call line and
     the button would sit side by side."""
-    css = (STATIC / "dashboard.css").read_text()
+    css = page_css()
     decls = [d for s, d in rules(css) if s == "volkit-team"]
     assert decls, "the element the card holds has no rule"
     assert "display:grid" in decls[0].replace(" ", "")
@@ -520,7 +521,7 @@ def test_the_element_holds_its_parts_one_under_the_other():
 def test_the_calendar_is_drawn_and_not_a_character():
     """The mark is drawn by the stylesheet, in the colour of the words beside
     it, and it is a small square of its own."""
-    css = (STATIC / "dashboard.css").read_text()
+    css = page_css()
     decls = [d for s, d in rules(css) if s == ".team-calendar"]
     assert decls, "the calendar has no rule"
     declarations = decls[0].replace(" ", "")
@@ -533,14 +534,14 @@ def test_the_calendar_is_drawn_and_not_a_character():
 
 def test_the_call_line_holds_the_calendar_and_the_words():
     """The line is a row: the mark and the words beside it."""
-    css = (STATIC / "dashboard.css").read_text()
+    css = page_css()
     decls = [d for s, d in rules(css) if s == ".team-call"][0]
     assert "display:flex" in decls.replace(" ", "")
 
 
 def test_no_size_or_colour_of_the_section_is_written_outside_the_theme():
     """The section's rules name the theme's values, and write none of their own."""
-    css = (STATIC / "dashboard.css").read_text()
+    css = page_css()
     for selector, declarations in rules(css):
         if "team" not in selector:
             continue

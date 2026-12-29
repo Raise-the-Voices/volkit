@@ -1,0 +1,76 @@
+/* The "Your team" card: the team the signed-in person is in, the people on it,
+   and the role each one has. It is a card of the grid, in the narrow column,
+   beside "Cases that need a voice". The mock's shape
+   (demos.linkedtrust.us/i/rtv-volunteer-dash/). Colours and the type come from
+   embed/theme.css. */
+.team-section { display: grid; gap: var(--theme-space-12); }
+/* The card's own rhythm of margins is replaced by the section's gap. */
+.card.team-section > * + * { margin-top: 0; }
+/* The element the card holds: the list, the call line and the button, one
+   under the other. A custom element is inline otherwise, and the parts of
+   the card would sit side by side with no space between them. */
+volkit-team { display: grid; gap: var(--theme-space-12); }
+/* The heading row: the section's name, and the name of the team. The two are
+   read as one line, so the name is the size of the text and not the size of a
+   caption. */
+.team-head { display: flex; align-items: baseline; gap: var(--theme-space-10); flex-wrap: wrap; }
+.team-head-text { display: flex; align-items: baseline; gap: var(--theme-space-10); flex-wrap: wrap; }
+.team-sub { font: var(--theme-size-body)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
+.team-list { display: grid; margin: 0; padding: 0; list-style: none; }
+/* One person on one line: the letters on a badge, the name, and the role at the
+   other end. The badge of the person who is reading the card says "You". */
+.team-row { display: flex; align-items: center; gap: var(--theme-space-12); flex-wrap: wrap; padding: var(--theme-space-12) 0; border-top: var(--theme-hairline) solid var(--theme-tan-rule); }
+.team-row:first-child { padding-top: 0; border-top: 0; }
+/* The letters on the badge: a disc of a colour of its own, so that the people
+   on the team are told apart at a glance. */
+.team-badge { flex: none; display: grid; place-items: center; width: var(--theme-shape-badge-team); height: var(--theme-shape-badge-team); border-radius: 50%; font: var(--theme-weight-bold) var(--theme-size-badge)/var(--theme-leading-tight) var(--theme-font-body); color: var(--theme-on-accent); background: var(--theme-team-ra); }
+.team-badge-ra { background: var(--theme-team-ra); }
+.team-badge-nk { background: var(--theme-team-nk); }
+.team-badge-sb { background: var(--theme-team-sb); }
+/* The person who is reading the card carries "You" on their badge. */
+.team-badge-you { background: var(--theme-team-you); font-size: var(--theme-size-label); }
+.team-name { flex: 1; font: var(--theme-weight-bold) var(--theme-size-body)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink); }
+.team-role { font: var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); text-align: end; }
+/* The button that opens the rest of the list, and closes it again: the same
+   quiet look as the other text buttons, on a line of its own under the list. */
+.team-more { display: block; width: fit-content; margin-top: var(--theme-space-8); font: var(--theme-weight-bold) var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-accent-deep); background: transparent; border: var(--theme-hairline) solid var(--theme-border-strong); border-radius: var(--theme-radius); padding: var(--theme-space-8) var(--theme-space-16); cursor: pointer; }
+.team-more:hover { background: var(--theme-neutral-soft); border-color: var(--theme-accent); }
+.team-more:focus-visible { outline: var(--theme-focus-ring) solid var(--theme-accent); outline-offset: var(--theme-focus-ring); }
+
+/* The team's next call: a line under the list, with a calendar beside it. It is
+   there only when the task board sent one. */
+.team-call { display: flex; align-items: center; gap: var(--theme-space-8); margin: 0; font: var(--theme-size-body)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink-2); }
+.team-call-words { min-width: 0; }
+/* The calendar, drawn: a small square with a filled band across its top, and
+   the two rings a calendar hangs on above the band. A character would be a
+   mark the reader's own fonts may not have. It takes the colour of the words
+   beside it. */
+.team-calendar { flex: none; position: relative; width: var(--theme-shape-calendar); height: var(--theme-shape-calendar); border: var(--theme-hairline) solid currentColor; border-radius: var(--theme-radius-mark); }
+.team-calendar::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: var(--theme-shape-calendar-band); background: currentColor; border-radius: var(--theme-radius-mark) var(--theme-radius-mark) 0 0; }
+.team-calendar::after { content: ""; position: absolute; left: var(--theme-space-4); top: calc(-1 * var(--theme-shape-calendar-rings)); width: var(--theme-hairline); height: var(--theme-shape-calendar-rings); background: currentColor; box-shadow: var(--theme-space-4) 0 0 currentColor; }
+
+/* Putting someone on the team: the button an editor opens the form with, the
+   form itself, and what the card says afterwards. */
+.team-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--theme-space-8) var(--theme-space-16); margin-top: var(--theme-space-8); }
+.team-add { display: block; width: fit-content; }
+.team-people { color: var(--theme-accent-deep); font: var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); }
+/* The button that opens the form is the only way into it, so it is a target a
+   finger can hit: as tall as a finger can reach without missing. */
+.team-add.btn { min-height: var(--theme-space-44); display: inline-flex; align-items: center; }
+/* It does not move when it is pressed. The other controls settle a little
+   under the finger, which reads as "it took the press"; this one opens a form
+   in the same place, and a button that slides out from under the finger as
+   it is pressed is a button people press twice. */
+.team-add.btn:active { transform: none; }
+.team-editor { display: grid; gap: var(--theme-space-8); padding: var(--theme-space-12) var(--theme-space-16); border: var(--theme-hairline) solid var(--theme-accent); border-radius: var(--theme-radius); background: var(--theme-surface); }
+.team-editor-label { display: grid; gap: var(--theme-space-4); font: var(--theme-weight-bold) var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink-2); }
+.team-editor-field { font: var(--theme-size-row)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink); background: var(--theme-surface); border: var(--theme-hairline) solid var(--theme-border-strong); border-radius: var(--theme-radius); padding: var(--theme-space-8) var(--theme-space-10); }
+.team-editor-field:focus { outline: var(--theme-focus-ring) solid var(--theme-accent); outline-offset: var(--theme-hairline); }
+.team-editor-error { margin: 0; font: var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-bad); }
+.team-editor-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--theme-space-10); }
+.team-editor-row > * { flex: none; }
+.team-quiet { color: var(--theme-ink); background: transparent; border-color: var(--theme-border-strong); }
+.team-quiet:hover { background: var(--theme-neutral-soft); }
+.team-message { margin: 0; font: var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
+.team-message.is-bad { color: var(--theme-bad); }
+

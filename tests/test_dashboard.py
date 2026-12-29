@@ -13,6 +13,7 @@ from dashboard import cards
 from dashboard.models import App
 from dashboard.navtools import guide_url
 from dashboard.net import url_origin
+from sources import page_css
 
 LIB = "https://demos.linkedtrust.us/baobab/components/"
 STATIC = Path(__file__).resolve().parents[1] / "dashboard" / "static"
@@ -183,7 +184,7 @@ def test_a_card_whose_setting_is_unset_is_off_and_says_nothing(client, person, t
 def test_the_sidebar_stays_in_view_while_the_page_scrolls():
     """The sidebar is the page's own column beside the grid, and it sticks to
     the top of it: Getting started is in view wherever the page is scrolled to."""
-    rules = _rules((STATIC / "dashboard.css").read_text())
+    rules = _rules(page_css())
     side = rules.get(".dash-side", {})
     assert side.get("position") == "sticky", "the sidebar does not stick"
     assert side.get("top"), "the sidebar has no top to stick to"
@@ -193,7 +194,7 @@ def test_the_sidebar_stays_in_view_while_the_page_scrolls():
 
 def test_nothing_between_the_sidebar_and_the_page_clips_it():
     """A sticky column travels only while nothing above it clips it."""
-    rules = _rules((STATIC / "dashboard.css").read_text())
+    rules = _rules(page_css())
     for selector in ("body", ".page", ".dash-cols", ".dash-side"):
         overflow = rules.get(selector, {}).get("overflow")
         assert not overflow, f"{selector} clips the sidebar: overflow {overflow}"
@@ -202,7 +203,7 @@ def test_nothing_between_the_sidebar_and_the_page_clips_it():
 def test_a_sidebar_card_with_nothing_to_show_hides():
     """There is no grid in the sidebar to take an empty card off, so the card
     hides itself."""
-    css = (STATIC / "dashboard.css").read_text()
+    css = page_css()
     assert ":has(" in css, "an empty card in the sidebar would still show"
     rule = [line for line in css.splitlines() if ".dash-side .card" in line and ":has(" in line]
     assert rule, "the sidebar has no rule for a card with nothing to show"
@@ -331,7 +332,7 @@ def test_the_page_still_says_when_a_card_goes(client, person, monkeypatch):
 def test_the_name_and_the_controls_share_a_row(client, started):
     """The page's name on the left, the grid's controls on the right. On a
     narrow screen the controls wrap to a row of their own, still at the right."""
-    rules = _rules((STATIC / "dashboard.css").read_text())
+    rules = _rules(page_css())
     head = rules.get(".dash-head", {})
     assert head.get("display") == "flex"
     assert head.get("justify-content") == "space-between"
@@ -452,7 +453,7 @@ def test_a_board_that_cannot_be_read_is_said_and_not_shown_as_empty(client, star
 def test_the_tick_is_drawn_only_where_it_meets_the_rail():
     """A name inside a card, or on a page too narrow for the rail, had a dash
     floating before it."""
-    css = (Path(__file__).resolve().parents[1] / "dashboard" / "static" / "dashboard.css").read_text()
+    css = page_css()
     ticks = re.findall(r"([^\n{}]*\.dash-band-title::(?:before|after)) \{", css)
     assert [t.strip() for t in ticks] == [".dash-band > .dash-band-title::before", ".dash-band > .dash-band-title::after"]
     # The rail goes at 1100px, and the ticks are inside the query for what is wider.
@@ -482,7 +483,7 @@ def test_the_page_s_headings_go_down_one_level_at_a_time(client, editor, setting
 
 def test_a_card_s_title_is_one_size():
     """A band's name is the section's size; every card's title is the card's size, in one rule."""
-    css = (Path(__file__).resolve().parents[1] / "dashboard" / "static" / "dashboard.css").read_text()
+    css = page_css()
     rule = re.search(r"\n(\.card-title, [^{]*)\{([^}]*)\}", css)
     assert "var(--theme-size-card-title)" in rule.group(2)
     for name in ("cert", "cases", "team", "ask", "events", "activity", "projects"):

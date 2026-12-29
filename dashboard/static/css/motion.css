@@ -1,0 +1,41 @@
+/* The motion: a change of state is a movement, not a jump. The same short
+   time for every control, so the page moves at one pace.
+   A press: the control settles a little, and comes back. The move is a
+   movement too, so it takes the same short time as the colours. */
+.btn, .next-add, .amplify-add, .events-add, .cases-page-btn, .team-more, .amp-share-btn, .ask-btn,
+.next-alt, .amp-alt, .events-alt, .cases-act, .cases-guide, .cases-name, .activity-see-all, .footer-place, .card-app {
+  transition: background-color var(--theme-duration-quick) var(--theme-ease),
+              border-color var(--theme-duration-quick) var(--theme-ease),
+              color var(--theme-duration-quick) var(--theme-ease);
+}
+.btn, .cases-page-btn, .team-more, .ask-btn {
+  transition: background-color var(--theme-duration-quick) var(--theme-ease),
+              border-color var(--theme-duration-quick) var(--theme-ease),
+              color var(--theme-duration-quick) var(--theme-ease),
+              transform var(--theme-duration-quick) var(--theme-ease);
+}
+.btn:active, .cases-page-btn:active:not(:disabled), .team-more:active, .ask-btn:active { transform: translateY(var(--theme-space-2)); }
+/* A list that opens and closes: the rows that are on show are always there, and
+   the rest is a group whose track grows from nothing to its height, so the rows
+   come and go smoothly. The group clips what does not fit, and the rows inside
+   it are hidden from sight and from a screen reader while it is closed.
+   The rows' own minimum height is taken away, or the group could not be
+   squashed to nothing. */
+.vk-list-rows { overflow: hidden; min-height: 0; }
+.vk-list-rest { display: grid; grid-template-rows: 0fr; transition: grid-template-rows var(--theme-duration) var(--theme-ease); }
+.vk-list-rest .vk-list-rows { visibility: hidden; content-visibility: hidden; } /* the closed rows stay in the page but are not laid out or painted until they open */
+.vk-list-rest.vk-list-open { grid-template-rows: 1fr; }
+.vk-list-rest.vk-list-open .vk-list-rows { visibility: visible; content-visibility: visible; }
+/* A thing that comes into place: the editor where the quote was, and the quote
+   where the editor was. */
+@keyframes vk-open { from { opacity: 0; transform: translateY(var(--theme-space-4)); } to { opacity: 1; transform: none; } }
+.ask-editor { animation: vk-open var(--theme-duration) var(--theme-ease); }
+.ask-quote-back { animation: vk-open var(--theme-duration) var(--theme-ease); }
+/* The motion off: the page still does everything, it just does not move. */
+@media (prefers-reduced-motion: reduce) {
+  .vk-skeleton-row, .vk-bar { animation: none; }
+  .vk-list-rest { transition: none; }
+  .ask-editor, .ask-quote-back { animation: none; }
+  .btn, .next-add, .amplify-add, .events-add, .cases-page-btn, .team-more, .amp-share-btn, .ask-btn,
+  .next-alt, .amp-alt, .events-alt, .cases-act, .cases-guide, .cases-name, .activity-see-all, .footer-place, .card-app { transition: none; }
+}

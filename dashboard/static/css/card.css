@@ -1,0 +1,78 @@
+/* A card: its ground, its heading, and the placeholder it holds while its answer is
+   on the way. */
+.card { position: relative; background: var(--theme-surface); border: var(--theme-hairline) solid var(--theme-tan-hairline); border-radius: var(--theme-radius-card); padding: var(--theme-space-24); box-shadow: var(--theme-shadow); }
+.card[hidden] { display: none; }
+.card > * + * { margin-top: var(--theme-space-12); }
+/* A card with nothing to give yet steps back: no ground, a dashed line. */
+.off-card, .card:has(> .source-note:last-child) { background: transparent; border-style: dashed; padding-block: var(--theme-space-16); }
+/* The controls that move and hide a card stand in its top corner, so while they
+   are out of sight they take no room beside the heading's words. A touch screen
+   shows them always, and there they keep their place in the row. */
+@media (hover: hover) and (pointer: fine) {
+  .card .next-heading { position: static; }
+  .card .bg-handle:not(.cases-grip) .bg-hide, .card .bg-handle:not(.cases-grip) .bg-move { position: absolute; top: 0; margin: 0; padding: var(--theme-space-2) var(--theme-space-8); }
+  .card .bg-handle:not(.cases-grip) .bg-hide { inset-inline-end: var(--theme-space-4); }
+  .card .bg-handle:not(.cases-grip) .bg-move { inset-inline-end: var(--theme-space-32); }
+}
+/* the card's heading: the title, and the count a card puts beside it */
+.card-header { display: flex; align-items: baseline; gap: var(--theme-space-8); }
+/* Two roles, two sizes: a band's name is a section's heading (.dash-band-title), and
+   every card's title is this one. */
+.card-title, .cert-heading, .cases-heading, .team-heading, .amplify-card-title, .ask-heading, .events-heading,
+.activity-heading, .activity-card-title, .projects-heading { margin: 0; font: var(--theme-weight-bold) var(--theme-size-card-title)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-tight); }
+/* The feed's own page is one section, and its columns are the cards. */
+.activity-all .activity-heading { font-size: var(--theme-size-section); }
+/* An eyebrow: the small label that says what a card is about. A card's own file
+   says which of its titles is one. */
+.eyebrow { font: var(--theme-weight-bold) var(--theme-size-label)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-eyebrow); color: var(--theme-muted); }
+.card-app { margin-inline-start: auto; font-size: var(--theme-size-meta); color: var(--theme-muted); text-decoration: none; }
+
+/* The placeholder for a thing that is still coming: a bar of grey in the
+   place of a line of text, so the page holds its shape while the answer is on
+   its way and nothing jumps when it lands. The bars carry no words, and the
+   host says it is busy while it waits.
+   The width of a bar is a share of the row, not a size: a bar of unknown width
+   is not a shape, and the theme's scale is about sizes.
+   The height of a bar is the height of the line it stands for, and the room
+   around it is the room the real row has: so the card is as tall as the rows
+   that are coming, and the page holds still while they arrive. */
+.vk-skeleton { display: grid; gap: var(--theme-space-8); }
+/* A row of the placeholder: it says what kind of row it stands in for, and
+   the kind gives it its height and its room. */
+.vk-skeleton-row { display: grid; gap: var(--theme-space-8); align-content: start; }
+/* A row in a list: the height of the row it stands in for. The first row has
+   no room above it, so it is that much shorter. */
+.vk-skeleton-kind-row { padding: var(--theme-space-12) 0; border-top: var(--theme-hairline) solid var(--theme-border); height: var(--theme-height-skeleton-row); }
+.vk-skeleton-kind-row:first-child { padding-top: 0; border-top: 0; height: calc(var(--theme-height-skeleton-row) - var(--theme-space-12)); }
+.vk-bar { display: block; height: var(--theme-height-line-text); border-radius: var(--theme-radius); background: var(--theme-skeleton); }
+/* A bar that stands for a title is as tall as a title, and one that stands for
+   a line of the page's text is as tall as that. */
+.vk-bar-title { height: var(--theme-height-line-title); }
+.vk-bar-body { height: var(--theme-height-line-body); }
+.vk-bars { display: grid; gap: var(--theme-space-4); }
+.vk-bars .vk-bar:last-child { width: 60%; }
+/* A card with nothing to show stays, and says so in one quiet line. */
+.vk-empty { margin: 0; color: var(--theme-muted); font-size: var(--theme-size-meta); }
+/* The rows that are not a plain list row: a task is a card of its own, a
+   certificate and an ask have their own room, and an entry in the feed is a
+   line with the list's room around it. */
+.vk-skeleton-kind-task { padding: var(--theme-space-20) 0; gap: var(--theme-space-12); height: var(--theme-height-skeleton-task); }
+.vk-skeleton-kind-cert { padding: var(--theme-space-16) 0; height: var(--theme-height-skeleton-cert); }
+.vk-skeleton-kind-post { padding: var(--theme-space-16) 0; gap: var(--theme-space-12); height: var(--theme-height-skeleton-post); }
+.vk-skeleton-kind-ask { padding: var(--theme-space-16) 0; gap: var(--theme-space-12); height: var(--theme-height-skeleton-ask); }
+.vk-skeleton-kind-entry { height: var(--theme-height-skeleton-entry); }
+/* The card holds the height of the rows that are coming, until they arrive.
+   The card says which shape it holds, and the theme says how tall that shape
+   is: so the card is the height of its own placeholder from the first paint,
+   and the page does not move when the answer lands. */
+.card[data-skeleton="tasks"] { min-height: var(--theme-height-skeleton-tasks); }
+.card[data-skeleton="cases"] { min-height: var(--theme-height-skeleton-cases); }
+.card[data-skeleton="certificates"] { min-height: var(--theme-height-skeleton-certificates); }
+.card[data-skeleton="team"] { min-height: var(--theme-height-skeleton-team); }
+.card[data-skeleton="posts"] { min-height: var(--theme-height-skeleton-posts); }
+.card[data-skeleton="asks"] { min-height: var(--theme-height-skeleton-asks); }
+.card[data-skeleton="activity"] { min-height: var(--theme-height-skeleton-activity); }
+/* The placeholder breathes, so a card that is waiting says so. */
+.vk-skeleton-row, .vk-bar { animation: vk-skeleton-pulse var(--theme-skeleton-pulse) ease-in-out infinite; }
+@keyframes vk-skeleton-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
+

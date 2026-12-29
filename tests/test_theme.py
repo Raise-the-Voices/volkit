@@ -9,6 +9,7 @@ the theme does not leave the fallback behind.
 
 import re
 from pathlib import Path
+from sources import next_js, page_css
 
 ROOT = Path(__file__).resolve().parents[1]
 STATIC = ROOT / "dashboard" / "static"
@@ -219,7 +220,7 @@ def test_no_font_size_is_written_outside_the_theme():
 # The sizes a rule may write out, and why each one is not a room:
 #   0px   the origin of a background position: the same place as 0 and as 0%
 #          (embed/volkit.css, the plant's line of ground)
-#   1em   a height that follows the text beside it (dashboard.css, a status row)
+#   1em   a height that follows the text beside it (css/, a status row)
 # A media or a container query takes no var(), so a breakpoint is not a size either.
 ALLOWED_WRITTEN_SIZES = {"0px", "1em"}
 
@@ -263,15 +264,14 @@ def without_media(css):
 def test_the_page_s_stylesheet_names_every_size():
     """A size written in the stylesheet is a second place to change it. The
     theme holds the scale; every rule names a step of it."""
-    css = without_media((STATIC / "dashboard.css").read_text())
+    css = without_media(page_css())
     sizes = re.findall(r"\d*\.?\d+px", without_var_calls(css))
-    assert not sizes, f"dashboard.css writes a size: {sizes[0]}"
+    assert not sizes, f"the page's css writes a size: {sizes[0]}"
 
 
 def test_the_section_s_script_writes_no_size():
     """The same in the script: a size there is a size written out."""
-    for name in ("next.js", "task.js"):
-        js = (STATIC / name).read_text()
+    for name, js in (("next.js", next_js()), ("task.js", (STATIC / "task.js").read_text())):
         sizes = re.findall(r"\d*\.?\d+(?:px|em|rem)\b", js)
         assert not sizes, f"{name} writes a size: {sizes[0]}"
 
@@ -346,8 +346,7 @@ def test_no_duration_is_written_outside_the_theme():
 def test_the_placeholder_s_bars_are_widths_in_percent():
     """A bar of grey stands in for a line of text, and its width is a share of
     the line it stands in for. A width in pixels would be a size written out."""
-    for name in ("dashboard.css", "embed/volkit.css"):
-        css = (STATIC / name).read_text()
+    for name, css in (("css/", page_css()), ("embed/volkit.css", (STATIC / "embed/volkit.css").read_text())):
         for decl in re.findall(r"\.vk?-?bar[^{}]*\{[^}]*width\s*:\s*([^;]+);", css):
             assert "%" in decl or "var(" in decl, f"{name} writes a bar width: {decl!r}"
 
@@ -436,7 +435,7 @@ def test_the_cards_of_a_list_are_the_same_room_apart_closed_or_open():
     sibling cards never reaches it: it carries the same room itself. A link
     alone in a card's actions takes no margin of its own, so a board row's link
     sits where a task's first button does."""
-    css = (STATIC / "dashboard.css").read_text()
+    css = page_css()
     sibling = re.search(r"\.next-item \+ \.next-item\s*\{([^}]*)\}", css)
     first = re.search(r"\.next-list \.vk-list-rest \.next-item:first-child\s*\{([^}]*)\}", css)
     assert sibling and first, "a rule for the room between cards is missing"
@@ -449,7 +448,7 @@ def test_the_cards_of_a_list_are_the_same_room_apart_closed_or_open():
 def rule_of(css, selector):
     """The declarations of the rule that starts with the selector."""
     match = re.search(r"(?m)^" + re.escape(selector) + r"\s*\{([^}]*)\}", css)
-    assert match, f"dashboard.css has no rule for {selector}"
+    assert match, f"the page's css has no rule for {selector}"
     return match.group(1)
 
 
@@ -458,7 +457,7 @@ def test_a_short_page_keeps_its_footer_at_the_bottom_of_the_window():
     rest, so the footer follows the content on a long page and stands at the
     bottom on a short one. The content's own room is its to keep: the page
     stays full width in the column, or its auto margins would shrink it."""
-    css = (STATIC / "dashboard.css").read_text()
+    css = page_css()
     body = rule_of(css, "body")
     assert "display: flex" in body and "flex-direction: column" in body
     assert "min-height: 100vh" in body and "min-height: 100dvh" in body
@@ -479,5 +478,5 @@ def test_a_placeholder_can_be_seen_on_a_dark_card():
     dark = dark_tokens()
     bar, card = luminance(dark["--theme-skeleton"]), luminance(dark["--theme-surface"])
     assert (bar + 0.05) / (card + 0.05) >= 1.5
-    for sheet in (STATIC / "dashboard.css", STATIC / "embed" / "volkit.css"):
-        assert "background: var(--theme-skeleton" in sheet.read_text(), sheet.name
+    for name, css in (("css/", page_css()), ("volkit.css", (STATIC / "embed" / "volkit.css").read_text())):
+        assert "background: var(--theme-skeleton" in css, name

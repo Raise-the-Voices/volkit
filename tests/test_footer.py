@@ -12,10 +12,10 @@ import pytest
 from dashboard.footer import places
 from dashboard.navtools import row
 from dashboard.models import NavPlace, ShareablePost
+from sources import page_css
 
 ROOT = Path(__file__).resolve().parents[1]
 TEMPLATE = ROOT / "dashboard" / "templates" / "dashboard" / "_footer.html"
-CSS = ROOT / "dashboard" / "static" / "dashboard.css"
 
 # The places a fresh deploy gets, from deploy/seed.json.
 SEED = [
@@ -74,7 +74,7 @@ def test_the_leaf_is_not_read_out(client, places_rows):
 def test_the_leaf_stands_still(client, places_rows):
     """A mark that moved would pull the eye off the footer's own words, which
     are about where the facts come from."""
-    rules = re.sub(r"/\*.*?\*/", "", CSS.read_text(), flags=re.S)
+    rules = re.sub(r"/\*.*?\*/", "", page_css(), flags=re.S)
     leaf = re.search(r"\.footer-leaf\s*\{([^}]*)\}", rules)
     assert leaf, "the footer's leaf has no rule"
     for decl in re.findall(r"([^;{}]+);", leaf.group(1)):
@@ -135,7 +135,7 @@ def test_the_footer_names_no_host_of_its_own():
     assert "raisethevoices.org" not in template
     assert "http" not in template
 
-    rules = re.sub(r"/\*.*?\*/", "", CSS.read_text(), flags=re.S)
+    rules = re.sub(r"/\*.*?\*/", "", page_css(), flags=re.S)
     assert "raisethevoices.org" not in rules
 
 
@@ -148,7 +148,7 @@ def test_the_footer_s_rules_name_the_theme():
     """Every colour and size in the footer's rules is the theme's."""
     theme = (ROOT / "dashboard" / "static" / "embed" / "theme.css").read_text()
     tokens = set(re.findall(r"--[\w-]+\s*:", theme))
-    css = CSS.read_text()
+    css = page_css()
     start = css.index(".site-footer")
     for name in re.findall(r"var\((--[\w-]+)\)", css[start:]):
         assert f"{name}:" in tokens, f"{name} is not in the theme"

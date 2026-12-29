@@ -1,0 +1,41 @@
+/* The editor's form: the same fields for everyone, the messages under the ones
+   that are wrong. Both sections' editors use this form. */
+.next-dialog, .amplify-dialog, .events-dialog { width: calc(100% - var(--theme-space-32)); max-width: var(--theme-width-dialog); padding: var(--theme-space-24); color: var(--theme-ink); background: var(--theme-surface); border: var(--theme-hairline) solid var(--theme-border-strong); border-radius: var(--theme-radius-card); box-shadow: var(--theme-shadow-menu); }
+.next-form, .amplify-form, .events-form { display: grid; gap: var(--theme-space-16); }
+/* The form's heading, and the way out of it. The title is bigger than a field's
+   label, so the eye knows what the form is before it reads the fields. */
+.next-dialog-head, .amplify-dialog-head, .events-dialog-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--theme-space-12); }
+.next-dialog-heading, .amplify-dialog-heading, .events-dialog-heading { display: grid; gap: var(--theme-space-2); }
+.next-dialog-title, .amplify-dialog-title, .events-dialog-title { margin: 0; font: var(--theme-weight-bold) var(--theme-size-dialog-title)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-tight); }
+.next-dialog-sub, .amplify-dialog-sub, .events-dialog-sub { margin: 0; font: var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
+.next-close, .amplify-close, .events-close { flex: none; display: grid; place-items: center; width: var(--theme-control-box); height: var(--theme-control-box); font: var(--theme-weight-medium) var(--theme-size-card-title)/var(--theme-leading-tight) var(--theme-font-body); color: var(--theme-muted); background: transparent; border: var(--theme-hairline) solid transparent; border-radius: var(--theme-radius); cursor: pointer; }
+.next-close:hover, .amplify-close:hover, .events-close:hover { color: var(--theme-ink); background: var(--theme-neutral-soft); }
+.next-close:focus-visible, .amplify-close:focus-visible, .events-close:focus-visible { outline: var(--theme-focus-ring) solid var(--theme-accent); outline-offset: var(--theme-focus-ring); }
+.next-fields, .amplify-fields, .events-fields { display: grid; gap: var(--theme-space-12); }
+.field { display: grid; gap: var(--theme-space-4); }
+.field-row { display: grid; grid-template-columns: 1fr var(--theme-width-field); gap: var(--theme-space-12); }
+.field-label { font: var(--theme-weight-bold) var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink-2); }
+/* A field's input fits the field it is in. Without the width and the minimum
+   width it keeps its own, and a long value — a handle — pushes out of the
+   dialog and brings a scrollbar along. */
+.field-input { box-sizing: border-box; width: 100%; min-width: 0; font: var(--theme-size-row)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink); background: var(--theme-surface); border: var(--theme-hairline) solid var(--theme-border-strong); border-radius: var(--theme-radius); padding: var(--theme-space-8) var(--theme-space-10); }
+.field-input::placeholder { color: var(--theme-muted); }
+.field-input:focus { outline: var(--theme-focus-ring) solid var(--theme-accent); outline-offset: var(--theme-hairline); }
+.field-text { resize: vertical; }
+.field-hint { margin: 0; font: var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
+.field-error { margin: 0; font: var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-bad); }
+.field-check { display: flex; align-items: center; gap: var(--theme-space-8); }
+.field-box { width: var(--theme-control-check); height: var(--theme-control-check); accent-color: var(--theme-accent); }
+.next-dialog-actions, .amplify-dialog-actions, .events-dialog-actions { display: flex; align-items: center; gap: var(--theme-space-10); }
+/* The delete is away from the other two: it is not a primary action. */
+.next-dialog-actions .next-danger, .amplify-dialog-actions .amplify-danger, .events-dialog-actions .events-danger { margin-inline-start: auto; }
+.next-quiet, .amplify-quiet, .events-quiet { color: var(--theme-ink); background: transparent; border-color: var(--theme-border-strong); }
+.next-quiet:hover, .amplify-quiet:hover, .events-quiet:hover { background: var(--theme-neutral-soft); border-color: var(--theme-neutral-soft); }
+.next-danger, .amplify-danger, .events-danger { color: var(--theme-surface); background: var(--theme-bad); border-color: var(--theme-bad); }
+.next-danger:hover, .amplify-danger:hover, .events-danger:hover { background: var(--theme-bad); border-color: var(--theme-bad); }
+.next-confirm, .amplify-confirm, .events-confirm { display: flex; align-items: center; gap: var(--theme-space-10); flex-wrap: wrap; padding-top: var(--theme-space-16); border-top: var(--theme-hairline) solid var(--theme-border); }
+.next-confirm-text, .amplify-confirm-text, .events-confirm-text { flex: 1 1 100%; margin: 0; font: var(--theme-weight-medium) var(--theme-size-row)/var(--theme-leading) var(--theme-font-body); }
+/* Hidden is hidden: a row of the form that is hidden stays hidden, even though
+   it is laid out as a flex row. */
+.next-dialog [hidden], .amplify-dialog [hidden], .events-dialog [hidden] { display: none; }
+

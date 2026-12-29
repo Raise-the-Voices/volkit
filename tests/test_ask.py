@@ -17,6 +17,7 @@ from dashboard.models import (ASK_FACT_MAX, ASK_FACTS_MAX, COMPANY_MAX, DRAFT_MA
                               REASON_MAX, REGION_MAX,
                               QUOTE_MAX, CompanyAsk, CompanyAskDraft,
                               CompanyAskShare)
+from sources import page_css
 
 LIST = "/api/asks/"
 ROOT = Path(__file__).resolve().parents[1]
@@ -386,7 +387,7 @@ def test_the_card_is_wired_once():
 def test_the_classes_the_script_uses_are_styled():
     """A class the script puts on the page has a rule in the stylesheet."""
     js = (STATIC / "asks.js").read_text()
-    css = (STATIC / "dashboard.css").read_text()
+    css = page_css()
     for name in ("ask-list", "ask-item", "ask-company", "ask-facts", "ask-fact",
                  "ask-quote", "ask-note", "ask-actions", "ask-btn", "ask-edit",
                  "ask-editor", "ask-editor-label", "ask-editor-field",
@@ -400,7 +401,7 @@ def test_the_classes_the_script_uses_are_styled():
 def test_the_classes_the_section_s_own_file_uses_are_styled():
     """The card's own file puts its heading and its intro on the page."""
     template = (ROOT / "dashboard" / "templates" / "dashboard" / "ask.html").read_text()
-    css = (STATIC / "dashboard.css").read_text()
+    css = page_css()
     for name in ("ask-section", "ask-head", "ask-heading", "ask-intro"):
         assert name in template, "%s is not used by the section" % name
         assert re.search(r"\.%s\b" % re.escape(name), css), "%s has no rule" % name
@@ -553,7 +554,7 @@ def test_a_link_that_is_not_https_is_still_refused(client, editor):
 def test_the_new_rules_write_no_literal_size_or_colour():
     """The region, the proof line, Source and the reason take every size and
     colour from the theme."""
-    css = (STATIC / "dashboard.css").read_text()
+    css = page_css()
     rules = [line for line in css.splitlines()
              if re.match(r"\.ask-(region|proof|checked|source|reason)\b", line)]
     assert len(rules) >= 4

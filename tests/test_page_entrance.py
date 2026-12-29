@@ -11,11 +11,12 @@ from pathlib import Path
 
 from dashboard import cards
 from dashboard.models import App
+from sources import page_css
 
 ROOT = Path(__file__).resolve().parents[1]
 STATIC = ROOT / "dashboard" / "static"
 TEMPLATES = ROOT / "dashboard" / "templates" / "dashboard"
-CSS = (STATIC / "dashboard.css").read_text()
+CSS = page_css()
 ELEMENT = (STATIC / "embed" / "grid" / "element.js").read_text()
 GRID_CSS = (STATIC / "embed" / "grid" / "grid.css").read_text()
 THEME = (STATIC / "embed" / "theme.css").read_text()

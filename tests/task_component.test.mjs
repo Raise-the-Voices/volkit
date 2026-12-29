@@ -11,7 +11,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { makePage, element } from './kit_shim.mjs';
+import { partsOf, makePage, element } from './kit_shim.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SOURCE = readFileSync(join(ROOT, 'dashboard/static/task.js'), 'utf8');
@@ -575,7 +575,7 @@ test('the page`s words are copied as text, never as markup', async () => {
 // The list on the dashboard and the task's own page offer the same acts, so a
 // volunteer reads the same words on both.
 
-const LIST = readFileSync(join(ROOT, 'dashboard/static/next.js'), 'utf8');
+const LIST = partsOf('next');
 
 test('the page names its actions with the list`s own words', async () => {
   const open = await mount({ claimed: true });

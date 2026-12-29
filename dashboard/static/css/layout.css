@@ -1,0 +1,120 @@
+/* The dashboard's layout: the sidebar, the heading row, the bands and the rail. First,
+   what gives way on a narrow page. */
+@media (max-width: 760px) { .page { padding: 0 var(--theme-space-12) var(--theme-space-32); } .card, .next-section { padding: var(--theme-space-16); } .field-row { grid-template-columns: 1fr; } .next-actions { gap: var(--theme-space-12); } .next-item-edit { gap: var(--theme-space-12); } }
+.dash-title { margin: var(--theme-space-16) 0 var(--theme-space-10); font: var(--theme-weight-bold) var(--theme-size-section)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-tight); }
+/* The page's two columns: the sidebar with Getting started, and the grid of
+   cards. The sidebar stays in view while the page scrolls: the mock's rule
+   (demos.linkedtrust.us/i/rtv-volunteer-dash/). Below the width where the grid
+   needs the whole page to hold its twelve columns, the sidebar sits above it.
+   The rail stands in the gap between them: a narrow column of its own, so the
+   line is beside the content and never inside it. The room between the rail and
+   the content is the tick at each band's head. */
+.dash-cols { display: grid; grid-template-columns: auto var(--theme-shape-tree-stem) minmax(0, 1fr); gap: 0; align-items: start; }
+.dash-side { position: sticky; top: var(--theme-space-16); margin-inline-end: var(--theme-space-12); display: grid; gap: var(--theme-space-12); }
+/* The row for the people who help run the site, above the page's heading: what
+   it is, then its links. One line where there is room; on a phone the links
+   wrap under the words. */
+.admin-strip { display: flex; align-items: baseline; gap: var(--theme-space-4) var(--theme-space-20); flex-wrap: wrap; margin: var(--theme-space-12) 0 0; padding: var(--theme-space-8) var(--theme-space-12); background: var(--theme-accent-soft); border: var(--theme-hairline) solid var(--theme-accent-line); border-radius: var(--theme-radius); font: var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); }
+.admin-strip-title { margin: 0; color: var(--theme-ink-2); }
+.admin-strip-link { font-weight: var(--theme-weight-medium); color: var(--theme-accent-deep); text-decoration: none; }
+.admin-strip-note { margin: 0; color: var(--theme-ink-2); }
+/* On the card's own ground: the warning colour is too faint on the strip's tint. */
+.admin-strip-warn { padding: 0 var(--theme-space-8); background: var(--theme-surface); border-radius: var(--theme-radius-mark); font-weight: var(--theme-weight-bold); color: var(--theme-warn); }
+.admin-strip-link:hover { text-decoration: underline; }
+.admin-strip-link:focus-visible { outline: var(--theme-focus-ring) solid var(--theme-accent); outline-offset: var(--theme-focus-ring); border-radius: var(--theme-radius-mark); }
+/* The grid leaves half a gap around every card, and that half would push the outer
+   cards in from the page's own edges. The grid is let out by the same half, in the
+   amounts it uses itself, so its first card starts at the top of the sidebar and
+   its edges are the page's. In one column, and with one card on show, the cards take
+   no such room and there is nothing to give back. */
+.dash-cols > dashboard-grid:not(.bg-narrow, .bg-one) > .grid-stack { margin: calc(var(--gs-item-margin-top, 0px) * -1) calc(var(--gs-item-margin-right, 0px) * -1) calc(var(--gs-item-margin-bottom, 0px) * -1) calc(var(--gs-item-margin-left, 0px) * -1); }
+/* The room between the rail and the cards: the length of the tick at a band's head. */
+.dash-cols > dashboard-grid, .dash-boot-main { margin-inline-start: var(--theme-space-10); }
+/* The heading row: the page's name on the left, the grid's own controls on the
+   right, above both columns. On a narrow screen the controls wrap to a row of
+   their own, still at the right. The row stays above the grid, whose first cards
+   leave their half gap under it, so a control is pressed on its whole height. */
+.dash-head { position: relative; z-index: 20; grid-column: 1 / -1; display: flex; align-items: baseline; justify-content: space-between; gap: var(--theme-space-16); flex-wrap: wrap; margin: var(--theme-space-16) 0 0; }
+.dash-tools { display: flex; align-items: baseline; gap: var(--theme-space-16); flex-wrap: wrap; margin-inline-start: auto; min-width: 0; }
+.dash-tools .bg-tools { padding: 0; }
+.dash-side .card { width: var(--theme-width-side); }
+.dash-side .card-title { font-size: var(--theme-size-side-title); }
+/* The band: the name of a group of cards, and the row of cards under it.
+   The name sits on the rail, and the rail runs down the column of bands: a
+   line the eye can follow down the page, with the names of the bands on it.
+   The band is a card of the grid too — one that spans the whole width — so
+   the grid packs it as a row of its own and the cards of the band come
+   under it. */
+.dash-band {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  gap: var(--theme-space-10);
+  flex-wrap: wrap;
+  padding: var(--theme-space-4) 0 var(--theme-space-12);
+}
+.dash-band-title { margin: 0; position: relative; font: var(--theme-weight-bold) var(--theme-size-section)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-tight); color: var(--theme-ink); }
+/* The tick at a band's head: the short bar where the band starts, reaching
+   from the rail to the name. It is the mark that says a new band begins
+   here. It hangs off the name, so it sits on the name's own line, and it
+   fills the whole room between the rail and the name. It is drawn only where
+   it meets the rail: beside the rail, and for a name in the band's own row. A
+   name inside a card is away from the rail, and a narrow page has no rail. */
+@media (min-width: 1101px) {
+  .dash-band > .dash-band-title::before {
+    content: "";
+    position: absolute;
+    right: 100%;
+    top: 50%;
+    width: var(--theme-space-10);
+    height: var(--theme-space-2);
+    margin-top: calc(var(--theme-space-2) / -2);
+    background: var(--theme-rail-tick);
+  }
+  /* The joint of the tick and the rail: where the bar meets the line, the line
+     is darker, so the bar reads as growing out of the rail. */
+  .dash-band > .dash-band-title::after {
+    content: "";
+    position: absolute;
+    right: 100%;
+    top: 50%;
+    width: var(--theme-space-2);
+    height: var(--theme-space-2);
+    margin-top: calc(var(--theme-space-2) / -2);
+    margin-inline-end: var(--theme-space-8);
+    background: var(--theme-rail-cap);
+  }
+}
+.dash-band-sub { font: var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
+/* The rail: the line down the left of the content column that the bands sit
+   on. It stands in the gap between the sidebar and the content, a little
+   way left of the cards, and it runs the whole way down. */
+.dash-rail { position: relative; align-self: stretch; }
+.dash-rail::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: var(--theme-shape-tree-stem);
+  background: var(--theme-rail);
+}
+/* The rule between two bands: room now, its line is clear. The first
+   band has none: it stands at the top of the content, where the page's own
+   heading already is. */
+.dash-band { border-top: var(--theme-hairline) solid var(--theme-rail-rule); padding-top: var(--theme-space-24); margin-top: var(--theme-space-24); }
+.dash-band-first { border-top: 0; padding-top: var(--theme-space-4); margin-top: 0; }
+/* A card with nothing to show hides. The grid takes such a card off the grid;
+   in the sidebar there is no grid to do it, so the card hides itself. */
+.dash-side .card:not(:has(> *:not(.card-header):not([hidden]):not(:empty))) { display: none; }
+@media (max-width: 1100px) {
+  .dash-cols { grid-template-columns: minmax(0, 1fr); }
+  /* Stacked, the sidebar has nothing beside it: the space kept for the grid
+     goes, so its card is as wide as the cards under it. */
+  .dash-side { position: static; margin-inline-end: 0; margin-bottom: var(--theme-space-20); }
+  .dash-side .card { width: auto; }
+  /* The rail has no column of its own on a narrow screen: it is gone, and
+     the bands are read one under another. */
+  .dash-rail { display: none; }
+  .dash-cols > dashboard-grid, .dash-boot-main { margin-inline-start: 0; }
+}

@@ -16,13 +16,13 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import vm from 'node:vm';
-import { realKit } from './kit_shim.mjs';
+import { partsOf, realKit } from './kit_shim.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SOURCES = {
   team: readFileSync(join(ROOT, 'dashboard/static/team.js'), 'utf8'),
   cases: readFileSync(join(ROOT, 'dashboard/static/cases.js'), 'utf8'),
-  next: readFileSync(join(ROOT, 'dashboard/static/next.js'), 'utf8'),
+  next: partsOf('next'),
   amplify: readFileSync(join(ROOT, 'dashboard/static/amplify.js'), 'utf8'),
   asks: readFileSync(join(ROOT, 'dashboard/static/asks.js'), 'utf8'),
   certificates: readFileSync(join(ROOT, 'dashboard/static/certificates.js'), 'utf8'),

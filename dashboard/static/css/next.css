@@ -1,0 +1,131 @@
+/* The "Do this next" card: the tasks a volunteer can pick up, what each one takes,
+   and what it earns. It is a card of the grid, at the left of the main column,
+   beside the sidebar with Getting started. The mock's shape
+   (demos.linkedtrust.us/i/rtv-volunteer-dash/).
+   Colours and the type come from embed/theme.css.
+
+   The section is a card like the others: the same surface, border and padding.
+   The task inside it has a ground of its own. */
+.next-section { display: grid; gap: var(--theme-space-12); }
+/* The card's own rhythm of margins is replaced by the section's gap. */
+.card.next-section > * + * { margin-top: 0; }
+/* The heading row: the card's name on one side, the editor's button on the
+   other. Nothing else sits above it. */
+.next-head, .amplify-head, .events-head { display: flex; align-items: center; justify-content: space-between; gap: var(--theme-space-16); flex-wrap: wrap; }
+.next-head-text, .amplify-head-text, .events-head-text { display: flex; align-items: baseline; gap: var(--theme-space-10); flex-wrap: wrap; }
+/* A heading row with only the editor's button in it: the button stands at the
+   far end, where the heading row's other end would have been. */
+.next-head > .next-add:only-child { margin-inline-start: auto; }
+.next-heading, .amplify-heading { margin: 0; font: var(--theme-weight-bold) var(--theme-size-section)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-tight); }
+.next-sub, .amplify-sub, .events-sub { font: var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
+/* The editor's button: quiet, like the rest of the card. Hovered, it says so
+   with a fill and a border, and the text stays dark enough to read on it. */
+.next-add, .amplify-add, .events-add { color: var(--theme-accent-deep); background: transparent; border-color: var(--theme-border-strong); }
+.btn.next-add:hover,
+.btn.next-add:active,
+.btn.amplify-add:hover,
+.btn.amplify-add:active,
+.btn.events-add:hover,
+.btn.events-add:active { color: var(--theme-accent-deep); background: var(--theme-neutral-soft); border-color: var(--theme-accent); }
+.next-add:focus-visible, .amplify-add:focus-visible, .events-add:focus-visible { outline: var(--theme-focus-ring) solid var(--theme-accent); outline-offset: var(--theme-focus-ring); }
+/* The list, under the heading row. */
+volkit-do-this-next { display: grid; gap: var(--theme-space-8); }
+/* The two lists of tasks, each under a heading of its own. The board's tasks
+   come first: they are the tasks a volunteer is given. This app's own list
+   comes after, so a task added here is never mistaken for one of the board's. */
+.next-group { display: grid; gap: var(--theme-space-10); }
+.next-group + .next-group { margin-top: var(--theme-space-16); }
+.next-group-label { margin: 0; font: var(--theme-weight-bold) var(--theme-size-label)/var(--theme-leading-tight) var(--theme-font-body); color: var(--theme-muted); letter-spacing: var(--theme-track-eyebrow); }
+/* The tasks, one under the other. One is on show to begin with; the rest is
+   behind the button that opens them. */
+.next-list { display: grid; margin: 0; padding: 0; list-style: none; }
+/* A task is a card of its own: a soft purple ground and room around it. It is
+   the one block of colour on the page. */
+.next-item { display: grid; gap: var(--theme-space-12); margin: 0; padding: var(--theme-space-20); background: var(--theme-task-bg); border-radius: var(--theme-radius-card); }
+.next-item + .next-item { margin-top: var(--theme-space-12); }
+/* The first of the rows kept back sits in a list of its own, so it has no
+   sibling to take the rule above: it takes the same room itself. The group
+   clips it while it is closed, so a closed list leaves no extra space. */
+.next-list .vk-list-rest .next-item:first-child { margin-top: var(--theme-space-12); }
+/* A row of a task takes the room the card has, not the room its longest word
+   asks for. */
+.next-item > * { min-width: 0; }
+/* A task that was just saved: it says so for a moment, then it is one of the
+   others. */
+.next-item-new { animation: mark-new var(--theme-duration-mark) ease-out; }
+@keyframes mark-new { from { background: var(--theme-neutral-soft); } to { background: transparent; } }
+@media (prefers-reduced-motion: reduce) { .next-item-new { animation: none; } }
+/* The title of a task: the biggest thing in the card. It is what the task is,
+   and it is read first. */
+.next-task-title { margin: 0; font: var(--theme-weight-bold) var(--theme-size-task-title)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-tight); }
+/* What the volunteer is to do, in the board's or the editor's own words. It is
+   a paragraph to read, so it keeps its line breaks and gets room to breathe:
+   in the list, and on the task's own page, by the one rule. */
+.next-task-why { color: var(--theme-ink-2); }
+.next-task-why, .task-desc { white-space: pre-line; }
+/* An address written in a description is a link: the accent's, and it breaks where it must. */
+.next-task-why a, .task-desc a { color: var(--theme-accent-deep); overflow-wrap: anywhere; }
+.next-task-why a:focus-visible, .task-desc a:focus-visible { outline: var(--theme-focus-ring) solid var(--theme-accent); outline-offset: var(--theme-space-2); }
+.next-meta { display: flex; gap: var(--theme-space-10); flex-wrap: wrap; }
+/* A chip: a long one wraps inside the card instead of running past its edge.
+   The ground says what kind of fact it is: a team, a length of time, or what
+   it earns. A chip with no kind of its own is a plain fact, and stays quiet. */
+.next-chip { font: var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink-2); background: var(--theme-chip-sand); border: var(--theme-hairline) solid var(--theme-chip-time-line); border-radius: var(--theme-radius-pill); padding: var(--theme-space-4) var(--theme-space-12); max-width: 100%; overflow-wrap: break-word; }
+.next-chip-team { color: var(--theme-chip-team-ink); background: var(--theme-chip-team-bg); border-color: var(--theme-chip-team-bg); }
+.next-chip-time { color: var(--theme-chip-time-ink); background: var(--theme-chip-time-bg); border-color: var(--theme-chip-time-line); }
+.next-chip-certificate { color: var(--theme-chip-cert-ink); background: var(--theme-chip-cert-bg); border-color: var(--theme-chip-cert-line); }
+/* What a task earns stands out among the chips: the card's own ground and the accent. */
+.next-chip-points { color: var(--theme-accent-deep); background: var(--theme-surface); border-color: var(--theme-surface); font-weight: var(--theme-weight-medium); }
+.next-chip-first { color: var(--theme-chip-team-ink); background: var(--theme-chip-team-bg); border-color: var(--theme-chip-team-line); font-weight: var(--theme-weight-medium); }
+.next-chip-tag { color: var(--theme-ink-2); background: var(--theme-chip-sand); border-color: var(--theme-chip-time-line); }
+/* The row of what a person can do with a task. The button and the link sit on
+   one line of text: their baselines meet. */
+.next-actions { display: flex; align-items: center; gap: var(--theme-space-16); flex-wrap: wrap; }
+/* The editor's own controls, on a row of their own under the actions: they are
+   not what a volunteer comes here for, so they do not crowd the offer. */
+.next-item-edit { display: flex; align-items: baseline; gap: var(--theme-space-20); flex-basis: 100%; justify-content: flex-end; }
+.next-alt { font: var(--theme-size-nav)/var(--theme-leading) var(--theme-font-body); color: var(--theme-accent-deep); background: none; border: 0; padding: 0; text-decoration: none; cursor: pointer; }
+/* The claim: the filled button of a task that is free. */
+.next-claim { padding: var(--theme-space-10) var(--theme-space-20); }
+.next-alt:hover { text-decoration: underline; }
+.next-alt:focus-visible { outline: var(--theme-focus-ring) solid var(--theme-accent); outline-offset: var(--theme-space-2); }
+/* The button that opens the rest of the list: the same quiet look as the other
+   text buttons, on a line of its own under the list. */
+.next-more { display: block; width: fit-content; margin-top: var(--theme-space-4); }
+/* The quiet way to the board: the system that owns the tasks. It sits after
+   the row's own buttons, on a line of its own. */
+.next-board { flex: 1 0 100%; margin-top: var(--theme-space-8); }
+/* A task that is yours says so in plain words: it is a fact, not a button. */
+.next-claimed, .next-claimed:hover { color: var(--theme-ink-2); background: var(--theme-neutral-soft); border-color: var(--theme-border-strong); cursor: default; }
+.next-claimed:not(.next-limited), .next-claimed:not(.next-limited):hover { background: transparent; border-color: transparent; padding-inline: 0; }
+/* The way to the board, beside the claim. The mock sets it in the accent, so
+   the eye reads it as part of the same offer. */
+.next-other { color: var(--theme-accent); }
+/* The note under a task: the way to ask, on a ground of its own with a rule
+   down its left side, the way the mock sets it apart from the task above it. */
+.next-help { margin: 0; padding: var(--theme-space-12) var(--theme-space-16); background: var(--theme-note-bg); border-inline-start: var(--theme-space-2) solid var(--theme-note-rule); border-radius: 0 var(--theme-radius) var(--theme-radius) 0; font: var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-note-ink); }
+.next-remove { color: var(--theme-bad); }
+.next-status { min-height: 1em; margin: 0; font: var(--theme-size-meta)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
+.next-status-error { color: var(--theme-bad); }
+.next-empty { margin: 0; color: var(--theme-muted); }
+/* A task somebody else has taken on: it is a fact, not an action, so it is
+   quiet grey text where the Claim button was. */
+.next-taken { font: var(--theme-size-nav)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
+/* A task from the board: the work is done there, so the row says what the board
+   says; here a volunteer takes it on and says they finished it. */
+.next-item-board .next-task-title { font-weight: var(--theme-weight-medium); }
+.next-board-facts { color: var(--theme-muted); }
+.next-board-link { flex: 1 0 100%; margin-top: var(--theme-space-8); }
+/* What the server said about a press the row could not finish: quiet text on a line of its own. */
+.next-note { flex: 1 0 100%; margin: 0; font: var(--theme-size-nav)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
+/* How many tasks a day a person can take: one quiet line above the lists, said before the limit is met. */
+.next-limit { margin: 0; font: var(--theme-size-nav)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
+/* Alone in its row, the link has nothing above it to keep apart from: the
+   card's own gap is the room, as it is above a task's first button. */
+.next-actions > .next-board-link:only-child { margin-top: 0; }
+/* "I finished it": the filled button of a task that is yours. A task shows this
+   or the claim, never both, so one button in it is filled. */
+.next-done { color: var(--theme-on-accent); background: var(--theme-accent); border-color: var(--theme-accent); }
+.next-done:hover { background: var(--theme-accent-deep); border-color: var(--theme-accent-deep); }
+/* The task is done: a quiet note, not a button. */
+.next-done-note { font: var(--theme-weight-bold) var(--theme-size-badge)/var(--theme-leading-tight) var(--theme-font-body); color: var(--theme-ok); background: var(--theme-neutral-soft); border-radius: var(--theme-radius-pill); padding: var(--theme-space-4) var(--theme-space-10); white-space: nowrap; }
