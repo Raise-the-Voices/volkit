@@ -18,3 +18,12 @@ def test_the_failed_page_links_stylesheets_that_exist():
     assert "css/base.css" in names
     for name in names:
         assert (STATIC / name).is_file(), name
+
+
+def test_the_card_s_door_names_every_part_and_every_import_is_there():
+    parts = {path.name for path in (STATIC / "next").glob("*.mjs")}
+    door = (STATIC / "next.js").read_text()
+    assert set(re.findall(r"^//   ([\w-]+\.mjs)", door, re.M)) == parts
+    for name in parts:
+        for needed in re.findall(r"from '\./([\w-]+\.mjs)'", (STATIC / "next" / name).read_text()):
+            assert needed in parts, f"{name} imports {needed}"

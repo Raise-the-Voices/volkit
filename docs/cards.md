@@ -95,7 +95,7 @@ they finished it (see "Board claims" below). `dashboard/board.py` is the read:
   board rows. A mistake in this app's own code is raised.
 - A board item has no page of its own on the board's front end, and no real path is known
   (`ITEM_PAGES` in `board.py` is where one goes), so a row carries no link of its own. Until
-  one is known, the row's button in `next.js` goes to the board's front page (`board_url`).
+  one is known, the row's button in `next/actions.mjs` goes to the board's front page (`board_url`).
   The settings: `VOLKIT_TASK_BOARD_URL`, `VOLKIT_TASK_BOARD_PROJECT`, `VOLKIT_TASK_BOARD_TAG`,
   `VOLKIT_TASK_BOARD_MEMBERS_PROJECT`, and `VOLKIT_TASK_BOARD_WEB_URL` for an item's page when
   there is one.
@@ -185,7 +185,7 @@ gets its row: a claim is never lost from sight. Its page still opens; only the l
 **A task the reader holds comes first, and is never folded away.** In both lists the server
 (`TaskListView`) puts the reader's own unfinished claims first, in the order they had, then the
 rest as before; for a task of several places that is the reader's own claim, nobody else's. A
-person who holds nothing gets the order unchanged. In `next.js` (`split`) every row the reader
+person who holds nothing gets the order unchanged. In `next/tasks.mjs` (`split`) every row the reader
 holds unfinished is on show while the list is closed, however many there are; a group where
 they hold nothing shows its first row. The button counts the rows behind it, so it is the tasks
 less the ones on show.
@@ -233,7 +233,7 @@ in the same transaction as `completed_at`; undo clears both; a database check (`
 holds the two together. A later edit of the task's points does not touch a finished claim. A person's total
 is `points.total(user)`, the sum of their finished claims, worked out on read and never stored; archived
 tasks count, onboarding gives none. `/api/nav/` adds `me.points` (an integer) and `nav.js` shows it beside
-the name, hidden at 0. After a finish or an undo on the page (`next.js`, `task.js`, `events.js`) the card says
+the name, hidden at 0. After a finish or an undo on the page (`next/claims.mjs`, `task.js`, `events.js`) the card says
 `kit.changed('points', id)`, and the bar reads `/api/nav/` again and repaints the chip only; where no card
 says it, the bar is as it was. Levels and certificates do not read it.
 
@@ -254,13 +254,13 @@ A task's own link (`Task.url`) is shown at the foot of the page as "Link" with i
 the editor gave, not always the task board.
 `dashboard/static/task.js` is the row of buttons under them. An act has one name: the buttons are
 "Claim this task", "I finished it", "Let it go" and "undo done", words the list in "Do this next"
-writes too, and a test holds the page's words to `next.js`.
+writes too, and a test holds the page's words to the card's (`next/`).
 
 The description keeps its lines, as it does in the list (one rule in `css/next.css` for both):
 a line break and a blank line are shown as written. It is text and stays text: no markup is
 made of it. The one thing made of it is a link out of an `http` or `https` address written in
 it (the owner's call), in a tab of its own, with the address as its words: the `linked` filter
-on the page and `linked()` in `next.js`, the same two rules. Every other word is escaped or set
+on the page and `linked()` in `next/dom.mjs`, the same two rules. Every other word is escaped or set
 as text, so a tag in a description is shown, never run.
 
 The page has a "Back to the dashboard" link at the top, the same link as the **Add people**

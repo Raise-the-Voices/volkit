@@ -14,6 +14,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { partsOf } from './kit_shim.mjs';
 import vm from 'node:vm';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -562,7 +563,7 @@ test('a bar taken off the page stops listening', async () => {
 test('the bar listens for the names the three cards say', () => {
   // Each card's kit says `<its slug>:changed`; the bar names the three.
   for (const [file, slug] of [['next.js', 'volkit-next'], ['task.js', 'volkit-task'], ['events.js', 'volkit-events']]) {
-    const source = readFileSync(join(ROOT, 'dashboard/static', file), 'utf8');
+    const source = file === 'next.js' ? partsOf('next') : readFileSync(join(ROOT, 'dashboard/static', file), 'utf8');
     assert.ok(source.includes("var SLUG = '" + slug + "';"), file);
     assert.ok(source.includes("kit.changed('points'"), file + ' never says the points changed');
     assert.ok(SOURCE.includes("'" + slug + ":changed'"), slug);

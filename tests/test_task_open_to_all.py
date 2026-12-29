@@ -8,6 +8,7 @@ from django.utils import timezone
 
 from dashboard import event_steps, tasks
 from dashboard.models import CAPACITY_MAX, Event, Task
+from sources import next_js
 
 
 def row(client, task):
@@ -46,6 +47,5 @@ def test_a_task_of_a_few_places_is_not(client, person):
 
 def test_the_scripts_hold_no_number_for_it():
     """The flag is the server's; neither script compares a capacity with a number."""
-    for name in ("next.js", "task.js"):
-        source = open(f"dashboard/static/{name}").read()
+    for name, source in (("next.js", next_js()), ("task.js", open("dashboard/static/task.js").read())):
         assert str(CAPACITY_MAX) not in source, name

@@ -56,9 +56,10 @@ test('the activity list and Getting started use it on their links', () => {
 });
 
 test('both links to the task board open in a tab of their own', () => {
-  const source = read('next.js');
-  for (const name of ['open', 'other']) {
-    const set = new RegExp(name + "\\.target = '_blank';\\s+" + name + "\\.rel = 'noopener noreferrer';");
-    assert.match(source, set, name);
+  // linkAway is the one function that makes such a link in the card.
+  assert.match(read('next/dom.mjs'), /node\.target = '_blank';\s+node\.rel = 'noopener noreferrer';/);
+  const source = read('next/actions.mjs');
+  for (const name of ['next-board-link', 'next-other']) {
+    assert.match(source, new RegExp("linkAway\\('next-alt " + name + "'"), name);
   }
 });

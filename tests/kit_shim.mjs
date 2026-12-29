@@ -392,3 +392,29 @@ export function importing(context, schema, failures = 1) {
   };
   return asked;
 }
+
+// --- a component in parts --------------------------------------------------
+
+const STATIC = join(ROOT, 'dashboard/static');
+
+// The source of a component whose file is only the door to ES modules, as one script:
+// a script run in a VM context has no import. The parts are the ones element.mjs
+// imports, each before the part that needs it, and the last line does what the door
+// does. In one script two parts would share a name silently, so that is an error.
+export function partsOf(name) {
+  const texts = [];
+  const seen = new Set();
+  const owner = {};
+  (function add(file) {
+    if (seen.has(file)) return;
+    seen.add(file);
+    const text = readFileSync(join(STATIC, name, file), 'utf8');
+    for (const [, needed] of text.matchAll(/^import .* from '\.\/(.+)';$/gm)) add(needed);
+    for (const [, one] of text.matchAll(/^(?:export )?(?:var|function|class) (\w+)/gm)) {
+      if (owner[one]) throw new Error(one + ' is in ' + owner[one] + ' and in ' + file);
+      owner[one] = file;
+    }
+    texts.push(text.replace(/^import .*;$/gm, '').replace(/^export /gm, ''));
+  })('element.mjs');
+  return "(function () {\n'use strict';\n" + texts.join('\n') + '\nmount(document.currentScript.src);\n})();\n';
+}

@@ -9,7 +9,7 @@ the theme does not leave the fallback behind.
 
 import re
 from pathlib import Path
-from sources import page_css
+from sources import next_js, page_css
 
 ROOT = Path(__file__).resolve().parents[1]
 STATIC = ROOT / "dashboard" / "static"
@@ -271,8 +271,7 @@ def test_the_page_s_stylesheet_names_every_size():
 
 def test_the_section_s_script_writes_no_size():
     """The same in the script: a size there is a size written out."""
-    for name in ("next.js", "task.js"):
-        js = (STATIC / name).read_text()
+    for name, js in (("next.js", next_js()), ("task.js", (STATIC / "task.js").read_text())):
         sizes = re.findall(r"\d*\.?\d+(?:px|em|rem)\b", js)
         assert not sizes, f"{name} writes a size: {sizes[0]}"
 

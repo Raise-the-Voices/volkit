@@ -12,7 +12,7 @@ from django.utils import timezone
 
 from conftest import called, EMBED
 from dashboard.models import Certificate, Task, TaskClaim
-from sources import page_css
+from sources import next_js, page_css
 
 LIST = "/api/tasks/"
 ROOT = Path(__file__).resolve().parents[1]
@@ -1175,7 +1175,7 @@ def test_the_section_is_a_card_of_its_own(client, started):
 def test_every_task_is_in_the_list(client, person):
     """Every task is in the list: the first of each kind to begin with, the rest
     one click away. Nothing is behind a picker."""
-    js = (STATIC / "next.js").read_text()
+    js = next_js()
     assert "tasks.slice(0, VISIBLE)" in js, \
         "the list is not built from the tasks"
     assert "tasks.slice(VISIBLE)" in js, "the rest of the tasks are not in the list"
@@ -1188,7 +1188,7 @@ def test_the_list_shows_one_of_each_kind_to_begin_with():
     """A long list stretches the page down, so the list shows one of each kind
     to begin with and the rest is one click away. The two kinds are the
     board's tasks and this app's own, and each is a list of its own."""
-    js = (STATIC / "next.js").read_text()
+    js = next_js()
     assert re.search(r"var VISIBLE = \d+;", js), "the list has no cap"
     cap = int(re.search(r"var VISIBLE = (\d+);", js).group(1))
     assert cap == 1, "the list shows %d tasks of each kind to begin with" % cap
@@ -1201,18 +1201,18 @@ def test_the_list_shows_one_of_each_kind_to_begin_with():
 
 def test_the_button_that_opens_the_list_is_accessible():
     """It says what it does, and to what: the state and the list it points at."""
-    js = (STATIC / "next.js").read_text()
+    js = next_js()
     assert "aria-expanded" in js, "the button does not say whether the list is open"
     assert "aria-controls" in js, "the button does not point at the list"
-    assert "list.id = this.listId" in js, "the list has no id to point at"
-    assert "button.type = 'button'" in js, "the button submits something"
+    assert "list.id = host.listId" in js, "the list has no id to point at"
+    assert "node.type = 'button'" in js, "the button submits something"
 
 
 def test_the_card_is_not_built_twice_when_the_grid_moves_it():
     """The grid takes a card off the page and puts it back when it arranges the
     page. A card that is connected again keeps what it had: a list the reader
     opened stays open."""
-    js = (STATIC / "next.js").read_text()
+    js = next_js()
     assert "if (this.started) return;" in js, "the card is built again when it moves"
     assert "this.started = true;" in js, "the card does not know it is built"
 
@@ -1220,14 +1220,14 @@ def test_the_card_is_not_built_twice_when_the_grid_moves_it():
 def test_a_task_that_was_just_saved_is_on_show():
     """The list opens if the task that was just saved is not among the ones on
     show: it is there to be read."""
-    js = (STATIC / "next.js").read_text()
+    js = next_js()
     assert "host.fresh" in js, "the list does not look for the task that was saved"
     assert "this.expanded = true" in js, "the list does not open for it"
 
 
 def test_the_classes_the_list_uses_are_styled():
     """A class the script puts on the page has a rule in the stylesheet."""
-    js = (STATIC / "next.js").read_text()
+    js = next_js()
     css = page_css()
     for name in ("next-list", "next-item", "next-item-new", "next-task-title",
                  "next-task-why", "next-meta", "next-chip", "next-actions",
@@ -1245,9 +1245,9 @@ def test_a_group_s_heading_carries_no_mark():
     assert ".next-group-label::before" not in css, "the heading carries a mark"
     # The heading is drawn, not put in the page: the script adds no element of
     # its own, so the heading's words are the heading's words and nothing else.
-    js = (STATIC / "next.js").read_text()
+    js = next_js()
     assert "next-mark" not in js, "the mark is an element of its own"
-    assert "heading.textContent = label" in js, "the heading does not hold its words"
+    assert "el('h3', 'next-group-label', label)" in js, "the heading does not hold its words"
 
 
 def test_the_rows_of_a_task_keep_their_own_shape():
@@ -1262,7 +1262,7 @@ def test_the_rows_of_a_task_keep_their_own_shape():
 
 def test_a_saved_task_is_marked_as_new(client, person):
     """The task that was just saved is the one the eye goes to."""
-    js = (STATIC / "next.js").read_text()
+    js = next_js()
     assert "next-item-new" in js
     assert "host.reload(answer.data)" in js, "the list is not read again after a save"
 
