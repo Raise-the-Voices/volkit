@@ -263,6 +263,7 @@ wherever it is used.
 | `--theme-indent-step` | 58px | the room at the left of a step's row |
 | `--theme-indent-step-settled` | 46px | the room at the left of a step's row in a finished list |
 | `--theme-control-box` | 28px | a square control |
+| `--theme-control-min` | 24px | the least a pointer is given to press |
 | `--theme-control-check` | 16px | a checkbox |
 | `--theme-control-avatar` | 26px | the badge on a post |
 | `--theme-control-seal` | 46px | the round mark beside a certificate's name |

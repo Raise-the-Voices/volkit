@@ -55,7 +55,8 @@ volkit-getting-started .gs-text a:hover { text-decoration: underline; }
    it does not move under a person's finger when the step is ticked. */
 volkit-getting-started .gs-box { appearance: none; -webkit-appearance: none; position: absolute; left: calc(var(--theme-space-24, 24px) + var(--theme-shape-tree-leaf-w, 17px) / 2 - var(--theme-control-tap, 36px) / 2); top: 50%; width: var(--theme-control-tap, 36px); height: var(--theme-control-tap, 36px); margin: 0; transform: translateY(-50%); border: 0; border-radius: 0; background: none; cursor: pointer; }
 volkit-getting-started .gs-box:checked + .gs-text { color: var(--theme-ink-2, #4b4155); }
-volkit-getting-started .gs-box:focus-visible { outline: 0; }
+/* The box itself is not drawn, so its ring is: it stands round the step's leaf. */
+volkit-getting-started .gs-box:focus-visible { outline: var(--theme-focus-ring, 2px) solid var(--theme-accent, #6b3fa0); border-radius: var(--theme-radius, 9px); }
 /* A finished list is a reference, not a checklist: the steps are read, not
    ticked. There is no box to press, so nothing can be changed by accident.
    The mark of a step that is done is the leaf the tree already draws on its
@@ -225,9 +226,6 @@ volkit-getting-started .gs-tree-slot:not(.gs-tree-slot-done) .gs-tree-leaf.gs-sp
   border-radius: 0;
   transform: scale(1);
 }
-/* The leaf is where the keyboard goes: the tick of a step is laid over it, so
-   the ring is drawn round the leaf. */
-volkit-getting-started .gs-list li:has(.gs-box:focus-visible) .gs-tree-leaf { outline: var(--theme-focus-ring, 2px) solid var(--theme-accent, #6b3fa0); outline-offset: var(--theme-focus-ring, 2px); }
 /* The motion off: the tree still says what it says, it just does not grow. */
 @media (prefers-reduced-motion: reduce) {
   volkit-getting-started .gs-tree-leaf { transition: none; }

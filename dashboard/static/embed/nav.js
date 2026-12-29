@@ -226,6 +226,11 @@
       'site-nav .bn-places .bn-tool { width: 100%; padding: var(--theme-space-10, 10px) var(--theme-space-12, 12px); border-radius: var(--theme-radius, 9px); }',
       'site-nav .bn-places .bn-tool:hover { background: var(--theme-neutral-soft, #f3eef7); }',
 
+      // On the narrowest screens, or a page zoomed to 400%, the points give way (the
+      // certificates card says them too) and the site's name goes on to a second line: the bar never pushes the page sideways.
+      '@media (max-width: 600px) { site-nav .bn-site { flex: 0 1 auto; min-width: 0; white-space: normal; line-height: var(--theme-leading-tight, 1.3); } }',
+      '@media (max-width: 360px) { site-nav .bn-points { display: none; } }',
+
       // On a phone the bell's list spans the bar, so it is never wider than the
       // screen: the bar is the box it is set against.
       '@media (max-width: 600px) { site-nav .bn-bell-wrap { position: static; } site-nav .bn-bar { position: relative; } site-nav .bn-notes { left: 0; right: 0; width: auto; } }',
@@ -692,7 +697,8 @@
       toggle.type = 'button';
       toggle.className = 'bn-me';
       toggle.textContent = initials(me.name);
-      toggle.setAttribute('aria-label', me.name);
+      // The letters on the button are in its name too: a person who works by voice says what they see.
+      toggle.setAttribute('aria-label', me.name + ', ' + toggle.textContent);
       toggle.setAttribute('aria-haspopup', 'true');
       toggle.setAttribute('aria-expanded', 'false');
       var menu = document.createElement('div');
