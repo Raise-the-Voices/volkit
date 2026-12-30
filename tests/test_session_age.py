@@ -20,3 +20,8 @@ def test_a_sign_in_lasts_three_days(rf, settings):
     assert response.cookies[settings.SESSION_COOKIE_NAME]["max-age"] == 3 * 24 * 60 * 60
     left = Session.objects.get().expire_date - timezone.now()
     assert timedelta(days=2, hours=23) < left <= timedelta(days=3)
+
+
+def test_the_cookies_are_sent_over_https_only(settings):
+    """The tests run with DEBUG off, as the server does (deploy/ansible/templates/env.j2)."""
+    assert settings.SESSION_COOKIE_SECURE and settings.CSRF_COOKIE_SECURE

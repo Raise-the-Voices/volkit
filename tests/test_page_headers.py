@@ -55,3 +55,8 @@ def test_the_admin_has_the_permissions_policy_and_no_script_policy(client, db):
 def test_an_answer_that_is_not_a_page_has_neither(client, db):
     answer = client.get("/api/nav/")
     assert "Permissions-Policy" not in answer and "Content-Security-Policy" not in answer
+
+
+def test_the_admin_cannot_be_shown_in_a_frame(client, db):
+    """The admin has no script policy, so this header is what keeps it out of another site's frame."""
+    assert client.get("/admin/login/")["X-Frame-Options"] == "DENY"
