@@ -403,3 +403,13 @@ def test_a_reject_waits_for_the_person_to_sign_in_again(open_as, live_server):
     expect(page.get_by_role("heading", name="Rejected")).to_be_visible()
     ask.refresh_from_db()
     assert ask.reject_reason == "Add the link to the article."
+
+
+def test_a_card_s_heading_is_its_name_alone(open_as):
+    page = open_as("v")
+    expect(page.get_by_role("heading", name="Your certificates", exact=True)).to_be_visible()
+    inside = page.locator("dashboard-grid").evaluate("""grid => [...grid.querySelectorAll('h2, h3')]
+      .filter(h => h.querySelector('.bg-hide, .bg-move')).map(h => h.id)""")
+    assert inside == []
+    # Beside it, each card still has both.
+    assert page.locator("[data-card='certificates'] :is(.bg-hide, .bg-move)").count() == 2

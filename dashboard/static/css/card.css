@@ -10,9 +10,9 @@
    shows them always, and there they keep their place in the row. */
 @media (hover: hover) and (pointer: fine) {
   .card .next-heading { position: static; }
-  .card .bg-handle:not(.cases-grip) .bg-hide, .card .bg-handle:not(.cases-grip) .bg-move { position: absolute; top: 0; margin: 0; padding: var(--theme-space-2) var(--theme-space-8); }
-  .card .bg-handle:not(.cases-grip) .bg-hide { inset-inline-end: var(--theme-space-4); }
-  .card .bg-handle:not(.cases-grip) .bg-move { inset-inline-end: var(--theme-space-32); }
+  .card :not(.cases-grip) > .bg-hide, .card :not(.cases-grip) > .bg-move { position: absolute; top: 0; margin: 0; padding: var(--theme-space-2) var(--theme-space-8); }
+  .card :not(.cases-grip) > .bg-hide { inset-inline-end: var(--theme-space-4); }
+  .card :not(.cases-grip) > .bg-move { inset-inline-end: var(--theme-space-32); }
 }
 /* the card's heading: the title, and the count a card puts beside it */
 .card-header { display: flex; align-items: baseline; gap: var(--theme-space-8); }
