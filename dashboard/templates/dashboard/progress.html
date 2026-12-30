@@ -66,6 +66,7 @@ people at a time. It opens on the ones who need a follow-up. Links only: nothing
         {% if group.key == "never-signed-in" %}
         <span class="dones-when">Added {{ row.added|date:"j M Y" }}</span>
         {% else %}
+        {% if group.key == "new" %}<span class="dones-when">Welcome by {{ row.welcome_by|date:"j M Y, H:i" }} UTC</span>{% endif %}
         <span class="dones-when">Last sign-in: {{ row.last|date:"j M Y"|default:"not recorded" }}</span>
         <span class="dones-when">First sign-in: {{ row.first|date:"j M Y"|default:"not recorded" }}{% if row.estimated %} (estimate){% endif %}</span>
         <span class="dones-when">First task: {{ row.claimed|date:"j M Y"|default:"not recorded" }}</span>

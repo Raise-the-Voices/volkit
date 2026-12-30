@@ -6,8 +6,10 @@ also the way into the control dashboard, and a volunteer gets no markup for it.
 
 import pytest
 from django.contrib.auth import get_user_model
+from django.utils import timezone
 
 from conftest import finished_list
+from dashboard.models import VolunteerMilestone
 
 STRIP = 'class="admin-strip"'
 
@@ -59,3 +61,10 @@ def test_it_is_on_the_home_page_only(client, owner):
 def test_the_link_opens_the_admin_for_the_superuser(client, owner):
     client.force_login(owner)
     assert client.get("/admin/").status_code == 200
+
+
+def test_the_editors_are_told_of_new_people_to_welcome(client, editor, started):
+    assert "to welcome" not in page(client, editor)
+    VolunteerMilestone.objects.update_or_create(user=started, defaults={"first_signed_in_at": timezone.now()})
+    assert 'href="/people/progress/?group=new#people">1 new volunteer to welcome</a>' in page(client, editor)
+    assert "to welcome" not in page(client, started)

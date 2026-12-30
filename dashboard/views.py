@@ -120,6 +120,8 @@ def dashboard(request, dashboard="home"):
         # Read for the staff only, so a volunteer's page makes no such query and
         # the row that says it is not in their HTML at all.
         "cert_requests_waiting": open_requests() if request.user.is_staff else 0,
+        # The people who are new: somebody of the team says hello to each.
+        "to_welcome": followup.to_welcome() if request.user.is_staff else 0,
         "last_backup": last_backup() if request.user.is_staff else None,
         # The account deletions people asked for: a superuser carries them out.
         "deletions_waiting": deletions.waiting() if request.user.is_superuser else 0,

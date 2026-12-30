@@ -72,7 +72,25 @@ def test_not_started_begins_on_the_seventh_day(db):
     someone(days(followup.NOT_STARTED_DAYS, seconds=-1))
     someone(days(90), claimed=days(80), last=days(0))
     assert listed("not-started") == [on_it, past]
-    assert counts() == {"not-started": 2, "stopped": 0}
+    assert counts() == {"new": 1, "not-started": 2, "stopped": 0}
+
+
+def test_a_new_person_is_to_welcome_until_not_started_could_list_them(db):
+    today = someone(days(0))
+    started = someone(days(6), claimed=days(5))
+    last_moment = someone(days(followup.NOT_STARTED_DAYS, seconds=-1))
+    someone(days(followup.NOT_STARTED_DAYS))
+    volunteer(1, estimated=True)
+    volunteer(1, is_staff=True)
+    assert listed("new") == [today, started, last_moment]
+    assert followup.to_welcome(NOW) == counts()["new"] == 3
+
+
+def test_the_row_of_a_new_person_says_by_when_to_write_and_no_other_row_does(page):
+    user = someone(days(1))
+    by = user.milestone.first_signed_in_at + timedelta(hours=followup.WELCOME_HOURS)
+    assert f"Welcome by {by:%-d %b %Y, %H:%M} UTC" in people_part(page("?group=new"))
+    assert "Welcome by" not in people_part(page("?group=signed-in"))
 
 
 def test_stopped_begins_on_the_twenty_first_day_without_a_sign_in(db):
@@ -80,7 +98,7 @@ def test_stopped_begins_on_the_twenty_first_day_without_a_sign_in(db):
     past = someone(days(90), claimed=days(80), last=days(70))
     someone(days(90), claimed=days(80), last=days(followup.STOPPED_DAYS, seconds=-1))
     assert listed("stopped") == [on_it, past]
-    assert counts() == {"not-started": 0, "stopped": 2}
+    assert counts() == {"new": 0, "not-started": 0, "stopped": 2}
 
 
 def test_without_a_last_sign_in_the_first_one_stands_for_it(db):
@@ -113,14 +131,14 @@ def test_a_first_claim_takes_a_person_out_of_not_started_and_letting_go_does_not
 
 
 def test_a_person_who_asked_to_be_deleted_is_not_followed_up_and_changes_no_number(db):
-    waiting = [someone(days(30)), someone(days(90), claimed=days(80), last=days(70))]
+    waiting = [someone(days(30)), someone(days(90), claimed=days(80), last=days(70)), someone(days(1))]
     before = progress.numbers(NOW)
-    assert counts() == {"not-started": 1, "stopped": 1}
+    assert counts() == {"new": 1, "not-started": 1, "stopped": 1}
     for user in waiting:
         DeletionRequest.objects.create(user=user)
-    assert counts() == {"not-started": 0, "stopped": 0}
-    assert listed("not-started") == listed("stopped") == []
-    assert progress.numbers(NOW) == before and len(listed("signed-in")) == 2
+    assert counts() == {"new": 0, "not-started": 0, "stopped": 0}
+    assert listed("new") == listed("not-started") == listed("stopped") == [] and followup.to_welcome(NOW) == 0
+    assert progress.numbers(NOW) == before and len(listed("signed-in")) == 3
 
 
 @pytest.mark.parametrize("over", [{"is_staff": True}, {"is_superuser": True}, {"is_active": False}])

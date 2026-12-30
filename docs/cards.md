@@ -590,6 +590,8 @@ admin, under "Technical records", and is in the download of "Your data".
 behind a number (`signed-in`, `first-task`, `finished`, `first-week`, `returned`, `never-signed-in`) reads the same rule as the number, so the two
 cannot disagree. "Needs follow-up" has three groups, from the base without anyone whose `DeletionRequest` waits:
 
+- **To welcome** (`new`): the first sign-in, not an estimate, was less than `NOT_STARTED_DAYS` (7) days ago. Each row says by when somebody of the
+  team writes to them: `WELCOME_HOURS` (48) after it. The editors' row on the home page says how many there are, and nothing when there is nobody.
 - **Not started** (`not-started`, shown when the address names no group or an unknown one): no `first_claimed_at`, and the first
   sign-in was `NOT_STARTED_DAYS` (7) days ago or more.
 - **Stopped** (`stopped`): a `first_claimed_at`, and the last sign-in was `STOPPED_DAYS` (21) days ago or more. With no `last_login` the
