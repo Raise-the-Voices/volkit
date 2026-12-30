@@ -88,6 +88,6 @@ export function helpLine(help) {
   } else {
     box.appendChild(el('strong', '', who));
   }
-  box.appendChild(document.createTextNode(' in the team chat. It knows the cases, the board, and who does what.'));
+  box.appendChild(document.createTextNode(' in the team chat, about a case, the board, or who does what.'));
   return box;
 }

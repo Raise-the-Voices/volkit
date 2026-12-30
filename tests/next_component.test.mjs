@@ -2099,3 +2099,11 @@ test('a finish, a letting go and an undo that fail say so in the row', async () 
     assert.equal(host.status.textContent, said);
   }
 });
+
+test('the line that says who to ask reads the same for a person and for the team', async () => {
+  for (const [name, who] of [['sara', '@sara'], ['', 'the team']]) {
+    const { host } = await mount({ answer: anAnswer([aTask()], { help: { name, chat_url: '' } }) });
+    assert.equal(host.querySelector('.next-help').childNodes.map((n) => n.textContent).join(''),
+      'Stuck or not sure? Ask ' + who + ' in the team chat, about a case, the board, or who does what.');
+  }
+});
