@@ -165,12 +165,13 @@ class EventDetailView(APIView):
         return Response(EventSerializer(get_object_or_404(events, pk=pk)).data)
 
     def put(self, request, pk):
-        event = get_object_or_404(Event, pk=pk)
-        title, starts_at = event.title, event.starts_at
-        serializer = EventSerializer(event, data=request.data)
-        serializer.is_valid(raise_exception=True)
         # The event and its steps change together, or not at all.
         with transaction.atomic():
+            # Locked before it is read, as a task is: the save writes the whole row.
+            event = get_object_or_404(Event.objects.select_for_update(), pk=pk)
+            title, starts_at = event.title, event.starts_at
+            serializer = EventSerializer(event, data=request.data)
+            serializer.is_valid(raise_exception=True)
             serializer.save()
             event_steps.follow_event(event, event.title != title, event.starts_at != starts_at)
         return Response(serializer.data)

@@ -19,6 +19,7 @@ is right on whatever host this app is answered on."""
 import logging
 import re
 
+from django.db import transaction
 from django.shortcuts import get_object_or_404
 from django.http import Http404
 from django.urls import path, reverse
@@ -226,10 +227,12 @@ class PostDetailView(PostsMixin, APIView):
         return Response(PostSerializer(post, context=context).data)
 
     def put(self, request, pk):
-        post = get_object_or_404(ShareablePost, pk=pk)
-        serializer = PostSerializer(post, data=request.data, context={"request": request})
-        serializer.is_valid(raise_exception=True)
-        serializer.save()
+        with transaction.atomic():
+            # Locked before it is read, as a task is: the save writes the whole row.
+            post = get_object_or_404(ShareablePost.objects.select_for_update(), pk=pk)
+            serializer = PostSerializer(post, data=request.data, context={"request": request})
+            serializer.is_valid(raise_exception=True)
+            serializer.save()
         return Response(serializer.data)
 
     def delete(self, request, pk):

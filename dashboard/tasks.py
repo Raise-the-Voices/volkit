@@ -591,10 +591,13 @@ class TaskDetailView(APIView):
         return Response(TaskSerializer(task, context=task_context(request, task)).data)
 
     def put(self, request, pk):
-        task = get_object_or_404(Task, pk=pk)
-        serializer = TaskSerializer(task, data=request.data)
-        serializer.is_valid(raise_exception=True)
-        task = serializer.save()
+        with transaction.atomic():
+            # The save writes the whole row, so the row is locked before it is read: an archive, a
+            # delete or a claim of the same moment is seen here and never written over.
+            task = get_object_or_404(Task.objects.select_for_update(), pk=pk)
+            serializer = TaskSerializer(task, data=request.data)
+            serializer.is_valid(raise_exception=True)
+            task = serializer.save()
         return Response(TaskSerializer(task, context=task_context(request, task)).data)
 
     def delete(self, request, pk):
