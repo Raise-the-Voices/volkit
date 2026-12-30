@@ -37,14 +37,15 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from .net import whole_answer
+from .net import no_answer, whole_answer
 from .session import email_verified, is_address
 
 log = logging.getLogger(__name__)
 
 TIMEOUT = 5
 CACHE_SECONDS = 300  # a team changes rarely; a read now and then is enough
-# A failed read is kept too: a dead board costs one wait, not one per page.
+# A failed read is kept too: a dead board costs one wait, not one per page, and
+# one for everybody, not one per person (`_silent_key`).
 FAILED = ":failed"
 FAILED_SECONDS = 30
 NAMELESS = "A team member"  # a member whose name on the board is an address
@@ -248,18 +249,24 @@ def _cache_key(email):
     return f"volkit:team:{_base()}:{email.strip().lower()}"
 
 
+def _silent_key():
+    """Where it is held that the board did not answer, whoever was asked for."""
+    return f"volkit:team:silent:{_base()}"
+
+
 def forget(email):
     """Let go of the roster this app holds for this address.
 
     A write to the board changed it, so the copy this app holds is the old
-    one and is let go: the next read asks the board again."""
-    cache.delete_many([_cache_key(email), _cache_key(email) + FAILED])
+    one and is let go: the next read asks the board again, which answers now."""
+    cache.delete_many([_cache_key(email), _cache_key(email) + FAILED, _silent_key()])
 
 
 def team_failed(email):
     """Whether the last read for this address failed: "no team" and "the board
     cannot be read" are not the same answer."""
-    return bool(cache.get(_cache_key(email) + FAILED))
+    key = _cache_key(email)
+    return bool(cache.get(key + FAILED) or (cache.get(_silent_key()) and cache.get(key) is None))
 
 
 def team_for(email, now=None):
@@ -283,6 +290,8 @@ def team_for(email, now=None):
     cached = cache.get(key)
     if cached is not None:
         return None if cached == NO_TEAM else _shown(cached, now)
+    if cache.get(_silent_key()):
+        return None
     try:
         data = _fetch(email)
         if not isinstance(data, dict):
@@ -296,6 +305,8 @@ def team_for(email, now=None):
         log.warning("team read failed: %s", error)
         cache.set(key, NO_TEAM, FAILED_SECONDS)
         cache.set(key + FAILED, True, FAILED_SECONDS)
+        if no_answer(error):
+            cache.set(_silent_key(), True, FAILED_SECONDS)
         return None
     cache.set(key, NO_TEAM if rows is None else rows, CACHE_SECONDS)
     return _shown(rows, now)

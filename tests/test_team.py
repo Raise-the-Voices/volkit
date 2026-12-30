@@ -12,6 +12,7 @@ import subprocess
 from datetime import datetime, timezone
 from pathlib import Path
 from unittest import mock
+from urllib.error import HTTPError
 
 import pytest
 from django.core.cache import cache
@@ -604,3 +605,38 @@ def test_the_answer_says_why_something_is_missing(client, person, settings):
     client.force_login(person)
     data = client.get("/api/team/").json()
     assert data["unverified"] is True and data["add_closed"] is True
+
+
+@override_settings(VOLKIT_TASK_BOARD_URL="https://tasks.example")
+def test_a_board_that_did_not_answer_one_person_is_not_asked_for_the_next():
+    """The wait is the board's, so one person's wait stands for everybody's."""
+    with answer(A_TEAM):
+        assert team.team_for("held@example.com")
+    with mock.patch.object(team, "_fetch", side_effect=TimeoutError("slow")) as asked:
+        assert team.team_for("first@example.com") is None
+        assert team.team_for("second@example.com") is None
+        assert asked.call_count == 1
+        # A roster already held is shown; an empty one is a failure, not "no team".
+        assert team.team_for("held@example.com")
+        assert team.team_failed("second@example.com") and not team.team_failed("held@example.com")
+
+
+@override_settings(VOLKIT_TASK_BOARD_URL="https://tasks.example")
+def test_an_answer_that_fails_for_one_person_is_not_everybody_s():
+    refused = HTTPError("https://tasks.example/", 500, "error", {}, None)
+    for error in (refused, ValueError("not a team")):
+        cache.clear()
+        with mock.patch.object(team, "_fetch", side_effect=error) as asked:
+            team.team_for("first@example.com")
+            assert not team.team_failed("second@example.com")
+            team.team_for("second@example.com")
+        assert asked.call_count == 2
+
+
+@override_settings(VOLKIT_TASK_BOARD_URL="https://tasks.example")
+def test_a_write_the_board_took_ends_the_wait():
+    with mock.patch.object(team, "_fetch", side_effect=TimeoutError("slow")):
+        team.team_for("first@example.com")
+    team.forget("second@example.com")
+    with answer(A_TEAM):
+        assert team.team_for("second@example.com")

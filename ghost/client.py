@@ -19,7 +19,7 @@ from django.conf import settings
 from django.core.cache import cache
 from django.utils.dateparse import parse_datetime
 
-from dashboard.net import open_secret
+from dashboard.net import no_answer, open_secret
 
 log = logging.getLogger(__name__)
 
@@ -181,18 +181,38 @@ def _admin_token():
 STATES = {"draft": "Draft", "scheduled": "Scheduled", "published": "Published"}
 
 
+ADMIN_FAILED_KEY = "volkit:ghost:admin:failed"
+
+
+def admin_down():
+    """Whether Ghost did not answer a read of the Admin API in the last 30 seconds."""
+    return bool(cache.get(ADMIN_FAILED_KEY))
+
+
 def my_posts(email, limit):
     """Posts whose author is the Ghost staff user with this email, drafts first,
     then scheduled, then published, each newest change first, at most `limit`:
     [{title, status, label, updated_at, edit_url, url}], or {"no_author": True} when no
     Ghost staff user has this email. `url` (Ghost's public
-    address) is there only on a published post. None when the Admin API is off.
+    address) is there only on a published post. None when the Admin API is off,
+    and for 30 seconds after Ghost did not answer at all, for anybody: each of the
+    reads may wait TIMEOUT, and the posts themselves are never kept. The failure is
+    raised once, to the caller that asked.
 
     Two reads, so that a draft is not pushed out of the answer by newer
     published posts: the unfinished posts, and the published ones, each asked
     for `limit` at most and each newest change first."""
-    if not (settings.VOLKIT_GHOST_URL and settings.VOLKIT_GHOST_ADMIN_KEY) or not email:
+    if not (settings.VOLKIT_GHOST_URL and settings.VOLKIT_GHOST_ADMIN_KEY) or not email or admin_down():
         return None
+    try:
+        return _my_posts(email, limit)
+    except OSError as error:
+        if no_answer(error):
+            cache.set(ADMIN_FAILED_KEY, True, FAILED_CACHE_SECONDS)
+        raise
+
+
+def _my_posts(email, limit):
     auth = {"Authorization": f"Ghost {_admin_token()}"}
     users = _listed(_get("/ghost/api/admin/users/", {
         "filter": "email:'%s'" % email.replace("'", "\\'"), "fields": "slug"}, auth), "users")

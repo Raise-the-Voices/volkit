@@ -8,6 +8,7 @@ shape a script's URL is reduced to before it is checked against the apps.
 `whole_answer` goes around a read of one, so an answer that breaks off is a failed read."""
 
 import http.client
+import urllib.error
 import urllib.request
 from contextlib import contextmanager
 from urllib.parse import urlsplit
@@ -57,6 +58,14 @@ def whole_answer():
         yield
     except http.client.HTTPException as error:
         raise BrokenAnswer(f"the answer broke off ({type(error).__name__})") from error
+
+
+def no_answer(error):
+    """Whether a failed read got no answer at all: nothing there, or the time ran out.
+
+    That is the other system's trouble, and the next person would only wait for it again.
+    An answer that refuses may be about the one thing that was asked."""
+    return isinstance(error, OSError) and not isinstance(error, urllib.error.HTTPError)
 
 
 def app_origin(request):

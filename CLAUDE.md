@@ -145,7 +145,7 @@ Ghost holds the articles; VolKit reads them and copies nothing.
   matched by email, never cached, and only when the sign-in said the email is verified.
 - Ghost unset: `/api/articles/...` answers `404`. Ghost down: `503`, and the card says it cannot be loaded. A request
   to Ghost times out after five seconds, and a failed read of the Content API is kept for
-  30 seconds (both reads share it), so a dead Ghost costs one wait, not one per page; the Admin key is `id:secret`, its token HS256, five
+  30 seconds (both reads share it), and so is an Admin read Ghost did not answer, so a dead Ghost costs one wait, not one per page; the Admin key is `id:secret`, its token HS256, five
   minutes. The cases app has its own sign-in; its card is a link until VolKit knows its URL.
 
 The task board (Taiga) is reached in two ways, and each has its own secret. They are

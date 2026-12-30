@@ -22,16 +22,16 @@ def down():
     return Response({"detail": "Ghost cannot be read."}, status=503)
 
 
-def answer(fetch):
+def answer(fetch, failed):
     """The posts; 404 when Ghost is unset; 503 when it is down or answers
-    something we cannot read. A mistake in our own code is not swallowed."""
+    something we cannot read, or `failed` says it did a moment ago. A mistake in our own code is not swallowed."""
     try:
         posts = fetch()
     except (OSError, ValueError, KeyError):
         log.exception("ghost read failed")
         return down()
     if posts is None:
-        if client.content_down():
+        if failed():
             return down()
         raise Http404
     return Response(posts)
@@ -43,7 +43,7 @@ class TeamArticles(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
-        return answer(lambda: client.team_posts(limit_of(request, 4, 4)))
+        return answer(lambda: client.team_posts(limit_of(request, 4, 4)), client.content_down)
 
 
 class MyArticles(APIView):
@@ -56,7 +56,8 @@ class MyArticles(APIView):
             log.warning("articles/mine: %s refused, email not verified at sign-in", request.user.pk)
             # 403, not 404: the card says why the list is missing.
             raise PermissionDenied("Your email is not verified.")
-        return answer(lambda: client.my_posts(request.user.email, limit_of(request, 5, 10)))
+        return answer(lambda: client.my_posts(request.user.email, limit_of(request, 5, 10)),
+                      client.admin_down)
 
 
 urls = [

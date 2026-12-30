@@ -427,7 +427,8 @@ An address under `/api/` keeps its JSON, or Django's short answer (`dashboard/er
 Nothing goes without a word. `GET /api/team/` adds `unverified` (the team is found by email, and
 it is not verified, so it is not looked up) and `add_closed` (an editor, but adding is not set
 up); the card says each. The nav names no team on an unverified email. `/api/articles/mine/`
-answers 403 for an unverified email, and the card says to verify it. Case news says
+answers 403 for an unverified email, and the card says to verify it; when Ghost does not answer it says 503, and for
+the next 30 seconds without asking Ghost. Case news says
 when the person is signed out of Cases, when it cannot be read, and when Cases is not set up.
 
 ## Add a member to the team (editors)

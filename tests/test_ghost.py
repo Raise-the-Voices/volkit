@@ -1,9 +1,12 @@
 from unittest import mock
+from urllib.error import HTTPError
 
 import pytest
+from django.core.cache import cache
 from django.test import override_settings
 
 from dashboard.session import EMAIL_VERIFIED
+from ghost import client as ghost_client
 
 GHOST = {"VOLKIT_GHOST_URL": "https://ghost.example", "VOLKIT_GHOST_CONTENT_KEY": "k"}
 
@@ -401,3 +404,27 @@ def test_an_email_with_a_quote_stays_inside_the_ghost_filter(client, person):
     person.save()
     _, get = mine(client, person, [])
     assert get.call_args_list[0][0][1]["filter"] == r"email:'o\'neil@example.com'"
+
+
+@override_settings(**ADMIN)
+def test_my_articles_do_not_wait_again_for_a_ghost_that_did_not_answer(client, person):
+    client.force_login(person)
+    verified(client)
+    with mock.patch("ghost.client._get", side_effect=TimeoutError) as get:
+        assert client.get("/api/articles/mine/").status_code == 503
+        assert client.get("/api/articles/mine/").status_code == 503
+        assert get.call_count == 1
+    cache.delete(ghost_client.ADMIN_FAILED_KEY)  # the window passed
+    with mock.patch("ghost.client._get", return_value={"users": []}):
+        assert client.get("/api/articles/mine/").json() == {"no_author": True}
+
+
+@override_settings(**ADMIN)
+def test_an_answer_that_fails_for_one_author_is_not_everybody_s(client, person):
+    client.force_login(person)
+    verified(client)
+    refused = HTTPError("https://ghost.example/", 422, "no", {}, None)
+    with mock.patch("ghost.client._get", side_effect=refused) as get:
+        for _ in range(2):
+            assert client.get("/api/articles/mine/").status_code == 503
+    assert get.call_count == 2

@@ -43,7 +43,8 @@ The roster is found by the person's own email address, and only when the sign-in
 email is verified. It is held for five minutes for each reader. An add from the card lets go of
 the added person's and the editor's own, so the editor still sees the new teammate after a reload;
 an add from the **Add people** page lets go of the added person's. Everybody else on the team may
-wait up to five minutes to see them.
+wait up to five minutes to see them. A board that does not answer is left alone for 30 seconds, for everybody:
+who has a roster held still sees it, and the card says to the others that the board cannot be read.
 
 The **Add a member** button is the control the person presses, and the page changes under
 their finger when they do. Two rules keep that press from being missed: the button is made
