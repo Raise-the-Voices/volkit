@@ -418,7 +418,7 @@
           celebrate(host, parts, kit);
         }
       })
-      .catch(function () {
+      .catch(function (error) {
         // The server did not take it. The mark goes back to where it was, so
         // the tree and the box say the same thing again.
         one.box.checked = !done;
@@ -430,8 +430,8 @@
           parts.failed = document.createElement('p');
           parts.failed.className = 'gs-hint';
           parts.failed.setAttribute('role', 'alert');
-          parts.failed.textContent = 'That tick was not saved. Try again.';
         }
+        parts.failed.textContent = error.signedOut || 'That tick was not saved. Try again.';
         host.appendChild(parts.failed);
       });
   }

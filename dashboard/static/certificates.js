@@ -281,7 +281,7 @@
             button.disabled = false;
             problem.textContent = error && error.status === 409 && error.data && error.data.detail
               ? error.data.detail
-              : 'The request was not sent. Try again.';
+              : (error && error.signedOut) || 'The request was not sent. Try again.';
             problem.hidden = false;
           });
       });

@@ -75,6 +75,9 @@
     shapes[name] = SHAPES[name];
   });
 
+  // What a press of a person who is signed out is answered with, on every card.
+  var SIGNED_OUT = 'You are signed out. Sign in in another tab, then try again.';
+
   function embedKit(slug, prefix) {
     prefix = prefix || 'vk';
 
@@ -109,6 +112,9 @@
               var failure = new Error('http ' + response.status);
               failure.status = response.status;
               failure.data = data;
+              // The session has ended (it lasts a few days, and a page can stay open longer).
+              // Trying again never helps, so the card says this in place of its own words.
+              if (response.status === 401) failure.signedOut = SIGNED_OUT;
               throw failure;
             }
             return { status: response.status, data: data };

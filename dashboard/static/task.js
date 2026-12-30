@@ -302,7 +302,7 @@
             host.holder = error.data.claimed_by.name || '';
             host.say('Taken by ' + (host.holder || 'another volunteer') + '.', true);
           } else {
-            host.say('The task was not claimed.', true);
+            host.say(error.signedOut || 'The task was not claimed.', true);
           }
           host.paint();
           // Somebody else's claim changed what the page says too.
@@ -330,7 +330,7 @@
             host.paint();
             host.refresh();
           } else {
-            host.say('The task was not let go.', true);
+            host.say(error.signedOut || 'The task was not let go.', true);
           }
         });
     }
@@ -349,8 +349,8 @@
           host.kit.changed('points', host.id);
           host.refresh();
         })
-        .catch(function () {
-          host.say('The task was not marked as done.', true);
+        .catch(function (error) {
+          host.say(error.signedOut || 'The task was not marked as done.', true);
         });
     }
 
@@ -367,7 +367,8 @@
           host.refresh();
         })
         .catch(function (error) {
-          host.say(error.status === 403 ? 'You cannot undo this.' : 'The task was not changed.', true);
+          host.say(error.status === 403 ? 'You cannot undo this.'
+            : error.signedOut || 'The task was not changed.', true);
         });
     }
 

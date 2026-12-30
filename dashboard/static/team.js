@@ -479,7 +479,7 @@
               host.say('They are already on this team.', true);
               return;
             }
-            host.say('They were not added. Try again in a moment.', true);
+            host.say(error.signedOut || 'They were not added. Try again in a moment.', true);
           });
       }, function () {
         host.say('They were not added. Try again in a moment.', true);

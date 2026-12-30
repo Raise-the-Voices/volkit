@@ -886,3 +886,17 @@ test('an add whose rules could not be fetched says so, and the next press adds',
   // A browser may remember that an address failed, so the retry asks under another.
   assert.deepEqual(asked, ['http://testserver/static/team/schema.mjs', 'http://testserver/static/team/schema.mjs?retry=1']);
 });
+
+test('an add by somebody who is signed out says that, and keeps the form', async () => {
+  const signedOut = 'You are signed out.';
+  const { host } = await mount({
+    team: aTeam(null, true),
+    write: () => Promise.reject(Object.assign(new Error('http 401'), { status: 401, signedOut })),
+  });
+  host.querySelector('.team-add').click();
+  host.fields.email.value = 'sam@example.org';
+  host.querySelector('.team-editor-row').children[0].click();
+  for (let i = 0; i < 6; i += 1) await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.equal(host.errorEl.textContent, signedOut);
+  assert.equal(host.fields.email.value, 'sam@example.org');
+});

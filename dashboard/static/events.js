@@ -393,8 +393,8 @@
         host.say('');
         // A step is a task: the points beside the name are older than this press.
         host.kit.changed('points', step.id);
-      }).catch(function () {
-        host.say('The step was not saved. Try again.', true);
+      }).catch(function (error) {
+        host.say(error.signedOut || 'The step was not saved. Try again.', true);
       }).then(function () {
         button.disabled = false;
       });
@@ -409,9 +409,9 @@
           host.say('The steps were made.');
           return host.reload();
         })
-        .catch(function () {
+        .catch(function (error) {
           button.disabled = false;
-          host.say('The steps were not made.', true);
+          host.say(error.signedOut || 'The steps were not made.', true);
         });
     }
 
@@ -555,9 +555,9 @@
                             : 'The event was deleted.');
           host.reload();
         })
-        .catch(function () {
+        .catch(function (error) {
           host.removing = false;
-          host.notSaved('The event was not deleted.', turn);
+          host.notSaved(error.signedOut || 'The event was not deleted.', turn);
         });
     }
 
@@ -597,7 +597,7 @@
             host.reload();
           })
           .catch(function (error) {
-            host.notSaved('The event was not saved.', turn);
+            host.notSaved(error.signedOut || 'The event was not saved.', turn);
             if (turn === host.turn && error.status === 400 && error.data) host.showErrors(error.data);
           });
       }, function () {

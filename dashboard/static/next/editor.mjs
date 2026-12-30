@@ -123,9 +123,9 @@ export class TaskEditor {
                           : 'The task was deleted.');
         host.reload();
       })
-      .catch(function () {
+      .catch(function (error) {
         self.removing = false;
-        self.notSaved('The task was not taken off the board.', turn);
+        self.notSaved(error.signedOut || 'The task was not taken off the board.', turn);
       });
   }
 
@@ -171,7 +171,7 @@ export class TaskEditor {
         host.reload(answer.data);
       })
       .catch(function (error) {
-        self.notSaved('The task was not saved.', turn);
+        self.notSaved(error.signedOut || 'The task was not saved.', turn);
         if (turn === self.turn && error.status === 400 && error.data) showErrors(self.form, error.data);
       });
   }

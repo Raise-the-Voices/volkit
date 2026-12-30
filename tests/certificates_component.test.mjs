@@ -581,3 +581,13 @@ test('a turned down request says why, beside the button that asks again', async 
   assert.equal(host.querySelector('.cert-rejected').textContent, 'Not approved: The call was not made.');
   assert.ok(host.querySelector('.cert-request'), 'there is no way to ask again');
 });
+
+test('an ask by somebody who is signed out says that, not to try again', async () => {
+  const signedOut = 'You are signed out.';
+  const { host, answerNow } = await mountAsking({
+    rows: [{ ...TASKS, state: 'ready' }], answer: Object.assign(new Error('http 401'), { status: 401, signedOut }),
+  });
+  host.querySelector('.cert-request').click();
+  await answerNow();
+  assert.equal(host.querySelector('.cert-problem').textContent, signedOut);
+});

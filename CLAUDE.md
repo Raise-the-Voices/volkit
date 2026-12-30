@@ -169,7 +169,8 @@ different things, both are wanted, and unsetting one does not unset the other.
   forgotten, and tried again under an address of its own (`?retry=N`) on the next press. A form
   in a dialog says what failed in its own `data-error="form"` line: the open dialog covers the card's.
 - Build the DOM with `textContent` and `document.createElement`, never `innerHTML`.
-- `kit.js` holds the shared kit: `getJSON`, `post`, `request`, `empty`, `changed`; `kit.empty(host, message)` draws the card's one quiet line.
+- `kit.js` holds the shared kit: `getJSON`, `post`, `request`, `empty`, `changed`; `kit.empty(host, message)` draws the card's one quiet line. An error of a 401 carries `signedOut`, the
+  sentence that says the session ended; a card says it in place of its own "try again".
 - Look and feel lives in `theme.css` as `--theme-*` variables, the one place the values are
   written: a white page with white cards held by a hairline, plum ink, a deep purple bar and a
   purple accent. Commissioner for the headings and the text. The task in hand has the one coloured ground.

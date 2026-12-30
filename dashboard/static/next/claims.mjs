@@ -44,9 +44,9 @@ function takenBy(host, name) {
   host.say('Taken by ' + (name || 'another volunteer') + '.', true);
 }
 
-function notClaimed(host, task, note) {
-  task.note = note || 'The task was not claimed. Try again in a moment.';
-  host.say('The task was not claimed.', true);
+function notClaimed(host, task, error, note) {
+  task.note = error.signedOut || note || 'The task was not claimed. Try again in a moment.';
+  host.say(error.signedOut || 'The task was not claimed.', true);
 }
 
 // The days of the claim that was let go are not those of the next one.
@@ -93,7 +93,7 @@ function claimRefused(host, task, error) {
     task.note = 'You cannot claim this task.';
     host.say(task.note, true);
   } else {
-    notClaimed(host, task);
+    notClaimed(host, task, error);
   }
 }
 
@@ -110,7 +110,7 @@ export function release(host, task) {
       host.say('The task is done and stays done.', true);
       host.paint();
     } else {
-      host.say('The task was not let go.', true);
+      host.say(error.signedOut || 'The task was not let go.', true);
     }
   });
 }
@@ -124,7 +124,8 @@ export function complete(host, task) {
     host.paint();
     host.kit.changed('points', task.id);
   }, function (error) {
-    host.say(error.status === 403 ? 'You cannot mark this task as done.' : 'The task was not marked as done.', true);
+    host.say(error.status === 403 ? 'You cannot mark this task as done.'
+      : error.signedOut || 'The task was not marked as done.', true);
   });
 }
 
@@ -138,7 +139,8 @@ export function undo(host, task) {
     host.paint();
     host.kit.changed('points', task.id);
   }, function (error) {
-    host.say(error.status === 403 ? 'You cannot undo this.' : 'The task was not changed.', true);
+    host.say(error.status === 403 ? 'You cannot undo this.'
+      : error.signedOut || 'The task was not changed.', true);
   });
 }
 
@@ -168,7 +170,7 @@ function boardClaimRefused(host, task, error) {
     task.note = '';
     takenBy(host, who);
   } else {
-    notClaimed(host, task, error.status === 404 ? 'The board does not show this as open any more.' : '');
+    notClaimed(host, task, error, error.status === 404 ? 'The board does not show this as open any more.' : '');
   }
 }
 
@@ -191,7 +193,7 @@ export function releaseBoard(host, task) {
       host.say('The task is done and stays done.', true);
       host.paint();
     } else {
-      host.say('The task was not let go.', true);
+      host.say(error.signedOut || 'The task was not let go.', true);
     }
   });
 }
@@ -216,7 +218,7 @@ export function finishBoard(host, task) {
       task.note = 'The board could not be reached. Nothing was awarded. Try again in a moment.';
       host.say('The board could not be reached.', true);
     } else {
-      host.say('The task was not marked as done.', true);
+      host.say(error.signedOut || 'The task was not marked as done.', true);
     }
     host.paint();
   });

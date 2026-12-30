@@ -671,9 +671,9 @@
           host.say('The post was deleted.');
           host.reload();
         })
-        .catch(function () {
+        .catch(function (error) {
           host.removing = false;
-          host.notSaved('The post was not deleted.', turn);
+          host.notSaved(error.signedOut || 'The post was not deleted.', turn);
         });
     }
 
@@ -708,7 +708,7 @@
             host.reload(answer.data);
           })
           .catch(function (error) {
-            host.notSaved('The post was not saved.', turn);
+            host.notSaved(error.signedOut || 'The post was not saved.', turn);
             if (turn === host.turn && error.status === 400 && error.data) host.showErrors(error.data);
           });
       }, function () {
