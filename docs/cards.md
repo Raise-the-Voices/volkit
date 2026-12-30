@@ -223,7 +223,8 @@ default 5, the admin's), or for the task's own `Task.claim_days` (admin only) wh
 Past that it is let go when the work is next listed or taken (`dashboard/expiry.py`), and the holder
 is told the day ("Yours until …"), and on its last 24 hours that less than a day is left, in the
 warning colour, on the row and on the task's page (`last_day` in the API). Nobody is told after it ran
-out: the claim is gone and nothing is kept of it. A board claim is let go only while the board still lists its item
+out: the claim is gone and nothing is kept of it. A done that is taken back after its days ran out is held again
+(`expiry.restarted`): dated a day ago, so that it does not count as today's claim, or now when the hold is one day. It counts among the 7 days' claims, because it is held work again, and "You took it" gives the new date. A board claim is let go only while the board still lists its item
 as open: one that left the list may be closed, and its holder still has "I finished it". A finished
 claim is never let go.
 

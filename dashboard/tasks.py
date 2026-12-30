@@ -36,7 +36,7 @@ from .board import board_tasks, item_id, parse_item
 from .boardclaims import assigned_elsewhere, assignee_for, board_is_on
 from .claimlimits import check_limit, state as claim_limit_state
 from .event_steps import closed, is_offered, link_of, step_for
-from .expiry import held_until, last_day, release_expired
+from .expiry import held_until, last_day, release_expired, restarted
 from . import milestones, points
 from django.core.exceptions import ValidationError
 
@@ -706,7 +706,8 @@ class TaskCompleteView(APIView):
 
     Only a holder can do either, and only for their own claim: each person who
     holds the task finishes it, or takes the finish back, for themselves.
-    Undoing a done is not a release: the claim stays, and is open again."""
+    Undoing a done is not a release: the claim stays, and is open again, with time
+    to finish it even when its days ran out while it was done."""
 
     permission_classes = [IsAuthenticated]
 
@@ -740,7 +741,9 @@ class TaskCompleteView(APIView):
             if mine.completed_at:
                 mine.completed_at = None
                 mine.points = None
-                mine.save(update_fields=["completed_at", "points"])
+                mine.created_at = restarted(mine.created_at,
+                                            task.claim_days or PointsRule.current_claim_days())
+                mine.save(update_fields=["completed_at", "points", "created_at"])
         return Response(status=204)
 
 

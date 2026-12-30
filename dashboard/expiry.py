@@ -17,6 +17,18 @@ def held_until(claimed_at, days):
     return claimed_at + timedelta(days=days)
 
 
+def restarted(claimed_at, days):
+    """The date a claim is given when its finish is taken back. A hold with time left goes
+    on. One that ran out while the task was done starts again, or the next read of the
+    list would let the task go. It starts a day ago, so it does not use up the claim the
+    person may take today; a hold of one day has no day to give and starts now. It is held
+    work again, so it does count among the claims of these 7 days."""
+    now = timezone.now()
+    if held_until(claimed_at, days) > now:
+        return claimed_at
+    return now - timedelta(days=1) if days > 1 else now
+
+
 def last_day(until):
     """Whether a claim that runs out then has less than a day left."""
     return until is not None and until - timezone.now() < timedelta(days=1)
