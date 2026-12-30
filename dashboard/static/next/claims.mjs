@@ -6,7 +6,7 @@
 
 import { worth } from './format.mjs';
 import { forgetLimit, reach, refreshLimit } from './limit.mjs';
-import { pkOf } from './tasks.mjs';
+import { folded, pkOf } from './tasks.mjs';
 
 // One request for one row. While it is on its way the row's other presses do
 // nothing. `saying` is the status line until the answer is in.
@@ -79,6 +79,8 @@ function outOfDate(host, task, text) {
       host.tasks.concat(host.boardTasks).forEach(function (one) {
         if (one.id === task.id) one.note = text;
       });
+      // No longer theirs, the row may be among the folded ones: the list opens on the reason.
+      if (folded(host, task.id)) host.expanded = true;
       host.paint();
     })
     .catch(function () { /* The rows stay as they were. */ });

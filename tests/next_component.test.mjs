@@ -2082,6 +2082,19 @@ test('a letting go refused because it is done brings the row up to date', async 
   assert.equal(host.querySelector('.next-note').textContent, 'The task is done and stays done.');
 });
 
+test('a reason said on a row that is folded away now opens the list', async () => {
+  let rows = [aTask({ claimed: true }), aTask({ id: 'local:91' }), aTask({ id: 'local:92' }), aTask({ id: 'local:93' })];
+  const { host } = await mount({
+    answer: () => anAnswer(rows), respond: () => refused(409, { completed: 'True' }),
+  });
+  rows = [...rows.slice(1), aTask({ claimed: true, completed: true })];
+  buttonNamed(host, 'Let it go').click();
+  await settle();
+  await settle();
+  assert.equal(host.expanded, true);
+  assert.equal(host.querySelector('.vk-list-open').querySelector('.next-note').textContent, 'The task is done and stays done.');
+});
+
 test('a finish, a letting go and an undo that fail say so in the row', async () => {
   for (const [words, task, board, said] of [
     ['I finished it', aTask({ claimed: true }), null, 'The task was not marked as done.'],
