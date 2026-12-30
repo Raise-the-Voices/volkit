@@ -381,6 +381,9 @@
       // The paint puts the button back out: it was put away when the form
       // opened, and the paint is the one place that says what is on the page.
       this.paint();
+      // The form is gone, and what was pressed in it: the keyboard goes back to its button.
+      var active = document.activeElement;
+      if (this.canEdit && (!active || active === document.body)) this.addButton().focus({ preventScroll: true });
     }
 
     // What the person is told. While the form is open the message stands in

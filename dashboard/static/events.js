@@ -393,13 +393,15 @@
     // The button is changed where it stands; the card is not rebuilt, so the
     // press is not lost.
     toggle(step, button, after) {
+      // One press at a time. The button is not disabled for it: that takes the keyboard off it.
+      if (button.saving) return;
+      button.saving = true;
       var host = this;
       var path = '/api/tasks/' + step.id;
       var run = step.done
         ? this.kit.request(this, 'DELETE', path + '/complete/')
         : this.kit.request(this, 'POST', path + '/claim/', {})
           .then(function () { return host.kit.request(host, 'POST', path + '/complete/', {}); });
-      button.disabled = true;
       run.then(function () {
         step.done = !step.done;
         host.markDone(step, button);
@@ -412,21 +414,22 @@
         var closed = error.status === 409 && error.data && error.data.detail;
         host.say(error.signedOut || closed || 'The step was not saved. Try again.', true);
       }).then(function () {
-        button.disabled = false;
+        button.saving = false;
       });
     }
 
     // The editor's button: make the event's five steps.
     makeSteps(event, button) {
       var host = this;
-      button.disabled = true;
+      if (button.saving) return;
+      button.saving = true;
       this.kit.request(this, 'POST', '/api/events/' + event.id + '/steps/', {})
         .then(function () {
           host.say('The steps were made.');
           return host.reload();
         })
         .catch(function (error) {
-          button.disabled = false;
+          button.saving = false;
           host.say(error.signedOut || 'The steps were not made.', true);
         });
     }
@@ -473,7 +476,10 @@
       var yes = this.form.querySelector('[data-events-delete-yes]');
       if (yes) yes.addEventListener('click', function () { host.remove(); });
       var no = this.form.querySelector('[data-events-delete-no]');
-      if (no) no.addEventListener('click', function () { host.hideConfirm(); });
+      if (no) no.addEventListener('click', function () {
+        host.hideConfirm();
+        host.form.querySelector('[data-events-delete]').focus();
+      });
       // The escape key, and a phone's back, close a dialog on their own; what was typed is asked about first.
       this.dialog.addEventListener('keydown', function (event) {
         if (event.key !== 'Escape') return;
@@ -596,6 +602,27 @@
     closeForm() {
       if (this.dialog && this.dialog.open) this.dialog.close();
       this.left();
+    }
+
+    // The control of the list that has the keyboard now. Drawing the list again takes it
+    // off the page, so it is remembered and given back.
+    held() {
+      var active = document.activeElement;
+      if (!active || !this.contains(active)) return null;
+      var row = active.closest('[data-event]');
+      return { row: row && row.getAttribute('data-event'), text: active.textContent };
+    }
+
+    // Back to the same control of the same row; with the row gone, to the button that adds one.
+    giveBack(held) {
+      if (!held) return;
+      var row = Array.prototype.filter.call(this.querySelectorAll('[data-event]'), function (one) {
+        return one.getAttribute('data-event') === held.row;
+      })[0];
+      var all = Array.prototype.slice.call((row || this).querySelectorAll('button, a, summary'));
+      var same = all.filter(function (one) { return one.textContent === held.text; })[0];
+      var target = (held.row && !row) ? this.section && this.section.querySelector('[data-events-add]') : same || all[0];
+      if (target) target.focus({ preventScroll: true });
     }
 
     // The form is closed: what was in it is let go. A row somebody else changed meanwhile
@@ -762,7 +789,9 @@
       return this.kit.getJSON(this, '/api/events/')
         .then(function (data) {
           host.take(data);
+          var held = host.held();
           host.paint();
+          host.giveBack(held);
         })
         .catch(function () {
           host.say('The events could not be loaded.', true);

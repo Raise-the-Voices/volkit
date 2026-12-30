@@ -216,6 +216,9 @@
       if (this.panel) return;
       this.steps = plan(!!welcome);
       if (!this.steps.length) return;
+      // Where the keyboard was: it goes back there when the tour closes.
+      var active = document.activeElement;
+      this.from = active && active !== document.body ? active : null;
       this.keys = this.keys || this.onKey.bind(this);
       document.addEventListener('keydown', this.keys);
       this.show(welcome ? -1 : 0);
@@ -316,6 +319,8 @@
       if (this.panel) this.panel.remove();
       this.panel = null;
       document.removeEventListener('keydown', this.keys);
+      var back = this.from && this.from.isConnected ? this.from : this.querySelector('.tour-open');
+      if (back) back.focus({ preventScroll: true });
     }
 
     // "Not now": the person has not taken the tour. Nothing is written down on

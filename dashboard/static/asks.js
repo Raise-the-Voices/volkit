@@ -318,6 +318,7 @@
           }
           host.kit.request(host, 'DELETE', '/api/asks/' + ask.id + '/draft/')
             .then(function () { return host.reload(); })
+            .then(function () { host.toItem(ask.id); })
             .catch(function (error) { host.say(error.signedOut || 'Your words were not removed.', true); });
         });
         row.appendChild(back);
@@ -429,7 +430,10 @@
       cancel.type = 'button';
       cancel.className = 'btn ask-quiet';
       cancel.textContent = 'Cancel';
-      cancel.addEventListener('click', function () { host.closeEditor(); });
+      cancel.addEventListener('click', function () {
+        host.closeEditor();
+        host.toItem(ask.id);
+      });
       row.appendChild(cancel);
 
       // The way back in, for when the session has ended. It stays out of the
@@ -470,6 +474,16 @@
       quote.classList.add('ask-quote-back');
       box.replaceWith(quote);
       this.editingText = null;
+    }
+
+    // What the person pressed has left the page: the keyboard goes to the ask's own
+    // "Edit the draft", unless they have moved on.
+    toItem(id) {
+      var active = document.activeElement;
+      if (active && active !== document.body) return;
+      var item = this.querySelector('[data-ask="' + id + '"]');
+      var edit = item && item.querySelector('.ask-edit');
+      if (edit) edit.focus({ preventScroll: true });
     }
 
     // The quote, as it is drawn: the same shape, the same words.
@@ -515,7 +529,7 @@
           .then(function () {
             host.say('Your words are saved.');
             // The links carry what this person wrote, so the card is read again.
-            host.reload();
+            host.reload().then(function () { host.toItem(ask.id); });
           })
           .catch(function (error) {
             host.say('Your words were not saved.', true);

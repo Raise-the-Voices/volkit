@@ -40,7 +40,10 @@ export class TaskEditor {
     onClick(this.form, '[data-next-close]', function () { self.askLeave(); });
     onClick(this.form, '[data-next-delete]', function () { self.askDelete(); });
     onClick(this.form, '[data-next-delete-yes]', function () { self.remove(); });
-    onClick(this.form, '[data-next-delete-no]', function () { self.hideConfirm(); });
+    onClick(this.form, '[data-next-delete-no]', function () {
+      self.hideConfirm();
+      self.form.querySelector('[data-next-delete]').focus();
+    });
     // The escape key, and a phone's back, close a dialog on their own; what was typed is asked about first.
     this.dialog.addEventListener('keydown', function (event) {
       if (event.key !== 'Escape') return;

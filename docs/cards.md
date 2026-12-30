@@ -818,6 +818,11 @@ for somebody signed in loads `dashboard/static/session.js`: it hides the page as
 asks `/api/me/viewer/` who is signed in. The same person gets the page as they left it, with what they typed. Anybody else, or no answer
 in 5 seconds, and the page is read again. The Django admin's pages do not load it.
 
+**The keyboard keeps its place.** A press that draws a card again, or closes a form or the tour, takes the
+pressed control off the page. The card gives the keyboard to the same control, or to what took its place
+(`next/focus.mjs` for the tasks, a few lines in each other card), unless the person has moved on;
+`tests/browser/test_focus.py` holds it.
+
 ## The first days
 
 A person in their first days sees the first cards of the home page, and the rest over time (`dashboard/newcomer.py`).

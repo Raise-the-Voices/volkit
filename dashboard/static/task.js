@@ -172,6 +172,23 @@
 
     // The row of buttons: what the volunteer can do with the task right now.
     paint() {
+      // The pressed button is about to leave the page: the keyboard goes to the first of
+      // the buttons that come, or to the line that says what happened.
+      var active = document.activeElement;
+      var held = !!active && this.row.contains(active);
+      this.draw();
+      if (!held) return;
+      var next = Array.prototype.filter.call(this.row.querySelectorAll('button'), function (one) {
+        return !one.disabled;
+      })[0];
+      if (!next) {
+        next = this.status;
+        next.tabIndex = -1;
+      }
+      next.focus({ preventScroll: true });
+    }
+
+    draw() {
       this.row.replaceChildren();
       if (this.gone) return;
       this.buttons();

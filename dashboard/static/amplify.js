@@ -591,7 +591,10 @@
       var yes = this.form.querySelector('[data-amplify-delete-yes]');
       if (yes) yes.addEventListener('click', function () { host.remove(); });
       var no = this.form.querySelector('[data-amplify-delete-no]');
-      if (no) no.addEventListener('click', function () { host.hideConfirm(); });
+      if (no) no.addEventListener('click', function () {
+        host.hideConfirm();
+        host.form.querySelector('[data-amplify-delete]').focus();
+      });
       // The escape key, and a phone's back, close a dialog on their own; what was typed is asked about first.
       this.dialog.addEventListener('keydown', function (event) {
         if (event.key !== 'Escape') return;
@@ -717,6 +720,27 @@
     closeForm() {
       if (this.dialog && this.dialog.open) this.dialog.close();
       this.left();
+    }
+
+    // The control of the list that has the keyboard now. Drawing the list again takes it
+    // off the page, so it is remembered and given back.
+    held() {
+      var active = document.activeElement;
+      if (!active || !this.contains(active)) return null;
+      var row = active.closest('[data-post]');
+      return { row: row && row.getAttribute('data-post'), text: active.textContent };
+    }
+
+    // Back to the same control of the same row; with the row gone, to the button that adds one.
+    giveBack(held) {
+      if (!held) return;
+      var row = Array.prototype.filter.call(this.querySelectorAll('[data-post]'), function (one) {
+        return one.getAttribute('data-post') === held.row;
+      })[0];
+      var all = Array.prototype.slice.call((row || this).querySelectorAll('button, a, summary'));
+      var same = all.filter(function (one) { return one.textContent === held.text; })[0];
+      var target = (held.row && !row) ? this.section && this.section.querySelector('[data-amplify-add]') : same || all[0];
+      if (target) target.focus({ preventScroll: true });
     }
 
     // The form is closed: what was in it is let go. A row somebody else changed meanwhile
@@ -877,7 +901,9 @@
       return this.kit.getJSON(this, '/api/amplify/')
         .then(function (data) {
           host.take(data, focus);
+          var held = host.held();
           host.paint();
+          host.giveBack(held);
         })
         .catch(function () {
           host.say('The posts could not be loaded.', true);
