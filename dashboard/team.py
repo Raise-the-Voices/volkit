@@ -37,6 +37,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from .net import whole_answer
 from .session import email_verified, is_address
 
 log = logging.getLogger(__name__)
@@ -79,7 +80,7 @@ def _fetch(email):
     query = urllib.parse.urlencode({"email": email})
     url = f"{_base()}{TEAM_PATH}?{query}"
     req = urllib.request.Request(url, headers={"Accept": "application/json"})
-    with urllib.request.urlopen(req, timeout=TIMEOUT) as r:
+    with whole_answer(), urllib.request.urlopen(req, timeout=TIMEOUT) as r:
         return json.load(r)
 
 

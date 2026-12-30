@@ -36,7 +36,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from .net import open_secret
+from .net import open_secret, whole_answer
 from .people import ensure_account
 from .security import IsEditor
 from .team import forget, projected, write_open
@@ -81,7 +81,7 @@ def _post(payload):
         headers["X-Volkit-Token"] = settings.VOLKIT_TASK_BOARD_TOKEN
     req = urllib.request.Request(f"{_base()}{MEMBERS_PATH}", body, method="POST",
                                  headers=headers)
-    with open_secret(req, TIMEOUT) as r:
+    with whole_answer(), open_secret(req, TIMEOUT) as r:
         return json.load(r)
 
 
@@ -92,7 +92,8 @@ def _said(error):
     found, or that the person is already on the team."""
     if isinstance(error, urllib.error.HTTPError):
         try:
-            answer = json.loads(error.read().decode(errors="replace"))
+            with whole_answer():
+                answer = json.loads(error.read().decode(errors="replace"))
         except (ValueError, OSError):
             answer = {}
         if isinstance(answer, dict) and answer.get("error"):

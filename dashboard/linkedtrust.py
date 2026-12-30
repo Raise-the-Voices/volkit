@@ -27,6 +27,7 @@ from django.utils import timezone
 
 from .logtext import without_emails
 from .models import LEVEL_LABELS, Identity
+from .net import whole_answer
 
 log = logging.getLogger(__name__)
 
@@ -126,11 +127,13 @@ def _call(method, path, payload=None, signed=False, timeout=TIMEOUT):
         headers["x-lt-client-secret"] = settings.VOLKIT_LINKEDTRUST_CLIENT_SECRET
     req = urllib.request.Request(_base() + path, data, headers, method=method)
     try:
-        with _opener.open(req, timeout=timeout) as r:
-            status, raw = r.status, r.read()
-    except urllib.error.HTTPError as e:
-        status, raw = e.code, e.read()
-    except (OSError, ValueError) as e:  # includes URLError and timeouts
+        with whole_answer():
+            try:
+                with _opener.open(req, timeout=timeout) as r:
+                    status, raw = r.status, r.read()
+            except urllib.error.HTTPError as e:
+                status, raw = e.code, e.read()
+    except (OSError, ValueError) as e:  # URLError, timeouts, and an answer that broke off
         log.warning("LinkedTrust %s %s: no answer: %s", method, path, _cut(e))
         raise LinkedTrustError("LinkedTrust did not answer.")
     try:

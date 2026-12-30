@@ -38,6 +38,8 @@ import urllib.request
 from django.conf import settings
 from django.core.cache import cache
 
+from .net import whole_answer
+
 log = logging.getLogger(__name__)
 
 TIMEOUT = 5
@@ -221,7 +223,7 @@ def _project_id(entry, budget=None):
     quoted = urllib.parse.quote(str(entry).strip(), safe="")
     req = urllib.request.Request(
         f"{_base()}{BY_SLUG_PATH}?slug={quoted}", headers={"Accept": "application/json"})
-    with urllib.request.urlopen(req, timeout=_timeout(budget)) as r:
+    with whole_answer(), urllib.request.urlopen(req, timeout=_timeout(budget)) as r:
         data = json.load(r)
     found = data.get("id") if isinstance(data, dict) else None
     if not isinstance(found, int) or isinstance(found, bool):
@@ -364,7 +366,7 @@ def _page(url, budget=None):
     The board answers with the tasks and a header naming the next page. The
     header is absent when the last page has been read."""
     req = urllib.request.Request(url, headers={"Accept": "application/json"})
-    with urllib.request.urlopen(req, timeout=_timeout(budget)) as r:
+    with whole_answer(), urllib.request.urlopen(req, timeout=_timeout(budget)) as r:
         data = json.load(r)
         next_url = r.headers.get("X-Pagination-Next")
     if not isinstance(data, list):
@@ -386,7 +388,7 @@ def _detail(kind, item_id, budget=None):
     try:
         req = urllib.request.Request(
             f"{_base()}{path}/{item_id}", headers={"Accept": "application/json"})
-        with urllib.request.urlopen(req, timeout=_timeout(budget)) as r:
+        with whole_answer(), urllib.request.urlopen(req, timeout=_timeout(budget)) as r:
             data = json.load(r)
     except (OSError, ValueError, KeyError) as error:
         log.warning("board %s detail read failed: %s", kind, error)
@@ -658,7 +660,7 @@ def board_item(item_id):
         query = urllib.parse.urlencode({"ref": ref, "project": project_id})
         req = urllib.request.Request(
             f"{_base()}{BY_REF_PATHS[kind]}?{query}", headers={"Accept": "application/json"})
-        with urllib.request.urlopen(req, timeout=budget.timeout()) as r:
+        with whole_answer(), urllib.request.urlopen(req, timeout=budget.timeout()) as r:
             return project_id, json.load(r)
 
     try:
