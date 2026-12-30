@@ -327,6 +327,7 @@
           field.className = 'team-editor-field';
           field.name = one[0];
           field.setAttribute('data-field', one[0]);
+          if (one[0] === 'name') field.setAttribute('dir', 'auto');
           if (one[2]) field.setAttribute('required', '');
           fields[one[0]] = field;
           label.appendChild(field);

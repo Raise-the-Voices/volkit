@@ -615,6 +615,7 @@
         if (entry.detail) {
           var detail = document.createElement('span');
           detail.className = 'bn-note-detail';
+          detail.setAttribute('dir', 'auto');
           detail.textContent = entry.detail;
           a.appendChild(detail);
         }

@@ -374,6 +374,7 @@
       field.id = 'ask-editor-text';
       field.setAttribute('name', 'text');
       field.setAttribute('maxlength', '1200');
+      field.setAttribute('dir', 'auto');
       field.setAttribute('aria-label', 'Your own words');
       field.setAttribute('aria-describedby', 'ask-editor-hint ask-editor-error');
       field.value = text || '';

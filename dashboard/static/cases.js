@@ -254,6 +254,7 @@
       var input = document.createElement('input');
       input.type = 'search';
       input.className = 'field-input cases-search';
+      input.setAttribute('dir', 'auto');
       input.setAttribute('aria-label', 'Search the cases');
       input.setAttribute('aria-controls', this.listId);
       input.setAttribute('placeholder', 'Search by name, place or status');
