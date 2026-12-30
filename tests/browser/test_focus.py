@@ -5,6 +5,8 @@ Run it as tests/browser/test_pages.py says."""
 import pytest
 from django.contrib.auth import get_user_model
 
+from dashboard.models import Certificate, Task
+
 sync_api = pytest.importorskip("playwright.sync_api")
 expect = sync_api.expect
 pytestmark = [pytest.mark.browser, pytest.mark.django_db(transaction=True)]
@@ -49,3 +51,21 @@ def test_the_keyboard_stays_on_the_box_and_ends_on_the_congratulations(first_ste
             page.wait_for_load_state("networkidle")
             expect(boxes.nth(at)).to_be_focused()
     expect(page.locator(".gs-celebration-title")).to_be_focused()
+
+
+def test_a_finished_task_opens_its_certificate_and_the_ask_is_said(open_as):
+    """The two cards are on one page: the certificate follows the task with no reload."""
+    Certificate.objects.all().delete()
+    certificate = Certificate.objects.create(slug="helper", name="Helper", tasks_required=1)
+    Task.objects.create(title="Translate a report", description="d", certificate=certificate)
+    page = open_as("v")
+    card = page.locator("volkit-certificates")
+    ask = card.get_by_role("button", name="Request certificate")
+    expect(card).to_contain_text("Helper")
+    expect(ask).to_have_count(0)
+    page.get_by_role("button", name="Claim this task").click()
+    page.get_by_role("button", name="I finished it").click()
+    expect(ask).to_be_visible()
+    ask.press("Enter")
+    expect(card.locator(".cert-status")).to_be_focused()
+    expect(card.get_by_role("status")).to_have_text("You asked for the certificate. The team will issue it.")

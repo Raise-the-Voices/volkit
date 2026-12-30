@@ -591,3 +591,96 @@ test('an ask by somebody who is signed out says that, not to try again', async (
   await answerNow();
   assert.equal(host.querySelector('.cert-problem').textContent, signedOut);
 });
+
+// --- two asks close together, and a read beside them ------------------------
+
+// Every answer waits until the test gives it.
+async function mountHeld(rows) {
+  const asks = [];
+  const reads = [];
+  const kit = {
+    getJSON: () => new Promise((resolve, reject) => reads.push({ resolve, reject })),
+    post: (host, path, body) => new Promise((resolve, reject) => asks.push({ body, resolve, reject })),
+  };
+  const page = makePage({ source: SOURCE, name: 'certificates', kit });
+  const host = new (page.defined['volkit-certificates'])();
+  host.dataset.up = 'http://testserver';
+  element('section', { classes: ['card'] }).appendChild(host);
+  host.connectedCallback();
+  const settle = async () => { for (let n = 0; n < 5; n++) await new Promise((r) => setTimeout(r, 0)); };
+  await settle();
+  reads[0].resolve({ certificates: rows });
+  await settle();
+  return { host, asks, reads, settle };
+}
+
+const twoLevels = (silver, gold) => ({
+  ...TASKS, state: 'ready', level: 'gold', level_label: 'Gold', next_level: 'platinum',
+  levels: [
+    { level: 'silver', level_label: 'Silver', points: 2, state: silver },
+    { level: 'gold', level_label: 'Gold', points: 3, state: gold },
+    { level: 'platinum', level_label: 'Platinum', points: 5, state: 'locked' },
+  ],
+});
+const askButton = (host, words) => host.querySelectorAll('.cert-request').filter((b) => b.textContent.includes(words))[0];
+
+test('two levels asked for close together both end as asked for, whichever answer comes last', async () => {
+  for (const order of [[0, 1], [1, 0]]) {
+    const { host, asks, settle } = await mountHeld([twoLevels('ready', 'ready')]);
+    askButton(host, 'Silver').click();
+    askButton(host, 'Gold').click();
+    const answers = [twoLevels('requested', 'ready'), twoLevels('requested', 'requested')];
+    asks[order[0]].resolve(answers[order[0]]);
+    await settle();
+    // The other ask is still on its way: its button is there and cannot be pressed again.
+    const other = askButton(host, order[0] === 0 ? 'Gold' : 'Silver');
+    if (other) assert.equal(other.disabled, true);
+    asks[order[1]].resolve(answers[order[1]]);
+    await settle();
+    assert.equal(host.querySelectorAll('.cert-request').length, 0, 'a level went back to its button');
+    assert.equal(host.querySelectorAll('.cert-status').length, 2);
+  }
+});
+
+test('an ask refused after its row was drawn again is said in the row on the page', async () => {
+  const { host, asks, settle } = await mountHeld([twoLevels('ready', 'ready')]);
+  askButton(host, 'Silver').click();
+  askButton(host, 'Gold').click();
+  asks[0].resolve(twoLevels('requested', 'ready'));
+  await settle();
+  asks[1].reject(new Error('down'));
+  await settle();
+  const said = host.querySelectorAll('.cert-problem').filter((p) => !p.hidden);
+  assert.equal(said.length, 1);
+  assert.equal(said[0].textContent, 'The request was not sent. Try again.');
+  assert.ok(!askButton(host, 'Gold').disabled);
+});
+
+test('an ask that was taken is said, not only drawn', async () => {
+  const { host, asks, settle } = await mountHeld([twoLevels('ready', 'ready')]);
+  askButton(host, 'Silver').click();
+  asks[0].resolve(twoLevels('requested', 'ready'));
+  await settle();
+  const said = host.querySelector('[role="status"]');
+  assert.equal(said.textContent, 'You asked for the Silver certificate. The team will issue it.');
+});
+
+test('a read from before an ask was taken does not bring its button back', async () => {
+  const { host, asks, reads, settle } = await mountHeld([twoLevels('ready', 'locked')]);
+  host.reread();
+  askButton(host, 'Silver').click();
+  asks[0].resolve(twoLevels('requested', 'locked'));
+  await settle();
+  reads[1].resolve({ certificates: [twoLevels('ready', 'locked')] });
+  await settle();
+  assert.equal(askButton(host, 'Silver'), undefined);
+  assert.equal(reads.length, 3, 'the read was not made again after the ask');
+});
+
+test('a read again that fails leaves the certificates as they are', async () => {
+  const { host, reads, settle } = await mountHeld([twoLevels('ready', 'locked')]);
+  host.reread();
+  reads[1].reject(new Error('down'));
+  await settle();
+  assert.ok(askButton(host, 'Silver'));
+});

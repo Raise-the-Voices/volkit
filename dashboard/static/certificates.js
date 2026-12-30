@@ -92,6 +92,22 @@
     }) : null;
   }
 
+  // A row with what the server said of it just now. Two levels can be asked for close
+  // together, and an answer may have been read before the other was written: a level
+  // that is asked for or issued does not go back to ready.
+  function merged(now, said) {
+    var fresh = Object.assign({}, now, said);
+    if (!Array.isArray(now.levels) || !Array.isArray(said.levels)) return fresh;
+    fresh.levels = said.levels.map(function (level) {
+      var had = now.levels.filter(function (one) { return one && level && one.level === level.level; })[0];
+      return had && level.state === 'ready' && had.state !== 'ready' && had.state !== 'locked' ? had : level;
+    });
+    return fresh;
+  }
+
+  // What this app's own cards say on the page when a finished task changes the points.
+  var POINTS_CHANGED = ['volkit-next:changed', 'volkit-task:changed', 'volkit-events:changed'];
+
   customElements.define('volkit-certificates', class extends HTMLElement {
     connectedCallback() {
       // The grid moves a card when it arranges the page, and a card that moves
@@ -101,6 +117,18 @@
       this.started = true;
       var host = this;
       this.rows = [];
+      this.asking = {};   // the asks on their way, by certificate and level
+      this.refused = {};  // why the last ask was not taken, the same way
+      this.turn = 0;      // moves on with every read and every ask that was taken
+      // The line that says what an ask did: it stays on the page while the rows change.
+      this.status = document.createElement('div');
+      this.status.className = 'cert-note';
+      this.status.setAttribute('role', 'status');
+      POINTS_CHANGED.forEach(function (name) {
+        document.addEventListener(name, function (event) {
+          if (host.isConnected && event.detail && event.detail.type === 'points') host.reread();
+        });
+      });
       loadKit().then(function (kit) {
         host.kit = kit;
         // While the answer is on its way, the card holds the shape of the
@@ -123,6 +151,56 @@
       });
     }
 
+    // The points changed in another card: how far each certificate is, and which can be
+    // asked for, is read again. Only the newest read counts, and none from before an ask
+    // was taken; one that fails leaves the rows as they are.
+    reread() {
+      if (!this.kit) return;
+      var host = this;
+      var turn = this.turn += 1;
+      this.reading = true;
+      this.kit.getJSON(this, '/api/me/certificates/').then(function (data) {
+        if (turn !== host.turn) return;
+        host.reading = false;
+        host.take(data);
+        if (!host.rows.length) return host.hide();
+        var held = host.held();
+        host.paint();
+        host.giveBack(held);
+      }).catch(function () {
+        if (turn === host.turn) host.reading = false;
+      });
+    }
+
+    // The control of a row that has the keyboard now, and the same one once it is drawn again.
+    held() {
+      var active = document.activeElement;
+      if (!active || !this.contains(active)) return null;
+      var row = active.closest('[data-cert]');
+      return row && { id: row.getAttribute('data-cert'), text: active.textContent };
+    }
+
+    giveBack(held) {
+      var row = held && this.rowOf(held.id);
+      if (!row) return;
+      var controls = Array.prototype.slice.call(row.querySelectorAll('button, a'));
+      var same = controls.filter(function (one) { return one.textContent === held.text; })[0];
+      if (same) same.focus({ preventScroll: true });
+    }
+
+    rowOf(id) {
+      return Array.prototype.filter.call(this.querySelectorAll('.cert-item'), function (li) {
+        return li.getAttribute('data-cert') === id;
+      })[0] || null;
+    }
+
+    // One row drawn again, as it stands now.
+    redraw(id) {
+      var li = this.rowOf(id);
+      var one = this.rows.filter(function (row) { return row.id === id; })[0];
+      if (li && one) li.replaceWith(this.item(one));
+    }
+
     // What the server said: the certificates there are, in the order it gave
     // them.
     take(data) {
@@ -142,7 +220,7 @@
       var list = document.createElement('ul');
       list.className = 'cert-list';
       this.rows.forEach(function (one) { list.appendChild(host.item(one)); });
-      this.replaceChildren(list);
+      this.replaceChildren(list, this.status);
       if (this.kit) this.kit.busy(this, false);
       this.show();
     }
@@ -205,10 +283,10 @@
         body.appendChild(this.meter(one));
       }
       if (levels) {
-        var lines = this.levelLines(one, li, levels);
+        var lines = this.levelLines(one, levels);
         if (lines) body.appendChild(lines);
       } else {
-        var action = this.action(one, li);
+        var action = this.action(one);
         if (action) body.appendChild(action);
         var past = earlier(one);
         if (past.length) body.appendChild(this.history(past));
@@ -221,7 +299,7 @@
     // What a person can do about a certificate, by where it stands: ask for it
     // when they have finished what it takes, wait when they have asked, open it
     // when it is issued. Nothing otherwise.
-    action(one, li) {
+    action(one) {
       if (one.state === 'requested') {
         var waiting = document.createElement('span');
         waiting.className = 'cert-status';
@@ -240,13 +318,13 @@
         return open;
       }
       if (one.state !== 'ready') return null;
-      return this.requestControl(one, li, '', levelName(one.level_label), one.rejected);
+      return this.requestControl(one, '', levelName(one.level_label), one.rejected);
     }
 
     // The button that asks for a certificate, with the line that says what is published
     // and the place a refusal is written. `level` is the slug of the level it asks for, or
     // '' for a certificate with no levels of its own (then the server picks).
-    requestControl(one, li, level, label, rejected) {
+    requestControl(one, level, label, rejected) {
       var host = this;
       var wrap = document.createElement('div');
       wrap.className = 'cert-action';
@@ -266,23 +344,48 @@
       problem.hidden = true;
       // The pressed button stays on the page until the server has answered:
       // a button that leaves the page mid-press can lose the press.
+      var key = one.id + ' ' + level;
+      button.disabled = !!this.asking[key];
+      if (this.refused[key]) {
+        problem.textContent = this.refused[key];
+        problem.hidden = false;
+      }
       button.addEventListener('click', function () {
         if (button.disabled) return;
+        // Its place on the page may be drawn again before the answer comes, so what
+        // stands is kept on the card and the row is looked up then.
+        var held = document.activeElement === button;
+        host.asking[key] = true;
+        delete host.refused[key];
         button.disabled = true;
         problem.hidden = true;
+        host.status.textContent = '';
         var path = '/api/me/certificates/' + encodeURIComponent(one.id) + '/request/';
         (level ? host.kit.post(host, path, { level: level }) : host.kit.post(host, path))
           .then(function (row) {
-            var fresh = Object.assign({}, one, row || { state: 'requested' });
-            host.rows = host.rows.map(function (r) { return r === one ? fresh : r; });
-            li.replaceWith(host.item(fresh));
+            delete host.asking[key];
+            host.turn += 1;
+            host.rows = host.rows.map(function (r) {
+              return r.id === one.id ? merged(r, row || { state: 'requested' }) : r;
+            });
+            host.redraw(one.id);
+            host.status.textContent = 'You asked for the ' + (label ? label + ' certificate' : 'certificate')
+              + '. The team will issue it.';
+            if (held) host.landOn(one.id, level);
+            // The read that was on its way may be from before the ask.
+            if (host.reading) host.reread();
           })
           .catch(function (error) {
+            delete host.asking[key];
             button.disabled = false;
             problem.textContent = error && error.status === 409 && error.data && error.data.detail
               ? error.data.detail
               : (error && error.signedOut) || 'The request was not sent. Try again.';
             problem.hidden = false;
+            host.refused[key] = problem.textContent;
+            // Drawn again meanwhile: the row on the page says it.
+            if (!button.isConnected) host.redraw(one.id);
+            if (held) host.landOn(one.id, level);
           });
       });
       wrap.appendChild(button);
@@ -300,13 +403,26 @@
       return wrap;
     }
 
+    // The button that was pressed is gone, or was disabled: the keyboard goes to what is
+    // in its place, unless the person has moved on.
+    landOn(id, level) {
+      var active = document.activeElement;
+      if (active && active !== document.body) return;
+      var row = this.rowOf(id);
+      if (row && level) row = row.querySelector('[data-level="' + level + '"]') || row;
+      var place = row && (row.querySelector('.cert-request') || row.querySelector('.cert-status'));
+      if (!place) return;
+      if (place.tagName !== 'BUTTON') place.tabIndex = -1;
+      place.focus({ preventScroll: true });
+    }
+
     // One line for each level that is not locked, in the order the server gave them:
     // a button to ask for a level that is ready, "Asked for" while the team has it, and
     // a link to the certificate once it is issued. A locked level has no line: the meter
     // already says how far the next one is. The one locked level that has a line is one
     // the person asked for whose points went back down (`asked`): the ask is kept, and
     // the line says what it waits for. With no line to show, nothing.
-    levelLines(one, li, levels) {
+    levelLines(one, levels) {
       var host = this;
       var list = document.createElement('ul');
       list.className = 'cert-levels';
@@ -328,7 +444,7 @@
           item.appendChild(kept);
           item.appendChild(why);
         } else if (entry.state === 'ready') {
-          item.appendChild(host.requestControl(one, li, entry.level, entry.level_label, entry.rejected));
+          item.appendChild(host.requestControl(one, entry.level, entry.level_label, entry.rejected));
         } else if (entry.state === 'requested') {
           var waiting = document.createElement('span');
           waiting.className = 'cert-status';
