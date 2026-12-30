@@ -347,7 +347,7 @@
       count.textContent = step.done ? '1/1' : '0/1';
       if (!settled && mode !== 'reference') li.appendChild(count);
       list.appendChild(li);
-      steps.push({ id: step.id, box: box, count: count, done: !!step.done });
+      steps.push({ id: step.id, row: li, box: box, count: count, done: !!step.done });
     });
     var parts = {
       mode: mode,
@@ -361,6 +361,11 @@
       if (!one.box) return;
       one.box.addEventListener('change', function () {
         tickOne(host, parts, one, index, kit);
+      });
+      // A press on the row's free space ticks it too; the name is a link to the guide.
+      one.row.addEventListener('click', function (event) {
+        if (event.target === one.box || event.target.closest('a')) return;
+        one.box.click();
       });
     });
     return parts;
