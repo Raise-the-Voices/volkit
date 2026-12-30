@@ -72,7 +72,7 @@ test('the start is shown in the reader\'s own locale, from one instant', async (
   const time = host.querySelector('.events-when');
   assert.equal(time.dateTime, EVENT.starts_at);
   const own = new Date(EVENT.starts_at).toLocaleString(undefined, {
-    weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit',
+    weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZoneName: 'short',
   });
   assert.equal(time.textContent, own);
 });

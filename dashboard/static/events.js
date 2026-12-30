@@ -49,6 +49,8 @@
     if (isNaN(then.getTime())) return '';
     return then.toLocaleString(undefined, {
       weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit',
+      // Whose clock it is: people read this from several countries, and tell each other the time.
+      timeZoneName: 'short',
     });
   }
 
