@@ -15,7 +15,7 @@ from django.test import Client
 from django.utils import timezone
 
 from conftest import finished_list
-from dashboard.models import (Certificate, CertificateRequest, CompanyAsk, ShareablePost, Task, TaskClaim,
+from dashboard.models import (Certificate, CertificateRequest, CompanyAsk, DashLayout, ShareablePost, Task, TaskClaim,
                               VolunteerMilestone)
 
 sync_api = pytest.importorskip("playwright.sync_api")
@@ -168,6 +168,22 @@ def test_hiding_a_card_is_said_and_can_be_undone(open_as):
     expect(said).to_be_empty()
     expect(hide).to_be_focused()
     expect(page.get_by_role("button", name="Add a card")).to_be_hidden()
+
+
+def test_a_card_added_back_on_a_phone_is_still_there_after_a_reload(open_as):
+    def hidden(page):
+        """Hidden before, on a wide screen: a phone has no control to hide with."""
+        DashLayout.objects.create(user=get_user_model().objects.get(username="v"), dashboard="home",
+                                  layout={"items": {}, "hidden": ["certificates"], "view": "grid"})
+
+    page = open_as("v", width=390, before=hidden)
+    card = page.locator("[data-card='certificates']")
+    expect(card).to_be_hidden()
+    page.get_by_role("button", name="Add a card").click()
+    with page.expect_response(lambda r: "/api/me/layouts/" in r.url and r.request.method == "PUT", timeout=5000):
+        page.get_by_role("button", name="Your certificates").click()
+    page.reload()
+    expect(card).to_be_visible()
 
 
 def test_resetting_the_arrangement_is_asked_about(open_as):

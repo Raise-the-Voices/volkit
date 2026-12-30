@@ -709,7 +709,9 @@ class DashboardGrid extends HTMLElement {
     this.state.defaultPos[id] = { x: 0, y: 100000, w: c.w };
     this.syncCard(c);
     this.renderAddList();
-    this.save();
+    // Not `save`: that one is for places, which a phone has none of.
+    this.state.saved.items = this.collect();
+    this.put(this.state.saved);
     if (this.state.saved.view === 'one') this.select(id);
   }
 
