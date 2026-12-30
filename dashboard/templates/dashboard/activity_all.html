@@ -5,13 +5,15 @@ the "See everything →" link on the dashboard card points at.
 The news come from this app's own site and from the other apps' own components.
 The person's own activity comes from this app's own tables. A column with
 nothing to show stays, and says so.
+
+The page is named "What happened" by its own heading, over this card, so the card's heading
+says whose news it is and not the same words again.
 {% endcomment %}
 {% load dashboard_tags %}
-<section class="card activity-section activity-all" data-card="{{ card.id }}" data-w="{{ card.w }}"{% if card.skeleton %} data-skeleton="{{ card.skeleton }}"{% endif %}{% if "x" in card %} data-x="{{ card.x }}" data-y="{{ card.y }}"{% endif %} aria-labelledby="activity-heading">
+<section class="card activity-section activity-all" data-card="{{ card.id }}" data-w="{{ card.w }}" data-title="{{ card.title }}"{% if card.skeleton %} data-skeleton="{{ card.skeleton }}"{% endif %}{% if "x" in card %} data-x="{{ card.x }}" data-y="{{ card.y }}"{% endif %} aria-labelledby="activity-heading">
   <div class="activity-head">
     <div class="activity-head-text">
-      <h2 class="activity-heading" id="activity-heading">What happened</h2>
-      <span class="activity-sub">Raise the Voices, your team, and you</span>
+      <h2 class="activity-heading" id="activity-heading">Raise the Voices, your team, and you</h2>
     </div>
   </div>
   <div class="activity-inner">

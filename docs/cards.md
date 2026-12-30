@@ -526,7 +526,8 @@ the same thing about it.
 
 Two cards of the grid on one band, "What happened": **News** and **Your activity**, what is
 new and what the signed-in person has done. Each brings its own section and stays when it
-has nothing to show, with its heading and one quiet line.
+has nothing to show, with its heading and one quiet line. `/d/activity/` holds both in one card, headed
+"Raise the Voices, your team, and you": the page's own heading already says "What happened".
 
 The two lists are kept apart on purpose:
 

@@ -261,3 +261,10 @@ def test_the_component_renders_what_a_person_reads():
     script = Path(__file__).resolve().parent / "activity_dom_check.js"
     result = subprocess.run([node, str(script)], capture_output=True, text=True)
     assert result.returncode == 0, result.stdout + result.stderr
+
+
+def test_the_feed_page_says_its_name_once(client, started):
+    client.force_login(started)
+    page = client.get("/d/activity/").content.decode()
+    headings = re.findall(r"<h[12][^>]*>([^<]+)</h[12]>", page)
+    assert headings == ["What happened", "Raise the Voices, your team, and you"]

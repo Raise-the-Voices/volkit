@@ -20,8 +20,6 @@
    every card's title is this one. */
 .card-title, .cert-heading, .cases-heading, .team-heading, .amplify-card-title, .ask-heading, .events-heading,
 .activity-heading, .activity-card-title, .projects-heading { margin: 0; font: var(--theme-weight-bold) var(--theme-size-card-title)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-tight); }
-/* The feed's own page is one section, and its columns are the cards. */
-.activity-all .activity-heading { font-size: var(--theme-size-section); }
 /* An eyebrow: the small label that says what a card is about. A card's own file
    says which of its titles is one. */
 .eyebrow { font: var(--theme-weight-bold) var(--theme-size-label)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-eyebrow); color: var(--theme-muted); }
