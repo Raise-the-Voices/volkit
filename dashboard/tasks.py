@@ -37,6 +37,7 @@ from .boardclaims import assigned_elsewhere, assignee_for, board_is_on
 from .claimlimits import check_limit, state as claim_limit_state
 from .event_steps import closed, is_offered, link_of, step_for
 from .expiry import held_until, last_day, release_expired, restarted
+from .inputs import storable
 from . import milestones, points
 from django.core.exceptions import ValidationError
 
@@ -118,6 +119,16 @@ def holder_of(claim, viewer):
     return {"name": name_for(viewer, claim.user), "is_you": claim.user_id == viewer.id}
 
 
+class CertificateField(serializers.SlugRelatedField):
+    """A certificate, by its slug. The slug is looked up as it is sent, so one the
+    database cannot even be asked about is refused here."""
+
+    def to_internal_value(self, data):
+        if not storable(data):
+            self.fail("invalid")
+        return super().to_internal_value(data)
+
+
 class TaskSerializer(serializers.ModelSerializer):
     """A task of this app's own, as it goes over the wire. The limits are the
     model's."""
@@ -134,7 +145,7 @@ class TaskSerializer(serializers.ModelSerializer):
     due_on = serializers.DateField(
         error_messages={"required": "Choose a deadline.", "null": "Choose a deadline.",
                         "invalid": "Choose a deadline.", "blank": "Choose a deadline."})
-    certificate = serializers.SlugRelatedField(
+    certificate = CertificateField(
         slug_field="slug", queryset=Certificate.objects.all(), allow_null=True, required=False)
     certificate_name = serializers.SerializerMethodField()
     id = serializers.SerializerMethodField()

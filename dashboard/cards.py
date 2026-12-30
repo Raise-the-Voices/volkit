@@ -40,7 +40,7 @@ COLS = 12
 def load_dashboard(name):
     """The dashboard file's cards."""
     path = DASHBOARDS / f"{name}.json"
-    if not re.fullmatch(r"[a-z0-9-]+", name) or not path.is_file():
+    if not re.fullmatch(r"[a-z0-9-]{1,64}", name) or not path.is_file():
         raise Http404
     return json.loads(path.read_text())
 

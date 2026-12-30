@@ -35,6 +35,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from . import linkedtrust, points
+from .inputs import storable
 from .models import (CERT_LINK_MAX, CERT_REASON_MAX, LEVEL_LABELS, LEVELS, Certificate,
                      CertificateRequest, OnboardingState, TaskClaim)
 from .net import app_origin
@@ -398,6 +399,8 @@ def clean_link(value):
     if len(value) > CERT_LINK_MAX:
         raise ValidationError(f"At most {CERT_LINK_MAX} characters.")
     try:
+        if not storable(value):
+            raise ValidationError("not a link")
         URLValidator(schemes=["http", "https"])(value)
     except ValidationError:
         raise ValidationError("Use a link that starts with http:// or https://.")
@@ -481,6 +484,8 @@ class CertificateRejectView(APIView):
             return Response({"detail": "Write why it is rejected."}, status=400)
         if len(reason.strip()) > CERT_REASON_MAX:
             return Response({"detail": f"Write at most {CERT_REASON_MAX} characters."}, status=400)
+        if not storable(reason):
+            return Response({"detail": "The reason holds a character that cannot be kept."}, status=400)
         # One statement decides it: only an open row is changed.
         done = CertificateRequest.objects.filter(
             pk=asked.pk, issued_at__isnull=True, rejected_at__isnull=True).update(
