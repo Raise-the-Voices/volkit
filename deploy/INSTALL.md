@@ -121,10 +121,39 @@ was there is put back, the deploy fails with nginx's own words, and every site s
 Before it migrates, the deploy copies the database to `/opt/volkit/backups/` (the last ten are kept).
 `pg_dump` must be of the database server's version or newer: if the step fails, nothing was migrated.
 
-To go back to an earlier version: put the database back first, with the owner URL, then deploy the commit.
-A nightly copy is put back the same way.
+To go back to an earlier version: put the database back first, then deploy the commit it was made
+with. A nightly copy is put back the same way. **What was written after the copy was made is lost**,
+so note down the requests on `/people/deletions/` first if the site still opens: an account deleted
+since then comes back with the copy.
+
+`pg_restore --clean` is not enough: it cannot drop a table that a newer table points at, so it leaves
+half of each version, and the next deploy fails. Drop this app's tables and load the copy in one
+transaction, as below. If anything fails, nothing has changed.
 
 ```
-sudo pg_restore --clean --if-exists --no-owner --dbname="$OWNER_URL" /opt/volkit/backups/<file>.dump
-sudo /usr/local/sbin/update-volkit <sha>
+sudo systemctl stop volkit volkit-backup.timer
+sudo ls -lt /opt/volkit/backups/                   # choose the copy, and note its name
+sudo systemctl start volkit-backup                 # then copy today's state: the oldest nightly one goes, so not if you chose that one
+sudo -i                                            # the rest as root, in one shell
+umask 077
+. /etc/volkit-backup.env                           # the owner's address, VOLKIT_BACKUP_URL
+pg_restore --no-owner -f /root/volkit-restore.sql /opt/volkit/backups/<file>.dump
+cat > /root/volkit-drop.sql <<'SQL'
+DO $$ DECLARE t text; BEGIN
+  FOR t IN SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tableowner = current_user
+  LOOP EXECUTE format('DROP TABLE public.%I CASCADE', t); END LOOP;
+END $$;
+SQL
+psql "$VOLKIT_BACKUP_URL" -q -1 -o /dev/null -v ON_ERROR_STOP=1 -f /root/volkit-drop.sql -f /root/volkit-restore.sql && echo restored
+rm /root/volkit-restore.sql /root/volkit-drop.sql  # it holds everything the database does
+exit
+sudo /usr/local/sbin/update-volkit <sha>           # starts the app again
+sudo systemctl start volkit-backup.timer
 ```
+
+Go on to the last three lines only after it said `restored`; the lines that begin with `NOTICE` are not errors.
+If `psql` stops at `transaction_timeout`, delete that one line from `/root/volkit-restore.sql` and run `psql` again: the
+tools are newer than the database server. The Deploy runs in GitHub Actions say which commit was running on the day of a
+nightly copy. While `psql` runs, the address with its
+password can be read with `ps` by whoever is signed in to the server. The next merge to `main` deploys
+`main` again: revert what was wrong there first, or switch the Deploy workflow off in GitHub.
