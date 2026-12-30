@@ -861,7 +861,7 @@ list stays open and the button is not there, until every step is done: then the 
 folded at every width, and the button ("Show"/"Hide", `aria-expanded`) is there at every width.
 The checklist on `/onboarding/` never folds by itself. Its steps have the same ring and tick, and there they are the
 control: one checkbox from the plant on the tree to the step's words. The tree stands over the rows, so a leaf stays on a row
-under the pointer.
+under the pointer. While the list is not finished the page's lede says what follows: "Tick all 4 and your dashboard opens."
 
 ## The guided tour
 

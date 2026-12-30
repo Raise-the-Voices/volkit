@@ -186,6 +186,15 @@ def test_the_page_counts_the_steps_the_list_has(client, person, tmp_path, monkey
     assert "Your steps" in body
 
 
+def test_the_page_says_that_the_dashboard_follows(client, person, started):
+    """Only while the list is not finished: afterwards the dashboard is already open."""
+    client.force_login(person)
+    total = len(client.get(URL).json()["steps"])
+    assert f"Tick all {total} and your dashboard opens." in client.get("/onboarding/").content.decode()
+    client.force_login(started)
+    assert "your dashboard opens" not in client.get("/onboarding/").content.decode()
+
+
 def test_the_page_does_not_send_the_volunteer_away(client, started):
     """Whoever comes to the page stays, whether the list is finished or not."""
     client.force_login(started)

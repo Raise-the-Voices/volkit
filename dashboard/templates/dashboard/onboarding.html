@@ -11,7 +11,7 @@ the rest of the work.
 {% block content %}
 <div class="onb-page">
   <h1 class="onb-title">{{ title }}</h1>
-  <p class="onb-lede">{{ total }} step{{ total|pluralize }} to get you started. Tick each one as you finish it.</p>
+  <p class="onb-lede">{{ total }} step{{ total|pluralize }} to get you started. {% if ready %}Tick each one as you finish it.{% else %}Tick {% if total > 1 %}all {{ total }}{% else %}it{% endif %} and your dashboard opens.{% endif %}</p>
   <section class="card onb-card">
     <div class="card-header">
       <h2 class="card-title">Your step{{ total|pluralize }}</h2>
