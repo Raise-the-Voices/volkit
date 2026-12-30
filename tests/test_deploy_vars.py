@@ -17,6 +17,8 @@ project, and the shapes read here are simple enough to read without it.
 import re
 from pathlib import Path
 
+import pytest
+
 DEPLOY = Path(__file__).resolve().parent.parent / "deploy"
 ANSIBLE = DEPLOY / "ansible"
 PLAYBOOK = ANSIBLE / "playbook.yml"
@@ -193,3 +195,24 @@ def test_clearing_old_sessions_cannot_fail_a_deploy():
     assert "manage.py clearsessions" in tasks["Old sessions"]
     assert "ignore_errors: true" in tasks["Old sessions"]
     assert list(tasks).index("Running") < list(tasks).index("Old sessions")
+
+
+def test_the_server_never_runs_in_debug():
+    assert re.search(r"^DEBUG=false$", (TEMPLATES / "env.j2").read_text(), re.MULTILINE)
+
+
+def test_the_database_is_copied_before_it_is_migrated():
+    tasks = tasks_of(PLAYBOOK.read_text())
+    order = list(tasks)
+    assert order.index("Migrations to apply") < order.index("Back up the database") < order.index("Migrate")
+    assert "register: volkit_plan" in tasks["Migrations to apply"]
+    when = re.search(r"^ +when: (.+)$", tasks["Back up the database"], re.MULTILINE).group(1)
+    assert when == "\"'No planned migration operations' not in volkit_plan.stdout\""
+
+
+@pytest.mark.parametrize("name", [
+    "Put the code back", "Put the Python environment back", "Put the static files back"])
+def test_a_failed_deploy_puts_back_what_was_running(name):
+    """Skipped only on a first deploy, where there was nothing before."""
+    task = tasks_of(PLAYBOOK.read_text())[name]
+    assert "when: volkit_code.before | default('', true) | length > 0\n" in task

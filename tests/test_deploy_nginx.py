@@ -8,9 +8,20 @@ import re
 import subprocess
 from pathlib import Path
 
+import pytest
+
 DEPLOY = Path(__file__).resolve().parent.parent / "deploy"
 PLAYBOOK = (DEPLOY / "ansible" / "playbook.yml").read_text()
 SITE = (DEPLOY / "ansible" / "templates" / "nginx.conf.j2").read_text()
+
+
+def run_with(folder, fakes, command, **env):
+    """Run a command with programs of the test's own in front of the real ones."""
+    for name, body in fakes.items():
+        (folder / name).write_text(f"#!/bin/sh\n{body}\n")
+        (folder / name).chmod(0o755)
+    return subprocess.run(command, capture_output=True, text=True,
+                          env={**os.environ, "PATH": f"{folder}:{os.environ['PATH']}", **env})
 
 
 def test_nginx_comes_after_the_app_is_running():
@@ -48,11 +59,46 @@ def test_the_update_script_asks_again_when_nothing_answers(tmp_path):
     """curl fails when the connection is refused, and `set -e` ended the script on the first try."""
     script = (DEPLOY / "update-volkit.sh").read_text()
     loop = "for i in" + script.split("\nfor i in", 1)[1]
-    for name, body in {"curl": "printf 000; exit 7", "sleep": "echo waited"}.items():
-        (tmp_path / name).write_text(f"#!/bin/sh\n{body}\n")
-        (tmp_path / name).chmod(0o755)
-    ran = subprocess.run(["bash", "-c", "set -euo pipefail\n" + loop], capture_output=True, text=True,
-                         env={**os.environ, "PATH": f"{tmp_path}:{os.environ['PATH']}"})
+    ran = run_with(tmp_path, {"curl": "printf 000; exit 7", "sleep": "echo waited"},
+                   ["bash", "-c", "set -euo pipefail\n" + loop])
     assert ran.returncode == 1
     assert ran.stdout.count("waited") == 20
     assert "volkit not answering: 000" in ran.stderr
+
+
+def test_the_app_is_told_the_visitor_came_over_https():
+    """nginx listens on port 80 behind the server that holds the certificate. Without the
+    header the app reads every request as plain HTTP."""
+    proxied = SITE.count("proxy_pass http://127.0.0.1:")
+    assert proxied and SITE.count("proxy_set_header X-Forwarded-Proto https;") == proxied
+
+
+@pytest.mark.parametrize("answer", ["502", "500", "400"])
+def test_the_update_script_calls_only_a_200_up(tmp_path, answer):
+    script = (DEPLOY / "update-volkit.sh").read_text()
+    loop = "for i in" + script.split("\nfor i in", 1)[1]
+    ran = run_with(tmp_path, {"curl": f"printf {answer}", "sleep": ":"}, ["bash", "-c", "set -euo pipefail\n" + loop])
+    assert ran.returncode == 1 and f"volkit not answering: {answer}" in ran.stderr
+
+
+def test_the_update_script_deploys_the_commit_it_is_given(tmp_path):
+    """Run whole, with real git and a playbook and a site of the test's own."""
+    def git(where, *args):
+        return subprocess.run(["git", "-C", where, "-c", "user.name=t", "-c", "user.email=t@example.com", *args],
+                              check=True, capture_output=True, text=True).stdout.strip()
+
+    origin, checkout = tmp_path / "origin", tmp_path / "checkout"
+    origin.mkdir()
+    git(origin, "init", "-q", "-b", "main")
+    git(origin, "commit", "-q", "--allow-empty", "-m", "tested")
+    tested = git(origin, "rev-parse", "HEAD")
+    subprocess.run(["git", "clone", "-q", origin, checkout], check=True)
+    git(origin, "commit", "-q", "--allow-empty", "-m", "newer")
+    newer = git(origin, "rev-parse", "HEAD")
+
+    fakes = {"ansible-playbook": 'echo "playbook $*"', "curl": "printf 200"}
+    for given, deployed in (([tested], tested), ([], newer)):
+        ran = run_with(tmp_path, fakes, ["bash", DEPLOY / "update-volkit.sh", *given], VOLKIT_SRC=str(checkout))
+        assert ran.returncode == 0, ran.stderr
+        assert git(checkout, "rev-parse", "HEAD") == deployed
+        assert f"-e volkit_version={deployed}" in ran.stdout
