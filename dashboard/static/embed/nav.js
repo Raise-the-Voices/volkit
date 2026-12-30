@@ -316,7 +316,7 @@
       var up = this.up = (this.dataset.up || ORIGIN).replace(/\/$/, '');
       var self = this;
       if (!up) return;
-      this.read().then(function (nav) { self.render(nav); }).catch(function () {});
+      this.read().then(function (nav) { self.render(nav); }).catch(function () { self.renderBare(); });
       POINTS_CHANGED.forEach(function (name) {
         document.addEventListener(name, function (event) {
           if (event && event.detail && event.detail.type === 'points') self.rereadPoints();
@@ -369,6 +369,24 @@
       this.places = this.placesRow(nav);
       inner.appendChild(this.bar(nav));
       this.textContent = '';
+      this.appendChild(inner);
+    }
+
+    // The places could not be read. The bar is not left out: the way home and the
+    // button for the light and the dark need nothing from the server.
+    renderBare() {
+      if (this.children.length) return;
+      var inner = document.createElement('div');
+      inner.className = 'bn-inner';
+      var bar = document.createElement('nav');
+      bar.className = 'bn-bar';
+      bar.setAttribute('aria-label', 'Site');
+      bar.appendChild(this.wordmark({ name: 'Home', url: this.up + '/' }));
+      var right = document.createElement('div');
+      right.className = 'bn-right';
+      right.appendChild(this.themeButton());
+      bar.appendChild(right);
+      inner.appendChild(bar);
       this.appendChild(inner);
     }
 

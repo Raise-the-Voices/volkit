@@ -835,3 +835,18 @@ test('a certificate keeps how long ago, and a new reminder keeps its New', async
   assert.equal(await timeOf('certificate-issued', null, { at }), '2 days ago');
   assert.equal(await timeOf('event-soon', 3 * HOUR + 30000, { unread: true }), 'New · Starts in 3 hours');
 });
+
+test('a bar whose places cannot be read keeps the way home and the light and dark button', async () => {
+  const page = makePage({ nav: NAV });
+  page.server.fails = true;
+  const element = new page.defined['site-nav']();
+  element.dataset.up = 'http://testserver';
+  page.document.body.appendChild(element);
+  await new Promise((resolve) => setImmediate(resolve));
+  await new Promise((resolve) => setImmediate(resolve));
+  const home = element.querySelector('.bn-site');
+  assert.ok(home, 'the page has no bar');
+  assert.equal(home.href, 'http://testserver/');
+  assert.ok(element.querySelector('.bn-theme'));
+  assert.equal(element.querySelector('.bn-me'), null);
+});
