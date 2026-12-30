@@ -32,7 +32,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from .board import board_tasks, item_id, parse_item
+from .board import board_down, board_tasks, item_id, parse_item
 from .boardclaims import assigned_elsewhere, assignee_for, board_is_on
 from .claimlimits import check_limit, state as claim_limit_state
 from .event_steps import closed, is_offered, link_of, step_for
@@ -360,8 +360,9 @@ class BoardTaskSerializer(serializers.Serializer):
 
     def get_not_listed(self, task):
         """True for a row made from the viewer's own claim, because the board no
-        longer lists the item as open (it may be closed). False for a listed row."""
-        return bool(task.get("not_listed"))
+        longer lists the item as open (it may be closed). False for a listed row, and
+        while the board cannot be read: what it lists is not known then."""
+        return bool(task.get("not_listed")) and not self.context.get("board_down")
 
     def get_claim(self, task):
         """Who has taken this item here, or nothing: the claim's id, the holder's name,
@@ -557,6 +558,7 @@ class TaskListView(APIView):
             "viewer": request.user,
             "board_claims": {**claims, **{c.item: c for c in unlisted}},
             "claim_days": claim_days,
+            "board_down": board_down(),
             "board_points": PointsRule.current() if (rows or extra) else None,
         }).data
         return Response({

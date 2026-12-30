@@ -138,7 +138,8 @@ they finished it (see "Board claims" below). `dashboard/board.py` is the read:
   the claim's item, title = the title kept, `claim` as for a held row, `points` the rule's value,
   `not_listed: true`; project and kind are read from the id, nothing from the board. Never another
   person's claim, never a finished one. The row says the board no longer lists it as open and that
-  "I finished it" checks the board; "Let it go" removes the row.
+  "I finished it" checks the board; "Let it go" removes the row. While the board cannot be read,
+  `not_listed` is `false`: what it lists is not known, and the card already says it cannot be reached.
 - Board settings unset: the endpoints answer 404 and no row has a claim control.
 - The closed shape of a board item has not been seen on the real board; the code accepts both
   `is_closed` and `status_extra_info.is_closed`, and nothing else counts as closed.

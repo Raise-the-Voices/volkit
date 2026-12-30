@@ -78,6 +78,17 @@ def test_a_story_and_a_task_with_the_same_number_are_not_mixed(client, person):
     assert by_id["board:sudan:story:4"]["not_listed"] is True
 
 
+def test_a_board_that_cannot_be_read_is_not_said_to_have_dropped_the_item(client, person):
+    """What it lists is not known then, so the row keeps the claim and claims nothing more."""
+    held = BoardClaim.objects.create(user=person, item=ITEM, title="t")
+    client.force_login(person)
+    cache.clear()
+    with override_settings(**ON), mock.patch("urllib.request.urlopen", side_effect=OSError("down")):
+        row = client.get(LIST).json()["board_tasks"][0]
+    assert row["claim"]["id"] == held.pk and row["not_listed"] is False
+    assert row["held_until"] is None
+
+
 def test_the_old_keys_are_still_there(client, person):
     client.force_login(person)
     row = rows(client, [listed()])[0]
