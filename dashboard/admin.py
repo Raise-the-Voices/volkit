@@ -70,6 +70,11 @@ class KeptRecordMixin:
         return to_delete, counts, set(), [str(record) for record in kept]
 
 
+# A field that names a person is looked up by typing. Django's own select lists every
+# account in the page, so it grows with each person who joins.
+PERSON = ("user",)
+
+
 class VolunteerRecordAdmin(admin.ModelAdmin):
     """A table the volunteers' own doing writes: a claim, a share, a draft, a tick.
 
@@ -256,6 +261,7 @@ class TaskClaimAdmin(VolunteerRecordAdmin):
     list_select_related = ("user", "task")
     list_filter = (("completed_at", admin.EmptyFieldListFilter),)
     search_fields = ("user__email", "user__username", "task__title")
+    autocomplete_fields = PERSON
     readonly_fields = ("points",)
     actions = ["export"]
 
@@ -337,7 +343,10 @@ class CompanyAskAdmin(KeptRecordMixin, admin.ModelAdmin):
 
 @admin.register(CompanyAskDraft)
 class CompanyAskDraftAdmin(TechnicalAdmin):
+    """That a person has words of their own, and never the words."""
+
     list_display = ("user", "ask", "updated_at")
+    exclude = ("text",)
 
 
 @admin.register(CompanyAskShare)
@@ -364,6 +373,7 @@ class CertificateRequestAdmin(VolunteerRecordAdmin):
     list_filter = ("certificate", ("issued_at", admin.EmptyFieldListFilter),
                    ("rejected_at", admin.EmptyFieldListFilter))
     search_fields = ("user__email", "user__username", "certificate__name")
+    autocomplete_fields = (*PERSON, "issued_by", "rejected_by")
     readonly_fields = ("requested_at", "linkedtrust_claim_id")
     actions = ["export"]
 
@@ -430,6 +440,7 @@ class BoardClaimAdmin(VolunteerRecordAdmin):
     list_select_related = ("user",)
     list_filter = (("done_at", admin.EmptyFieldListFilter),)
     search_fields = ("item", "title", "user__email", "user__username")
+    autocomplete_fields = PERSON
     readonly_fields = ("points",)
 
     def save_model(self, request, obj, form, change):

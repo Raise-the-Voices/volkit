@@ -107,8 +107,15 @@
     });
   }
 
-  // What the form holds, in the shape the checker wants.
-  function readForm(form) {
+  // The words of a list, typed with commas between them. A list nobody touched goes back as it
+  // was: one of its own words may hold a comma, and splitting it would make two of it.
+  function listed(text, kept) {
+    if (kept && text === kept.join(', ')) return kept.slice();
+    return text.split(',').map(function (word) { return word.trim(); }).filter(Boolean);
+  }
+
+  // What the form holds, in the shape the checker wants. `post` is the one being changed.
+  function readForm(form, post) {
     var field = function (name) {
       return form.querySelector('[name="' + name + '"]');
     };
@@ -116,15 +123,28 @@
       var input = field(name);
       return input ? input.value : '';
     };
-    var facts = text('facts').split(',').map(function (fact) { return fact.trim(); }).filter(Boolean);
     return {
       author: text('author'),
       initials: text('initials'),
       handle: text('handle'),
       summary: text('summary'),
-      facts: facts,
+      facts: listed(text('facts'), post && post.facts),
       source_url: text('source_url'),
     };
+  }
+
+  // What is sent for a row that was there: with the version the editor read, so the server can
+  // refuse a save over somebody else's change. An older server gives none, and none is sent.
+  function versioned(values, editing) {
+    if (!editing || editing.version === undefined) return values;
+    return Object.assign({}, values, { version: editing.version });
+  }
+
+  // What is in the fields now, as one string: two that are equal say that nothing was typed between.
+  function written(form) {
+    return JSON.stringify(Array.prototype.map.call(form.querySelectorAll('[name]'), function (input) {
+      return input.value;
+    }));
   }
 
   // The row of what a person can do with a post: share it, or take the link.
@@ -274,6 +294,9 @@
       this.posts = [];
       this.canEdit = false;
       this.editing = null;
+      // Which opening of the dialog this is. It moves on when the form opens and when it
+      // closes, so an answer that comes late knows the form is no longer the one it is for.
+      this.turn = 1;
       this.fresh = null;
       this.expanded = false;
       this.listId = 'volkit-amplify-list-' + (++COUNT);
@@ -294,6 +317,7 @@
         if (!post) return;
         post.shared = true;
         host.markShared(post.id);
+        host.countWaiting();
       });
       loadKit().then(function (kit) {
         host.kit = kit;
@@ -373,7 +397,7 @@
       parts.push(this.status);
       this.replaceChildren.apply(this, parts);
       if (this.kit) this.kit.busy(this, false);
-      this.count(this.posts.length);
+      this.countWaiting();
       this.fresh = null;
     }
 
@@ -411,6 +435,11 @@
       shared.className = 'amp-shared';
       shared.textContent = 'Shared';
       head.appendChild(shared);
+    }
+
+    // Waiting are the posts this person has not shared yet.
+    countWaiting() {
+      this.count(this.posts.filter(function (post) { return !post.shared; }).length);
     }
 
     // The count of posts waiting, beside the card's title. With no posts there
@@ -560,26 +589,46 @@
         host.save();
       });
       var cancel = this.form.querySelector('[data-amplify-cancel]');
-      if (cancel) cancel.addEventListener('click', function () { host.closeForm(); });
+      if (cancel) cancel.addEventListener('click', function () { host.askLeave(); });
       var close = this.form.querySelector('[data-amplify-close]');
-      if (close) close.addEventListener('click', function () { host.closeForm(); });
+      if (close) close.addEventListener('click', function () { host.askLeave(); });
       var remove = this.form.querySelector('[data-amplify-delete]');
       if (remove) remove.addEventListener('click', function () { host.askDelete(); });
       var yes = this.form.querySelector('[data-amplify-delete-yes]');
       if (yes) yes.addEventListener('click', function () { host.remove(); });
       var no = this.form.querySelector('[data-amplify-delete-no]');
-      if (no) no.addEventListener('click', function () { host.hideConfirm(); });
-      // The escape key closes the dialog on its own. This puts the form back as
-      // it was, so the next time it opens it is not half a delete.
-      this.dialog.addEventListener('close', function () { host.editing = null; });
-      // A click on the backdrop, outside the dialog, closes it too.
-      this.dialog.addEventListener('click', function (event) {
-        if (event.target !== host.dialog) return;
-        var box = host.dialog.getBoundingClientRect();
-        var outside = event.clientX < box.left || event.clientX > box.right
-          || event.clientY < box.top || event.clientY > box.bottom;
-        if (outside) host.closeForm();
+      if (no) no.addEventListener('click', function () {
+        host.hideConfirm();
+        host.form.querySelector('[data-amplify-delete]').focus();
       });
+      // The escape key, and a phone's back, close a dialog on their own; what was typed is asked about first.
+      this.dialog.addEventListener('keydown', function (event) {
+        if (event.key !== 'Escape') return;
+        event.preventDefault();
+        host.askLeave();
+      });
+      this.dialog.addEventListener('cancel', function (event) {
+        event.preventDefault();
+        host.askLeave();
+      });
+      // However it closed, the form is put back as it was, so the next time it opens it is not half a delete.
+      this.dialog.addEventListener('close', function () { host.left(); });
+      // A click on the backdrop, outside the dialog, closes it too. The press has to begin
+      // there: selecting text and letting go outside the dialog is a click on it as well.
+      var pressed = false;
+      this.dialog.addEventListener('mousedown', function (event) { pressed = host.onBackdrop(event); });
+      this.dialog.addEventListener('click', function (event) {
+        if (pressed && host.onBackdrop(event)) host.askLeave();
+        pressed = false;
+      });
+    }
+
+    // Whether the pointer is on the backdrop: the dialog itself is what it met, outside its box.
+    onBackdrop(event) {
+      if (event.target !== this.dialog) return false;
+      var box = this.dialog.getBoundingClientRect();
+      return event.clientX < box.left || event.clientX > box.right
+        || event.clientY < box.top || event.clientY > box.bottom;
     }
 
     // The form's heading, and the line under it.
@@ -593,15 +642,14 @@
     openForm(post) {
       var form = this.form;
       if (!form) return;
+      this.turn += 1;
       this.editing = post || null;
       this.clearErrors();
       this.setTitle(post ? 'Edit the post' : 'Add a post',
         "The link and the facts. The words are the volunteer's.");
       var save = form.querySelector('[data-amplify-save]');
       if (save) save.textContent = post ? 'Save changes' : 'Save the post';
-      form.querySelector('.amplify-fields').hidden = false;
-      form.querySelector('.amplify-dialog-actions').hidden = false;
-      this.confirm.hidden = true;
+      this.show(null);
       form.querySelector('[data-amplify-delete]').hidden = !post;
       var set = function (name, value) {
         var input = form.querySelector('[name="' + name + '"]');
@@ -613,21 +661,107 @@
       set('summary', post ? post.summary : '');
       set('facts', post ? (post.facts || []).join(', ') : '');
       set('source_url', post ? (post.source_url || '') : '');
+      this.opened = written(form);
       this.dialog.showModal();
       var first = form.querySelector('[name="author"]');
       if (first) first.focus();
     }
 
+    // The dialog holds the fields, or one question: before a delete, or before
+    // what was typed is thrown away. `question` is the block that asks, or none.
+    show(question) {
+      this.form.querySelector('.amplify-fields').hidden = !!question;
+      this.form.querySelector('.amplify-dialog-actions').hidden = !!question;
+      this.confirm.hidden = question !== this.confirm;
+      if (this.question) this.question.hidden = question !== this.question;
+    }
+
+    // Leave the form. With something typed and not saved it asks first.
+    askLeave() {
+      if (this.question && !this.question.hidden) {
+        this.stay();
+        return;
+      }
+      if (written(this.form) === this.opened) {
+        this.closeForm();
+        return;
+      }
+      if (!this.question) this.question = this.leaveQuestion();
+      this.setTitle('Leave without saving?', 'What you wrote here is not saved.');
+      this.show(this.question);
+      this.question.querySelector('.amplify-quiet').focus();
+    }
+
+    // Back to the fields, with what was typed in them.
+    stay() {
+      this.hideConfirm();
+      var first = this.form.querySelector('[name="author"]');
+      if (first) first.focus();
+    }
+
+    leaveQuestion() {
+      var host = this;
+      var box = document.createElement('div');
+      box.className = 'amplify-confirm';
+      var words = document.createElement('p');
+      words.className = 'amplify-confirm-text';
+      words.textContent = 'Close the form? What you wrote will be lost.';
+      var close = document.createElement('button');
+      close.type = 'button';
+      close.className = 'btn amplify-danger';
+      close.textContent = 'Close without saving';
+      close.addEventListener('click', function () { host.closeForm(); });
+      var keep = document.createElement('button');
+      keep.type = 'button';
+      keep.className = 'btn amplify-quiet';
+      keep.textContent = 'Keep writing';
+      keep.addEventListener('click', function () { host.stay(); });
+      box.appendChild(words);
+      box.appendChild(close);
+      box.appendChild(keep);
+      this.form.appendChild(box);
+      return box;
+    }
+
     closeForm() {
       if (this.dialog && this.dialog.open) this.dialog.close();
+      this.left();
+    }
+
+    // The control of the list that has the keyboard now. Drawing the list again takes it
+    // off the page, so it is remembered and given back.
+    held() {
+      var active = document.activeElement;
+      if (!active || !this.contains(active)) return null;
+      var row = active.closest('[data-post]');
+      return { row: row && row.getAttribute('data-post'), text: active.textContent };
+    }
+
+    // Back to the same control of the same row; with the row gone, to the button that adds one.
+    giveBack(held) {
+      if (!held) return;
+      var row = Array.prototype.filter.call(this.querySelectorAll('[data-post]'), function (one) {
+        return one.getAttribute('data-post') === held.row;
+      })[0];
+      var all = Array.prototype.slice.call((row || this).querySelectorAll('button, a, summary'));
+      var same = all.filter(function (one) { return one.textContent === held.text; })[0];
+      var target = (held.row && !row) ? this.section && this.section.querySelector('[data-amplify-add]') : same || all[0];
+      if (target) target.focus({ preventScroll: true });
+    }
+
+    // The form is closed: what was in it is let go. A row somebody else changed meanwhile
+    // is read again, so opening it once more gives the row as it is now.
+    left() {
+      this.turn += 1;
       this.editing = null;
+      if (!this.outdated) return;
+      this.outdated = false;
+      this.reload();
     }
 
     askDelete() {
       this.setTitle('Delete the post', 'It goes off the board, and its link says it is no longer offered.');
-      this.form.querySelector('.amplify-fields').hidden = true;
-      this.form.querySelector('.amplify-dialog-actions').hidden = true;
-      this.confirm.hidden = false;
+      this.show(this.confirm);
       var yes = this.form.querySelector('[data-amplify-delete-yes]');
       if (yes) yes.focus();
     }
@@ -635,61 +769,92 @@
     hideConfirm() {
       this.setTitle(this.editing ? 'Edit the post' : 'Add a post',
         "The link and the facts. The words are the volunteer's.");
-      this.form.querySelector('.amplify-fields').hidden = false;
-      this.form.querySelector('.amplify-dialog-actions').hidden = false;
-      this.confirm.hidden = true;
+      this.show(null);
     }
 
     remove() {
       var host = this;
       var post = this.editing;
-      if (!post) return;
+      var turn = this.turn;
+      if (!post || this.removing) return;
+      this.removing = true;
       this.kit.request(this, 'DELETE', '/api/amplify/' + post.id + '/')
         .then(function () {
-          host.closeForm();
+          host.removing = false;
+          if (turn === host.turn) host.closeForm();
           host.say('The post was deleted.');
           host.reload();
         })
-        .catch(function () {
-          host.notSaved('The post was not deleted.');
+        .catch(function (error) {
+          host.removing = false;
+          host.notSaved(error.signedOut || 'The post was not deleted.', turn);
         });
     }
 
     save() {
       var host = this;
-      if (this.saving) return;
-      this.saving = true;
-      var done = function () { host.saving = false; };
-      var values = readForm(this.form);
+      // Those of the press: the form may close, and another open, before the answer comes.
+      var turn = this.turn;
+      var editing = this.editing;
+      // A press while this form's save is on its way does nothing; the next form's may be sent.
+      if (this.saving === turn) return;
+      this.saving = turn;
+      var done = function () { if (host.saving === turn) host.saving = 0; };
+      var values = readForm(this.form, editing);
       this.clearErrors();
       this.schema().then(function (schema) {
+        // Closed while the rules were coming: nothing is sent, and the card says so.
+        if (turn !== host.turn) {
+          host.notSaved('The post was not saved.', turn);
+          return;
+        }
         var parsed = schema.postSchema.safeParse(values);
         if (!parsed.success) {
           host.showErrors(schema.fieldErrors(parsed.error));
           return;
         }
-        var editing = host.editing;
         var path = editing ? '/api/amplify/' + editing.id + '/' : '/api/amplify/';
-        return host.kit.request(host, editing ? 'PUT' : 'POST', path, parsed.data)
+        return host.kit.request(host, editing ? 'PUT' : 'POST', path, versioned(parsed.data, editing))
           .then(function (answer) {
-            host.closeForm();
+            if (turn === host.turn) host.closeForm();
             host.say(editing ? 'The post was changed.' : 'The post was added.');
             // The saved post is the one on offer, so it is there to be read.
             host.reload(answer.data);
           })
           .catch(function (error) {
-            host.notSaved('The post was not saved.');
-            if (error.status === 400 && error.data) host.showErrors(error.data);
+            if (error.status === 409 && error.data && error.data.detail) {
+              host.changedMeanwhile(String(error.data.detail), turn);
+              return;
+            }
+            host.notSaved(error.signedOut || 'The post was not saved.', turn);
+            if (turn === host.turn && error.status === 400 && error.data) host.showErrors(error.data);
           });
       }, function () {
-        host.notSaved('The post was not saved. What you wrote is still here. Try again.');
+        host.notSaved(turn === host.turn
+          ? 'The post was not saved. What you wrote is still here. Try again.' : 'The post was not saved.', turn);
       }).then(done, done);
     }
 
+    // Somebody else changed the row while this form was open. The server says so, and what
+    // to do; it is said in the form alone, over the words it is about.
+    changedMeanwhile(text, turn) {
+      if (turn !== this.turn) {
+        this.notSaved('The post was not saved: someone changed it meanwhile.', turn);
+        this.reload();
+        return;
+      }
+      this.outdated = true;
+      if (this.question && !this.question.hidden) this.hideConfirm();
+      this.showErrors({ form: text });
+    }
+
     // Said in the form as well: while the dialog is open it covers the card's own line.
-    notSaved(text) {
+    notSaved(text, turn) {
       this.say(text, true);
-      if (this.form) this.showErrors({ form: text });
+      if (!this.form || turn !== this.turn) return;
+      // Asked whether to leave meanwhile: the fields come back, with the message in them.
+      if (this.question && !this.question.hidden) this.hideConfirm();
+      this.showErrors({ form: text });
     }
 
     // The rules of the form, fetched the first time an editor needs them.
@@ -742,7 +907,9 @@
       return this.kit.getJSON(this, '/api/amplify/')
         .then(function (data) {
           host.take(data, focus);
+          var held = host.held();
           host.paint();
+          host.giveBack(held);
         })
         .catch(function () {
           host.say('The posts could not be loaded.', true);

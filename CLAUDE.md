@@ -24,7 +24,8 @@ another system owns is shown there and linked to by URL.
 | `dashboard/events.py`, `dashboard/event_steps.py` | `/api/events/` and the five task steps of an event. An event with a step someone took is never deleted: `DELETE` switches it off (`200 {"archived": true}`), so its steps stay outside the claim limit. Changing an event never brings back a step an editor archived |
 | `dashboard/cases.py`, `dashboard/team.py`, `dashboard/members.py`, `dashboard/certificates.py` | `/api/cases/`, the team card's read and write, and the certificates' endpoints |
 | `dashboard/views.py` (more pages) | `/onboarding/`, `/tasks/<id>/`, `/tasks/completions/`, `/certificates/requests/`, `/people/`, `/people/progress/` |
-| `dashboard/milestones.py`, `dashboard/progress.py`, `dashboard/followup.py` | `/people/progress/` (editors only): how many volunteers signed in, took a first task, finished one and came back after 30 days, and one group of people at a time (`?group=`): those behind a number, or those who need a follow-up. `followup.py` holds the groups; those behind a number read the number's own rule from `progress.py`. `milestones.signed_in` and `milestones.claimed` write the two dates of `VolunteerMilestone` once, from the sign-in callback and from the two claim views; `progress.numbers` counts in two queries |
+| `dashboard/milestones.py`, `dashboard/progress.py`, `dashboard/followup.py` | `/people/progress/` (editors only): how many volunteers signed in, took a first task, finished one and came back after 30 days, the one number to watch (a first task finished within 7 days of the first sign-in), and one group of people at a time (`?group=`): those behind a number, or those who need a follow-up (the new ones to welcome within 48 hours among them). `followup.py` holds the groups; those behind a number read the number's own rule from `progress.py`. `milestones.signed_in` and `milestones.claimed` write the two dates of `VolunteerMilestone` once, from the sign-in callback and from the two claim views; `progress.numbers` counts in two queries |
+| `dashboard/newcomer.py` | The home page of a person in their first days: the cards `dashboards/home.json` marks `newcomer`, and the rest when they finish a task, after 14 days, or on their own press (`POST /me/cards/`). It only reads a saved arrangement |
 | `dashboard/mydata.py`, `dashboard/mydownload.py`, `dashboard/deletions.py` | "Your data": `/me/data/` (what is kept, the request to delete the account, cancelling it), `/me/data/download/` (the person's rows as JSON; `EXPORTED` and `EXCLUDED` decide every relation to the account, and a test fails on one that is in neither) and `/people/deletions/` (a superuser deletes the accounts people asked to have deleted; public LinkedTrust claims come down first when the person chose it, and a failed withdrawal deletes nothing). The admin's own delete of an account refuses the same case. `dashboard/forget.py` takes a name out of the admin's history |
 | `dashboard/asks.py` | The "Ask a company to help" endpoints: `/api/asks/`, `/api/asks/<id>/`, `/api/asks/<id>/draft/`, `/api/asks/<id>/share/` |
 | `dashboard/activity.py`, `dashboard/news.py` | The "What happened" endpoints: `/api/activity/mine/` (this app's own record of the person's doings) and `/api/news/` (this app's own site posts, from Ghost) |
@@ -38,9 +39,13 @@ another system owns is shown there and linked to by URL.
 | `dashboard/notifications.py` | The bell in the nav bar: `/api/me/notifications/` and `/api/me/notifications/seen/`. The list is worked out from existing rows on each read (a certificate issued or turned down in the last 30 days, a claim on its last day, an event within 24 hours) and nothing is stored but `OnboardingState.notifications_seen_at`; a read writes nothing and calls no other system. `/api/nav/` carries `me.unread` from the same function |
 | `dashboard/footer.py` | The places in the page's footer: the nav places, each with an address a browser follows, the site's own pages (`VOLKIT_ABOUT_URL`, `VOLKIT_PRIVACY_URL`), and where a signed-in person says what went wrong (`VOLKIT_FEEDBACK_URL`) |
 | `dashboard/auth.py`, `dashboard/session.py`, `dashboard/security.py` | LinkedTrust sign-in, linking an account only by a verified, unique email (an unverified one is never stored; a verified one changed at LinkedTrust replaces the old at the next sign-in, unless another account has it); an email in `VOLKIT_ADMIN_EMAILS`, verified, makes the person staff and marks it (`Identity.admin_by_setting`), and taken out of the setting, a marked person loses staff at their next sign-in or by `manage.py sync_admins`, never a superuser or an admin somebody made; what the sign-in leaves in the session; `EmbedSessionAuthentication` (X-Embed, Origin), `ScriptPolicyMiddleware` (the CSP, with `form-action` this app and the sign-in only; and `Permissions-Policy`, on the admin too: a browser feature a page starts to use comes off its list) |
+| `dashboard/static/session.js` | A page the browser kept and brings back with Back: hidden until `/api/me/viewer/` (`dashboard/auth.py`) says the same person is signed in, read again when not |
+| `docs/privacy.md` | What is stored about people, why, for how long and who sees it, what leaves the app, and the decisions the owner has to take. A change to what is stored changes it in the same commit |
 | `dashboard/backups.py` | When the nightly backup was last made, for the staff's row on the home page: the names and times of the files, never what is in them |
 | `dashboard/admin.py`, `dashboard/adminsite.py` | The Django admin: each table's page, and the headings its home puts them under |
-| `dashboard/context.py`, `dashboard/net.py` | The page's own facts (its name, its own origin, the cases URL); the origins, written once; `open_secret`, how a request with a secret is sent: it follows no redirect to another host |
+| `dashboard/context.py`, `dashboard/net.py` | The page's own facts (its name, its own origin, the cases URL); the origins, written once; `open_secret`, how a request with a secret is sent: it follows no redirect to another host; `whole_answer`, which goes around a read of another system, so an answer that breaks off is a failed read |
+| `dashboard/edits.py` | Two editors on one row: a task, an event and a post go out with a `version`, and a save sent with one the row no longer has is a 409 that writes nothing |
+| `dashboard/inputs.py` | What a request says, read once for every endpoint: `limit_of`, the `?limit=` of a list; `storable`, whether Postgres can keep a value that came as JSON (no NUL, no half character, no endless number), for what no serializer checks; the JSON parser, which answers 400 for a body nested too deep |
 | `dashboard/logtext.py` | No email address in the log: `NoEmailFormatter`, on the one handler in `LOGGING`, takes them out of every finished line, tracebacks and libraries included. A line of our own still never names one |
 | `dashboard/static/fonts.css`, `dashboard/static/fonts/` | The typeface, Commissioner (variable woff2, latin and latin-ext), served from this app; Inter and Newsreader, the faces before it, stay declared. `base.html` preloads its latin file and links `fonts.css` before `theme.css`; no request leaves the page for a font |
 | `dashboard/static/embed/` | `kit.js` (the shared kit), `nav.js` (`<site-nav>`), `grid.js` (the `<dashboard-grid>` door), `volkit.js` and `volkit.css` (the cards, and their own styles), `theme.css` (`--theme-*`); `grid/` (the grid's parts, ES modules, and `grid.css` beside them, see [The grid](docs/cards.md)); `vendor/` (GridStack, third party. Do not edit) |
@@ -53,6 +58,7 @@ another system owns is shown there and linked to by URL.
 | `dashboard/templates/dashboard/` | `base.html`, `landing.html`, `login.html`, `dashboard.html`, `next.html`, `cases.html`, `amplify.html`, `amplify_post.html`, `activity.html`, `activity_all.html`, `_pager.html` (the staff lists' pages), `cards/` |
 | `dashboard/templates/dashboard/_footer.html` | The page's footer: what the page is, and the places it goes to |
 | `dashboard/templates/403.html` | The page a refused person gets (`PermissionDenied`): the nav, the footer, one sentence that the page is for the team's editors, and "Back to the dashboard". Nothing of what the page holds. A staff page refuses by raising `PermissionDenied`; an `/api/` endpoint keeps its JSON |
+| `dashboard/templates/403_csrf.html` | The page for a form whose token is not this session's (the page was open while the person signed in again): it was not sent, and how to send it. Django finds it by its name |
 | `dashboard/errors.py`, `dashboard/templates/404.html`, `dashboard/templates/500.html` | A page that is not there and a page that failed: the site's own page for a person, Django's short answer for an address under `/api/`. `500.html` stands on its own: no context, no database, no static manifest |
 | `dashboards/home.json` | The cards of the home dashboard, in default order |
 | `dashboards/activity.json` | The cards of the "What happened" page (`/d/activity/`) |
@@ -139,7 +145,7 @@ Ghost holds the articles; VolKit reads them and copies nothing.
   matched by email, never cached, and only when the sign-in said the email is verified.
 - Ghost unset: `/api/articles/...` answers `404`. Ghost down: `503`, and the card says it cannot be loaded. A request
   to Ghost times out after five seconds, and a failed read of the Content API is kept for
-  30 seconds (both reads share it), so a dead Ghost costs one wait, not one per page; the Admin key is `id:secret`, its token HS256, five
+  30 seconds (both reads share it), and so is an Admin read Ghost did not answer, so a dead Ghost costs one wait, not one per page; the Admin key is `id:secret`, its token HS256, five
   minutes. The cases app has its own sign-in; its card is a link until VolKit knows its URL.
 
 The task board (Taiga) is reached in two ways, and each has its own secret. They are
@@ -163,7 +169,8 @@ different things, both are wanted, and unsetting one does not unset the other.
   forgotten, and tried again under an address of its own (`?retry=N`) on the next press. A form
   in a dialog says what failed in its own `data-error="form"` line: the open dialog covers the card's.
 - Build the DOM with `textContent` and `document.createElement`, never `innerHTML`.
-- `kit.js` holds the shared kit: `getJSON`, `post`, `request`, `empty`, `changed`; `kit.empty(host, message)` draws the card's one quiet line.
+- `kit.js` holds the shared kit: `getJSON`, `post`, `request`, `empty`, `changed`; `kit.empty(host, message)` draws the card's one quiet line. An error of a 401 carries `signedOut`, the
+  sentence that says the session ended; a card says it in place of its own "try again".
 - Look and feel lives in `theme.css` as `--theme-*` variables, the one place the values are
   written: a white page with white cards held by a hairline, plum ink, a deep purple bar and a
   purple accent. Commissioner for the headings and the text. The task in hand has the one coloured ground.
@@ -210,7 +217,7 @@ different things, both are wanted, and unsetting one does not unset the other.
 
 What each card and page does, and the rules that hold there, are in [docs/cards.md](docs/cards.md),
 a section for each. **Read a card's section before you change it, and keep it true in the same
-commit.** It covers: "Your team", "Do this next", A task's own page, The certificates, The way into the control dashboard, Amplify, "Ask a company to help", "Cases that need a voice", "What happened", The nav bar, Your data, The page's footer, The grid, The page coming in, The page's columns, The guided tour.
+commit.** It covers: "Your team", "Do this next", A task's own page, The certificates, The way into the control dashboard, Amplify, "Ask a company to help", "Cases that need a voice", "What happened", The nav bar, Your data, The page's footer, The grid, The page coming in, The first days, The page's columns, The guided tour.
 
 ## Security and data safety
 

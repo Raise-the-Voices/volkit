@@ -30,7 +30,7 @@ uv venv && uv pip install -r requirements.txt
 cp .env.example .env          # then fill in DATABASE_URL and the OIDC client
 .venv/bin/python manage.py migrate
 .venv/bin/python manage.py createsuperuser
-.venv/bin/python manage.py runserver 8000
+.venv/bin/python manage.py runserver 8099
 .venv/bin/pytest
 ```
 
@@ -42,6 +42,11 @@ the tests. `VOLKIT_REDIS_URL` points it at Redis instead: two workers then share
 cache, so the task board is read once and not once per worker. Unset: each worker keeps
 its own.
 
+Each worker keeps its connection to the database for a minute between requests (`CONN_MAX_AGE` in
+`config/settings.py`) and asks whether it still answers before it uses it, so a restarted database
+fails no page. That is one connection open for each worker, at most. `?conn_max_age=0` at the end of
+`DATABASE_URL` turns it off.
+
 ## Sign-in (LinkedTrust)
 
 1. Register a client, one per app. The LinkedTrust admin runs, in `trust_claim_backend`:
@@ -49,11 +54,20 @@ its own.
    npx ts-node scripts/register-oidc-client.ts --name "VolKit" \
      --redirect https://<this app's host>/auth/linkedtrust/callback
    ```
-   Add a second `--redirect` for `http://localhost:8000/auth/linkedtrust/callback` to sign in locally.
+   Add a second `--redirect` for `http://localhost:8099/auth/linkedtrust/callback` to sign in locally (the port
+   you run the server on, and open the site as `localhost`).
 2. Put the printed `client_id` and `client_secret` (shown once) in `.env` as
    `OIDC_CLIENT_ID` and `OIDC_CLIENT_SECRET`.
 
 Endpoints, scopes and the flow: `trust_claim_backend/docs/sso-integration.md`.
+
+Signing out ends the session here and not the one at LinkedTrust, so the sign-in page then says so and
+links to LinkedTrust. An account whose **Active** box is unticked in the admin is not signed in: the person
+is told that it is switched off, and no sign-in is recorded.
+
+A person who changed their email at LinkedTrust, and verified it, gets the new one here at the next sign-in, and
+the username made from the old one changes with it. Only an account with a password keeps its username. The old address
+is taken out of the admin's history then, because a later deletion could not find it.
 
 ## Publishing on LinkedTrust
 
@@ -89,7 +103,7 @@ The same client withdraws a claim (`DELETE /api/claims/<id>`) when a superuser d
 | `/tasks/completions/` | The staff's list of finished tasks: who did what and when, and the way to take a task off the board (staff only). 50 a page (`?page=N`), newest first |
 | `/people/progress/` | The staff's volunteer numbers: signed in, took a first task, finished one, came back after 30 days, and people added who never signed in. `?group=` lists the people behind a number (`signed-in`, `first-task`, `finished`, `returned`, `never-signed-in`) or those who need a follow-up (`not-started`, the default, and `stopped`): name, email and dates, 50 a page (`?page=N`), newest first (staff only) |
 | `/certificates/requests/` | The staff's list of certificate requests: who asked, for which level, the tasks they finished, and the link to issue with (staff only). 50 a page (`?page=N`), what waits first |
-| `/auth/login/?next=` | Sign in; `next` may be a path here or a URL on an origin in `EMBED_ORIGINS` |
+| `/auth/login/?next=` | Sign in; `next` may be a path here or a URL on an origin in `EMBED_ORIGINS`; anything else goes to `/`. A failed sign-in keeps it for the next try. It goes straight on to LinkedTrust, except after a failed sign-in (`?error=`) and after Sign out (`?signed_out=1`, where the nav bar lands): then it is a page with a button, until somebody signs in |
 | `/static/embed/nav.js` | `<site-nav data-up="<this app>">`: the nav bar, for any other app to mount so everything looks like one place |
 | `/static/embed/theme.css` | The `--theme-*` variables |
 | `/static/embed/grid.js` | `<dashboard-grid>`, the arrangeable dashboard |
@@ -97,6 +111,7 @@ The same client withdraws a claim (`DELETE /api/claims/<id>`) when a superuser d
 | `/api/me/notifications/` | GET the person's own notifications, newest first, at most 20: `{unread, entries: [{id, kind, title, detail, url, at, due, unread}]}`. `at` is when it became true (for an event, 24 hours before it starts, or when it was last changed if that is later); `due` is when the thing it reminds of happens (an event's start, a claim's end) and `null` for a certificate. Worked out from existing rows on each read; writes nothing, calls no other system. `kind` is `certificate-issued`, `certificate-rejected`, `claim-ending`, `board-claim-ending` or `event-soon`; `url` is absolute |
 | `/api/me/notifications/seen/` | POST with `X-Embed: 1`, no body: the person opened the bell; the time is kept (`OnboardingState.notifications_seen_at`) and `{unread: 0}` answered |
 | `/api/logout/` | POST with `X-Embed: 1`: sign out, from the nav on any page |
+| `/api/me/viewer/` | GET `{"viewer": <account number>}`, `null` when signed out: what a page brought back by Back compares itself with (`static/session.js`). Public, never cached |
 | `/api/me/layouts/<dashboard>/` | GET, PUT, DELETE the person's arrangement |
 | `/api/me/onboarding/` | GET, POST the person's own onboarding: the list, their ticks, the certificate's state |
 | `/api/articles/team/`, `/api/articles/mine/` | The Ghost cards' data, for anyone signed in. `mine` rows are `title`, `status`, `label`, `updated_at`, `edit_url`, and `url` on a published post |
@@ -105,7 +120,7 @@ The same client withdraws a claim (`DELETE /api/claims/<id>`) when a superuser d
 | `/api/board-claims/<id>/done/` | POST: "I finished it"; 200 only when the board shows the item closed, 409 while it is open, 503 when the board cannot be read |
 | `/api/board-claims/<id>/` | DELETE lets go of an unfinished claim |
 | `/api/members/` | POST a person onto the task board's team by email (an editor only) |
-| `/api/tasks/<id>/` | GET, PUT, DELETE one task (an editor writes; `points` is set here too). DELETE archives a task that has a claim (`200 {"archived": true}`) and deletes one nobody took (204); an archived task is read only by those who hold a claim on it |
+| `/api/tasks/<id>/` | GET, PUT, DELETE one task (an editor writes; `points` is set here too). DELETE archives a task that has a claim (`200 {"archived": true}`) and deletes one nobody took (204); an archived task is read only by those who hold a claim on it. A row carries a `version`; a PUT sent with one the row no longer has is a 409 and writes nothing (so two editors never wipe each other's words). The same holds for an event and for a post |
 | `/api/tasks/<id>/claim/` | POST that this person took the task on (409 when every place is taken); DELETE that they let it go (409 once their claim is done) |
 | `/api/certificates/requests/<id>/reject/` | POST: staff turn an open request down, with a required reason |
 | `/api/me/certificates/` | GET the person's certificates: the onboarding one, then one row for each offered certificate (`in_progress`, `ready`, `requested`, `issued`). A certificate with levels adds `level` (the highest unlocked), `level_label`, `next_level`, `history` and `levels` to its row, and its `progress` and `target` are points counted toward `next_level`, the first level above the highest one held (never one below it). The card's badge beside the name is the highest level the team has issued, and nothing before. `levels` is always three entries in order, `{level, level_label, points, state}` with `state` `locked`, `ready`, `requested` or `issued` (an issued one adds `issued_at` and `link`); the row's `state` is `ready` if any level is ready (its `note` names every level that can be asked for), else `requested`, else `issued`, else `in_progress`. An issued level never goes away; an open ask follows the points, and a level that is `locked` again with its ask still open adds `asked: true`, so the card can say the ask is kept. The answer has one more top-level key, `linkedtrust` (bool): whether issuing here also publishes a claim on LinkedTrust |
@@ -166,7 +181,9 @@ How it is read:
   is a `task` or a `story` and which project it is on.
 - **The words.** A row's description is read from the item itself, for at most 30 rows a
   read, the newest change first; a row past the cap, or whose description cannot be read, is
-  shown with none. Descriptions are never written to the log.
+  shown with none. Descriptions are never written to the log. An item's words are held for an hour at
+  most and read again as soon as its `modified_date` changes; they are shown only on a row the board
+  lists, so an item taken off the list is gone with the next read, words and all.
 - **Failure.** Each project is read whole or not at all, and one that fails (an error, a
   timeout, an unreadable answer) is logged and left out; the others still show. If every
   project fails there are no board rows. The board unset, down or slow is never an error here.
@@ -280,7 +297,7 @@ Before they have written anything, they carry the editor's quote.
 
 "Edit the draft" opens the editor in the place of the quote, in the card: a box to write
 in, with Save and Cancel under it. What the volunteer writes is theirs alone: it is kept
-for them, nobody else sees it, and it never changes the ask other volunteers read. It
+for them, no other volunteer or editor sees it, and it never changes the ask other volunteers read. It
 survives a reload.
 
 The list is this app's own, and the editor (the staff of this app) writes the asks in the
@@ -412,7 +429,8 @@ An address under `/api/` keeps its JSON, or Django's short answer (`dashboard/er
 Nothing goes without a word. `GET /api/team/` adds `unverified` (the team is found by email, and
 it is not verified, so it is not looked up) and `add_closed` (an editor, but adding is not set
 up); the card says each. The nav names no team on an unverified email. `/api/articles/mine/`
-answers 403 for an unverified email, and the card says to verify it. Case news says
+answers 403 for an unverified email, and the card says to verify it; when Ghost does not answer it says 503, and for
+the next 30 seconds without asking Ghost. Case news says
 when the person is signed out of Cases, when it cannot be read, and when Cases is not set up.
 
 ## Add a member to the team (editors)

@@ -209,7 +209,8 @@ function makePage({ nav, at = 'http://testserver/d/' } = {}) {
     Number,
     JSON,
     Date,
-    location: { href: at, pathname: new URL(at).pathname, origin: new URL(at).origin },
+    location: { href: at, pathname: new URL(at).pathname, origin: new URL(at).origin,
+      assign(to) { server.went = to; } },
     AbortController,
     fetch(url, options) {
       asked.push(url);
@@ -429,6 +430,14 @@ test('a menu with no links is what it was: the note and Sign out', async () => {
     assert.deepEqual(menu.children.map((c) => c.className), ['bn-menu-note', '']);
     assert.equal(menu.querySelectorAll('a').length, 0);
   }
+});
+
+test('Sign out lands on the sign-in page, which is told of it', async () => {
+  const { element, calls, server } = await mounted(NAV);
+  element.querySelector('.bn-menu').children.at(-1).click();
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.ok(calls.some((c) => c.url === 'http://testserver/api/logout/' && c.options.method === 'POST'));
+  assert.equal(server.went, 'http://testserver/login/?signed_out=1');
 });
 
 test('the menu has "Your data" above Sign out and outside the editors\' group', async () => {
@@ -825,4 +834,19 @@ test('a certificate keeps how long ago, and a new reminder keeps its New', async
   const at = new Date(Date.now() - 2 * 24 * HOUR - 1000).toISOString();
   assert.equal(await timeOf('certificate-issued', null, { at }), '2 days ago');
   assert.equal(await timeOf('event-soon', 3 * HOUR + 30000, { unread: true }), 'New · Starts in 3 hours');
+});
+
+test('a bar whose places cannot be read keeps the way home and the light and dark button', async () => {
+  const page = makePage({ nav: NAV });
+  page.server.fails = true;
+  const element = new page.defined['site-nav']();
+  element.dataset.up = 'http://testserver';
+  page.document.body.appendChild(element);
+  await new Promise((resolve) => setImmediate(resolve));
+  await new Promise((resolve) => setImmediate(resolve));
+  const home = element.querySelector('.bn-site');
+  assert.ok(home, 'the page has no bar');
+  assert.equal(home.href, 'http://testserver/');
+  assert.ok(element.querySelector('.bn-theme'));
+  assert.equal(element.querySelector('.bn-me'), null);
 });

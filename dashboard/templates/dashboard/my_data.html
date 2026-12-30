@@ -12,6 +12,8 @@ not reach and promises no time, because an admin carries it out by hand.
 
   {% for m in messages %}<p class="mydata-status" role="status">{{ m }}</p>{% endfor %}
 
+  {% include "dashboard/_unsent.html" %}
+
   <h2 class="people-sub">What {{ site_name }} keeps about you</h2>
   <dl class="mydata-list">
     <div><dt>Account</dt><dd>{% if kept.name %}{{ kept.name }}, {% endif %}{{ kept.email|default:"no email" }}</dd></div>
@@ -30,7 +32,7 @@ not reach and promises no time, because an admin carries it out by hand.
     <div><dt>Getting-started steps you ticked</dt><dd>{{ kept.steps }}</dd></div>
     <div><dt>Saved dashboard layouts</dt><dd>{{ kept.layouts }}</dd></div>
   </dl>
-  <p class="people-lede">The team’s editors can see your name, email, sign-in dates, first task date and whether you finished a task, so they can follow up with you.</p>
+  <p class="people-lede">The team’s editors can see your name, email, sign-in dates, first task date and whether you finished a task, so they can follow up with you. Other volunteers see your name, never your email, on a task or board item for one person that you took or finished.</p>
 
   <h2 class="people-sub">Download my data</h2>
   <p class="people-lede">One file with everything above, with the full text of your own words.</p>

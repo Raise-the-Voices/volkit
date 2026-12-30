@@ -238,7 +238,7 @@
       var note = document.createElement('p');
       note.className = 'ask-note';
       note.textContent = ask.draft
-        ? 'Your own words. Nobody else sees them.'
+        ? 'Your own words. Other volunteers and editors do not see them.'
         : 'A starting point. Change it in your own words.';
       li.appendChild(note);
 
@@ -309,6 +309,8 @@
         back.textContent = 'Back to the suggested words';
         var sure = false;
         back.addEventListener('click', function () {
+          // The card is read again after this, and with it goes an open editor.
+          if (host.backToUnsaved()) return;
           if (!sure) {
             sure = true;
             back.textContent = 'Yes, remove my words';
@@ -316,7 +318,8 @@
           }
           host.kit.request(host, 'DELETE', '/api/asks/' + ask.id + '/draft/')
             .then(function () { return host.reload(); })
-            .catch(function () { host.say('Your words were not removed.', true); });
+            .then(function () { host.toItem(ask.id); })
+            .catch(function (error) { host.say(error.signedOut || 'Your words were not removed.', true); });
         });
         row.appendChild(back);
       }
@@ -340,6 +343,16 @@
         });
     }
 
+    // With words in the editor that are not saved, the person is sent back to them, and
+    // what they pressed waits. Says whether there were any.
+    backToUnsaved() {
+      var field = this.editor && this.editor.querySelector('[name="text"]');
+      if (!field || field.value === this.editingText) return false;
+      this.say('Save or cancel the draft you are writing first.', true);
+      field.focus();
+      return true;
+    }
+
     // The editor, in place of the quote: the person writes their own words
     // where the quote was, with Save and Cancel under it. No modal, no jump.
     openEditor(ask, text) {
@@ -347,12 +360,11 @@
       // One editor at a time. Words not yet saved are not thrown away: the
       // person is sent back to them.
       if (this.editor) {
-        var open = this.editor.querySelector('[name="text"]');
-        if (this.editing === ask || open.value !== this.editingText) {
-          if (this.editing !== ask) this.say('Save or cancel the draft you are writing first.', true);
-          open.focus();
+        if (this.editing === ask) {
+          this.editor.querySelector('[name="text"]').focus();
           return;
         }
+        if (this.backToUnsaved()) return;
         this.closeEditor();
       }
       this.editing = ask;
@@ -374,6 +386,7 @@
       field.id = 'ask-editor-text';
       field.setAttribute('name', 'text');
       field.setAttribute('maxlength', '1200');
+      field.setAttribute('dir', 'auto');
       field.setAttribute('aria-label', 'Your own words');
       field.setAttribute('aria-describedby', 'ask-editor-hint ask-editor-error');
       field.value = text || '';
@@ -417,14 +430,20 @@
       cancel.type = 'button';
       cancel.className = 'btn ask-quiet';
       cancel.textContent = 'Cancel';
-      cancel.addEventListener('click', function () { host.closeEditor(); });
+      cancel.addEventListener('click', function () {
+        host.closeEditor();
+        host.toItem(ask.id);
+      });
       row.appendChild(cancel);
 
       // The way back in, for when the session has ended. It stays out of the
       // way until it is needed.
       var signin = document.createElement('a');
       signin.className = 'ask-signin';
-      signin.textContent = 'Sign in';
+      // In a tab of its own: the words are only in this one, and leaving it loses them.
+      signin.textContent = 'Sign in in a new tab';
+      signin.target = '_blank';
+      signin.rel = 'noopener noreferrer';
       signin.hidden = true;
       row.appendChild(signin);
 
@@ -455,6 +474,16 @@
       quote.classList.add('ask-quote-back');
       box.replaceWith(quote);
       this.editingText = null;
+    }
+
+    // What the person pressed has left the page: the keyboard goes to the ask's own
+    // "Edit the draft", unless they have moved on.
+    toItem(id) {
+      var active = document.activeElement;
+      if (active && active !== document.body) return;
+      var item = this.querySelector('[data-ask="' + id + '"]');
+      var edit = item && item.querySelector('.ask-edit');
+      if (edit) edit.focus({ preventScroll: true });
     }
 
     // The quote, as it is drawn: the same shape, the same words.
@@ -500,7 +529,7 @@
           .then(function () {
             host.say('Your words are saved.');
             // The links carry what this person wrote, so the card is read again.
-            host.reload();
+            host.reload().then(function () { host.toItem(ask.id); });
           })
           .catch(function (error) {
             host.say('Your words were not saved.', true);

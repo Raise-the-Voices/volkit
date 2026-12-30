@@ -34,6 +34,7 @@ from rest_framework.views import APIView
 from ghost import client
 
 from .amplify import GHOST_AUTHOR, GHOST_PREFIX, GHOST_UNTITLED, LIST_MAX
+from .inputs import limit_of
 from .models import BoardClaim, CompanyAskShare, OnboardingState, PostShare, TaskClaim
 from .onboarding import onboarding_list
 
@@ -76,14 +77,6 @@ def entry(kind, entry_id, title, detail, url, occurred_at):
         "occurred_at": occurred_at,
         "label": KIND_LABELS.get(kind, ""),
     }
-
-
-def limit_of(request, default=DEFAULT_LIMIT, most=MAX_LIMIT):
-    """How many entries to give: what was asked for, held to the limits."""
-    try:
-        return max(1, min(int(request.GET.get("limit", default)), most))
-    except ValueError:
-        return default
 
 
 def entries_of(user, limit, address=lambda path: path):
@@ -164,7 +157,7 @@ class MyActivityView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
-        return Response({"entries": entries_of(request.user, limit_of(request), request.build_absolute_uri)})
+        return Response({"entries": entries_of(request.user, limit_of(request, DEFAULT_LIMIT, MAX_LIMIT), request.build_absolute_uri)})
 
 
 urls = [

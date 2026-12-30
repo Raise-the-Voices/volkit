@@ -6,7 +6,7 @@
 
 import { worth } from './format.mjs';
 import { forgetLimit, reach, refreshLimit } from './limit.mjs';
-import { pkOf } from './tasks.mjs';
+import { folded, pkOf } from './tasks.mjs';
 
 // One request for one row. While it is on its way the row's other presses do
 // nothing. `saying` is the status line until the answer is in.
@@ -40,13 +40,16 @@ function overLimit(host, task, error) {
   return true;
 }
 
+// The server let go of the claim, or somebody did in another tab.
+var NOT_HELD = 'You no longer hold this task: the time for it ran out, or it was let go.';
+
 function takenBy(host, name) {
   host.say('Taken by ' + (name || 'another volunteer') + '.', true);
 }
 
-function notClaimed(host, task, note) {
-  task.note = note || 'The task was not claimed. Try again in a moment.';
-  host.say('The task was not claimed.', true);
+function notClaimed(host, task, error, note) {
+  task.note = error.signedOut || note || 'The task was not claimed. Try again in a moment.';
+  host.say(error.signedOut || 'The task was not claimed.', true);
 }
 
 // The days of the claim that was let go are not those of the next one.
@@ -57,16 +60,44 @@ function forgetHold(host, task) {
   forgetLimit(host);
 }
 
+// A press the server refused: why is said in the row that was pressed, where the
+// person is looking, and in the status line at the foot of the card.
+function refused(host, task, text) {
+  task.note = text;
+  host.say(text, true);
+  host.paint();
+}
+
+// The same, when the refusal means that the row is out of date (finished in another
+// card or tab, or the claim ran out): the list is read again, so the row stops
+// offering what was refused, and the reason stays on it.
+function outOfDate(host, task, text) {
+  refused(host, task, text);
+  host.kit.getJSON(host, '/api/tasks/')
+    .then(function (data) {
+      host.take(data);
+      host.tasks.concat(host.boardTasks).forEach(function (one) {
+        if (one.id === task.id) one.note = text;
+      });
+      // No longer theirs, the row may be among the folded ones: the list opens on the reason.
+      if (folded(host, task.id)) host.expanded = true;
+      host.paint();
+    })
+    .catch(function () { /* The rows stay as they were. */ });
+}
+
 export function claim(host, task) {
-  send(host, task, { method: 'POST', path: claimPath(task), saying: 'Claiming the task…' }, function () {
+  send(host, task, { method: 'POST', path: claimPath(task), saying: 'Claiming the task…' }, function (data) {
     task.claimed = true;
-    task.taken = (task.taken || 0) + 1;
+    // A claim they already had, taken or finished in another card or tab, is the same claim.
+    task.completed = !!data.completed;
+    task.taken = typeof data.taken === 'number' ? data.taken : (task.taken || 0) + 1;
     task.full = false;
     task.note = '';
     task.limited = false;
-    host.say('The task is yours.');
+    host.say(task.completed ? 'You already finished this task.' : 'The task is yours.');
     host.paint();
-    if (task.claim_limited !== false) refreshLimit(host);
+    refreshLimit(host);
   }, function (error) {
     // The reason is said twice: in the row that was pressed, where the
     // person is looking, and in the status line.
@@ -78,22 +109,27 @@ export function claim(host, task) {
 }
 
 function claimRefused(host, task, error) {
-  if (error.status === 409 && task.capacity > 1) {
+  var said = error.data || {};
+  if (error.status === 409 && said.full && task.capacity > 1) {
     // The last place went while the page was open: only counts are told,
     // and the row's own button turns to "Full".
     task.full = true;
-    if (error.data && typeof error.data.taken === 'number') task.taken = error.data.taken;
+    if (typeof said.taken === 'number') task.taken = said.taken;
     host.say('This task is full.', true);
+  } else if (error.status === 409 && !said.claimed_by && said.detail) {
+    // Nobody has it, and it cannot be taken: its event is over. The server says so.
+    task.note = String(said.detail);
+    host.say(task.note, true);
   } else if (error.status === 409) {
     // Somebody else has it. The server says who, and the row says so too.
-    var who = error.data && error.data.claimed_by ? error.data.claimed_by.name : '';
+    var who = said.claimed_by ? said.claimed_by.name : '';
     task.claimed_by = { name: who };
     takenBy(host, who);
   } else if (error.status === 403) {
     task.note = 'You cannot claim this task.';
     host.say(task.note, true);
   } else {
-    notClaimed(host, task);
+    notClaimed(host, task, error);
   }
 }
 
@@ -106,12 +142,9 @@ export function release(host, task) {
     host.paint();
     refreshLimit(host);
   }, function (error) {
-    if (error.status === 409) {
-      host.say('The task is done and stays done.', true);
-      host.paint();
-    } else {
-      host.say('The task was not let go.', true);
-    }
+    if (error.status === 409) outOfDate(host, task, 'The task is done and stays done.');
+    else if (error.status === 403) outOfDate(host, task, NOT_HELD);
+    else refused(host, task, error.signedOut || 'The task was not let go.');
   });
 }
 
@@ -120,11 +153,14 @@ export function complete(host, task) {
     task.completed = true;
     task.overdue = false;
     task.done_count = (task.done_count || 0) + 1;
+    task.note = '';
     host.say('The task is done.');
     host.paint();
     host.kit.changed('points', task.id);
   }, function (error) {
-    host.say(error.status === 403 ? 'You cannot mark this task as done.' : 'The task was not marked as done.', true);
+    if (error.status === 403) outOfDate(host, task, NOT_HELD);
+    else if (error.status === 404) outOfDate(host, task, 'This task was taken off the board.');
+    else refused(host, task, error.signedOut || 'The task was not marked as done.');
   });
 }
 
@@ -134,11 +170,16 @@ export function undo(host, task) {
     task.completed_by = null;
     task.overdue = !!task.past_due;
     task.done_count = Math.max(0, (task.done_count || 0) - 1);
+    task.note = '';
     host.say('The task is not marked as done any more.');
     host.paint();
     host.kit.changed('points', task.id);
+    refreshLimit(host);
   }, function (error) {
-    host.say(error.status === 403 ? 'You cannot undo this.' : 'The task was not changed.', true);
+    // Off the board since: the server says that it stays done.
+    if (error.status === 409 && error.data && error.data.detail) outOfDate(host, task, String(error.data.detail));
+    else if (error.status === 403) refused(host, task, 'You cannot undo this.');
+    else refused(host, task, error.signedOut || 'The task was not changed.');
   });
 }
 
@@ -168,7 +209,7 @@ function boardClaimRefused(host, task, error) {
     task.note = '';
     takenBy(host, who);
   } else {
-    notClaimed(host, task, error.status === 404 ? 'The board does not show this as open any more.' : '');
+    notClaimed(host, task, error, error.status === 404 ? 'The board does not show this as open any more.' : '');
   }
 }
 
@@ -188,10 +229,9 @@ export function releaseBoard(host, task) {
   }, function (error) {
     if (error.status === 409) {
       task.claim.done = true;
-      host.say('The task is done and stays done.', true);
-      host.paint();
+      refused(host, task, 'The task is done and stays done.');
     } else {
-      host.say('The task was not let go.', true);
+      refused(host, task, error.signedOut || 'The task was not let go.');
     }
   });
 }
@@ -210,13 +250,14 @@ export function finishBoard(host, task) {
     host.kit.changed('points', task.id);
   }, function (error) {
     if (error.status === 409) {
-      task.note = 'The board still shows it open.';
+      task.note = 'The board still shows it open. Close it on the board, or ask the team to, then press "I finished it" again.';
       host.say(task.note, true);
     } else if (error.status === 503) {
       task.note = 'The board could not be reached. Nothing was awarded. Try again in a moment.';
       host.say('The board could not be reached.', true);
     } else {
-      host.say('The task was not marked as done.', true);
+      task.note = error.signedOut || 'The task was not marked as done.';
+      host.say(task.note, true);
     }
     host.paint();
   });

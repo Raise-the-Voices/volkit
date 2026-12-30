@@ -644,3 +644,11 @@ def test_the_form_says_the_post_is_public(client, editor):
         tag = re.search(rf'<\w+ [^>]*id="amplify-field-{field}"[^>]*>', dialog).group(0)
         assert "amplify-hint-public" in re.search(r'aria-describedby="([^"]*)"', tag).group(1).split()
     assert 'placeholder="Sudan, open petition, 2 minutes to read"' in dialog
+
+
+def test_the_server_takes_the_words_the_form_takes(client, editor):
+    facts = ["مُتَطَوِّع", "می‌خواهم", "40% of families", "$20 a day", "Leyla’s case"]
+    client.force_login(editor)
+    answer = client.post(LIST, body(initials="رف", facts=facts), content_type="application/json", **EMBED)
+    assert answer.status_code == 201
+    assert (answer.json()["initials"], answer.json()["facts"]) == ("رف", facts)

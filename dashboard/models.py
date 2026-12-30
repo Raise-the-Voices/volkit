@@ -136,7 +136,7 @@ class Identity(models.Model):
     sub = models.CharField(max_length=255)
     # Told apart from an admin a person made, who is not the setting's to take away.
     admin_by_setting = models.BooleanField(
-        "admin by the setting", default=False,
+        "admin by the setting", default=False, db_default=False,
         help_text="This sign-in made the person an admin because their email is in VOLKIT_ADMIN_EMAILS. "
                   "They stop being one when it is taken out.")
 
@@ -207,7 +207,7 @@ class OnboardingState(models.Model):
         null=True, blank=True,
         help_text="When the person finished the list. It is set once and kept.")
     ticked_at = models.JSONField(
-        default=dict, blank=True,
+        default=dict, db_default={}, blank=True,
         help_text="When each ticked step was ticked: step id to ISO time.")
     tour_seen_at = models.DateTimeField(
         null=True, blank=True,
@@ -217,6 +217,9 @@ class OnboardingState(models.Model):
         null=True, blank=True,
         help_text="When the person last opened the bell in the nav bar. What is newer than this "
                   "is unread. The notifications themselves are worked out, never stored.")
+    all_cards_at = models.DateTimeField(
+        null=True, blank=True,
+        help_text="When the person asked for the whole home page in their first days. Set once.")
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
@@ -369,11 +372,11 @@ class Task(models.Model):
         validators=[MinValueValidator(MINUTES_MIN), MaxValueValidator(MINUTES_MAX)],
         help_text="How long it takes, in minutes.")
     capacity = models.PositiveSmallIntegerField(
-        default=1,
+        default=1, db_default=1,
         validators=[MinValueValidator(CAPACITY_MIN), MaxValueValidator(CAPACITY_MAX)],
         help_text="How many people can take it. 1: one person at a time.")
     points = models.PositiveSmallIntegerField(
-        default=1,
+        default=1, db_default=1,
         validators=[MinValueValidator(POINTS_MIN), MaxValueValidator(POINTS_MAX)],
         help_text="What finishing it is worth. Each person who finishes it is credited this many.")
     claim_days = models.PositiveSmallIntegerField(
@@ -393,7 +396,7 @@ class Task(models.Model):
         help_text="The certificate this task counts toward. Empty: it counts toward none.")
     url = models.URLField(blank=True, validators=[https_only], help_text="Where the work is done.")
     good_first = models.BooleanField(
-        default=False,
+        default=False, db_default=False,
         help_text="A good first task: it is marked so, and a volunteer who has finished "
                   "nothing yet sees it before the other tasks.")
     order = models.PositiveSmallIntegerField(default=0, help_text="The order the tasks are offered in.")
@@ -515,7 +518,7 @@ class PointsRule(models.Model):
         validators=[MinValueValidator(POINTS_MIN), MaxValueValidator(POINTS_MAX)],
         help_text="What finishing a task or story from the board is worth.")
     claim_days = models.PositiveSmallIntegerField(
-        default=CLAIM_DAYS_DEFAULT,
+        default=CLAIM_DAYS_DEFAULT, db_default=CLAIM_DAYS_DEFAULT,
         validators=[MinValueValidator(CLAIM_DAYS_MIN), MaxValueValidator(CLAIM_DAYS_MAX)],
         help_text="How many days a claimed task is held, if it is not finished, before it is "
                   "free again. A task of this site may carry its own number.")
@@ -641,14 +644,14 @@ class CertificateRequest(models.Model):
     rejected_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
                                     related_name="certificates_rejected")
     reject_reason = models.CharField(
-        max_length=CERT_REASON_MAX, blank=True, default="",
+        max_length=CERT_REASON_MAX, blank=True, default="", db_default="",
         help_text="Why it was turned down. The person who asked reads it.")
     level = models.CharField(
-        max_length=len(max(LEVELS, key=len)), blank=True, default="",
+        max_length=len(max(LEVELS, key=len)), blank=True, default="", db_default="",
         choices=[(name, LEVEL_LABELS[name]) for name in LEVELS],
         help_text="The level asked for, when the certificate has levels. Empty when it has none.")
     linkedtrust_claim_id = models.CharField(
-        max_length=64, blank=True, default="",
+        max_length=64, blank=True, default="", db_default="",
         help_text="The id of the public claim LinkedTrust holds for this certificate. Empty when "
                   "it was not published there.")
 
@@ -770,13 +773,15 @@ class CompanyAsk(models.Model):
                              help_text="The starting point for the volunteer's own words.")
     link = models.URLField(max_length=ASK_URL_MAX, blank=True, validators=[https_only],
                            help_text="Where the facts came from. Optional.")
-    region = models.CharField(max_length=REGION_MAX, blank=True,
+    region = models.CharField(max_length=REGION_MAX, blank=True, default="", db_default="",
                               help_text="Where the company operates, for example a city or a country.")
-    x_handle = models.CharField("X handle", max_length=16, blank=True, validators=[x_handle_is_valid],
+    x_handle = models.CharField("X handle", max_length=16, blank=True, default="", db_default="",
+                                validators=[x_handle_is_valid],
                                 help_text="The company's account on X. A post to X mentions it. Optional.")
-    bluesky_handle = models.CharField(max_length=254, blank=True, validators=[bluesky_handle_is_valid],
+    bluesky_handle = models.CharField(max_length=254, blank=True, default="", db_default="",
+                                      validators=[bluesky_handle_is_valid],
                                       help_text="The company's account on Bluesky. A post there mentions it. Optional.")
-    reason = models.TextField(max_length=REASON_MAX, blank=True,
+    reason = models.TextField(max_length=REASON_MAX, blank=True, default="", db_default="",
                               help_text="Why we ask this company, in your own plain words. It is "
                                         "context for the volunteer, never words to post.")
     facts_checked_on = models.DateField(null=True, blank=True, validators=[not_in_the_future],
@@ -857,7 +862,7 @@ class Event(models.Model):
                           help_text="Where to read about the event. Optional.")
     speaker = models.CharField(max_length=EVENT_SPEAKER_MAX, blank=True,
                                help_text="Who speaks. Optional.")
-    place = models.CharField(max_length=EVENT_PLACE_MAX, blank=True,
+    place = models.CharField(max_length=EVENT_PLACE_MAX, blank=True, default="", db_default="",
                              help_text="Where it is: an address, or the meeting's https link. Optional.")
     fundraiser_url = models.URLField(max_length=EVENT_URL_MAX, blank=True, validators=[https_only],
                                      help_text="The speaker's fundraiser or donation page. Optional.")

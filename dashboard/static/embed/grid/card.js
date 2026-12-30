@@ -1,8 +1,8 @@
-// The card's heading: the drag handle, the button that moves the card from the
-// keyboard, and the control that hides it.
+// The card's heading, the drag handle, and beside it the button that moves the card
+// from the keyboard and the control that hides it.
 //
 // onHide: the card the person hid, by id.
-// onMove: the card and the arrow key the person pressed on it.
+// onMove: the card and the arrow key the person pressed on it, or no key for a plain press.
 
 import { el } from './dom.js';
 
@@ -20,6 +20,14 @@ export function decorateHead(card, onHide, onMove) {
   var head = card.node.querySelector('.card-head, .card-header, h2, h3');
   if (!head) return;
   head.classList.add('bg-handle');
+  // The controls stand in the card's heading row. Where the handle is the heading itself
+  // they go after it: inside it, their names would be read as part of the card's name.
+  var last = head;
+  function put(control) {
+    if (/^H[1-6]$/.test(head.tagName)) last.after(control);
+    else head.appendChild(control);
+    last = control;
+  }
   var move = el('button', 'bg-move', '↕');
   move.type = 'button';
   move.title = 'Arrow keys move this card';
@@ -30,7 +38,8 @@ export function decorateHead(card, onHide, onMove) {
     e.preventDefault();
     onMove(card.id, e.key);
   });
-  head.appendChild(move);
+  move.addEventListener('click', function () { onMove(card.id, null); });
+  put(move);
   var hide = el('button', 'bg-hide', '×');
   hide.type = 'button';
   hide.setAttribute('aria-label', 'Hide ' + cardTitle(card));
@@ -39,5 +48,5 @@ export function decorateHead(card, onHide, onMove) {
     e.stopPropagation();
     onHide(card.id);
   });
-  head.appendChild(hide);
+  put(hide);
 }

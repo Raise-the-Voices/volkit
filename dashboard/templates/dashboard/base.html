@@ -26,7 +26,8 @@ file of its own, and not a script written in the page, because the page's own
 rules allow scripts from files only.
 {% endcomment %}
 <script src="{% static 'theme.js' %}"></script>
-{% block head %}{% endblock %}
+{% if user.is_authenticated %}<script src="{% static 'session.js' %}" data-viewer="{{ user.pk }}" defer></script>
+{% endif %}{% block head %}{% endblock %}
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to the content</a>

@@ -121,10 +121,12 @@ class AskDetailView(AsksMixin, APIView):
         return Response(CompanyAskSerializer(ask, context=context).data)
 
     def put(self, request, pk):
-        ask = get_object_or_404(CompanyAsk, pk=pk)
-        serializer = CompanyAskSerializer(ask, data=request.data, context={"request": request})
-        serializer.is_valid(raise_exception=True)
-        serializer.save()
+        with transaction.atomic():
+            # Locked before it is read, as a task is: the save writes the whole row.
+            ask = get_object_or_404(CompanyAsk.objects.select_for_update(), pk=pk)
+            serializer = CompanyAskSerializer(ask, data=request.data, context={"request": request})
+            serializer.is_valid(raise_exception=True)
+            serializer.save()
         return Response(serializer.data)
 
     def delete(self, request, pk):

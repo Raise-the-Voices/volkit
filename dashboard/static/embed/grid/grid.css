@@ -20,7 +20,7 @@ dashboard-grid .bg-tabs { display: flex; flex-wrap: wrap; gap: var(--theme-space
 dashboard-grid .bg-tabs[hidden] { display: none; }
 dashboard-grid .bg-tabs button { font: inherit; font-size: var(--theme-size-nav, 14px); color: var(--theme-ink-2, #4b4155); background: none; border: var(--theme-hairline, 1px) solid var(--theme-border, rgba(33, 23, 43, 0.12)); border-radius: var(--theme-radius-pill, 999px); padding: var(--theme-space-4, 4px) var(--theme-space-12, 12px); cursor: pointer; }
 dashboard-grid .bg-tabs button[aria-selected="true"] { color: var(--theme-ink, #21172b); border-color: var(--theme-ink-2, #4b4155); font-weight: var(--theme-weight-medium, 600); }
-/* the heading is the drag handle; the hide control sits in it */
+/* the heading is the drag handle; the controls stand beside it */
 dashboard-grid .grid-stack-item .bg-handle { cursor: grab; }
 dashboard-grid.bg-static .grid-stack-item .bg-handle { cursor: auto; }
 dashboard-grid .grid-stack-item.ui-draggable-dragging .bg-handle { cursor: grabbing; }
@@ -60,6 +60,10 @@ dashboard-grid.bg-one .ui-resizable-handle { display: none !important; }
 dashboard-grid .grid-stack-item[data-enter] > .grid-stack-item-content { transition: opacity var(--theme-duration-enter, 500ms) var(--theme-ease, cubic-bezier(0.2, 0, 0, 1)), transform var(--theme-duration-enter, 500ms) var(--theme-ease, cubic-bezier(0.2, 0, 0, 1)); }
 dashboard-grid .grid-stack-item[data-enter="wait"] > .grid-stack-item-content { opacity: 0; transform: translateY(var(--theme-enter-distance, 14px)); }
 dashboard-grid .grid-stack-item[data-enter="in"] > .grid-stack-item-content { opacity: 1; transform: none; }
+/* on paper nothing is scrolled to, so no card waits */
+@media print {
+  dashboard-grid .grid-stack-item[data-enter="wait"] > .grid-stack-item-content { opacity: 1; transform: none; transition: none; }
+}
 @media (prefers-reduced-motion: reduce) {
   dashboard-grid .grid-stack-item[data-enter] > .grid-stack-item-content { transition: none; transform: none; }
 }

@@ -78,6 +78,13 @@ jobs:
       - name: Install
         run: pip install -r requirements-dev.txt
 
+      # The runner's pg_dump is newer than the server: its copy sets parameters Postgres 16 refuses.
+      - name: Postgres 16 client tools
+        run: |
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y postgresql-client-16
+          echo /usr/lib/postgresql/16/bin >> "$GITHUB_PATH"
+
       - name: Tests on Postgres
         env:
           DATABASE_URL: postgres://postgres:ci@127.0.0.1:5432/volkit

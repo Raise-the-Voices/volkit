@@ -8,16 +8,16 @@ while it waits; a superuser carries it out (dashboard/deletions.py)."""
 
 from django.conf import settings
 from django.contrib import messages
-from django.contrib.auth.views import redirect_to_login
 from django.db.models import Count, Q
 from django.http import HttpResponse, HttpResponseNotAllowed
 from django.shortcuts import redirect, render
 
-from . import points
+from . import linkedtrust, points
 from .models import (LEVEL_LABELS, BoardClaim, CertificateRequest, CompanyAskDraft, CompanyAskShare,
                      DashLayout, DeletionRequest, Identity, OnboardingState, PostShare, TaskClaim, VolunteerMilestone)
 from .onboarding import web_url
 from .people import board_on, crm_on
+from .session import to_sign_in, unsent
 
 def kept(user) -> dict:
     """What is kept about this person, as counts for the page. A few queries, none per row."""
@@ -72,11 +72,26 @@ def pending(user):
     return DeletionRequest.objects.filter(user=user).first()
 
 
+def cancel(user) -> str:
+    """Take the person's request back, and what the page says of it. The certificates come down
+    one at a time before the account goes, so some may be down already when a request that
+    asked for it is cancelled: their rows still hold the public link, and no claim id."""
+    down = (CertificateRequest.objects.filter(user=user, linkedtrust_claim_id="",
+                                              link__startswith=linkedtrust.share_url("")).exists())
+    asked = pending(user)
+    withdrawn = bool(asked and asked.withdraw_claims and down)
+    DeletionRequest.objects.filter(user=user).delete()
+    if withdrawn:
+        return ("Your request was cancelled and your account stays. Public certificates that were already "
+                "withdrawn from LinkedTrust stay withdrawn, so their links no longer open.")
+    return "Your request was cancelled. Nothing was deleted."
+
+
 def data_page(request):
     """GET: the page. POST `action=request` asks for the account's deletion, `action=cancel`
     takes the ask back. Both act on the signed-in person and on nobody else."""
     if not request.user.is_authenticated:
-        return redirect_to_login(request.get_full_path(), "/auth/login/")
+        return to_sign_in(request)
     error = ""
     if request.method == "POST":
         action = request.POST.get("action")
@@ -90,8 +105,7 @@ def data_page(request):
                     user=request.user, defaults={"withdraw_claims": withdraw})
                 messages.info(request, "Your request was sent." if made else "Your request was already sent.")
         elif action == "cancel":
-            DeletionRequest.objects.filter(user=request.user).delete()
-            messages.info(request, "Your request was cancelled. Nothing was deleted.")
+            messages.info(request, cancel(request.user))
         else:
             return HttpResponse("Unknown action.", status=400, content_type="text/plain; charset=utf-8")
         if not error:
@@ -106,6 +120,7 @@ def data_page(request):
         "others": other_places(),
         "privacy_url": web_url(settings.VOLKIT_PRIVACY_URL),
         "error": error,
+        "unsent": unsent(request),
     }, status=400 if error else 200)
     response["Cache-Control"] = "no-store"
     return response

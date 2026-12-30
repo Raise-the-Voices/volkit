@@ -9,6 +9,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from .inputs import storable
 from .models import DashLayout
 
 
@@ -28,6 +29,8 @@ class LayoutView(APIView):
         layout = request.data.get("layout") if isinstance(request.data, dict) else None
         if not isinstance(layout, dict) or len(json.dumps(layout)) > self.MAX_BYTES:
             return Response({"detail": "layout must be an object under 32 KB"}, status=400)
+        if not storable(layout):
+            return Response({"detail": "layout holds something that cannot be kept"}, status=400)
         mine = DashLayout.objects.filter(user=request.user)
         if mine.count() >= self.MAX_ROWS and not mine.filter(dashboard=dashboard).exists():
             return Response({"detail": "too many dashboards"}, status=400)

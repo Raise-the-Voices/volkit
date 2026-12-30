@@ -4,12 +4,19 @@
 import { el } from './dom.mjs';
 import { todayHint } from './format.mjs';
 
-function field(form, name) {
+export function field(form, name) {
   return form.querySelector('[name="' + name + '"]');
 }
 
-// What the form holds, in the shape the checker wants.
-export function readForm(form) {
+// The words of a list, typed with commas between them. A list nobody touched goes back as it
+// was: one of its own words may hold a comma, and splitting it would make two of it.
+function listed(text, kept) {
+  if (kept && text === kept.join(', ')) return kept.slice();
+  return text.split(',').map(function (word) { return word.trim(); }).filter(Boolean);
+}
+
+// What the form holds, in the shape the checker wants. `task` is the one being changed.
+export function readForm(form, task) {
   var text = function (name) {
     var input = field(form, name);
     return input ? input.value : '';
@@ -19,7 +26,7 @@ export function readForm(form) {
     title: text('title'),
     description: text('description'),
     team: text('team'),
-    tags: text('tags').split(',').map(function (tag) { return tag.trim(); }).filter(Boolean),
+    tags: listed(text('tags'), task && task.tags),
     minutes: Number(text('minutes')),
     capacity: Number(text('capacity')),
     points: Number(text('points')),
@@ -28,6 +35,13 @@ export function readForm(form) {
     certificate: text('certificate') || null,
     url: text('url'),
   };
+}
+
+// What is in the fields now, as one string: two that are equal say that nothing was typed between.
+export function written(form) {
+  return JSON.stringify(Array.prototype.map.call(form.querySelectorAll('[name]'), function (input) {
+    return input.type === 'checkbox' ? input.checked : input.value;
+  }));
 }
 
 // The task's own values, or a new task's.

@@ -128,4 +128,4 @@ volkit-do-this-next { display: grid; gap: var(--theme-space-8); }
 .next-done { color: var(--theme-on-accent); background: var(--theme-accent); border-color: var(--theme-accent); }
 .next-done:hover { background: var(--theme-accent-deep); border-color: var(--theme-accent-deep); }
 /* The task is done: a quiet note, not a button. */
-.next-done-note { font: var(--theme-weight-bold) var(--theme-size-badge)/var(--theme-leading-tight) var(--theme-font-body); color: var(--theme-ok); background: var(--theme-neutral-soft); border-radius: var(--theme-radius-pill); padding: var(--theme-space-4) var(--theme-space-10); white-space: nowrap; }
+.next-done-note { font: var(--theme-weight-bold) var(--theme-size-badge)/var(--theme-leading-tight) var(--theme-font-body); color: var(--theme-ok); background: var(--theme-neutral-soft); border-radius: var(--theme-radius-pill); padding: var(--theme-space-4) var(--theme-space-10); }

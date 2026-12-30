@@ -23,7 +23,11 @@ function page({ publish, label, answer, agree = true }) {
   };
   const button = { className: 'creq-submit', textContent: label, disabled: false };
   const error = { textContent: '', hidden: true };
-  const token = { value: 'csrf' };
+  const why = {
+    name: 'reason', value: '', focus() {},
+    addEventListener(type, fn) { why[type] = fn; },
+  };
+  const turnDown = { disabled: false, addEventListener(type, fn) { turnDown[type] = fn; } };
   const form = {
     getAttribute: (name) => (name === 'data-issue' ? '7' : null),
     hasAttribute: (name) => name === 'data-publish' && publish,
@@ -32,7 +36,8 @@ function page({ publish, label, answer, agree = true }) {
       if (selector === '.creq-submit') return button;
       if (selector === 'input[name="link"]') return input;
       if (selector === '.creq-error') return error;
-      if (selector.startsWith('input[name="csrf')) return token;
+      if (selector === 'input[name="reason"]') return why;
+      if (selector === '.creq-reject') return turnDown;
       return null;
     },
   };
@@ -54,7 +59,7 @@ function page({ publish, label, answer, agree = true }) {
     },
   };
   vm.runInNewContext(SOURCE, context);
-  return { form, input, button, error, listeners, sent, context };
+  return { form, input, why, turnDown, button, error, listeners, sent, context };
 }
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
@@ -88,6 +93,7 @@ for (const [status, body, words] of [
   [502, { detail: 'LinkedTrust did not sign the claim' }, 'LinkedTrust did not sign the claim'],
   [409, { detail: 'This certificate was already issued.' }, 'This certificate was already issued.'],
   [400, { link: 'Use a link that starts with http:// or https://.' }, 'Use a link that starts with http:// or https://.'],
+  [401, { detail: 'Authentication credentials were not provided.' }, 'You are signed out. Sign in in another tab, then try again.'],
   [500, null, 'It was not issued. Try again.'],
 ]) {
   test(`a ${status} answer is shown as words and the button works again`, async () => {
@@ -100,6 +106,32 @@ for (const [status, body, words] of [
     assert.equal(p.context.reloaded, false);
   });
 }
+
+test('a reject after the session ended says so, and the button works again', async () => {
+  const p = page({ publish: true, label: 'Issue and publish', answer: { status: 401, body: {} } });
+  p.why.value = 'Add the link.';
+  p.turnDown.click();
+  await settle();
+  assert.equal(p.error.textContent, 'You are signed out. Sign in in another tab, then try again.');
+  assert.equal(p.turnDown.disabled, false);
+});
+
+test('Enter in the reason rejects, and never offers to issue', async () => {
+  const p = page({ publish: true, label: 'Issue and publish', answer: { status: 200, body: {} } });
+  p.why.value = 'Add the link.';
+  let held = false;
+  p.why.keydown({ key: 'a', preventDefault() { held = true; } });
+  assert.equal(held, false);
+  // The Enter that ends a word in an input method is not a press.
+  p.why.keydown({ key: 'Enter', isComposing: true, preventDefault() { held = true; } });
+  assert.equal(held, false);
+  p.why.keydown({ key: 'Enter', preventDefault() { held = true; } });
+  await settle();
+  assert.equal(held, true);
+  assert.equal(p.context.asked, undefined);
+  assert.equal(p.sent.length, 1);
+  assert.equal(p.sent[0].url, '/api/certificates/requests/7/reject/');
+});
 
 test('Issue asks first, and No sends nothing', async () => {
   const p = page({ publish: true, label: 'Issue and publish', agree: false, answer: { status: 200, body: {} } });

@@ -425,3 +425,21 @@ def test_this_app_keeps_no_member_of_its_own():
     tables = {model.__name__ for model in models.__dict__.values()
                if isinstance(model, type) and hasattr(model, "_meta")}
     assert not any("member" in name.lower() for name in tables), tables
+
+
+def test_the_editor_still_sees_the_new_teammate_after_a_reload(client, editor, board):
+    """The roster is held for each reader, and the editor's own is one of them."""
+    client.force_login(editor)
+    session = client.session
+    session["email_verified"] = True
+    session.save()
+
+    def seen(names):
+        roster = {**A_TEAM, "members": [{"name": name} for name in names]}
+        with mock.patch.object(team, "_fetch", return_value={"team": roster}):
+            return [m["name"] for m in client.get("/api/team/").json()["team"]["members"]]
+
+    assert seen(["Golda"]) == ["Golda"]
+    with mock.patch.object(members, "_post", FakeBoard()):
+        assert client.post(URL, {"email": "m@example.org"}).status_code == 201
+    assert seen(["Golda", "Muthoni"]) == ["Golda", "Muthoni"]

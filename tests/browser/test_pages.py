@@ -10,10 +10,13 @@ from datetime import timedelta
 
 import pytest
 from django.contrib.auth import get_user_model
+from django.contrib.sessions.models import Session
+from django.test import Client
 from django.utils import timezone
 
 from conftest import finished_list
-from dashboard.models import CompanyAsk, ShareablePost, Task, TaskClaim, VolunteerMilestone
+from dashboard.models import (Certificate, CertificateRequest, CompanyAsk, DashLayout, ShareablePost, Task, TaskClaim,
+                              VolunteerMilestone)
 
 sync_api = pytest.importorskip("playwright.sync_api")
 expect = sync_api.expect
@@ -167,6 +170,22 @@ def test_hiding_a_card_is_said_and_can_be_undone(open_as):
     expect(page.get_by_role("button", name="Add a card")).to_be_hidden()
 
 
+def test_a_card_added_back_on_a_phone_is_still_there_after_a_reload(open_as):
+    def hidden(page):
+        """Hidden before, on a wide screen: a phone has no control to hide with."""
+        DashLayout.objects.create(user=get_user_model().objects.get(username="v"), dashboard="home",
+                                  layout={"items": {}, "hidden": ["certificates"], "view": "grid"})
+
+    page = open_as("v", width=390, before=hidden)
+    card = page.locator("[data-card='certificates']")
+    expect(card).to_be_hidden()
+    page.get_by_role("button", name="Add a card").click()
+    with page.expect_response(lambda r: "/api/me/layouts/" in r.url and r.request.method == "PUT", timeout=5000):
+        page.get_by_role("button", name="Your certificates").click()
+    page.reload()
+    expect(card).to_be_visible()
+
+
 def test_resetting_the_arrangement_is_asked_about(open_as):
     page = open_as("v")
     card = page.locator("[data-card='certificates']")
@@ -247,6 +266,20 @@ def test_copying_a_link_is_said_in_a_status(open_as):
     expect(said).to_have_attribute("role", "status")
     page.get_by_role("button", name="Copy link").click()
     expect(said).to_have_text("Copied ✓")
+
+
+def test_a_shared_post_is_not_waiting_any_more(open_as):
+    for summary in ("A fact", "Another"):
+        ShareablePost.objects.create(author="Raise the Voices", summary=summary)
+    page = open_as("v")
+    page.context.grant_permissions(["clipboard-read", "clipboard-write"])
+    count = page.locator(".amplify-count")
+    expect(count).to_have_text("2 waiting")
+    copy = page.get_by_role("button", name="Copy link")
+    copy.first.click()
+    expect(count).to_have_text("1 waiting")
+    copy.last.click()
+    expect(count).to_have_count(0)
 
 
 def test_the_keyboard_stays_on_the_row_after_an_action(open_as):
@@ -335,3 +368,118 @@ def test_a_number_opens_the_people_behind_it(open_as, width):
     expect(people.get_by_role("heading", name="Stopped")).to_be_in_viewport()
     expect(people.get_by_text("Quiet Volunteer")).to_be_visible()
     assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+
+
+@pytest.mark.parametrize("width", [1280, 390])
+def test_a_new_person_sees_the_first_cards_and_then_all_of_them_on_a_press(open_as, width):
+    def new(page):
+        VolunteerMilestone.objects.create(
+            user=get_user_model().objects.get(username="v"), first_signed_in_at=timezone.now())
+
+    page = open_as("v", width=width, before=new)
+    cards = page.locator(".card[data-card]")
+    expect(cards).to_have_count(4)
+    more = page.get_by_role("button", name="Show the other cards now")
+    # The line stands under the last card, inside the page.
+    last = page.locator("[data-card='cases']").bounding_box()
+    assert more.bounding_box()["y"] >= last["y"] + last["height"]
+    assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+    more.click()
+    expect(page.locator("dashboard-grid")).to_have_attribute("data-state", "ready")
+    expect(page.locator("[data-card='events']")).to_have_count(1)
+    expect(more).to_have_count(0)
+
+
+def test_what_a_new_person_moves_fits_the_whole_page_later(open_as):
+    """"Cases" is wide only until its neighbour comes, and the width is not saved as theirs."""
+    def new(page):
+        VolunteerMilestone.objects.create(
+            user=get_user_model().objects.get(username="v"), first_signed_in_at=timezone.now())
+
+    page = open_as("v", before=new)
+    with page.expect_response(lambda r: "/api/me/layouts/" in r.url and r.request.method == "PUT"):
+        page.locator("[data-card='do-this-next'] .bg-move").press("ArrowRight")
+    page.get_by_role("button", name="Show the other cards now").click()
+    expect(page.locator("dashboard-grid")).to_have_attribute("data-state", "ready")
+    expect(page.locator("[data-card='team']")).to_be_visible()
+    cases, team = (page.locator(f"[data-card='{name}']").bounding_box() for name in ("cases", "team"))
+    assert team["x"] >= cases["x"] + cases["width"]
+    assert abs(team["y"] - cases["y"]) < 60, (cases, team)
+
+
+def test_a_step_shows_where_to_press_and_keeps_its_plant(new_page):
+    user = get_user_model().objects.create_user("n")
+    page = new_page(user)
+    page.goto("/onboarding/")
+    box = page.locator(".gs-box").first
+    ring = "el => { const s = getComputedStyle(el, '::before'); return [parseFloat(s.width), s.borderTopStyle]; }"
+    width, line = box.evaluate(ring)
+    assert width >= 16 and line == "solid"
+    # The row under the pointer takes a ground of its own, and the plant is drawn over it.
+    page.locator(".gs-step").first.hover()
+    over = """el => { const r = el.getBoundingClientRect(); el.closest('.gs-tree').style.pointerEvents = 'auto';
+      const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      el.closest('.gs-tree').style.pointerEvents = ''; return !!top.closest('.gs-tree'); }"""
+    leaf = page.locator(".gs-tree-leaf").first
+    assert leaf.evaluate(over)
+    # A press on the plant ticks, as a press on the ring does.
+    spot = leaf.bounding_box()
+    page.mouse.click(spot["x"] + spot["width"] / 2, spot["y"] + spot["height"] / 2)
+    expect(box).to_be_checked()
+    assert box.evaluate("el => getComputedStyle(el, '::after').transform") != "none"
+    assert leaf.evaluate(over)
+
+
+def test_a_reject_waits_for_the_person_to_sign_in_again(open_as, live_server):
+    volunteer = get_user_model().objects.create_user("v", first_name="Ann")
+    certificate = Certificate.objects.create(name="Writer", slug="writer", tasks_required=1)
+    ask = CertificateRequest.objects.create(user=volunteer, certificate=certificate)
+    page = open_as("e", staff=True)
+    page.goto("/certificates/requests/")
+    page.locator('input[name="reason"]').fill("Add the link to the article.")
+    Session.objects.all().delete()
+    page.locator('input[name="reason"]').press("Enter")
+    expect(page.locator(".creq-error")).to_have_text("You are signed out. Sign in in another tab, then try again.")
+    # The sign-in in the other tab gives the browser a new session and a new CSRF token.
+    client = Client()
+    client.force_login(get_user_model().objects.get(username="e"))
+    page.context.add_cookies([{"name": "volkit_session", "url": live_server.url,
+                               "value": client.cookies["volkit_session"].value},
+                              {"name": "volkit_csrftoken", "url": live_server.url, "value": "a" * 32}])
+    page.locator('input[name="reason"]').press("Enter")
+    expect(page.get_by_role("heading", name="Rejected")).to_be_visible()
+    ask.refresh_from_db()
+    assert ask.reject_reason == "Add the link to the article."
+
+
+def test_a_card_moved_by_a_key_says_what_it_did(open_as):
+    page = open_as("v")
+    said = page.locator("dashboard-grid .bg-notice")
+    move = page.locator("[data-card='do-this-next'] .bg-move")
+    move.focus()
+    page.keyboard.press("ArrowLeft")
+    expect(said).to_have_text("There is no card that way.")
+    page.keyboard.press("ArrowRight")
+    expect(said).to_have_text("“Do this next” moved right, past “Your certificates”.")
+    expect(move).to_be_focused()
+    page.keyboard.press("Enter")
+    expect(said).to_have_text("Press an arrow key to move this card.")
+
+
+def test_a_card_s_heading_is_its_name_alone(open_as):
+    page = open_as("v")
+    expect(page.get_by_role("heading", name="Your certificates", exact=True)).to_be_visible()
+    inside = page.locator("dashboard-grid").evaluate("""grid => [...grid.querySelectorAll('h2, h3')]
+      .filter(h => h.querySelector('.bg-hide, .bg-move')).map(h => h.id)""")
+    assert inside == []
+    # Beside it, each card still has both.
+    assert page.locator("[data-card='certificates'] :is(.bg-hide, .bg-move)").count() == 2
+
+
+def test_a_printed_page_holds_every_card(open_as):
+    page = open_as("v")
+    # The cards further down wait until the person scrolls to them; on paper nobody does.
+    waiting = page.locator(".grid-stack-item[data-enter='wait'] > .grid-stack-item-content")
+    assert waiting.count()
+    page.emulate_media(media="print")
+    assert set(waiting.evaluate_all("all => all.map(el => getComputedStyle(el).opacity)")) == {"1"}

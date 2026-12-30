@@ -28,7 +28,10 @@ function link() {
     .optional();
 }
 
-export const eventSchema = z.object({
+// The rules. `kept` is the start of an event already on the board, when the editor left it
+// as it is: an event that has begun is on the card until its day is over, and what is wrong
+// in it can still be put right. The server allows the same (validate_starts_at).
+export const eventRules = (kept) => z.object({
   title: z.string({ required_error: 'Say what the event is.' })
     .trim()
     .min(1, 'Say what the event is.')
@@ -41,7 +44,8 @@ export const eventSchema = z.object({
     .refine((value) => !Number.isNaN(Date.parse(value)), 'Choose when it starts.')
     // Checked when the form is sent, against the clock then. The server says the
     // same (dashboard/events.py, PAST_START).
-    .refine((value) => Number.isNaN(Date.parse(value)) || Date.parse(value) >= Date.now(), PAST_START),
+    .refine((value) => Number.isNaN(Date.parse(value)) || value === kept
+      || Date.parse(value) >= Date.now(), PAST_START),
   speaker: z.string()
     .trim()
     .max(LIMITS.speakerMax, `At most ${LIMITS.speakerMax} characters.`),
@@ -52,6 +56,8 @@ export const eventSchema = z.object({
   url: link(),
   fundraiser_url: link(),
 });
+
+export const eventSchema = eventRules('');
 
 // The messages for the fields that are wrong, one per field: the first problem
 // the checker found is the one the person reads.

@@ -11,6 +11,7 @@ and a message to send them, ready to copy. A plain form: the page needs no scrip
   <h1 class="people-title">Add people</h1>
   <p class="people-lede">Each email gets access to {{ site_name }}{% for p in places %}, {{ p }}{% endfor %}. Send them <a href="{{ start_url }}">{{ start_url }}</a>: they sign in with LinkedTrust using that exact email. {{ exact_email }}</p>
 
+  {% include "dashboard/_unsent.html" %}
   {% if waiting %}
   <p class="people-lede" role="status">{{ waiting|length }} {{ waiting|length|pluralize:"person is,people are" }} not added yet: there was no time for everyone in one go. Their addresses are in the box below. Press Add again.</p>
   {% endif %}

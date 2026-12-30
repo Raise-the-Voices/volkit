@@ -40,8 +40,11 @@ account that does not see the person's team or tasks. A person whose VolKit step
 message.
 
 The roster is found by the person's own email address, and only when the sign-in said the
-email is verified. A write lets the roster this app holds go, so the card never shows a
-list that has gone stale — and so does a write from the **Add people** page.
+email is verified. It is held for five minutes for each reader. An add from the card lets go of
+the added person's and the editor's own, so the editor still sees the new teammate after a reload;
+an add from the **Add people** page lets go of the added person's. Everybody else on the team may
+wait up to five minutes to see them. A board that does not answer is left alone for 30 seconds, for everybody:
+who has a roster held still sees it, and the card says to the others that the board cannot be read.
 
 The **Add a member** button is the control the person presses, and the page changes under
 their finger when they do. Two rules keep that press from being missed: the button is made
@@ -136,7 +139,8 @@ they finished it (see "Board claims" below). `dashboard/board.py` is the read:
   the claim's item, title = the title kept, `claim` as for a held row, `points` the rule's value,
   `not_listed: true`; project and kind are read from the id, nothing from the board. Never another
   person's claim, never a finished one. The row says the board no longer lists it as open and that
-  "I finished it" checks the board; "Let it go" removes the row.
+  "I finished it" checks the board; "Let it go" removes the row. While the board cannot be read,
+  `not_listed` is `false`: what it lists is not known, and the card already says it cannot be reached.
 - Board settings unset: the endpoints answer 404 and no row has a claim control.
 - The closed shape of a board item has not been seen on the real board; the code accepts both
   `is_closed` and `status_extra_info.is_closed`, and nothing else counts as closed.
@@ -145,7 +149,9 @@ they finished it (see "Board claims" below). `dashboard/board.py` is the read:
 `per_day` tasks in a day (default 1) and `per_week` in 7 days, today included (default 3), by the server's
 date; 0 is no limit. Local and board claims are counted together; an event's steps are not. A claim let go
 no longer counts. A refusal is 429 with the reason. The row that was pressed says it, under its button, and so does the
-card's status line; a claim that fails for any other reason is said in the row too.
+card's status line; a claim, a finish, a letting go or an undo that fails for any other reason is said in the
+row too. A refusal that means the row is out of date (finished in the events card or another tab, a claim that
+ran out) reads the whole list again, and the reason stays on the row.
 
 The limit is said before it is met. `GET /api/tasks/` carries `claim_limit`: `per_day` (0: none),
 `can_claim` (whether another ordinary task can be taken now) and `reason`, the refusal's own
@@ -156,7 +162,8 @@ does not count. The card says "You can take 1 task a day." in one quiet line abo
 while `per_day` is not 0, and at the limit every "Claim this task" the limit holds back, the
 board's and this app's own, is disabled with the reason under it; an event's step stays open.
 The card works nothing out: after a claim or a letting go it asks the list again and takes only
-`claim_limit` from it. Editors are held to the limit like anyone.
+`claim_limit` and each row's `held_until` and `last_day` from it, so "Yours until …" is there as soon as
+the task is taken. Only the newest answer counts. Editors are held to the limit like anyone.
 
 **"Added here"** holds this app's own list: the extra, urgent task the board does not
 carry. An editor (the staff of this app, `is_staff`) writes it; a volunteer reads it,
@@ -218,12 +225,22 @@ one can never be taken for the other.
 test holds to the model's own limits; the vendored Zod checks the form before it is sent,
 and the server checks it again.
 
+Two editors on one row: a row carries `version`, the form sends it back with the save, and the server
+answers 409 when somebody changed the row meanwhile. Its words are shown in the form, over what was
+typed, and closing the form reads the list again. What an editor types is not lost to the dialog. In the three forms (a task, an event, a post)
+Escape, Cancel, the x and a press on the backdrop ask before they close one with something typed and
+not saved ("Keep writing" is the way back); an untouched form closes at once. A press on the backdrop
+is one only when it begins and ends there, so selecting text past the edge does
+not. A save belongs to the form it was pressed in: closed before it was sent, nothing is written
+and the card says so; an answer that comes after another form was opened leaves that form alone.
+
 **A claim runs out.** A claim that is not finished is held for `PointsRule.claim_days` (1..365,
 default 5, the admin's), or for the task's own `Task.claim_days` (admin only) when it has one.
 Past that it is let go when the work is next listed or taken (`dashboard/expiry.py`), and the holder
 is told the day ("Yours until …"), and on its last 24 hours that less than a day is left, in the
 warning colour, on the row and on the task's page (`last_day` in the API). Nobody is told after it ran
-out: the claim is gone and nothing is kept of it. A board claim is let go only while the board still lists its item
+out: the claim is gone and nothing is kept of it. A done that is taken back after its days ran out is held again
+(`expiry.restarted`): dated a day ago, so that it does not count as today's claim, or now when the hold is one day. It counts among the 7 days' claims, because it is held work again, and "You took it" gives the new date. A board claim is let go only while the board still lists its item
 as open: one that left the list may be closed, and its holder still has "I finished it". A finished
 claim is never let go.
 
@@ -245,7 +262,7 @@ The facts are the server's — the full description, the team, the tags, how lon
 it earns — and the actions are the volunteer's own: claim it, let it go, or mark it done. A task of several places shows counts, no names, and
 "Full" when no place is left. With a deadline it says "Due 14 Jan 2027" and, beside it, "Overdue"
 when the server says the task is past its day and the reader has not finished it. A task with
-no date says nothing of one.
+no date says nothing of one. When the reader took it and finished it is given in UTC, and says so.
 A task that is an event's step gives the step's link (`tasks.step_link`: `url`, `label`), read from the
 event each time and never stored, under the words the events card uses, in a new tab: on the page under
 the description, and on its row in "Do this next" (`step_link` on `/api/tasks/` rows, `null` for any other
@@ -306,11 +323,14 @@ and writes one `CertificateRequest` per person and certificate. Staff (`is_staff
 paste a link to the certificate wherever it lives (http or https, at most `CERT_LINK_MAX`) and
 press Issue (the page asks first; `POST /api/certificates/requests/<id>/issue/`). Only the link, `issued_at` and
 `issued_by` are kept; staff may instead press Reject (`POST /api/certificates/requests/<id>/reject/`, a
-required reason the person reads): the row is kept with `rejected_at`, `rejected_by`, `reject_reason`, the
+required reason the person reads; Enter in the reason is Reject, never Issue): the row is kept with `rejected_at`, `rejected_by`, `reject_reason`, the
 card says "Not approved" beside the request button, nothing earned is taken away, and asking again opens the
-same row. Nothing is uploaded and nobody is emailed. The row then reads `issued`
+same row. Nothing is uploaded and nobody is emailed. A press after the session ended says so and keeps what was typed; signing in in another
+tab is enough to press again. The row then reads `issued`
 with the link. Issued is read from the request row, never worked out again, so a task that is
-archived or taken back later does not take it away. The row's states are `in_progress`,
+archived or taken back later does not take it away. Nor does a change of the certificate: one that is switched
+off, given levels, or loses them, no longer shows what it issued before, so that gets an `issued` row of its own,
+after the others, with its link and nothing to ask for (`_kept_certificate`). The row's states are `in_progress`,
 `ready`, `requested`, `issued`; the card says so when nothing is started and nothing is asked.
 
 **Publishing on LinkedTrust.** With `VOLKIT_LINKEDTRUST_CLIENT_ID`, `_CLIENT_SECRET` and `_URL` all set
@@ -347,7 +367,8 @@ tasks. Issue is unchanged, per request. The row adds `level`, `level_label`, `ne
 points, counted toward `next_level`: the first level above the highest one held, never one below it. The note of a
 `ready` row names every level that can be asked for ("You can ask for Silver and Gold now."). The card has a line for each level that is not locked (its own button, "Asked for", or a link) and the
 counter to the next; a locked level the person asked for (`asked` on the entry: the points went back down) keeps a
-line too, "Asked for. It needs N points again before the team can issue it.", so an ask never vanishes unsaid; it writes the level's name as text; its
+line too, "Asked for. It needs N points again before the team can issue it.", so an ask never vanishes unsaid. An ask that was taken is said at the card's foot (`role="status"`), and two asks close together
+keep each other's answer. The card reads its list again when another card of the page says that the points changed; it writes the level's name as text; its
 colours are `--theme-level-*`. There is one certificate, Case Advocate, and it has the levels: migration 0030 starts its row at Silver 2, Gold 3, Platinum 5, only when the row has no levels, and the admin changes the three numbers whenever they like. The badge beside the name is the highest level the team has *issued*, and nothing before.
 
 The staff read how many requests wait in the row at the top of the home page (see
@@ -418,7 +439,8 @@ where the post points, and the Open Graph tags a link preview needs. The page is
 because a post is made to be shared; the address is built from the request, so it is right
 on whatever host this app is answered on. Delete in the page only takes a post off the board; its link then says it is no longer
 offered (`amplify_gone.html`). A share is written down per person (`PostShare`),
-and the card says "Shared" beside a post this person has shared; nobody else sees it. A
+and the card says "Shared" beside a post this person has shared; nobody else sees it. The number beside the
+title is the posts of the list they have not shared yet (`amplify.waiting`). A
 share of a Ghost post is the post's id (`ghost:<id>`) in `PostShare.ghost_id`, with no post
 key; exactly one of the two is set, and only an id in the current read of Ghost is accepted.
 `/api/activity/mine/` lists it, titled from the cached read while the post is in it.
@@ -440,14 +462,17 @@ https link in a new tab. The reason is context, never words to post: the share l
 only the volunteer's draft or the editor's quote. An empty field draws nothing.
 
 The volunteer's words are theirs alone: `CompanyAskDraft` holds a copy of the text, unique
-on (user, ask), the same shape as `TaskClaim` and `PostShare`. Nobody else sees them, and
-nothing the volunteer writes ever changes the shared ask. The two share buttons carry the
-volunteer's own words once they have written some, and the editor's quote otherwise.
+on (user, ask), the same shape as `TaskClaim` and `PostShare`. No page shows them to anybody else, and the
+admin says only who has a draft, for which ask and since when. The card says "Other volunteers and editors do not
+see them", not "nobody": whoever runs the server can read its database.
+Nothing the volunteer writes ever changes the shared ask. The two share buttons carry the volunteer's own words once they have written some, and the editor's quote otherwise.
 
 "Edit the draft" opens the editor in the place of the quote, in the card: a box to write
 in, with Save and Cancel under it. No modal, no jump. `dashboard/static/ask/schema.mjs`
 holds the rules of the form and exports `LIMITS`, which a test holds to the model's own
-limits.
+limits. Words not yet saved are never thrown away: another ask's "Edit the draft" or "Back to the
+suggested words" sends the person back to them first, and when the session has ended the link to sign
+in opens a tab of its own, so the words stay in the box to be saved after.
 
 Optional `x_handle` and `bluesky_handle` are mentioned under the words in the X and Bluesky
 links, and the card says so. "Copy text" copies the words; "Back to the suggested words" deletes
@@ -517,7 +542,8 @@ the same thing about it.
 
 Two cards of the grid on one band, "What happened": **News** and **Your activity**, what is
 new and what the signed-in person has done. Each brings its own section and stays when it
-has nothing to show, with its heading and one quiet line.
+has nothing to show, with its heading and one quiet line. `/d/activity/` holds both in one card, headed
+"Raise the Voices, your team, and you": the page's own heading already says "What happened".
 
 The two lists are kept apart on purpose:
 
@@ -565,6 +591,9 @@ are listed under them ("The people", below).
 **Who is counted.** The base is every active account that is not `is_staff`, not `is_superuser`, and whose
 `VolunteerMilestone.first_signed_in_at` is set. A person who signed in twice counts once.
 
+- **The number to watch** stands first, on its own: the share who finished a first task (a `TaskClaim.completed_at` or a
+  `BoardClaim.done_at`) within `progress.FIRST_WEEK_DAYS` (7) days of their first sign-in. It is out of the base whose first sign-in was 7
+  days ago or more and is not an estimate: an estimate is the day the account was made and says nothing of how long the person took.
 - **Signed in**: the base.
 - **Took a first task**: the base with `first_claimed_at` set. A claim that was let go or ran out still counts.
 - **Finished a task**: the base with a `TaskClaim.completed_at` or a `BoardClaim.done_at`. Each person counts once; event steps are task claims.
@@ -584,9 +613,11 @@ migration cannot be recovered, so a person who took a task and let it go earlier
 admin, under "Technical records", and is in the download of "Your data".
 
 **The people.** `?group=` names the group listed under the numbers (`dashboard/followup.py`), 50 a page, newest first. A group
-behind a number (`signed-in`, `first-task`, `finished`, `returned`, `never-signed-in`) reads the same rule as the number, so the two
-cannot disagree. "Needs follow-up" has two groups, from the base without anyone whose `DeletionRequest` waits:
+behind a number (`signed-in`, `first-task`, `finished`, `first-week`, `returned`, `never-signed-in`) reads the same rule as the number, so the two
+cannot disagree. "Needs follow-up" has three groups, from the base without anyone whose `DeletionRequest` waits:
 
+- **To welcome** (`new`): the first sign-in, not an estimate, was less than `NOT_STARTED_DAYS` (7) days ago. Each row says by when somebody of the
+  team writes to them: `WELCOME_HOURS` (48) after it, and "Welcome was due" once that has passed. The editors' row on the home page says how many there are, and nothing when there is nobody.
 - **Not started** (`not-started`, shown when the address names no group or an unknown one): no `first_claimed_at`, and the first
   sign-in was `NOT_STARTED_DAYS` (7) days ago or more.
 - **Stopped** (`stopped`): a `first_claimed_at`, and the last sign-in was `STOPPED_DAYS` (21) days ago or more. With no `last_login` the
@@ -603,7 +634,7 @@ people shared, drafted, asked for or earned is not shown. The page only reads: i
 volunteer who has not finished onboarding, staff and a superuser alike. Signed out goes to sign-in and back. It is
 server-rendered with plain forms and CSRF and loads no script of its own. It shows, in order: what is kept (the name and
 email on the account, the join date, the last sign-in ("not recorded" when there is none), the LinkedTrust sign-in ID ("none" when the account has no identity), the first sign-in (marked as an estimate when it is one) and the first task date ("not recorded" when there is none), and counts of the tasks and board items taken and finished, points, certificate requests, posts
-shared, own words for company asks, asks sent, ticked getting-started steps and saved layouts), and one sentence on what the team's editors can see to follow up; "Download my data"; and
+shared, own words for company asks, asks sent, ticked getting-started steps and saved layouts), one sentence on what the team's editors can see to follow up and one on where other volunteers see the person's name; "Download my data"; and
 "Delete my account".
 
 **Where it is found.** Three places, all named "Your data" and all in the same tab: the account menu (`me.data_url`), a plain link in the
@@ -617,7 +648,9 @@ undone" box (without it, 400 and a line in the form) and makes one `DeletionRequ
 changes nothing and makes no second row. The box to withdraw public LinkedTrust certificates shows only when the person
 has a certificate request with a `linkedtrust_claim_id`, is never ticked, and is kept only when there is one. While the
 request waits the page shows its date, whether the certificates will be withdrawn, and "Cancel my request"
-(`action=cancel`, which deletes the row). Every write is POST only and acts on `request.user`; no user id is read from the client.
+(`action=cancel`, which deletes the row, and says so when certificates were already withdrawn: those stay withdrawn). Every write is POST only and acts on `request.user`; no user id is read from the client.
+A press after the session ended goes to the sign-in and does nothing; the page the person comes back to says so (`?unsent=1`,
+`session.to_sign_in`), and Add people does the same. Nothing of what was typed is kept.
 
 The page says: an admin reviews the request and no time is promised; finished tasks, points, certificate records,
 drafts and shares are deleted with the account; the LinkedTrust account, the CRM user (only where `crm_on()`), the task
@@ -646,7 +679,7 @@ be noted down first, since the email is gone afterwards. "Review and delete" ope
 4. in one transaction locks and re-reads the request (cancelled meanwhile: nothing is deleted) and locks the person's certificate rows; with
    `withdraw_claims`, a row that holds a claim id now (a certificate published after step 2 listed the claims) deletes nothing and says to press
    again, and that press withdraws it; then takes the name out of the admin history
-   (`forget_in_history`), leaves one history entry, "a deleted account", for who deleted it and when, and deletes the account.
+   (`forget_in_history`: also from the entries of records that were gone before, and of others that hold the address), leaves one history entry, "a deleted account", for who deleted it and when, and deletes the account.
 
 No network call is made inside the transaction. Withdrawing stops after `deletions.BUDGET` seconds (20, under gunicorn's 30) and tells the
 superuser to press again. No log line holds a name or an email. If the email is in `VOLKIT_ADMIN_EMAILS`, the confirmation warns that signing
@@ -665,7 +698,9 @@ other answer raises and stops the deletion.
 `dashboard/static/embed/nav.js` is `<site-nav>`, mounted on this app's pages and on any
 other app that loads the file, so every place looks like one. The bar is one row: the
 site's name on the left, the places a volunteer goes to in the middle, and the person who
-is signed in on the right. The name opens a menu with what is known of them and Sign out.
+is signed in on the right. The name opens a menu with what is known of them and Sign out,
+which lands on the sign-in page: it says that the person may still be signed in to LinkedTrust.
+When `/api/nav/` cannot be read the bar still has "Home" and the button for the light and the dark page.
 Up to 1400px, a laptop, the team and the month give way to the places, and a row that is still too
 long takes a second line: the bar never pushes the page sideways.
 Below 1100px the places would not fit in that row, so they go behind a "Menu" button and
@@ -743,12 +778,17 @@ grid with one script tag, and that URL is a published shape. It loads the parts 
 ES modules reached only through it; a part is not a published link.
 One part, one job: the element (`element.js`), the arrangement (`state.js`), the server
 (`api.js`), the controls (`toolbar.js`, `add-menu.js`, `tabs.js`), the card's heading
-(`card.js`), the line that says a card was hidden (`notice.js`), the watching (`watchers.js`), the DOM (`dom.js`), the styles (`styles.js`).
+(`card.js`), the line that says what was done to a card (`notice.js`), the watching (`watchers.js`), the DOM (`dom.js`), the styles (`styles.js`).
 A part that does two jobs is two parts. The door's comment lists them and is kept true.
 `grid/grid.css` sits beside the parts; the page links it. `styles.js` keeps a copy of the
 layout rules for a page that loads only the script; a test holds the copy to the stylesheet.
 The grid reads a person's arrangement and saves what the person did. It never rewrites it.
-Each card's heading also has a move button: its arrow keys move the card, saved the same way a drag is.
+Beside each card's heading, and not in it, so a screen reader's list of headings holds the cards' names alone, is a move
+button: its arrow keys move the card, saved the same way a drag is. The line of `notice.js` says what it did ("“Do this
+next” moved right, past “Your certificates”."), that there is no card that way, or, on a plain press, to use an arrow key.
+At 760 px and under the grid is one column in the page's own flow (`bg-narrow`): the page gives each card its height, so
+nothing is measured and a phone is spared that work each time a card answers. Its places there are nobody's arrangement: a
+choice made in it ("One at a time") saves the places that were saved before. A window that crosses that width is laid out anew.
 A band card with no heading of its own gives its name in `data-title`.
 Hiding a card (×) is said: `notice.js` draws one quiet line at the foot of the window, a `role="status"`,
 that names the card and offers **Undo**; the first one also says where hidden cards wait ("Add a card").
@@ -774,9 +814,42 @@ The hold is CSS only (`css/entrance.css`, "The page coming in"), and only for a 
 sidebar, the grid, the tools, the tour button and the footer are `visibility: hidden` while the grid is
 pending, and `.dash-boot` (one card beside three, bars and no words, `aria-hidden`) stands over the
 columns. Both let go by the clock after `--theme-boot-limit` (6 s), whatever the script does, so a card that
-never answers does not hold the page. With less motion asked for, the cards still appear after the same
-hold and only the rise is left out. The tokens are `--theme-duration-enter`, `--theme-stagger`,
+never answers does not hold the page. On a phone the row of the grid's controls holds its room from the first
+byte and "Your data" stands at the far end, so nothing in the heading moves when the controls and the tour's
+button are made. With less motion asked for, the cards still appear after the same
+hold and only the rise is left out. On paper no card waits: `grid.css` shows them all in print. The tokens are `--theme-duration-enter`, `--theme-stagger`,
 `--theme-enter-distance`, `--theme-boot-limit` and `--theme-height-boot`.
+
+**Coming back with Back.** A browser keeps the last pages whole and shows them again without asking the server. A page drawn
+for somebody signed in loads `dashboard/static/session.js`: it hides the page as it is left, and when the browser brings it back it
+asks `/api/me/viewer/` who is signed in. The same person gets the page as they left it, with what they typed. Anybody else, or no answer
+in 5 seconds, and the page is read again. The Django admin's pages do not load it.
+
+**The keyboard keeps its place.** A press that draws a card again, or closes a form or the tour, takes the
+pressed control off the page. The card gives the keyboard to the same control, or to what took its place
+(`next/focus.mjs` for the tasks, a few lines in each other card), unless the person has moved on;
+`tests/browser/test_focus.py` holds it.
+
+The page's head names every module the grid and "Do this next" need (`modulepreload` in `dashboard.html`), so they
+load side by side and not one step after another. A new part is named there; a test follows the imports and says so.
+The rules of a form (`schema.mjs`) are not named: they are fetched on the first save.
+
+## The first days
+
+A person in their first days sees the first cards of the home page, and the rest over time (`dashboard/newcomer.py`).
+The first cards are the ones `dashboards/home.json` marks `newcomer`: Getting started, "Do this next", the certificates and the
+cases, the ones the first walk of the tour names. `newcomer_w` is a card's width while its neighbour in the row is still to come. If they move the cards then, it is saved with its own width (`own_w`).
+Under them one line (`.dash-more`, `dashboard.html`) says how many cards are to come and when, with "Show the other cards now".
+The server decides at each opening, so a task finished now brings them at the next one, and the line says so.
+
+A person is new while all of these hold: a real volunteer's account (not staff), a first sign-in less than `NEW_DAYS` (14) ago, no
+finished task or board item, and no press on the button. So nobody who was here before loses a card, and a person who signs in
+after a month away finds the whole page. The press is a plain form (`POST /me/cards/`, `newcomer.show_all`) and is the only
+thing stored: `OnboardingState.all_cards_at`, set once, in the download of "Your data".
+
+The server leaves the other cards out, so their components are not there and ask for nothing. The arrangement is only
+read: a card the person has placed or hidden is always on the page, and saving an arrangement keeps the places of the cards that are
+not there (`state.js`, `merge`). A dashboard whose file marks no card `newcomer` is the same for everybody.
 
 ## The page's columns
 
@@ -821,7 +894,13 @@ narrow screen the list folds away (the `gs-toggle` button and `gs-open`): there 
 above everything else, and an open list pushes the rest of the page down. On a wide screen the
 list stays open and the button is not there, until every step is done: then the list starts
 folded at every width, and the button ("Show"/"Hide", `aria-expanded`) is there at every width.
-The checklist on `/onboarding/` never folds by itself.
+The checklist on `/onboarding/` never folds by itself. Its steps have the same ring and tick, and there they are the
+control: one checkbox from the plant on the tree to the step's words. The tree stands over the rows, so a leaf stays on a row
+under the pointer. While the list is not finished the page's lede says what follows: "Tick all 4 and your dashboard opens."
+A press on a row's free space ticks it; the step's name opens the guide.
+Its ticks can be pressed close together: an answer changes no other step that was written since its press.
+A box is never disabled while it is saved, so the keyboard stays on it, and a press meanwhile is sent after; after the last tick the keyboard
+is on the congratulations.
 
 ## The guided tour
 

@@ -15,7 +15,8 @@ from django.test import Client, override_settings
 from django.utils import timezone
 
 from conftest import EMBED
-from dashboard.models import BoardClaim, Event, OnboardingState, Task, TaskClaim
+from dashboard.event_steps import create_event_steps
+from dashboard.models import BoardClaim, CompanyAsk, Event, OnboardingState, ShareablePost, Task, TaskClaim
 from dashboard.onboarding import onboarding_list
 
 pytestmark = [
@@ -74,7 +75,9 @@ def test_one_person_pressing_two_tasks_at_once_takes_one():
 
 
 def while_writing(row, change, user, method, url, *body):
-    """The status of a request that arrives while a change to the row is written and not committed yet."""
+    """The status of a request that arrives while a change to the row is written and not committed yet.
+
+    The change is the row's new values, or a function that writes what it wants."""
     client = Client()
     client.force_login(user)
 
@@ -88,7 +91,10 @@ def while_writing(row, change, user, method, url, *body):
     with ThreadPoolExecutor(1) as pool:
         with transaction.atomic():
             type(row).objects.select_for_update().get(pk=row.pk)
-            type(row).objects.filter(pk=row.pk).update(**change)
+            if callable(change):
+                change()
+            else:
+                type(row).objects.filter(pk=row.pk).update(**change)
             answer = pool.submit(send)
             time.sleep(1)   # long enough for the request to reach the row and wait for it
             assert not answer.done()
@@ -121,3 +127,52 @@ def test_a_step_ticked_at_the_same_moment_as_another_is_not_lost():
                         person, "post", "/api/me/onboarding/", {"step": second, "done": True})
     state.refresh_from_db()
     assert got == 200 and state.done == [first, second] and set(state.ticked_at) == {first, second}
+
+
+def a_row(kind):
+    """A row an editor changes: itself, its address and what the form sends."""
+    if kind == "task":
+        row = Task.objects.create(title="t", description="d")
+        return row, f"/api/tasks/{row.pk}/", {"title": "New", "description": "d",
+                                             "due_on": timezone.localdate().isoformat()}
+    if kind == "event":
+        row = Event.objects.create(title="e", starts_at=timezone.now() + timedelta(days=5))
+        return row, f"/api/events/{row.pk}/", {"title": "New", "starts_at": row.starts_at.isoformat()}
+    if kind == "ask":
+        row = CompanyAsk.objects.create(company="c", quote="q")
+        return row, f"/api/asks/{row.pk}/", {"company": "New", "quote": "q"}
+    row = ShareablePost.objects.create(author="a", summary="s")
+    return row, f"/api/amplify/{row.pk}/", {"author": "New", "summary": "s"}
+
+
+@pytest.mark.parametrize("kind", ["task", "event", "ask", "post"])
+def test_a_save_never_brings_back_what_was_archived_at_the_same_moment(kind):
+    row, url, body = a_row(kind)
+    got = while_writing(row, {"active": False}, people(1, is_staff=True)[0], "put", url, body)
+    row.refresh_from_db()
+    assert got == 200 and row.active is False
+
+
+@pytest.mark.parametrize("kind", ["task", "event", "ask", "post"])
+def test_a_save_never_brings_back_what_was_deleted_at_the_same_moment(kind):
+    row, url, body = a_row(kind)
+    rows = type(row).objects.filter(pk=row.pk)
+    assert while_writing(row, rows.delete, people(1, is_staff=True)[0], "put", url, body) == 404
+    assert not rows.exists()
+
+
+def test_the_places_never_go_below_a_claim_of_the_same_moment():
+    editor, *holders = [*people(1, is_staff=True), *(get_user_model().objects.create_user(n) for n in "ab")]
+    row, url, body = a_row("task")
+    Task.objects.filter(pk=row.pk).update(capacity=2)
+    got = while_writing(row, lambda: [TaskClaim.objects.create(user=u, task=row) for u in holders],
+                        editor, "put", url, {**body, "capacity": 1})
+    row.refresh_from_db()
+    assert got == 400 and row.capacity == 2
+
+
+def test_an_event_deleted_while_its_steps_are_made_takes_them_off():
+    row, url, _ = a_row("event")
+    got = while_writing(row, lambda: create_event_steps(row), people(1, is_staff=True)[0], "delete", url)
+    assert got == 204 and not Event.objects.exists()
+    assert set(Task.objects.values_list("active", "event")) == {(False, None)}

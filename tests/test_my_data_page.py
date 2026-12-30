@@ -206,3 +206,16 @@ def test_the_page_says_what_the_team_s_editors_can_see(client, person):
     html = sign_in(client, person).get(PAGE).content.decode()
     assert ("The team’s editors can see your name, email, sign-in dates, first task date and whether "
             "you finished a task, so they can follow up with you.") in html
+
+
+@pytest.mark.django_db
+def test_the_page_says_where_other_volunteers_see_the_name(client, person, other):
+    """And it is true: the name on a one-person task, and nowhere the email."""
+    person.first_name = "Ana Diaz"
+    person.save()
+    TaskClaim.objects.create(user=person, task=Task.objects.create(title="Call", capacity=1),
+                             completed_at="2026-01-02T00:00:00Z", points=1)
+    html = sign_in(client, person).get(PAGE).content.decode()
+    assert "Other volunteers see your name, never your email, on a task or board item for one person" in html
+    seen = sign_in(client, other).get("/api/tasks/").content.decode()
+    assert "Ana Diaz" in seen and person.email not in seen

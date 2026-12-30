@@ -49,7 +49,8 @@ def test_each_press_changes_what_the_page_says_when_it_is_read_again(client, per
     assert client.post(f"/api/tasks/{task.id}/claim/", **EMBED).status_code == 200
     parts = live(page(client, task))
     assert parts["status"] == ("You have this task.", False)
-    assert parts["took"][0] and not parts["took"][1]
+    # The server's clock is not the reader's, so a time says whose it is.
+    assert parts["took"][0].endswith(" UTC") and not parts["took"][1]
     assert parts["until"][0].startswith("Yours until ") and not parts["until"][1]
     assert parts["last"] == ("", True)
     assert parts["finished"] == ("", True)
@@ -57,7 +58,7 @@ def test_each_press_changes_what_the_page_says_when_it_is_read_again(client, per
     assert client.post(f"/api/tasks/{task.id}/complete/", **EMBED).status_code == 200
     parts = live(page(client, task))
     assert parts["status"] == ("You finished this task.", False)
-    assert parts["finished"][0] and not parts["finished"][1]
+    assert parts["finished"][0].endswith(" UTC") and not parts["finished"][1]
     assert parts["until"] == ("", True)
 
     assert client.delete(f"/api/tasks/{task.id}/complete/", **EMBED).status_code == 204

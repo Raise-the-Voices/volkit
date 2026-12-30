@@ -233,6 +233,14 @@ def test_a_draft_is_one_person_s(client, person, other, ask):
     assert client.get(LIST).json()["asks"][0]["draft"] == ""
 
 
+def test_the_admin_does_not_show_the_words_of_a_draft(client, person, ask, django_user_model):
+    draft = CompanyAskDraft.objects.create(user=person, ask=ask, text="My quiet reasons")
+    client.force_login(django_user_model.objects.create_superuser("root", password="x"))
+    for path in ("", f"{draft.pk}/change/", f"{draft.pk}/delete/"):
+        got = client.get(f"/admin/dashboard/companyaskdraft/{path}")
+        assert got.status_code == 200 and "My quiet reasons" not in got.content.decode()
+
+
 def test_the_draft_never_changes_the_ask(client, person, ask):
     """The started edits their own copy; the shared ask is as the editor left it."""
     client.force_login(person)

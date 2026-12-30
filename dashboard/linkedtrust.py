@@ -27,6 +27,7 @@ from django.utils import timezone
 
 from .logtext import without_emails
 from .models import LEVEL_LABELS, Identity
+from .net import whole_answer
 
 log = logging.getLogger(__name__)
 
@@ -126,11 +127,13 @@ def _call(method, path, payload=None, signed=False, timeout=TIMEOUT):
         headers["x-lt-client-secret"] = settings.VOLKIT_LINKEDTRUST_CLIENT_SECRET
     req = urllib.request.Request(_base() + path, data, headers, method=method)
     try:
-        with _opener.open(req, timeout=timeout) as r:
-            status, raw = r.status, r.read()
-    except urllib.error.HTTPError as e:
-        status, raw = e.code, e.read()
-    except (OSError, ValueError) as e:  # includes URLError and timeouts
+        with whole_answer():
+            try:
+                with _opener.open(req, timeout=timeout) as r:
+                    status, raw = r.status, r.read()
+            except urllib.error.HTTPError as e:
+                status, raw = e.code, e.read()
+    except (OSError, ValueError) as e:  # URLError, timeouts, and an answer that broke off
         log.warning("LinkedTrust %s %s: no answer: %s", method, path, _cut(e))
         raise LinkedTrustError("LinkedTrust did not answer.")
     try:
@@ -195,6 +198,11 @@ def _delete(claim_id):
     status, _ = _call("DELETE", f"/api/claims/{claim_id}", signed=True)
     if status >= 300:
         log.warning("LinkedTrust claim %s was not signed and could not be deleted (%s)", claim_id, status)
+
+
+def share_url(claim_id):
+    """A claim's public page: the link of a certificate that was published."""
+    return f"{_base()}/api/share/{claim_id}"
 
 
 def withdraw(claim_id, timeout=TIMEOUT):
@@ -264,4 +272,4 @@ def publish(asked, origin):
     if not signed:
         _delete(claim_id)
         raise LinkedTrustError("LinkedTrust did not sign the claim")
-    return claim_id, f"{_base()}/api/share/{claim_id}"
+    return claim_id, share_url(claim_id)

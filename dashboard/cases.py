@@ -23,6 +23,8 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from .net import whole_answer
+
 log = logging.getLogger(__name__)
 
 TIMEOUT = 5
@@ -48,7 +50,7 @@ def _fetch():
     did not expect."""
     url = f"{_base()}{ATTENTION_PATH}"
     req = urllib.request.Request(url, headers={"Accept": "application/json"})
-    with urllib.request.urlopen(req, timeout=TIMEOUT) as r:
+    with whole_answer(), urllib.request.urlopen(req, timeout=TIMEOUT) as r:
         return json.load(r)
 
 

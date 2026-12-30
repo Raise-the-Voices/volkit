@@ -151,6 +151,9 @@ def retire(event):
     claim is switched off and kept, as a task with a claim is, so the claims stay
     the claims of an event's steps. Answers whether it was kept."""
     with transaction.atomic():
+        # Locked, as it is while its steps are made: steps made at the same moment are
+        # seen here, and go off with the others.
+        Event.objects.select_for_update().filter(pk=event.pk).first()
         # The steps go off first: a claim locks its task, so none is made after this.
         deactivate_steps(event)
         if TaskClaim.objects.filter(task__event=event).exists():

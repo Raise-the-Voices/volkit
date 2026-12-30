@@ -7,7 +7,7 @@ import { el } from './dom.mjs';
 import { heldFocus, returnFocus } from './focus.mjs';
 import { limitLine } from './limit.mjs';
 import { emptyLine, helpLine, moreButton, taskGroup, waitingCount } from './list.mjs';
-import { readAnswer, split } from './tasks.mjs';
+import { folded, readAnswer } from './tasks.mjs';
 
 var SLUG = 'volkit-next';
 
@@ -126,10 +126,7 @@ class DoThisNext extends HTMLElement {
   // The task that was just saved is on top of the list. If it is not among
   // the ones on show, the list opens: it is there to be read.
   openForFresh() {
-    var host = this;
-    if (!this.fresh) return;
-    var onShow = split(this.tasks, false).shown.some(function (task) { return task.id === host.fresh; });
-    if (!onShow) this.expanded = true;
+    if (this.fresh && folded(this, this.fresh)) this.expanded = true;
   }
 
   say(text, isError) {

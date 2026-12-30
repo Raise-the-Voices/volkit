@@ -45,6 +45,15 @@ export class Notice {
     return undo;
   }
 
+  // What happened and has no way back of its own: a card moved by a key moves back by one.
+  tell(words) {
+    this.clear();
+    var line = el('p', 'bg-notice-line');
+    line.append(el('span', null, words));
+    this.el.appendChild(line);
+    this.wait();
+  }
+
   get shown() {
     return !!this.el.firstChild;
   }

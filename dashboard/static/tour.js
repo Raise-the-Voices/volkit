@@ -60,7 +60,7 @@
   // new volunteer uses first: the walk that opens by itself holds only those.
   var STEPS = [
     { card: 'getting-started', title: 'Start here',
-      body: 'The short list of first steps. Tick them off as you go. When it is finished you are set up as a volunteer.' },
+      body: 'The short list of first steps, each with a link to its guide. When every step is done the list folds, and "Show" opens it again.' },
     { card: 'do-this-next', title: 'Do this next', first: true,
       body: 'The work waiting for you: tasks from the task board and tasks added here. Take one, finish it, and it counts toward your points. When there is a limit on how many you can take in a day, the card says so.' },
     { card: 'certificates', title: 'Your certificates', first: true,
@@ -216,6 +216,9 @@
       if (this.panel) return;
       this.steps = plan(!!welcome);
       if (!this.steps.length) return;
+      // Where the keyboard was: it goes back there when the tour closes.
+      var active = document.activeElement;
+      this.from = active && active !== document.body ? active : null;
       this.keys = this.keys || this.onKey.bind(this);
       document.addEventListener('keydown', this.keys);
       this.show(welcome ? -1 : 0);
@@ -316,6 +319,8 @@
       if (this.panel) this.panel.remove();
       this.panel = null;
       document.removeEventListener('keydown', this.keys);
+      var back = this.from && this.from.isConnected ? this.from : this.querySelector('.tour-open');
+      if (back) back.focus({ preventScroll: true });
     }
 
     // "Not now": the person has not taken the tour. Nothing is written down on

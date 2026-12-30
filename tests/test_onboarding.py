@@ -85,6 +85,14 @@ def test_the_moment_the_list_is_finished_is_written_down(client, person):
     assert OnboardingState.objects.get(user=person).completed_at is not None
 
 
+def test_a_step_the_list_no_longer_has_does_not_stop_the_finish(client, person):
+    OnboardingState.objects.create(user=person, done=["a-step-of-before"])
+    client.force_login(person)
+    for step in client.get(URL).json()["steps"]:
+        tick(client, step["id"])
+    assert OnboardingState.objects.get(user=person).completed_at is not None
+
+
 def test_a_later_tick_does_not_move_the_moment(client, person):
     """The time the list was finished does not change because the person
     ticked something again."""
@@ -176,6 +184,15 @@ def test_the_page_counts_the_steps_the_list_has(client, person, tmp_path, monkey
     body = client.get("/onboarding/").content.decode()
     assert "5 steps to get you started." in body
     assert "Your steps" in body
+
+
+def test_the_page_says_that_the_dashboard_follows(client, person, started):
+    """Only while the list is not finished: afterwards the dashboard is already open."""
+    client.force_login(person)
+    total = len(client.get(URL).json()["steps"])
+    assert f"Tick all {total} and your dashboard opens." in client.get("/onboarding/").content.decode()
+    client.force_login(started)
+    assert "your dashboard opens" not in client.get("/onboarding/").content.decode()
 
 
 def test_the_page_does_not_send_the_volunteer_away(client, started):

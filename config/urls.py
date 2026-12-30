@@ -4,7 +4,7 @@ from django.urls import include, path
 from linkedtrust_auth.views import RedirectView
 
 from dashboard import (activity, amplify, asks, auth, boardclaims, cases, certificates, deletions, events,
-                      layouts, members, mydata, mydownload, nav, news, notifications, onboarding, tasks, team, views)
+                      layouts, members, mydata, mydownload, nav, newcomer, news, notifications, onboarding, tasks, team, views)
 from ghost import views as ghost_views
 
 urlpatterns = [
@@ -12,6 +12,7 @@ urlpatterns = [
     path("auth/login/", auth.login_page, name="login"),
     path("auth/linkedtrust/redirect", RedirectView.as_view(), name="linkedtrust_start"),
     path("auth/linkedtrust/callback", auth.Callback.as_view(), name="linkedtrust_callback"),
+    path("api/", include(auth.urls)),
     path("api/", include(layouts.urls)),
     path("api/", include(nav.urls)),
     path("api/", include(notifications.urls)),
@@ -40,6 +41,7 @@ urlpatterns = [
     path("people/", views.people_page, name="people"),
     path("people/progress/", views.progress_page, name="people-progress"),
     path("people/deletions/", deletions.deletions_page, name="deletions"),
+    path("me/cards/", newcomer.show_all, name="show-all-cards"),
     path("me/data/", mydata.data_page, name="my-data"),
     path("me/data/download/", mydownload.download, name="my-data-download"),
 ]

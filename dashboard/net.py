@@ -4,9 +4,13 @@ The origin is written down once here. It is the address every card of this app
 talks to, the address a write from another origin is compared against, and the
 shape a script's URL is reduced to before it is checked against the apps.
 
-`open_secret` is how a request that carries a secret is sent to another system."""
+`open_secret` is how a request that carries a secret is sent to another system, and
+`whole_answer` goes around a read of one, so an answer that breaks off is a failed read."""
 
+import http.client
+import urllib.error
 import urllib.request
+from contextlib import contextmanager
 from urllib.parse import urlsplit
 
 DEFAULT_PORTS = {"http": 80, "https": 443}
@@ -38,6 +42,30 @@ _secret_opener = urllib.request.build_opener(_SamePlaceRedirect)
 def open_secret(request, timeout):
     """`urlopen` for a request that carries a secret."""
     return _secret_opener.open(request, timeout=timeout)
+
+
+class BrokenAnswer(ValueError):
+    """Another system began to answer and broke off. A ValueError, which its readers
+    already take for an answer that cannot be read."""
+
+
+@contextmanager
+def whole_answer():
+    """Around one read of another system. http.client's own errors (an answer cut short,
+    a broken status line) are neither OSError nor ValueError, so without this they pass
+    every reader's `except` and the page fails instead of the card."""
+    try:
+        yield
+    except http.client.HTTPException as error:
+        raise BrokenAnswer(f"the answer broke off ({type(error).__name__})") from error
+
+
+def no_answer(error):
+    """Whether a failed read got no answer at all: nothing there, or the time ran out.
+
+    That is the other system's trouble, and the next person would only wait for it again.
+    An answer that refuses may be about the one thing that was asked."""
+    return isinstance(error, OSError) and not isinstance(error, urllib.error.HTTPError)
 
 
 def app_origin(request):

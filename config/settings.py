@@ -63,7 +63,10 @@ TEMPLATES = [
     },
 ]
 
-DATABASES = {"default": env.db("DATABASE_URL")}
+# A worker keeps its connection for a minute instead of opening one for every request, and
+# asks whether it still answers before it is used, so a database that was restarted costs
+# nobody a failed page. What DATABASE_URL itself says about either wins.
+DATABASES = {"default": {"CONN_MAX_AGE": 60, "CONN_HEALTH_CHECKS": True, **env.db("DATABASE_URL")}}
 
 # The only password in this app is a superuser's, for /admin/. Everyone else signs in with
 # LinkedTrust and has no usable password.
@@ -174,6 +177,11 @@ CORS_ALLOW_HEADERS = [*default_headers, "x-embed"]
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": ["dashboard.security.EmbedSessionAuthentication"],
     "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],
+    "DEFAULT_PARSER_CLASSES": [
+        "dashboard.inputs.BoundedJSONParser",
+        "rest_framework.parsers.FormParser",
+        "rest_framework.parsers.MultiPartParser",
+    ],
     "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
 }
 

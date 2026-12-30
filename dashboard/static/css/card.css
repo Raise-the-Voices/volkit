@@ -10,9 +10,9 @@
    shows them always, and there they keep their place in the row. */
 @media (hover: hover) and (pointer: fine) {
   .card .next-heading { position: static; }
-  .card .bg-handle:not(.cases-grip) .bg-hide, .card .bg-handle:not(.cases-grip) .bg-move { position: absolute; top: 0; margin: 0; padding: var(--theme-space-2) var(--theme-space-8); }
-  .card .bg-handle:not(.cases-grip) .bg-hide { inset-inline-end: var(--theme-space-4); }
-  .card .bg-handle:not(.cases-grip) .bg-move { inset-inline-end: var(--theme-space-32); }
+  .card :not(.cases-grip) > .bg-hide, .card :not(.cases-grip) > .bg-move { position: absolute; top: 0; margin: 0; padding: var(--theme-space-2) var(--theme-space-8); }
+  .card :not(.cases-grip) > .bg-hide { inset-inline-end: var(--theme-space-4); }
+  .card :not(.cases-grip) > .bg-move { inset-inline-end: var(--theme-space-32); }
 }
 /* the card's heading: the title, and the count a card puts beside it */
 .card-header { display: flex; align-items: baseline; gap: var(--theme-space-8); }
@@ -20,8 +20,6 @@
    every card's title is this one. */
 .card-title, .cert-heading, .cases-heading, .team-heading, .amplify-card-title, .ask-heading, .events-heading,
 .activity-heading, .activity-card-title, .projects-heading { margin: 0; font: var(--theme-weight-bold) var(--theme-size-card-title)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-tight); }
-/* The feed's own page is one section, and its columns are the cards. */
-.activity-all .activity-heading { font-size: var(--theme-size-section); }
 /* An eyebrow: the small label that says what a card is about. A card's own file
    says which of its titles is one. */
 .eyebrow { font: var(--theme-weight-bold) var(--theme-size-label)/var(--theme-leading-tight) var(--theme-font-head); letter-spacing: var(--theme-track-eyebrow); color: var(--theme-muted); }

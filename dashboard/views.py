@@ -18,7 +18,7 @@ from django.utils import timezone
 
 from ghost import client as ghost_client
 
-from . import amplify, deletions, followup, linkedtrust, progress
+from . import amplify, deletions, followup, linkedtrust, newcomer, progress
 from .backups import last_backup
 from .event_steps import closed
 from .projects import active_projects
@@ -32,7 +32,7 @@ from .expiry import held_until, last_day, release_expired
 from .onboarding import onboarding
 from .people import (BATCH_LIMIT, EXACT_EMAIL, PAGE_BUDGET, Batch, add_person, board_on, crm_on,
                      handoff_message, parse_emails)
-from .session import name_for, name_of
+from .session import name_for, name_of, to_sign_in, unsent
 from .board import board_down
 from .tasks import board_is_on, board_url, open_to_all, past_due, standing, step_link
 
@@ -88,18 +88,20 @@ def onboarding_page(request):
 def dashboard(request, dashboard="home"):
     if not request.user.is_authenticated:
         return redirect_to_login(request.get_full_path(), "/auth/login/")
-    spec = load_dashboard(dashboard)
+    # In their first days a person sees the first cards, and a line that says the rest are coming.
+    spec, to_come = newcomer.first_cards(load_dashboard(dashboard), request.user, dashboard)
     apps = {a.slug: a for a in App.objects.order_by("name")}
     allowed = {url_origin(a.embed_url) for a in apps.values() if a.embed_url}
     side, cards, app_cards, scripts = cards_for(spec, dashboard, apps, allowed)
     # What the board and Ghost said on this request, so a card can tell "nothing"
     # from "not set up" and from "cannot be reached". These two read first.
-    projects, posts = active_projects(), amplify.waiting()
+    projects, posts = active_projects(), amplify.waiting(request.user)
     return render(request, "dashboard/dashboard.html", {
         "board_off": not board_is_on(), "board_down": board_down(),
         "ghost_down": ghost_client.content_down(),
         "ghost_off": not ghost_client.content_on(),
         "dashboard": dashboard, "title": spec.get("title", dashboard),
+        "cards_to_come": to_come, "newcomer_days": newcomer.NEW_DAYS,
         "cards": cards, "side_cards": side, "scripts": scripts,
         # The apps' own components that sit inside a section, each one found by
         # its id: the section renders them, with the app's own backend and page
@@ -107,7 +109,7 @@ def dashboard(request, dashboard="home"):
         "app_cards": app_cards,
         # No section leaves the page: one with nothing to show says so itself.
         "can_edit_tasks": request.user.is_staff,
-        # The Amplify section: the posts there are to share, for its count.
+        # The Amplify section: the posts this person has not shared yet, for its count.
         "can_edit_posts": request.user.is_staff,
         "post_count": posts,
         # The "Upcoming events" card.
@@ -120,6 +122,8 @@ def dashboard(request, dashboard="home"):
         # Read for the staff only, so a volunteer's page makes no such query and
         # the row that says it is not in their HTML at all.
         "cert_requests_waiting": open_requests() if request.user.is_staff else 0,
+        # The people who are new: somebody of the team says hello to each.
+        "to_welcome": followup.to_welcome() if request.user.is_staff else 0,
         "last_backup": last_backup() if request.user.is_staff else None,
         # The account deletions people asked for: a superuser carries them out.
         "deletions_waiting": deletions.waiting() if request.user.is_superuser else 0,
@@ -276,9 +280,9 @@ def progress_page(request):
     group = followup.group_of(request.GET.get("group"))
     page = Paginator(group.listed(now), STAFF_PAGE_SIZE).get_page(request.GET.get("page"))
     return render(request, "dashboard/progress.html", {
-        "n": progress.numbers(now), "return_days": progress.RETURN_DAYS,
+        "n": progress.numbers(now), "return_days": progress.RETURN_DAYS, "week_days": progress.FIRST_WEEK_DAYS,
         "group": group, "tabs": followup.tabs(now),
-        "rows": [followup.row(user) for user in page], "page_obj": page,
+        "rows": [followup.row(user, now) for user in page], "page_obj": page,
     })
 
 
@@ -366,7 +370,7 @@ def people_page(request):
     superuser makes another admin: it opens the CRM and the task board as well. What happened in each place is shown
     per person, and the one link to send them, so nobody has to ask."""
     if not request.user.is_authenticated:
-        return redirect_to_login(request.get_full_path(), "/auth/login/")
+        return to_sign_in(request)
     if not request.user.is_staff:
         raise PermissionDenied
     results, rejected, over, waiting, typed, admin = [], [], [], [], "", False
@@ -397,6 +401,7 @@ def people_page(request):
     return render(request, "dashboard/people.html", {
         "results": results, "rejected": rejected, "over": over, "typed": typed,
         "waiting": waiting,
+        "unsent": unsent(request),
         # The addresses still in the box were to be admins, so the box is still ticked.
         "admin_ticked": admin and bool(typed),
         "start_url": start + "/",

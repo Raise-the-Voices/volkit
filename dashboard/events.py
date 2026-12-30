@@ -18,6 +18,8 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from . import event_steps
+from .edits import VersionedSerializer
+from .inputs import limit_of
 from .models import Event, Task, TaskClaim
 from .security import IsEditor
 
@@ -31,14 +33,6 @@ MAX_LIMIT = 20
 PAST_START = "Pick a start in the future. Past events are not shown on the card."
 
 
-def limit_of(request):
-    """How many events to give: what was asked for, held to the limits."""
-    try:
-        return max(1, min(int(request.GET.get("limit", DEFAULT_LIMIT)), MAX_LIMIT))
-    except ValueError:
-        return DEFAULT_LIMIT
-
-
 def from_today():
     """The start of today, by the server's date: an event stays on the list for
     the whole of its day, and leaves it the day after."""
@@ -50,13 +44,13 @@ def upcoming(limit):
     return list(Event.objects.filter(active=True, starts_at__gte=from_today())[:limit])
 
 
-class EventSerializer(serializers.ModelSerializer):
+class EventSerializer(VersionedSerializer):
     """An event, as it goes over the wire. The limits and the https rule are the
     model's."""
 
     class Meta:
         model = Event
-        fields = ["id", "title", "starts_at", "url", "speaker", "place", "fundraiser_url", "active"]
+        fields = ["id", "title", "starts_at", "url", "speaker", "place", "fundraiser_url", "active", "version"]
         read_only_fields = ["id", "active"]
 
     def validate_starts_at(self, value):
@@ -129,7 +123,7 @@ class EventListView(APIView):
         return super().get_permissions()
 
     def get(self, request):
-        events = upcoming(limit_of(request))
+        events = upcoming(limit_of(request, DEFAULT_LIMIT, MAX_LIMIT))
         steps = steps_of(events, request.user)
         made = made_steps(events)
         lacking = makeable(events)
@@ -165,12 +159,13 @@ class EventDetailView(APIView):
         return Response(EventSerializer(get_object_or_404(events, pk=pk)).data)
 
     def put(self, request, pk):
-        event = get_object_or_404(Event, pk=pk)
-        title, starts_at = event.title, event.starts_at
-        serializer = EventSerializer(event, data=request.data)
-        serializer.is_valid(raise_exception=True)
         # The event and its steps change together, or not at all.
         with transaction.atomic():
+            # Locked before it is read, as a task is: the save writes the whole row.
+            event = get_object_or_404(Event.objects.select_for_update(), pk=pk)
+            title, starts_at = event.title, event.starts_at
+            serializer = EventSerializer(event, data=request.data)
+            serializer.is_valid(raise_exception=True)
             serializer.save()
             event_steps.follow_event(event, event.title != title, event.starts_at != starts_at)
         return Response(serializer.data)

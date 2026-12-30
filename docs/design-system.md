@@ -203,6 +203,14 @@ Weights: `--theme-weight-bold` 700, `--theme-weight-medium` 600, `--theme-weight
 Tracking: `--theme-track-tight` -0.015em, `--theme-track-eyebrow` 0.
 Leading: `--theme-leading` 1.5, `--theme-leading-tight` 1.3.
 
+### The words people write
+
+A title, a description, a name or a reason comes in any language and holds anything somebody pasted. `css/text.css`
+lists the places that show one and says two things of them all: a word with no space breaks at the edge of its card
+(`overflow-wrap: anywhere`), and each line reads in the direction of its own first letters (`unicode-bidi: plaintext`),
+so an Arabic line keeps its full stop and its numbers in place. A new place goes on the list. A field where words are
+typed says `dir="auto"`. A name beside its mark starts at the mark, whichever way it reads.
+
 ## Space
 
 The steps go up, so a step is found by how big it is. The same step means the same room

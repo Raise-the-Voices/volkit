@@ -49,6 +49,8 @@
     if (isNaN(then.getTime())) return '';
     return then.toLocaleString(undefined, {
       weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit',
+      // Whose clock it is: people read this from several countries, and tell each other the time.
+      timeZoneName: 'short',
     });
   }
 
@@ -96,6 +98,20 @@
     };
   }
 
+  // What is sent for a row that was there: with the version the editor read, so the server can
+  // refuse a save over somebody else's change. An older server gives none, and none is sent.
+  function versioned(values, editing) {
+    if (!editing || editing.version === undefined) return values;
+    return Object.assign({}, values, { version: editing.version });
+  }
+
+  // What is in the fields now, as one string: two that are equal say that nothing was typed between.
+  function written(form) {
+    return JSON.stringify(Array.prototype.map.call(form.querySelectorAll('[name]'), function (input) {
+      return input.value;
+    }));
+  }
+
   customElements.define(SLUG, class extends HTMLElement {
     connectedCallback() {
       // The grid moves a card when it arranges the page, and a card that moves
@@ -106,6 +122,9 @@
       this.events = [];
       this.canEdit = false;
       this.editing = null;
+      // Which opening of the dialog this is. It moves on when the form opens and when it
+      // closes, so an answer that comes late knows the form is no longer the one it is for.
+      this.turn = 1;
       this.schemaPromise = null;
       this.expanded = false;
       this.listId = SLUG + '-list-' + (++COUNT);
@@ -376,13 +395,15 @@
     // The button is changed where it stands; the card is not rebuilt, so the
     // press is not lost.
     toggle(step, button, after) {
+      // One press at a time. The button is not disabled for it: that takes the keyboard off it.
+      if (button.saving) return;
+      button.saving = true;
       var host = this;
       var path = '/api/tasks/' + step.id;
       var run = step.done
         ? this.kit.request(this, 'DELETE', path + '/complete/')
         : this.kit.request(this, 'POST', path + '/claim/', {})
           .then(function () { return host.kit.request(host, 'POST', path + '/complete/', {}); });
-      button.disabled = true;
       run.then(function () {
         step.done = !step.done;
         host.markDone(step, button);
@@ -390,25 +411,28 @@
         host.say('');
         // A step is a task: the points beside the name are older than this press.
         host.kit.changed('points', step.id);
-      }).catch(function () {
-        host.say('The step was not saved. Try again.', true);
+      }).catch(function (error) {
+        // An event that is over closes its steps: the server says so, and trying again would not help.
+        var closed = error.status === 409 && error.data && error.data.detail;
+        host.say(error.signedOut || closed || 'The step was not saved. Try again.', true);
       }).then(function () {
-        button.disabled = false;
+        button.saving = false;
       });
     }
 
     // The editor's button: make the event's five steps.
     makeSteps(event, button) {
       var host = this;
-      button.disabled = true;
+      if (button.saving) return;
+      button.saving = true;
       this.kit.request(this, 'POST', '/api/events/' + event.id + '/steps/', {})
         .then(function () {
           host.say('The steps were made.');
           return host.reload();
         })
-        .catch(function () {
-          button.disabled = false;
-          host.say('The steps were not made.', true);
+        .catch(function (error) {
+          button.saving = false;
+          host.say(error.signedOut || 'The steps were not made.', true);
         });
     }
 
@@ -446,26 +470,46 @@
         host.save();
       });
       var cancel = this.form.querySelector('[data-events-cancel]');
-      if (cancel) cancel.addEventListener('click', function () { host.closeForm(); });
+      if (cancel) cancel.addEventListener('click', function () { host.askLeave(); });
       var close = this.form.querySelector('[data-events-close]');
-      if (close) close.addEventListener('click', function () { host.closeForm(); });
+      if (close) close.addEventListener('click', function () { host.askLeave(); });
       var remove = this.form.querySelector('[data-events-delete]');
       if (remove) remove.addEventListener('click', function () { host.askDelete(); });
       var yes = this.form.querySelector('[data-events-delete-yes]');
       if (yes) yes.addEventListener('click', function () { host.remove(); });
       var no = this.form.querySelector('[data-events-delete-no]');
-      if (no) no.addEventListener('click', function () { host.hideConfirm(); });
-      // The escape key closes the dialog on its own. This puts the form back as
-      // it was, so the next time it opens it is not half a delete.
-      this.dialog.addEventListener('close', function () { host.editing = null; });
-      // A click on the backdrop, outside the dialog, closes it too.
-      this.dialog.addEventListener('click', function (event) {
-        if (event.target !== host.dialog) return;
-        var box = host.dialog.getBoundingClientRect();
-        var outside = event.clientX < box.left || event.clientX > box.right
-          || event.clientY < box.top || event.clientY > box.bottom;
-        if (outside) host.closeForm();
+      if (no) no.addEventListener('click', function () {
+        host.hideConfirm();
+        host.form.querySelector('[data-events-delete]').focus();
       });
+      // The escape key, and a phone's back, close a dialog on their own; what was typed is asked about first.
+      this.dialog.addEventListener('keydown', function (event) {
+        if (event.key !== 'Escape') return;
+        event.preventDefault();
+        host.askLeave();
+      });
+      this.dialog.addEventListener('cancel', function (event) {
+        event.preventDefault();
+        host.askLeave();
+      });
+      // However it closed, the form is put back as it was, so the next time it opens it is not half a delete.
+      this.dialog.addEventListener('close', function () { host.left(); });
+      // A click on the backdrop, outside the dialog, closes it too. The press has to begin
+      // there: selecting text and letting go outside the dialog is a click on it as well.
+      var pressed = false;
+      this.dialog.addEventListener('mousedown', function (event) { pressed = host.onBackdrop(event); });
+      this.dialog.addEventListener('click', function (event) {
+        if (pressed && host.onBackdrop(event)) host.askLeave();
+        pressed = false;
+      });
+    }
+
+    // Whether the pointer is on the backdrop: the dialog itself is what it met, outside its box.
+    onBackdrop(event) {
+      if (event.target !== this.dialog) return false;
+      var box = this.dialog.getBoundingClientRect();
+      return event.clientX < box.left || event.clientX > box.right
+        || event.clientY < box.top || event.clientY > box.bottom;
     }
 
     // The form's heading.
@@ -477,14 +521,13 @@
     openForm(event) {
       var form = this.form;
       if (!form) return;
+      this.turn += 1;
       this.editing = event || null;
       this.clearErrors();
       this.setTitle(event ? 'Edit the event' : 'Add an event');
       var save = form.querySelector('[data-events-save]');
       if (save) save.textContent = event ? 'Save changes' : 'Save the event';
-      form.querySelector('.events-fields').hidden = false;
-      form.querySelector('.events-dialog-actions').hidden = false;
-      this.confirm.hidden = true;
+      this.show(null);
       form.querySelector('[data-events-delete]').hidden = !event;
       var set = function (name, value) {
         var input = form.querySelector('[name="' + name + '"]');
@@ -496,86 +539,206 @@
       set('place', event ? (event.place || '') : '');
       set('url', event ? (event.url || '') : '');
       set('fundraiser_url', event ? (event.fundraiser_url || '') : '');
+      this.opened = written(form);
       this.dialog.showModal();
       var first = form.querySelector('[name="title"]');
       if (first) first.focus();
     }
 
+    // The dialog holds the fields, or one question: before a delete, or before
+    // what was typed is thrown away. `question` is the block that asks, or none.
+    show(question) {
+      this.form.querySelector('.events-fields').hidden = !!question;
+      this.form.querySelector('.events-dialog-actions').hidden = !!question;
+      this.confirm.hidden = question !== this.confirm;
+      if (this.question) this.question.hidden = question !== this.question;
+    }
+
+    // Leave the form. With something typed and not saved it asks first.
+    askLeave() {
+      if (this.question && !this.question.hidden) {
+        this.stay();
+        return;
+      }
+      if (written(this.form) === this.opened) {
+        this.closeForm();
+        return;
+      }
+      if (!this.question) this.question = this.leaveQuestion();
+      this.setTitle('Leave without saving?');
+      this.show(this.question);
+      this.question.querySelector('.events-quiet').focus();
+    }
+
+    // Back to the fields, with what was typed in them.
+    stay() {
+      this.hideConfirm();
+      var first = this.form.querySelector('[name="title"]');
+      if (first) first.focus();
+    }
+
+    leaveQuestion() {
+      var host = this;
+      var box = document.createElement('div');
+      box.className = 'events-confirm';
+      var words = document.createElement('p');
+      words.className = 'events-confirm-text';
+      words.textContent = 'Close the form? What you wrote will be lost.';
+      var close = document.createElement('button');
+      close.type = 'button';
+      close.className = 'btn events-danger';
+      close.textContent = 'Close without saving';
+      close.addEventListener('click', function () { host.closeForm(); });
+      var keep = document.createElement('button');
+      keep.type = 'button';
+      keep.className = 'btn events-quiet';
+      keep.textContent = 'Keep writing';
+      keep.addEventListener('click', function () { host.stay(); });
+      box.appendChild(words);
+      box.appendChild(close);
+      box.appendChild(keep);
+      this.form.appendChild(box);
+      return box;
+    }
+
     closeForm() {
       if (this.dialog && this.dialog.open) this.dialog.close();
+      this.left();
+    }
+
+    // The control of the list that has the keyboard now. Drawing the list again takes it
+    // off the page, so it is remembered and given back.
+    held() {
+      var active = document.activeElement;
+      if (!active || !this.contains(active)) return null;
+      var row = active.closest('[data-event]');
+      return { row: row && row.getAttribute('data-event'), text: active.textContent };
+    }
+
+    // Back to the same control of the same row; with the row gone, to the button that adds one.
+    giveBack(held) {
+      if (!held) return;
+      var row = Array.prototype.filter.call(this.querySelectorAll('[data-event]'), function (one) {
+        return one.getAttribute('data-event') === held.row;
+      })[0];
+      var all = Array.prototype.slice.call((row || this).querySelectorAll('button, a, summary'));
+      var same = all.filter(function (one) { return one.textContent === held.text; })[0];
+      var target = (held.row && !row) ? this.section && this.section.querySelector('[data-events-add]') : same || all[0];
+      if (target) target.focus({ preventScroll: true });
+    }
+
+    // The form is closed: what was in it is let go. A row somebody else changed meanwhile
+    // is read again, so opening it once more gives the row as it is now.
+    left() {
+      this.turn += 1;
       this.editing = null;
+      if (!this.outdated) return;
+      this.outdated = false;
+      this.reload();
     }
 
     askDelete() {
       this.setTitle('Delete the event');
-      this.form.querySelector('.events-fields').hidden = true;
-      this.form.querySelector('.events-dialog-actions').hidden = true;
-      this.confirm.hidden = false;
+      this.show(this.confirm);
       var yes = this.form.querySelector('[data-events-delete-yes]');
       if (yes) yes.focus();
     }
 
     hideConfirm() {
       this.setTitle(this.editing ? 'Edit the event' : 'Add an event');
-      this.form.querySelector('.events-fields').hidden = false;
-      this.form.querySelector('.events-dialog-actions').hidden = false;
-      this.confirm.hidden = true;
+      this.show(null);
     }
 
     remove() {
       var host = this;
       var event = this.editing;
+      var turn = this.turn;
       if (!event || this.removing) return;
       this.removing = true;
       this.kit.request(this, 'DELETE', '/api/events/' + event.id + '/')
         .then(function (answer) {
           host.removing = false;
-          host.closeForm();
+          if (turn === host.turn) host.closeForm();
           var archived = answer && answer.data && answer.data.archived;
           host.say(archived ? 'The event was taken off the board. What was finished stays on record.'
                             : 'The event was deleted.');
           host.reload();
         })
-        .catch(function () {
+        .catch(function (error) {
           host.removing = false;
-          host.notSaved('The event was not deleted.');
+          host.notSaved(error.signedOut || 'The event was not deleted.', turn);
         });
     }
 
     save() {
       var host = this;
-      if (this.saving) return;
-      this.saving = true;
-      var done = function () { host.saving = false; };
+      // Those of the press: the form may close, and another open, before the answer comes.
+      var turn = this.turn;
+      var editing = this.editing;
+      // A press while this form's save is on its way does nothing; the next form's may be sent.
+      if (this.saving === turn) return;
+      this.saving = turn;
+      var done = function () { if (host.saving === turn) host.saving = 0; };
       var values = readForm(this.form);
+      // A start nobody touched goes back as it came: the field holds no seconds, and the
+      // server lets an event that has begun be changed only while its start is the same.
+      var field = this.form.querySelector('[name="starts_at"]');
+      var kept = editing && field && field.value && field.value === toLocalField(editing.starts_at)
+        ? editing.starts_at : '';
+      if (kept) values.starts_at = kept;
       this.clearErrors();
       this.schema().then(function (schema) {
-        var parsed = schema.eventSchema.safeParse(values);
+        // Closed while the rules were coming: nothing is sent, and the card says so.
+        if (turn !== host.turn) {
+          host.notSaved('The event was not saved.', turn);
+          return;
+        }
+        var parsed = (kept ? schema.eventRules(kept) : schema.eventSchema).safeParse(values);
         if (!parsed.success) {
           host.showErrors(schema.fieldErrors(parsed.error));
           return;
         }
-        var editing = host.editing;
         var path = editing ? '/api/events/' + editing.id + '/' : '/api/events/';
-        return host.kit.request(host, editing ? 'PUT' : 'POST', path, parsed.data)
+        return host.kit.request(host, editing ? 'PUT' : 'POST', path, versioned(parsed.data, editing))
           .then(function () {
-            host.closeForm();
+            if (turn === host.turn) host.closeForm();
             host.say(editing ? 'The event was changed.' : 'The event was added.');
             host.reload();
           })
           .catch(function (error) {
-            host.notSaved('The event was not saved.');
-            if (error.status === 400 && error.data) host.showErrors(error.data);
+            if (error.status === 409 && error.data && error.data.detail) {
+              host.changedMeanwhile(String(error.data.detail), turn);
+              return;
+            }
+            host.notSaved(error.signedOut || 'The event was not saved.', turn);
+            if (turn === host.turn && error.status === 400 && error.data) host.showErrors(error.data);
           });
       }, function () {
-        host.notSaved('The event was not saved. What you wrote is still here. Try again.');
+        host.notSaved(turn === host.turn
+          ? 'The event was not saved. What you wrote is still here. Try again.' : 'The event was not saved.', turn);
       }).then(done, done);
     }
 
+    // Somebody else changed the row while this form was open. The server says so, and what
+    // to do; it is said in the form alone, over the words it is about.
+    changedMeanwhile(text, turn) {
+      if (turn !== this.turn) {
+        this.notSaved('The event was not saved: someone changed it meanwhile.', turn);
+        this.reload();
+        return;
+      }
+      this.outdated = true;
+      if (this.question && !this.question.hidden) this.hideConfirm();
+      this.showErrors({ form: text });
+    }
+
     // Said in the form as well: while the dialog is open it covers the card's own line.
-    notSaved(text) {
+    notSaved(text, turn) {
       this.say(text, true);
-      if (this.form) this.showErrors({ form: text });
+      if (!this.form || turn !== this.turn) return;
+      // Asked whether to leave meanwhile: the fields come back, with the message in them.
+      if (this.question && !this.question.hidden) this.hideConfirm();
+      this.showErrors({ form: text });
     }
 
     // The rules of the form, fetched the first time an editor needs them.
@@ -628,7 +791,9 @@
       return this.kit.getJSON(this, '/api/events/')
         .then(function (data) {
           host.take(data);
+          var held = host.held();
           host.paint();
+          host.giveBack(held);
         })
         .catch(function () {
           host.say('The events could not be loaded.', true);

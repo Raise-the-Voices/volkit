@@ -42,6 +42,9 @@ finish it.
 
 When all four are ticked, the dashboard opens. "Take the tour" in the top right walks through each card.
 
+In your first days the page has four cards: Getting started, Do this next, your certificates and the cases. The rest come when
+you finish your first task, or 14 days after your first sign-in. **Show the other cards now**, under them, brings them now.
+
 ## Do this next
 
 Tasks you can take. Each one says what it is, how long it takes and what it earns.
@@ -124,23 +127,47 @@ Editors are staff accounts. They see extra buttons: add a task, a post, an event
 
 - **Certificate requests** (`/certificates/requests/`): who asked, and the tasks they finished. Press **Issue**, with a link to the certificate or, when LinkedTrust is set up, without one.
 - **Finished tasks** (`/tasks/completions/`): what was done. A task that someone took is archived, not deleted.
-- **Volunteer numbers** (`/people/progress/`): how many volunteers signed in, took a first task, finished one and came back after 30 days. Press a number to see who they are. Under the numbers, **Needs follow-up** lists the people who signed in 7 days ago or more and took no task, and those who took one and have not signed in for 21 days.
+- **Volunteer numbers** (`/people/progress/`): how many volunteers signed in, took a first task, finished one and came back after 30 days. The number to watch is on top: the share who finished a first task within 7 days. Press a number to see who they are. Under the numbers, **Needs follow-up** lists the new people to welcome within 48 hours, the people who signed in 7 days ago or more and took no task, and those who took one and have not signed in for 21 days.
 - **Add people** (`/people/`): one email makes an account here, in the CRM and on the task board, then shows a message to copy to the new person. No email is sent.
+
+For the team, off the screen: [welcoming a new volunteer](docs/team/welcome.md) and [watching five volunteers use the
+site](docs/team/volunteer-interviews.md).
 
 ## For developers
 
+You need [uv](https://docs.astral.sh/uv/), Python 3.10 or newer (CI runs 3.12), and Node 22 for the
+tests: some of them run the pages' scripts.
+
 ```
 uv venv && uv pip install -r requirements.txt
-cp .env.example .env          # fill in DATABASE_URL and the OIDC client
+cp .env.example .env          # then set DATABASE_URL, below
 .venv/bin/python manage.py migrate
 .venv/bin/python manage.py createsuperuser
 .venv/bin/python manage.py runserver 8099
 .venv/bin/pytest
 ```
 
-Without a LinkedTrust client, sign in at `/admin/` as the superuser, then open `/`.
+- `DATABASE_URL` in `.env`: for a first look, `sqlite:///volkit-dev.sqlite3` needs nothing else. For Postgres, as on
+  the server, make the database and its user first and give their address.
+- Without a LinkedTrust client, leave the two `OIDC_` lines empty, sign in at `/admin/` as the superuser, then open `/`.
+  To get a client, see [Sign-in](docs/reference.md#sign-in-linkedtrust).
+
+Before a pull request:
+
+```
+uv pip install -r requirements-dev.txt
+.venv/bin/pytest
+.venv/bin/ruff check .
+node --test tests/*.test.mjs
+```
+
+Two sets of tests are left out of a plain `pytest` and need Postgres in `DATABASE_URL`: `pytest -m concurrency`
+(with `pg_dump` and `psql`), and `pytest -m browser` (after `.venv/bin/playwright install chromium`).
 
 - [docs/reference.md](docs/reference.md): cards, settings, sign-in, publishing on LinkedTrust, links
 - [docs/design-system.md](docs/design-system.md): the theme and type scale
 - [docs/evolving-volkit.md](docs/evolving-volkit.md): how VolKit grows
+- [docs/privacy.md](docs/privacy.md): what is kept about people, for how long, who sees it
+- [docs/team/emergency.md](docs/team/emergency.md): what to do when something is wrong, and who has access
+- [docs/proposals.md](docs/proposals.md): what needs the project owner's OK
 - [CLAUDE.md](CLAUDE.md) and [AGENTS.md](AGENTS.md): working rules

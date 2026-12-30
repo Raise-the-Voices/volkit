@@ -27,3 +27,25 @@ def test_the_card_s_door_names_every_part_and_every_import_is_there():
     for name in parts:
         for needed in re.findall(r"from '\./([\w-]+\.mjs)'", (STATIC / "next" / name).read_text()):
             assert needed in parts, f"{name} imports {needed}"
+
+
+def imported_by(door):
+    """The door and every module it reaches by a static import: what the browser has to have before it runs."""
+    found, waiting = [], [door]
+    while waiting:
+        path = waiting.pop()
+        if path not in found:
+            found.append(path)
+            waiting += [(path.parent / name).resolve()
+                        for name in re.findall(r"^import [^;]*?'(\.{1,2}/[^']+)';", path.read_text(), re.M)]
+    return {str(path.relative_to(STATIC)) for path in found}
+
+
+def test_the_page_names_every_module_its_scripts_wait_for(client, started):
+    """A module the page does not name is found only when the one that imports it has come,
+    and each step costs a phone one more round trip before the tasks show."""
+    client.force_login(started)
+    body = client.get("/").content.decode()
+    named = re.findall(r'<link rel="modulepreload" href="/static/([^"]+)">', body)
+    assert len(named) == len(set(named))
+    assert set(named) == imported_by(STATIC / "embed/grid/element.js") | imported_by(STATIC / "next/element.mjs")

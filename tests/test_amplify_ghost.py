@@ -281,3 +281,18 @@ def test_ghost_down_leaves_the_count_of_the_hand_posts(client, started):
 def test_ghost_not_set_is_said_on_the_card(client, started, settings):
     settings.VOLKIT_GHOST_URL = ""
     assert "Posts from the site are not set up yet." in page(client, started)
+
+
+@override_settings(**GHOST)
+def test_a_post_the_person_shared_is_not_waiting(client, started):
+    """A hand post and one of the site's, each shared, and another person's share."""
+    other = type(started).objects.create_user("other-sharer")
+    mine, theirs = hand("mine", 1), hand("theirs", 2)
+    PostShare.objects.create(user=started, post=mine)
+    PostShare.objects.create(user=started, ghost_id="ghost:" + gid(1))
+    PostShare.objects.create(user=other, post=theirs)
+    with ghost(gpost(1, 3), gpost(2, 4)):
+        assert "2 waiting" in page(client, started)
+        PostShare.objects.create(user=started, post=theirs)
+        PostShare.objects.create(user=started, ghost_id="ghost:" + gid(2))
+        assert "data-amplify-count" not in page(client, started)

@@ -4,8 +4,13 @@ A fork's pull request runs CI too, and its branch may be called main. Read as te
 PyYAML is not a dependency of this project.
 """
 
+import os
 import re
+import subprocess
+import textwrap
 from pathlib import Path
+
+import pytest
 
 WORKFLOWS = Path(__file__).resolve().parent.parent / ".github" / "workflows"
 DEPLOY = WORKFLOWS / "deploy.yml"
@@ -50,3 +55,22 @@ def test_the_one_check_waits_for_every_part_of_ci():
     needs = re.search(r"^    needs: \[(.+)\]$", ci, re.M).group(1).split(", ")
     assert sorted([*needs, "checks"]) == sorted(jobs)
     assert "    if: always()\n" in ci[ci.index("\n  checks:\n"):]
+
+
+@pytest.mark.parametrize("event, given, deployed", [
+    ("workflow_run", "", "a" * 40),
+    ("workflow_dispatch", "b" * 40, "b" * 40),
+    ("workflow_dispatch", "", "main"),
+])
+def test_an_automatic_deploy_runs_the_commit_that_was_tested(tmp_path, event, given, deployed):
+    """The step that picks the commit, run as the workflow runs it. The branch's tip moves
+    while CI runs, so an automatic deploy never takes it."""
+    text = DEPLOY.read_text()
+    step = text.split("- name: The commit to deploy\n", 1)[1].split("- name: Run the update script", 1)[0]
+    script = textwrap.dedent(step.split("run: |\n", 1)[1])
+    subprocess.run(["bash", "-c", script], check=True, capture_output=True, env={
+        "PATH": os.environ["PATH"], "GITHUB_OUTPUT": str(tmp_path / "out"),
+        "EVENT_NAME": event, "INPUT_REF": given, "RUN_SHA": "a" * 40})
+    assert (tmp_path / "out").read_text() == f"ref={deployed}\n"
+    assert "RUN_SHA: ${{ github.event.workflow_run.head_sha }}" in step
+    assert "script: sudo /usr/local/sbin/update-volkit ${{ steps.version.outputs.ref }}\n" in text

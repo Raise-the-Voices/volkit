@@ -21,7 +21,7 @@ finished carries the time it was finished at: that is what the staff read.
 
 from django.conf import settings
 from django.db import transaction
-from django.db.models import Q
+from django.db.models import Exists, OuterRef, Q
 from django.http import Http404
 from django.shortcuts import get_object_or_404
 from django.urls import path, reverse
@@ -32,11 +32,14 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from .board import board_tasks, item_id, parse_item
+from .board import board_down, board_tasks, item_id, parse_item
 from .boardclaims import assigned_elsewhere, assignee_for, board_is_on
 from .claimlimits import check_limit, state as claim_limit_state
+from .edits import VersionedSerializer
 from .event_steps import closed, is_offered, link_of, step_for
-from .expiry import held_until, last_day, release_expired
+from .events import from_today
+from .expiry import held_until, last_day, release_expired, restarted
+from .inputs import storable
 from . import milestones, points
 from django.core.exceptions import ValidationError
 
@@ -99,6 +102,13 @@ def not_offered(task):
     return step is not None and not is_offered(task.event, step)
 
 
+def not_past_for(user):
+    """Every task but the steps of a past event (`closed`), and of those the ones this
+    person took. In the query, so the years of past events and their claims are not read."""
+    return (Q(event=None) | Q(event__starts_at__gte=from_today())
+            | Exists(TaskClaim.objects.filter(task=OuterRef("pk"), user=user)))
+
+
 def task_page(request, task):
     """Where this app's own page for the task is, in full.
 
@@ -118,7 +128,17 @@ def holder_of(claim, viewer):
     return {"name": name_for(viewer, claim.user), "is_you": claim.user_id == viewer.id}
 
 
-class TaskSerializer(serializers.ModelSerializer):
+class CertificateField(serializers.SlugRelatedField):
+    """A certificate, by its slug. The slug is looked up as it is sent, so one the
+    database cannot even be asked about is refused here."""
+
+    def to_internal_value(self, data):
+        if not storable(data):
+            self.fail("invalid")
+        return super().to_internal_value(data)
+
+
+class TaskSerializer(VersionedSerializer):
     """A task of this app's own, as it goes over the wire. The limits are the
     model's."""
 
@@ -134,7 +154,7 @@ class TaskSerializer(serializers.ModelSerializer):
     due_on = serializers.DateField(
         error_messages={"required": "Choose a deadline.", "null": "Choose a deadline.",
                         "invalid": "Choose a deadline.", "blank": "Choose a deadline."})
-    certificate = serializers.SlugRelatedField(
+    certificate = CertificateField(
         slug_field="slug", queryset=Certificate.objects.all(), allow_null=True, required=False)
     certificate_name = serializers.SerializerMethodField()
     id = serializers.SerializerMethodField()
@@ -160,7 +180,7 @@ class TaskSerializer(serializers.ModelSerializer):
         fields = ["id", "source", "title", "description", "team", "tags", "minutes", "capacity", "points",
                   "due_on", "overdue", "past_due", "certificate", "certificate_name", "url", "good_first", "order", "active", "claimed",
                   "claimed_by", "completed", "completed_by", "taken", "done_count", "full",
-                  "page_url", "held_until", "last_day", "claim_limited", "step_link", "open_to_all"]
+                  "page_url", "held_until", "last_day", "claim_limited", "step_link", "open_to_all", "version"]
         read_only_fields = ["id", "source", "certificate_name", "order", "active", "claimed", "claimed_by",
                             "completed", "completed_by", "taken", "done_count", "full", "overdue", "past_due", "page_url", "held_until", "last_day",
                             "claim_limited", "step_link", "open_to_all"]
@@ -197,8 +217,12 @@ class TaskSerializer(serializers.ModelSerializer):
         return task.certificate.name if task.certificate else ""
 
     def stand(self, task):
-        """What this reader is told about the task's claims."""
-        return standing(task, self.context.get("holders", {}).get(task.id, []), self.viewer)
+        """What this reader is told about the task's claims, worked out once a row:
+        eight fields read it, and a group task may have hundreds of claims."""
+        stands = self.context.setdefault("stands", {})
+        if task.id not in stands:
+            stands[task.id] = standing(task, self.context.get("holders", {}).get(task.id, []), self.viewer)
+        return stands[task.id]
 
     def get_claimed(self, task):
         """Whether this person has taken this task on."""
@@ -349,8 +373,9 @@ class BoardTaskSerializer(serializers.Serializer):
 
     def get_not_listed(self, task):
         """True for a row made from the viewer's own claim, because the board no
-        longer lists the item as open (it may be closed). False for a listed row."""
-        return bool(task.get("not_listed"))
+        longer lists the item as open (it may be closed). False for a listed row, and
+        while the board cannot be read: what it lists is not known then."""
+        return bool(task.get("not_listed")) and not self.context.get("board_down")
 
     def get_claim(self, task):
         """Who has taken this item here, or nothing: the claim's id, the holder's name,
@@ -500,13 +525,14 @@ class TaskListView(APIView):
     def get(self, request):
         rows = board_tasks()
         claim_days = release_expired([item_id(row) for row in rows])
-        tasks = list(Task.objects.filter(active=True).select_related("certificate", "event"))
+        tasks = list(Task.objects.filter(not_past_for(request.user), active=True)
+                     .select_related("certificate", "event"))
         holders = holders_of(tasks)
-        # A past event's step stays only for the people who took it, and so does
-        # a step with no link to give (Ghost unset, no fundraiser): the events
+        # A past event's step stays only for the people who took it (`not_past_for`), and
+        # so does a step with no link to give (Ghost unset, no fundraiser): the events
         # card leaves that one out, and a claim on it is never lost from sight.
         tasks = [t for t in tasks
-                 if not (closed(t) or not_offered(t))
+                 if not not_offered(t)
                  or any(c.user_id == request.user.id for c in holders.get(t.id, []))]
         # What is next stays on top: the tasks the reader holds and has not
         # finished first (their own work is never behind the others'), then the
@@ -530,6 +556,7 @@ class TaskListView(APIView):
         local = TaskSerializer(tasks, many=True, context={
             "request": request,
             "holders": holders,
+            "stands": stands,
             "claim_days": claim_days,
         }).data
         # The board lists open items only. A claim of this viewer's whose item is no
@@ -546,6 +573,7 @@ class TaskListView(APIView):
             "viewer": request.user,
             "board_claims": {**claims, **{c.item: c for c in unlisted}},
             "claim_days": claim_days,
+            "board_down": board_down(),
             "board_points": PointsRule.current() if (rows or extra) else None,
         }).data
         return Response({
@@ -591,10 +619,13 @@ class TaskDetailView(APIView):
         return Response(TaskSerializer(task, context=task_context(request, task)).data)
 
     def put(self, request, pk):
-        task = get_object_or_404(Task, pk=pk)
-        serializer = TaskSerializer(task, data=request.data)
-        serializer.is_valid(raise_exception=True)
-        task = serializer.save()
+        with transaction.atomic():
+            # The save writes the whole row, so the row is locked before it is read: an archive, a
+            # delete or a claim of the same moment is seen here and never written over.
+            task = get_object_or_404(Task.objects.select_for_update(), pk=pk)
+            serializer = TaskSerializer(task, data=request.data)
+            serializer.is_valid(raise_exception=True)
+            task = serializer.save()
         return Response(TaskSerializer(task, context=task_context(request, task)).data)
 
     def delete(self, request, pk):
@@ -706,7 +737,8 @@ class TaskCompleteView(APIView):
 
     Only a holder can do either, and only for their own claim: each person who
     holds the task finishes it, or takes the finish back, for themselves.
-    Undoing a done is not a release: the claim stays, and is open again."""
+    Undoing a done is not a release: the claim stays, and is open again, with time
+    to finish it even when its days ran out while it was done."""
 
     permission_classes = [IsAuthenticated]
 
@@ -740,7 +772,9 @@ class TaskCompleteView(APIView):
             if mine.completed_at:
                 mine.completed_at = None
                 mine.points = None
-                mine.save(update_fields=["completed_at", "points"])
+                mine.created_at = restarted(mine.created_at,
+                                            task.claim_days or PointsRule.current_claim_days())
+                mine.save(update_fields=["completed_at", "points", "created_at"])
         return Response(status=204)
 
 

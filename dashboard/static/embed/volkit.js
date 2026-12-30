@@ -347,7 +347,7 @@
       count.textContent = step.done ? '1/1' : '0/1';
       if (!settled && mode !== 'reference') li.appendChild(count);
       list.appendChild(li);
-      steps.push({ id: step.id, box: box, count: count, done: !!step.done });
+      steps.push({ id: step.id, row: li, box: box, count: count, done: !!step.done });
     });
     var parts = {
       mode: mode,
@@ -361,6 +361,11 @@
       if (!one.box) return;
       one.box.addEventListener('change', function () {
         tickOne(host, parts, one, index, kit);
+      });
+      // A press on the row's free space ticks it too; the name is a link to the guide.
+      one.row.addEventListener('click', function (event) {
+        if (event.target === one.box || event.target.closest('a')) return;
+        one.box.click();
       });
     });
     return parts;
@@ -385,53 +390,65 @@
     setMark(parts, index, done);
     one.count.textContent = done ? '1/1' : '0/1';
     countIn(host, countDone(parts), parts.steps.length);
+    // Pressed again while the write is on its way: it is sent when that one is answered.
+    // The box is not disabled meanwhile: that would take the keyboard off it.
+    if (one.writing) return;
     // Whether the list was finished before this tick. The celebration is for
     // the transition into a finished list, so this has to be read before the
     // write and not after it.
     var wasSettled = parts.settled;
-    // The box is held still while the write is on its way, so a second click
-    // cannot write twice. It is let go again as soon as the server has said.
-    one.box.disabled = true;
+    one.writing = true;
+    // What was written after this press is newer than what its answer says.
+    var pressed = parts.clock = (parts.clock || 0) + 1;
     if (parts.failed) parts.failed.remove();
     kit.post(host, '/api/me/onboarding/', { step: one.id, done: done })
       .then(function (fresh) {
-        one.box.disabled = false;
+        one.writing = false;
+        one.written = parts.clock = parts.clock + 1;
+        if (one.box.checked !== done) return tickOne(host, parts, one, index, kit);
         if (!fresh) return;
-        // The server's own answer is the truth, and the card follows it.
+        // The server's own answer is the truth, and the card follows it: but not for
+        // another step that is being written, or was since this press.
+        var stale = false;
         if (fresh.steps) {
           fresh.steps.forEach(function (step, at) {
             var mine = parts.steps[at];
             if (!mine || mine.id !== step.id) return;
+            if (mine !== one && (mine.writing || mine.written > pressed)) {
+              stale = true;
+              return;
+            }
             if (mine.box) mine.box.checked = !!step.done;
             setMark(parts, at, !!step.done);
             mine.done = !!step.done;
             mine.count.textContent = step.done ? '1/1' : '0/1';
           });
         }
-        if (fresh.certificate) setCertificate(parts.certificate, fresh.certificate);
+        var finished = isSettled(fresh) && countDone(parts) === parts.steps.length;
+        if (fresh.certificate && (finished || !stale)) setCertificate(parts.certificate, fresh.certificate);
         countIn(host, countDone(parts), parts.steps.length);
         // The celebration is for the moment the list is finished, and only for
         // that moment. The list was not finished before the write and is
         // finished now, so this is the transition. A volunteer who opens a page
         // with a finished list sees the list, not a second congratulations.
-        if (parts.mode === 'checklist' && !wasSettled && isSettled(fresh)) {
+        if (parts.mode === 'checklist' && !wasSettled && finished) {
           celebrate(host, parts, kit);
         }
       })
-      .catch(function () {
+      .catch(function (error) {
         // The server did not take it. The mark goes back to where it was, so
         // the tree and the box say the same thing again.
         one.box.checked = !done;
         setMark(parts, index, !done);
         one.count.textContent = done ? '0/1' : '1/1';
-        one.box.disabled = false;
+        one.writing = false;
         countIn(host, countDone(parts), parts.steps.length);
         if (!parts.failed) {
           parts.failed = document.createElement('p');
           parts.failed.className = 'gs-hint';
           parts.failed.setAttribute('role', 'alert');
-          parts.failed.textContent = 'That tick was not saved. Try again.';
         }
+        parts.failed.textContent = error.signedOut || 'That tick was not saved. Try again.';
         host.appendChild(parts.failed);
       });
   }
@@ -578,6 +595,10 @@
     host.classList.add('gs-celebrating');
     kit.busy(host, false);
     host.hidden = false;
+    // The box that was ticked has left the page: the keyboard goes to the words that
+    // took its place, and a screen reader reads them.
+    title.tabIndex = -1;
+    title.focus();
 
     // The count in the card's heading is the checklist's own: how far the
     // person got with it. There is no list on the page now, so the count goes

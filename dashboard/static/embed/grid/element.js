@@ -98,6 +98,9 @@ class DashboardGrid extends HTMLElement {
         id: n.dataset.card, node: n, w: band ? COLS : (w > 0 && w <= COLS ? w : 4),
         band: band, titled: titled,
       };
+      // The page may show a card wide for now (its neighbour is still to come):
+      // this is the width it is saved with.
+      if (n.dataset.ownW) card.ownW = parseInt(n.dataset.ownW, 10);
       // Where the card sits by default: the column and the row the page gives
       // it. A card without them is packed into the row after the ones that do.
       var x = parseInt(n.dataset.x, 10);
@@ -205,7 +208,8 @@ class DashboardGrid extends HTMLElement {
       margin: 10,
       float: false,
       animate: false,
-      sizeToContent: true,
+      // In one column the page gives each card its height, so nothing is measured.
+      sizeToContent: window.innerWidth > NARROW,
       handle: '.bg-handle',
       resizable: { handles: 'e,w' },
     }, this.gridEl);
@@ -225,7 +229,7 @@ class DashboardGrid extends HTMLElement {
     this.watchers = new CardWatchers(
       function (card) { self.syncCard(card); },
       function (card) {
-        if (!self.present[card.id] || !self.grid) return;
+        if (!self.present[card.id] || !self.grid || window.innerWidth <= NARROW) return;
         self.grid.resizeToContent(card.item);
         // The card is a different height now, so the row it is in is measured
         // again: the cards beside it keep their place beside it.
@@ -239,7 +243,14 @@ class DashboardGrid extends HTMLElement {
     if (!this.state.canSave) this.toolbar.setEditable(false);
     this.toolbar.el.hidden = false;
     this.syncStatic();
-    window.addEventListener('resize', function () { self.syncStatic(); });
+    var wasNarrow = window.innerWidth <= NARROW;
+    window.addEventListener('resize', function () {
+      var narrow = window.innerWidth <= NARROW;
+      if (narrow === wasNarrow) { self.syncStatic(); return; }
+      // One column measures nothing, so the cards are laid out anew on the way to it and back.
+      wasNarrow = narrow;
+      self.relayout();
+    });
 
     this.grid.on('dragstop resizestop', function () { self.save(); self.syncStatic(); });
     this.renderAddList();
@@ -355,7 +366,8 @@ class DashboardGrid extends HTMLElement {
       // A band heading is a row of its own and keeps its width: it is the name
       // of the band, not a card the person can make narrower.
       var opts = {
-        id: c.id, x: p.x, y: rows.indexOf(p.y) * 1000, w: p.w || c.w, sizeToContent: true,
+        id: c.id, x: p.x, y: rows.indexOf(p.y) * 1000, w: p.w || c.w,
+        sizeToContent: window.innerWidth > NARROW,
       };
       if (c.band) {
         opts.w = COLS;
@@ -397,11 +409,11 @@ class DashboardGrid extends HTMLElement {
   // grows past it, and one that shrinks keeps the height of its row.
   //
   // On a narrow screen every card is on a row of its own, so there is no row to
-  // be the height of, and the floor is taken away.
+  // be the height of. The page's own flow gives the heights there (`bg-narrow`),
+  // and a phone is spared measuring every card each time one answers.
   alignRows() {
-    if (!this.grid) return;
+    if (!this.grid || window.innerWidth <= NARROW) return;
     var self = this;
-    var narrow = window.innerWidth <= NARROW;
     // The cards that are on the grid now, each with the row it is in, where it
     // is now, and how high its own content is.
     var cards = [], heights = {};
@@ -422,7 +434,7 @@ class DashboardGrid extends HTMLElement {
       // the row below it, and it holds the room of its own name. So it keeps
       // the height it was measured at, and does not drift when the cards of
       // its band come and go.
-      var height = gridRowFloor(group, narrow);
+      var height = gridRowFloor(group, false);
       if (height === null) return;
       group.cards.forEach(function (id) {
         var item = self.byId[id].item;
@@ -444,7 +456,6 @@ class DashboardGrid extends HTMLElement {
   // it is not saved, and the person's own arrangement is not changed by it.
   holdRows(groups) {
     var self = this;
-    var narrow = window.innerWidth <= NARROW;
     // The cards of the file, each with the row it is in and the column it
     // takes, so a hole is put where the card would have been.
     var wanted = this.cards.map(function (c) {
@@ -481,7 +492,7 @@ class DashboardGrid extends HTMLElement {
     Object.keys(want).forEach(function (id) {
       var hole = want[id];
       var height = heights[hole.row] || 0;
-      if (narrow || !height) return;
+      if (!height) return;
       self.holdPlaceholder(hole, height, hole.top);
     });
   }
@@ -607,12 +618,18 @@ class DashboardGrid extends HTMLElement {
     });
   }
 
+  // The cards whose place on the grid is the person's arrangement. In one column
+  // the grid holds no such places, so a save from a phone keeps the ones saved.
+  placed() {
+    return window.innerWidth <= NARROW ? [] : this.nodes();
+  }
+
   // Positions of what is on the grid now, merged over what was saved.
   // A band heading is not saved: it is the name of a band, and it goes
   // wherever the band goes.
   collect() {
     var self = this;
-    var nodes = this.nodes().filter(function (n) { return !self.byId[n.id].band; });
+    var nodes = this.placed().filter(function (n) { return !self.byId[n.id].band; });
     return this.state.merge(nodes);
   }
 
@@ -634,17 +651,23 @@ class DashboardGrid extends HTMLElement {
   }
 
   // An arrow key on a card's move button: the arrangement changes as it would by a
-  // drag, and is saved the same way.
+  // drag, and is saved the same way. A press with no arrow, and an arrow with nothing
+  // that way, say so: neither changes what the person sees or hears.
   moveCard(id, key) {
     if (!this.grid || this.classList.contains('bg-static')) return;
     var self = this;
+    if (!key) return this.notice.tell('Press an arrow key to move this card.');
     var places = gridMoved(this.nodes().filter(function (n) { return !self.byId[n.id].band; }), id, key);
-    if (!places) return;
+    if (!places) return this.notice.tell('There is no card that way.');
     var button = document.activeElement;
-    this.state.saved.items = Object.assign(this.collect(), places);
+    this.state.saved.items = this.state.own(Object.assign(this.collect(), places));
     this.relayout();
     this.save();
     if (button) button.focus();
+    // Which card it passed, when it is one: a card of another width takes its whole row.
+    var passed = Object.keys(places).filter(function (one) { return one !== id; });
+    this.notice.tell('\u201c' + cardTitle(this.byId[id]) + '\u201d moved ' + key.slice('Arrow'.length).toLowerCase()
+      + (passed.length === 1 ? ', past \u201c' + cardTitle(this.byId[passed[0]]) + '\u201d.' : '.'));
   }
 
   hideCard(id) {
@@ -686,7 +709,9 @@ class DashboardGrid extends HTMLElement {
     this.state.defaultPos[id] = { x: 0, y: 100000, w: c.w };
     this.syncCard(c);
     this.renderAddList();
-    this.save();
+    // Not `save`: that one is for places, which a phone has none of.
+    this.state.saved.items = this.collect();
+    this.put(this.state.saved);
     if (this.state.saved.view === 'one') this.select(id);
   }
 
@@ -704,7 +729,7 @@ class DashboardGrid extends HTMLElement {
   reset() {
     var self = this;
     this.notice.clear();
-    var before = JSON.parse(JSON.stringify(this.state.snapshot(this.nodes())));
+    var before = JSON.parse(JSON.stringify(this.state.snapshot(this.placed())));
     this.applyLayout({ items: {}, hidden: [], view: 'grid', current: '' });
     this.toolbar.setNote('');
     var deleted = !this.state.canSave ? Promise.resolve() : this.api.remove()

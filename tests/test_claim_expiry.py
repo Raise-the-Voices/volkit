@@ -6,7 +6,7 @@ import pytest
 from django.utils import timezone
 
 from conftest import EMBED
-from dashboard.expiry import release_expired
+from dashboard.expiry import held_until, release_expired
 from dashboard.models import BoardClaim, PointsRule, Task, TaskClaim
 from dashboard.tasks import BoardTaskSerializer, item_id
 
@@ -137,3 +137,39 @@ def test_the_last_day_of_a_board_claim_is_said(person, days_ago, last):
     assert item_id(row) == ITEM
     assert seen.get_last_day(row) is last
     assert seen.get_last_day({**row, "not_listed": True}) is False
+
+
+# --- a finish that is taken back ---------------------------------------------
+
+
+def undo(client, person, task):
+    client.force_login(person)
+    assert client.delete(f"/api/tasks/{task.pk}/complete/", **EMBED).status_code == 204
+    client.get("/api/tasks/")  # the read that lets go of what has run out
+    return TaskClaim.objects.filter(user=person, task=task).first()
+
+
+@pytest.mark.parametrize("claim_days", [None, 1, 2])
+def test_a_finish_taken_back_after_the_days_ran_out_is_held_again(client, person, claim_days):
+    task = a_task(claim_days=claim_days)
+    claimed(person, task, 6, completed_at=timezone.now(), points=1)
+    mine = undo(client, person, task)
+    assert mine is not None and mine.completed_at is None
+    # There is time to finish it: a day at least.
+    assert held_until(mine.created_at, claim_days or 5) > timezone.now() + timedelta(hours=23)
+    assert client.post(f"/api/tasks/{task.pk}/complete/", **EMBED).status_code == 200
+
+
+def test_a_finish_taken_back_in_its_days_keeps_the_day_it_runs_out(client, person):
+    task = a_task()
+    claim = claimed(person, task, 3, completed_at=timezone.now(), points=1)
+    claim.refresh_from_db()
+    assert undo(client, person, task).created_at == claim.created_at
+
+
+@pytest.mark.claim_limits
+def test_a_finish_taken_back_does_not_use_up_today_s_claim(client, person):
+    task = a_task()
+    claimed(person, task, 6, completed_at=timezone.now(), points=1)
+    undo(client, person, task)
+    assert client.post(f"/api/tasks/{a_task().pk}/claim/", **EMBED).status_code == 200

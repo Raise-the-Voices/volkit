@@ -1,0 +1,20 @@
+/* The words people and other systems write: a title, a description, a name, a reason. They come
+   in any language and hold anything somebody pasted, so one list says two things of them all.
+   A word with no space in it breaks at the edge of its card, and does not push the page wide.
+   Each line reads in the direction of its own first letters, so a line in Arabic keeps its full
+   stop and its numbers in place. dir="auto" would read a whole description by its first line.
+   Text in a new place goes on this list. A line this app writes itself does not need it. */
+:is(
+  .act-title,
+  .amp-name, .amp-handle, .amp-post-text, .amp-page-title, .amp-fact,
+  .ask-company, .ask-region, .ask-reason, .ask-quote, .ask-fact,
+  .cases-name, .my-cases-name,
+  .cert-name, .cert-note, .cert-rejected,
+  .events-title, .events-speaker, .events-step-title, .events-step-about,
+  .next-task-title, .next-task-why, .next-chip, .next-taken, .next-done-note,
+  .task-title, .task-desc, .task-fact-value,
+  .team-name, .team-role, .team-sub,
+  .projects-link,
+  .dones-who, .dones-what, .dones-team, .creq-cert, .creq-tasks li,
+  .mydata-list dd
+) { overflow-wrap: anywhere; unicode-bidi: plaintext; }

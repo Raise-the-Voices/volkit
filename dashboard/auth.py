@@ -8,15 +8,24 @@ from django.conf import settings
 from django.contrib.auth import get_user_model, login
 from django.db import transaction
 from django.shortcuts import redirect, render
+from django.urls import path
 from django.utils.http import url_has_allowed_host_and_scheme
 from linkedtrust_auth import views as lt
+from rest_framework.permissions import AllowAny
+from rest_framework.response import Response
+from rest_framework.views import APIView
 
 from . import milestones
+from .forget import MOVED, forget_address
 from .models import Identity
 from .people import admin_at_sign_in
 from .session import EMAIL_VERIFIED, is_address
 
 NEXT_KEY = "signin_next"
+# Somebody pressed Sign out in this browser and nobody has signed in since.
+SIGNED_OUT = "signed_out"
+# The `error` of a sign-in to an account that is switched off.
+INACTIVE = "inactive"
 
 
 def safe_next(request, raw):
@@ -27,23 +36,37 @@ def safe_next(request, raw):
     if url_has_allowed_host_and_scheme(raw, allowed_hosts={request.get_host()},
                                        require_https=request.is_secure()):
         return raw
-    parts = urlsplit(raw)
+    try:
+        parts = urlsplit(raw)
+    except ValueError:  # not an address at all
+        return "/"
     if f"{parts.scheme}://{parts.netloc}" in settings.EMBED_ORIGINS:
         return raw
     return "/"
 
 
 def login_page(request):
+    """The way to the provider. It is a page, not a redirect, when the last sign-in failed
+    and after Sign out: the provider keeps its own session, so going straight on would sign
+    the person back in without asking, or let the next person at a shared computer in."""
     nxt = safe_next(request, request.GET.get("next"))
     if request.user.is_authenticated:
         return redirect(nxt)
-    request.session[NEXT_KEY] = nxt
+    if "signed_out" in request.GET:
+        request.session[SIGNED_OUT] = True
+    signed_out = SIGNED_OUT in request.session
     error = request.GET.get("error", "")
-    if settings.AUTH_PROVIDERS == ["linkedtrust"] and not error:
+    # A sign-in that failed comes back without `next`: where the person was going is still kept.
+    if "next" in request.GET or not error:
+        request.session[NEXT_KEY] = nxt
+    if settings.AUTH_PROVIDERS == ["linkedtrust"] and not error and not signed_out:
         return redirect("linkedtrust_start")
     return render(request, "dashboard/login.html", {
         "providers": settings.AUTH_PROVIDERS,
         "error": error,
+        "inactive": error == INACTIVE,
+        "signed_out": signed_out,
+        "provider_url": settings.OIDC_ISSUER,
     })
 
 
@@ -74,8 +97,17 @@ def person_for(userinfo):
     if found:
         user = found.user
         if email and user.email.lower() != email and not User.objects.filter(email__iexact=email).exists():
+            # Nothing of the account says the old address after this, so the history lets go of it
+            # now: a deletion later could not find it.
+            for old in {user.email, user.username}:
+                if old.lower() != email:
+                    forget_address(old, MOVED)
+            # The username was made from the old address, so it goes too. Somebody with a
+            # password types theirs at the admin, so that one stays.
+            if user.email and user.username.lower().startswith(user.email.lower()) and not user.has_usable_password():
+                user.username = free_username(User, email)
             user.email = email
-            user.save(update_fields=["email"])
+            user.save(update_fields=["email", "username"])
         fill_name(user, userinfo)
         return user
     user = None
@@ -140,11 +172,31 @@ class Callback(lt.CallbackView):
         return self._person, {}
 
     def _success(self, request, tokens):
+        # Django keeps no session for an account that is switched off: the page would send the
+        # person back here, and round again without a word.
+        if not self._person.is_active:
+            return self._fail(request, INACTIVE)
         login(request, self._person, backend="django.contrib.auth.backends.ModelBackend")
         milestones.signed_in(self._person)
         # VolKit: "My articles" matches Ghost authors by email, so only a verified one.
         request.session[EMAIL_VERIFIED] = self._email_verified
+        request.session.pop(SIGNED_OUT, None)
         return redirect(safe_next(request, request.session.pop(NEXT_KEY, "/")))
 
     def _fail(self, request, error_code):
         return redirect(f"/auth/login/?error={error_code}")
+
+
+class ViewerView(APIView):
+    """Who is signed in now, for a page the browser kept (static/session.js): the number of
+    the account that page was drawn for, or null. It says nothing else about them."""
+
+    permission_classes = [AllowAny]
+
+    def get(self, request):
+        return Response({"viewer": request.user.pk}, headers={"Cache-Control": "no-store"})
+
+
+urls = [
+    path("me/viewer/", ViewerView.as_view()),
+]

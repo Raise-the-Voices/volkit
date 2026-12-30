@@ -327,6 +327,7 @@
           field.className = 'team-editor-field';
           field.name = one[0];
           field.setAttribute('data-field', one[0]);
+          if (one[0] === 'name') field.setAttribute('dir', 'auto');
           if (one[2]) field.setAttribute('required', '');
           fields[one[0]] = field;
           label.appendChild(field);
@@ -380,6 +381,9 @@
       // The paint puts the button back out: it was put away when the form
       // opened, and the paint is the one place that says what is on the page.
       this.paint();
+      // The form is gone, and what was pressed in it: the keyboard goes back to its button.
+      var active = document.activeElement;
+      if (this.canEdit && (!active || active === document.body)) this.addButton().focus({ preventScroll: true });
     }
 
     // What the person is told. While the form is open the message stands in
@@ -478,7 +482,7 @@
               host.say('They are already on this team.', true);
               return;
             }
-            host.say('They were not added. Try again in a moment.', true);
+            host.say(error.signedOut || 'They were not added. Try again in a moment.', true);
           });
       }, function () {
         host.say('They were not added. Try again in a moment.', true);

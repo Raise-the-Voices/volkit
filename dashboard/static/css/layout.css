@@ -107,7 +107,11 @@
 /* A card with nothing to show hides. The grid takes such a card off the grid;
    in the sidebar there is no grid to do it, so the card hides itself. */
 .dash-side .card:not(:has(> *:not(.card-header):not([hidden]):not(:empty))) { display: none; }
+/* Under the cards of a person in their first days: that more are coming, and the way to them now. */
+.dash-more { grid-column: 3; display: flex; align-items: center; flex-wrap: wrap; gap: var(--theme-space-12) var(--theme-space-16); margin: var(--theme-space-20) 0 0 var(--theme-space-10); }
+.dash-more-text { flex: 1 1 var(--theme-width-side); margin: 0; font: var(--theme-size-row)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink-2); }
 @media (max-width: 1100px) {
+  .dash-more { grid-column: 1; margin-inline-start: 0; }
   .dash-cols { grid-template-columns: minmax(0, 1fr); }
   /* Stacked, the sidebar has nothing beside it: the space kept for the grid
      goes, so its card is as wide as the cards under it. */

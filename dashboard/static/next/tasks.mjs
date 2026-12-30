@@ -62,3 +62,9 @@ export function split(tasks, isBoard) {
   }
   return { shown: tasks.slice(0, VISIBLE), rest: tasks.slice(VISIBLE) };
 }
+
+// Whether a task is among the ones that are one click away.
+export function folded(host, id) {
+  return split(host.boardTasks, true).rest.concat(split(host.tasks, false).rest)
+    .some(function (task) { return task.id === id; });
+}

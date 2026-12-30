@@ -4,7 +4,9 @@
 <section class="welcome">
   <span class="welcome-leaf" aria-hidden="true"></span>
   <h1 class="welcome-title">Sign in to {{ site_name }}</h1>
-  {% if error %}<p class="note" role="alert">That sign-in did not finish. Try again.</p>{% endif %}
+  {% if inactive %}<p class="note" role="alert">Your account here is switched off, so you cannot sign in. Ask your team’s coordinator to switch it on again.</p>
+  {% elif error %}<p class="note" role="alert">That sign-in did not finish. Try again.</p>
+  {% elif signed_out %}<p class="welcome-lede" role="status">You signed out here. This browser may still be signed in to LinkedTrust. If other people use this computer, <a href="{{ provider_url }}" target="_blank" rel="noopener noreferrer">open LinkedTrust</a> and sign out there too.</p>{% endif %}
   <p class="signin welcome-act">
     {% for p in providers %}
       {% if p == "linkedtrust" %}<a class="btn welcome-btn" href="{% url 'linkedtrust_start' %}">Continue with LinkedTrust</a>{% endif %}

@@ -19,6 +19,7 @@ is right on whatever host this app is answered on."""
 import logging
 import re
 
+from django.db import transaction
 from django.shortcuts import get_object_or_404
 from django.http import Http404
 from django.urls import path, reverse
@@ -30,6 +31,7 @@ from rest_framework.views import APIView
 
 from ghost import client
 
+from .edits import VersionedSerializer
 from .models import FACT_MAX, FACTS_MAX, SUMMARY_MAX, PostShare, ShareablePost
 from .security import IsEditor
 
@@ -55,7 +57,7 @@ def post_page(request, post):
     return request.build_absolute_uri(reverse("amplify-post", args=[post.id]))
 
 
-class PostSerializer(serializers.ModelSerializer):
+class PostSerializer(VersionedSerializer):
     """A post, as it goes over the wire. The limits are the model's."""
 
     facts = serializers.ListField(
@@ -71,7 +73,7 @@ class PostSerializer(serializers.ModelSerializer):
     class Meta:
         model = ShareablePost
         fields = ["id", "author", "initials", "handle", "summary", "facts",
-                  "source_url", "share_url", "active", "created_at", "badge", "shared", "source"]
+                  "source_url", "share_url", "active", "created_at", "badge", "shared", "source", "version"]
         read_only_fields = ["id", "active", "created_at", "badge", "share_url", "shared", "source"]
 
     def get_source(self, post):
@@ -170,11 +172,16 @@ def readable_ghost_posts():
     return readable
 
 
-def waiting():
-    """How many posts the list holds: the hand ones and Ghost's, ten at most.
-    It is what decides whether a volunteer has a section at all."""
-    hand = ShareablePost.objects.filter(active=True)[:LIST_MAX].count()
-    return min(LIST_MAX, hand + len(readable_ghost_posts()))
+def waiting(user):
+    """How many posts of the list (ten at most) this person has not shared yet: the
+    number beside the card's title, before the card itself is drawn."""
+    dated = [(when, pk) for pk, when in
+             ShareablePost.objects.filter(active=True).values_list("id", "created_at")[:LIST_MAX]]
+    dated += [(when, GHOST_PREFIX + post["id"]) for when, post in readable_ghost_posts()]
+    listed = [ident for _, ident in sorted(dated, key=lambda pair: pair[0], reverse=True)[:LIST_MAX]]
+    shares = PostShare.objects.filter(user=user).values_list("post_id", "ghost_id") if listed else []
+    shared = {ident for pair in shares for ident in pair}
+    return sum(ident not in shared for ident in listed)
 
 
 class PostListView(PostsMixin, APIView):
@@ -226,10 +233,12 @@ class PostDetailView(PostsMixin, APIView):
         return Response(PostSerializer(post, context=context).data)
 
     def put(self, request, pk):
-        post = get_object_or_404(ShareablePost, pk=pk)
-        serializer = PostSerializer(post, data=request.data, context={"request": request})
-        serializer.is_valid(raise_exception=True)
-        serializer.save()
+        with transaction.atomic():
+            # Locked before it is read, as a task is: the save writes the whole row.
+            post = get_object_or_404(ShareablePost.objects.select_for_update(), pk=pk)
+            serializer = PostSerializer(post, data=request.data, context={"request": request})
+            serializer.is_valid(raise_exception=True)
+            serializer.save()
         return Response(serializer.data)
 
     def delete(self, request, pk):

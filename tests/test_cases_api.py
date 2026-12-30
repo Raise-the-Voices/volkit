@@ -4,6 +4,7 @@ The cases app keeps the records; VolKit reads them and copies nothing. The
 privacy test is the important one: only the safe fields reach the dashboard.
 """
 
+import io
 import socket
 import urllib.error
 from unittest import mock
@@ -242,9 +243,9 @@ def test_a_non_200_is_a_503(client, person):
 @override_settings(VOLKIT_CASES_URL=CASES)
 def test_bad_json_is_a_503(client, person):
     client.force_login(person)
-    with mock.patch("dashboard.cases.json.load", side_effect=ValueError):
+    with mock.patch("dashboard.cases.urllib.request.urlopen", return_value=io.BytesIO(b"<html>")) as asked:
         r = client.get(LIST)
-    assert r.status_code == 503
+    assert r.status_code == 503 and asked.called
 
 
 @override_settings(VOLKIT_CASES_URL=CASES)

@@ -816,3 +816,73 @@ test('the celebration counts the steps the list has', async () => {
   assert.equal(host.querySelector('.gs-celebration-title').textContent,
     'Congratulations. All 3 steps are done.');
 });
+
+// --- two ticks close together ----------------------------------------------
+
+// The answers wait until the test lets each go, in the order it wants.
+async function mountHeld(answer) {
+  const held = [];
+  const mounted = await mount({
+    answer, mode: 'checklist', post: () => new Promise((resolve, reject) => held.push({ resolve, reject })),
+  });
+  return { ...mounted, held, boxes: mounted.host.querySelectorAll('.gs-box') };
+}
+
+const THREE = anAnswer(['team-chat', 'meet-team', 'case-tools'].map((id) => aStep({ id })));
+
+test('the answer to one tick does not take back the one after it', async () => {
+  const { held, boxes, head } = await mountHeld(THREE);
+  boxes[0].tick();
+  boxes[1].tick();
+  // The first answer was read before the second write.
+  const first = afterWrite(THREE, { step: 'team-chat', done: true });
+  held[0].resolve(first);
+  await settle();
+  assert.equal(boxes[1].checked, true, 'a tick on its way was taken back');
+  assert.equal(head.querySelector('.gs-count').textContent, '2/3');
+  held[1].resolve(afterWrite(first, { step: 'meet-team', done: true }));
+  await settle();
+  assert.equal(head.querySelector('.gs-count').textContent, '2/3');
+});
+
+test('an older answer that comes last does not take back a newer tick', async () => {
+  const { held, boxes } = await mountHeld(THREE);
+  boxes[0].tick();
+  boxes[1].tick();
+  const first = afterWrite(THREE, { step: 'team-chat', done: true });
+  held[1].resolve(afterWrite(first, { step: 'meet-team', done: true }));
+  await settle();
+  held[0].resolve(first);
+  await settle();
+  assert.equal(boxes[1].checked, true, 'a saved tick was taken back');
+});
+
+test('the last two ticks close together still end in the congratulations', async () => {
+  const two = anAnswer(['team-chat', 'meet-team'].map((id) => aStep({ id })));
+  const { host, held, boxes } = await mountHeld(two);
+  boxes[0].tick();
+  boxes[1].tick();
+  const first = afterWrite(two, { step: 'team-chat', done: true });
+  held[0].resolve(first);
+  await settle();
+  held[1].resolve(afterWrite(first, { step: 'meet-team', done: true }));
+  await settle();
+  const title = host.querySelector('.gs-celebration-title');
+  assert.ok(title);
+  assert.equal(title.focused, true, 'the keyboard was left on a box that is gone');
+});
+
+test('a box pressed again while it is saved is sent once more after, and never taken from the keyboard', async () => {
+  const { boxes, writes, held } = await mountHeld(THREE);
+  boxes[0].tick();
+  boxes[0].tick();
+  assert.equal(writes.length, 1);
+  assert.equal(boxes[0].checked, false);
+  assert.ok(!boxes[0].disabled);
+  held[0].resolve(afterWrite(THREE, { step: 'team-chat', done: true }));
+  await settle();
+  assert.deepEqual(writes.map((w) => w.body.done), [true, false]);
+  held[1].resolve(THREE);
+  await settle();
+  assert.equal(boxes[0].checked, false);
+});

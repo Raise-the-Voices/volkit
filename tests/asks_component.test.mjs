@@ -422,7 +422,7 @@ test('a draft of their own says so', async () => {
     asks: { asks: [anAsk({ draft: 'My own words about this.' })] },
   });
   assert.equal(host.querySelector('.ask-note').textContent,
-    'Your own words. Nobody else sees them.');
+    'Your own words. Other volunteers and editors do not see them.');
 });
 
 test('the editor opens in the place of the quote', async () => {
@@ -503,6 +503,32 @@ test('a session that has ended offers a way to sign in', async () => {
   assert.equal(signin.hidden, false, 'there is no way to sign in');
   assert.equal(signin.href, 'http://testserver/auth/login/?next=' +
     encodeURIComponent('http://testserver/d/home/'));
+  // The words are only in this tab, so the sign-in does not take its place.
+  assert.equal(signin.target, '_blank');
+  assert.equal(signin.rel, 'noopener noreferrer');
+});
+
+test('removing the words for one company does not throw away unsaved words for another', async () => {
+  const { host, kit } = await mount({
+    asks: { asks: [anAsk({ id: 1 }), anAsk({ id: 2, draft: 'What I wrote before.' })] },
+  });
+  host.querySelectorAll('.ask-edit')[0].click();
+  const field = host.querySelector('.ask-editor-field');
+  field.value = 'Not saved yet.';
+  const back = host.querySelector('.ask-back');
+  back.click();
+  back.click();
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.deepEqual(kit.written, []);
+  assert.equal(host.querySelector('.ask-editor-field').value, 'Not saved yet.');
+  assert.equal(host.querySelector('.ask-status').textContent,
+    'Save or cancel the draft you are writing first.');
+  // Let go, the words are removed as they were asked to be.
+  host.querySelector('.ask-quiet').click();
+  back.click();
+  back.click();
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.deepEqual(kit.written.map((w) => w.method + ' ' + w.path), ['DELETE /api/asks/2/draft/']);
 });
 
 test('the way to sign in is out of the way until it is needed', async () => {

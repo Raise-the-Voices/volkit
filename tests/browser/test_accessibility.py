@@ -107,11 +107,13 @@ PAGES = {
     "landing": ("/", None, "home"),
     # With an error it is a page; without one it goes straight on to LinkedTrust.
     "sign-in": ("/auth/login/?error=1", None, "login"),
+    "sign-in, after signing out": ("/auth/login/?signed_out=1", None, "login"),
     "a shared post": ("/amplify/{post}/", None, "amplify-post"),
     "a post that is gone": ("/amplify/{gone}/", None, "amplify-post"),
     "a page that is not there": ("/nowhere/", None, None),
     "a page that is refused": ("/people/", "volunteer", None),
     "the dashboard": ("/", "boss", "home"),
+    "the dashboard in the first days": ("/", "first", "home"),
     "what happened": ("/d/activity/", "boss", "dashboard"),
     "onboarding": ("/onboarding/", "new", "onboarding"),
     "onboarding, finished": ("/onboarding/", "boss", "onboarding"),
@@ -124,7 +126,7 @@ PAGES = {
     "your data": ("/me/data/", "boss", "my-data"),
 }
 # Addresses that answer with no page of their own to look at.
-NOT_PAGES = {"robots", "my-data-download", "task-completion-delete", "linkedtrust_start", "linkedtrust_callback"}
+NOT_PAGES = {"robots", "my-data-download", "show-all-cards", "task-completion-delete", "linkedtrust_start", "linkedtrust_callback"}
 
 
 @pytest.fixture
@@ -135,6 +137,10 @@ def visit(new_page, site):
         user = site if who == "boss" else None
         if who in ("new", "volunteer"):
             user = get_user_model().objects.create_user(who, f"{who}@example.com")
+        if who == "first":
+            user = finished_list(get_user_model().objects.create_user(who, f"{who}@example.com"))
+            OnboardingState.objects.filter(user=user).update(tour_seen_at=timezone.now())
+            VolunteerMilestone.objects.create(user=user, first_signed_in_at=timezone.now())
         # A narrow screen is a phone, so it is touched.
         options = {"reduced_motion": "reduce", "touch": options.get("width") == 390, **options}
         page = new_page(user, **options)
@@ -258,6 +264,13 @@ def the_tour(page):
     expect(page.locator(".tour-panel")).to_be_visible()
 
 
+def leaving_a_form(page):
+    page.locator("[data-amplify-add]").click()
+    page.locator("#amplify-field-summary").fill("Words not saved")
+    page.keyboard.press("Escape")
+    expect(page.get_by_role("button", name="Keep writing")).to_be_visible()
+
+
 STATES = {
     "the task form": the_form("[data-next-add]", "[data-next-save]"),
     "the event form": the_form("[data-events-add]", "[data-events-save]"),
@@ -265,6 +278,7 @@ STATES = {
     "taking a task off": the_form_deleting("Edit this task", "[data-next-delete]", "[data-next-delete-yes]"),
     "deleting an event": the_form_deleting("Edit this event", "[data-events-delete]", "[data-events-delete-yes]"),
     "deleting a post": the_form_deleting("Edit this post", "[data-amplify-delete]", "[data-amplify-delete-yes]"),
+    "leaving a form": leaving_a_form,
     "everything unfolded": everything_unfolded,
     "the account menu": the_account_menu,
     "the bell": the_bell,

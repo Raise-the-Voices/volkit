@@ -95,9 +95,26 @@
       this.row.className = 'task-actions';
       this.replaceChildren(this.row, this.status);
       this.paint();
-      loadKit().then(function (kit) {
-        host.kit = kit;
-      });
+      this.load().catch(function () { /* Fetched again at the first press, which says so if it fails. */ });
+    }
+
+    // The kit that talks to the server. A fetch that failed is forgotten, so the next press asks again.
+    load() {
+      var host = this;
+      if (!this.loading) {
+        this.loading = loadKit().then(function (kit) { host.kit = kit; }, function (error) {
+          host.loading = null;
+          throw error;
+        });
+      }
+      return this.loading;
+    }
+
+    // One request. A press can come before the kit does: it waits for it.
+    request(method, path, body) {
+      var host = this;
+      if (this.kit) return this.kit.request(this, method, path, body);
+      return this.load().then(function () { return host.kit.request(host, method, path, body); });
     }
 
     // What the data-* attributes say about the task.
@@ -172,6 +189,23 @@
 
     // The row of buttons: what the volunteer can do with the task right now.
     paint() {
+      // The pressed button is about to leave the page: the keyboard goes to the first of
+      // the buttons that come, or to the line that says what happened.
+      var active = document.activeElement;
+      var held = !!active && this.row.contains(active);
+      this.draw();
+      if (!held) return;
+      var next = Array.prototype.filter.call(this.row.querySelectorAll('button'), function (one) {
+        return !one.disabled;
+      })[0];
+      if (!next) {
+        next = this.status;
+        next.tabIndex = -1;
+      }
+      next.focus({ preventScroll: true });
+    }
+
+    draw() {
       this.row.replaceChildren();
       if (this.gone) return;
       this.buttons();
@@ -280,7 +314,7 @@
     claim() {
       var host = this;
       this.say('Claiming the task…');
-      this.kit.request(this, 'POST', '/api/tasks/' + this.id + '/claim/', {})
+      this.request('POST', '/api/tasks/' + this.id + '/claim/', {})
         .then(function () {
           host.claimed = true;
           host.held = true;
@@ -293,16 +327,19 @@
           // Somebody else got there first: the server says who holds it.
           if (error.status === 429 && error.data) {
             host.say(error.data.detail, true);
-          } else if (error.status === 409 && host.capacity > 1) {
+          } else if (error.status === 409 && error.data && error.data.full && host.capacity > 1) {
             host.full = true;
-            if (error.data && typeof error.data.taken === 'number') host.taken = error.data.taken;
+            if (typeof error.data.taken === 'number') host.taken = error.data.taken;
             host.say('This task is full.', true);
           } else if (error.status === 409 && error.data && error.data.claimed_by) {
             host.held = true;
             host.holder = error.data.claimed_by.name || '';
             host.say('Taken by ' + (host.holder || 'another volunteer') + '.', true);
+          } else if (error.status === 409 && error.data && error.data.detail) {
+            // Nobody has it, and it cannot be taken: its event is over.
+            host.say(error.data.detail, true);
           } else {
-            host.say('The task was not claimed.', true);
+            host.say(error.signedOut || 'The task was not claimed.', true);
           }
           host.paint();
           // Somebody else's claim changed what the page says too.
@@ -313,7 +350,7 @@
     release() {
       var host = this;
       this.say('Letting the task go…');
-      this.kit.request(this, 'DELETE', '/api/tasks/' + this.id + '/claim/', {})
+      this.request('DELETE', '/api/tasks/' + this.id + '/claim/', {})
         .then(function () {
           host.claimed = false;
           host.held = false;
@@ -330,7 +367,7 @@
             host.paint();
             host.refresh();
           } else {
-            host.say('The task was not let go.', true);
+            host.say(error.signedOut || 'The task was not let go.', true);
           }
         });
     }
@@ -338,7 +375,7 @@
     complete() {
       var host = this;
       this.say('Marking the task as done…');
-      this.kit.request(this, 'POST', '/api/tasks/' + this.id + '/complete/', {})
+      this.request('POST', '/api/tasks/' + this.id + '/complete/', {})
         .then(function () {
           host.completed = true;
           host.overdue = false;
@@ -349,14 +386,20 @@
           host.kit.changed('points', host.id);
           host.refresh();
         })
-        .catch(function () {
-          host.say('The task was not marked as done.', true);
+        .catch(function (error) {
+          // The claim ran out, or was let go in another tab: the page is read again.
+          if (error.status === 403) {
+            host.say('You no longer hold this task: the time for it ran out, or it was let go.', true);
+            host.refresh();
+            return;
+          }
+          host.say(error.signedOut || 'The task was not marked as done.', true);
         });
     }
 
     undo() {
       var host = this;
-      this.kit.request(this, 'DELETE', '/api/tasks/' + this.id + '/complete/', {})
+      this.request('DELETE', '/api/tasks/' + this.id + '/complete/', {})
         .then(function () {
           host.completed = false;
           host.overdue = host.pastDue;
@@ -367,7 +410,8 @@
           host.refresh();
         })
         .catch(function (error) {
-          host.say(error.status === 403 ? 'You cannot undo this.' : 'The task was not changed.', true);
+          host.say(error.status === 403 ? 'You cannot undo this.'
+            : error.signedOut || 'The task was not changed.', true);
         });
     }
 
