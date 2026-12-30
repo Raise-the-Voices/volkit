@@ -106,6 +106,9 @@
       this.events = [];
       this.canEdit = false;
       this.editing = null;
+      // Which opening of the dialog this is. It moves on when the form opens and when it
+      // closes, so an answer that comes late knows the form is no longer the one it is for.
+      this.turn = 1;
       this.schemaPromise = null;
       this.expanded = false;
       this.listId = SLUG + '-list-' + (++COUNT);
@@ -457,15 +460,23 @@
       if (no) no.addEventListener('click', function () { host.hideConfirm(); });
       // The escape key closes the dialog on its own. This puts the form back as
       // it was, so the next time it opens it is not half a delete.
-      this.dialog.addEventListener('close', function () { host.editing = null; });
-      // A click on the backdrop, outside the dialog, closes it too.
+      this.dialog.addEventListener('close', function () { host.left(); });
+      // A click on the backdrop, outside the dialog, closes it too. The press has to begin
+      // there: selecting text and letting go outside the dialog is a click on it as well.
+      var pressed = false;
+      this.dialog.addEventListener('mousedown', function (event) { pressed = host.onBackdrop(event); });
       this.dialog.addEventListener('click', function (event) {
-        if (event.target !== host.dialog) return;
-        var box = host.dialog.getBoundingClientRect();
-        var outside = event.clientX < box.left || event.clientX > box.right
-          || event.clientY < box.top || event.clientY > box.bottom;
-        if (outside) host.closeForm();
+        if (pressed && host.onBackdrop(event)) host.closeForm();
+        pressed = false;
       });
+    }
+
+    // Whether the pointer is on the backdrop: the dialog itself is what it met, outside its box.
+    onBackdrop(event) {
+      if (event.target !== this.dialog) return false;
+      var box = this.dialog.getBoundingClientRect();
+      return event.clientX < box.left || event.clientX > box.right
+        || event.clientY < box.top || event.clientY > box.bottom;
     }
 
     // The form's heading.
@@ -477,6 +488,7 @@
     openForm(event) {
       var form = this.form;
       if (!form) return;
+      this.turn += 1;
       this.editing = event || null;
       this.clearErrors();
       this.setTitle(event ? 'Edit the event' : 'Add an event');
@@ -503,6 +515,12 @@
 
     closeForm() {
       if (this.dialog && this.dialog.open) this.dialog.close();
+      this.left();
+    }
+
+    // The form is closed: what was in it is let go.
+    left() {
+      this.turn += 1;
       this.editing = null;
     }
 
@@ -525,12 +543,13 @@
     remove() {
       var host = this;
       var event = this.editing;
+      var turn = this.turn;
       if (!event || this.removing) return;
       this.removing = true;
       this.kit.request(this, 'DELETE', '/api/events/' + event.id + '/')
         .then(function (answer) {
           host.removing = false;
-          host.closeForm();
+          if (turn === host.turn) host.closeForm();
           var archived = answer && answer.data && answer.data.archived;
           host.say(archived ? 'The event was taken off the board. What was finished stays on record.'
                             : 'The event was deleted.');
@@ -538,44 +557,53 @@
         })
         .catch(function () {
           host.removing = false;
-          host.notSaved('The event was not deleted.');
+          host.notSaved('The event was not deleted.', turn);
         });
     }
 
     save() {
       var host = this;
-      if (this.saving) return;
-      this.saving = true;
-      var done = function () { host.saving = false; };
+      // Those of the press: the form may close, and another open, before the answer comes.
+      var turn = this.turn;
+      var editing = this.editing;
+      // A press while this form's save is on its way does nothing; the next form's may be sent.
+      if (this.saving === turn) return;
+      this.saving = turn;
+      var done = function () { if (host.saving === turn) host.saving = 0; };
       var values = readForm(this.form);
       this.clearErrors();
       this.schema().then(function (schema) {
+        // Closed while the rules were coming: nothing is sent, and the card says so.
+        if (turn !== host.turn) {
+          host.notSaved('The event was not saved.', turn);
+          return;
+        }
         var parsed = schema.eventSchema.safeParse(values);
         if (!parsed.success) {
           host.showErrors(schema.fieldErrors(parsed.error));
           return;
         }
-        var editing = host.editing;
         var path = editing ? '/api/events/' + editing.id + '/' : '/api/events/';
         return host.kit.request(host, editing ? 'PUT' : 'POST', path, parsed.data)
           .then(function () {
-            host.closeForm();
+            if (turn === host.turn) host.closeForm();
             host.say(editing ? 'The event was changed.' : 'The event was added.');
             host.reload();
           })
           .catch(function (error) {
-            host.notSaved('The event was not saved.');
-            if (error.status === 400 && error.data) host.showErrors(error.data);
+            host.notSaved('The event was not saved.', turn);
+            if (turn === host.turn && error.status === 400 && error.data) host.showErrors(error.data);
           });
       }, function () {
-        host.notSaved('The event was not saved. What you wrote is still here. Try again.');
+        host.notSaved(turn === host.turn
+          ? 'The event was not saved. What you wrote is still here. Try again.' : 'The event was not saved.', turn);
       }).then(done, done);
     }
 
     // Said in the form as well: while the dialog is open it covers the card's own line.
-    notSaved(text) {
+    notSaved(text, turn) {
       this.say(text, true);
-      if (this.form) this.showErrors({ form: text });
+      if (this.form && turn === this.turn) this.showErrors({ form: text });
     }
 
     // The rules of the form, fetched the first time an editor needs them.

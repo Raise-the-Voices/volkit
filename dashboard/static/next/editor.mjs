@@ -13,6 +13,9 @@ export class TaskEditor {
     this.host = host;
     this.rules = rules;
     this.editing = null;
+    // Which opening of the dialog this is. It moves on when the form opens and when it
+    // closes, so an answer that comes late knows the form is no longer the one it is for.
+    this.turn = 1;
     this.schemaPromise = null;
     this.dialog = section ? section.querySelector('#next-dialog') : null;
     this.form = this.dialog ? this.dialog.querySelector('#next-form') : null;
@@ -39,10 +42,14 @@ export class TaskEditor {
     onClick(this.form, '[data-next-delete-no]', function () { self.hideConfirm(); });
     // The escape key closes the dialog on its own. This puts the form back as
     // it was, so the next time it opens it is not half a delete.
-    this.dialog.addEventListener('close', function () { self.editing = null; });
-    // A click on the backdrop, outside the dialog, closes it too.
+    this.dialog.addEventListener('close', function () { self.left(); });
+    // A click on the backdrop, outside the dialog, closes it too. The press has to begin
+    // there: selecting text and letting go outside the dialog is a click on it as well.
+    var pressed = false;
+    this.dialog.addEventListener('mousedown', function (event) { pressed = onBackdrop(self.dialog, event); });
     this.dialog.addEventListener('click', function (event) {
-      if (event.target === self.dialog && isOutside(self.dialog, event)) self.closeForm();
+      if (pressed && onBackdrop(self.dialog, event)) self.closeForm();
+      pressed = false;
     });
   }
 
@@ -64,6 +71,7 @@ export class TaskEditor {
   openForm(task) {
     var form = this.form;
     if (!form) return;
+    this.turn += 1;
     this.editing = task || null;
     clearErrors(form);
     this.hideConfirm();
@@ -78,6 +86,12 @@ export class TaskEditor {
 
   closeForm() {
     if (this.dialog && this.dialog.open) this.dialog.close();
+    this.left();
+  }
+
+  // The form is closed: what was in it is let go.
+  left() {
+    this.turn += 1;
     this.editing = null;
   }
 
@@ -97,12 +111,13 @@ export class TaskEditor {
     var self = this;
     var host = this.host;
     var task = this.editing;
+    var turn = this.turn;
     if (!task || this.removing) return;
     this.removing = true;
     host.kit.request(host, 'DELETE', '/api/tasks/' + pkOf(task) + '/')
       .then(function (answer) {
         self.removing = false;
-        self.closeForm();
+        if (turn === self.turn) self.closeForm();
         var archived = answer && answer.data && answer.data.archived;
         host.say(archived ? 'The task was archived. What was finished stays on record.'
                           : 'The task was deleted.');
@@ -110,51 +125,61 @@ export class TaskEditor {
       })
       .catch(function () {
         self.removing = false;
-        self.notSaved('The task was not taken off the board.');
+        self.notSaved('The task was not taken off the board.', turn);
       });
   }
 
   save() {
     var self = this;
-    if (this.saving) return;
-    this.saving = true;
-    var done = function () { self.saving = false; };
+    var turn = this.turn;
+    var editing = this.editing;
+    // A press while this form's save is on its way does nothing; the next form's may be sent.
+    if (this.saving === turn) return;
+    this.saving = turn;
+    var done = function () { if (self.saving === turn) self.saving = 0; };
     var values = readForm(this.form);
     clearErrors(this.form);
     this.schema().then(function (schema) {
+      // Closed while the rules were coming: nothing is sent, and the card says so.
+      if (turn !== self.turn) {
+        self.notSaved('The task was not saved.', turn);
+        return;
+      }
       var parsed = schema.taskSchema.safeParse(values);
       if (!parsed.success) {
         showErrors(self.form, schema.fieldErrors(parsed.error));
         return;
       }
-      return self.send(parsed.data);
+      return self.send(parsed.data, editing, turn);
     }, function () {
-      self.notSaved('The task was not saved. What you wrote is still here. Try again.');
+      self.notSaved(turn === self.turn
+        ? 'The task was not saved. What you wrote is still here. Try again.' : 'The task was not saved.', turn);
     }).then(done, done);
   }
 
-  send(values) {
+  // `editing` and `turn` are those of the press: the form may have closed, and
+  // another opened, before the answer comes.
+  send(values, editing, turn) {
     var self = this;
     var host = this.host;
-    var editing = this.editing;
     var path = editing ? '/api/tasks/' + pkOf(editing) + '/' : '/api/tasks/';
     return host.kit.request(host, editing ? 'PUT' : 'POST', path, values)
       .then(function (answer) {
-        self.closeForm();
+        if (turn === self.turn) self.closeForm();
         host.say(editing ? 'The task was changed.' : 'The task was added.');
         // The saved task is the one on offer, so it is there to be read.
         host.reload(answer.data);
       })
       .catch(function (error) {
-        self.notSaved('The task was not saved.');
-        if (error.status === 400 && error.data) showErrors(self.form, error.data);
+        self.notSaved('The task was not saved.', turn);
+        if (turn === self.turn && error.status === 400 && error.data) showErrors(self.form, error.data);
       });
   }
 
   // Said in the form as well: while the dialog is open it covers the card's own line.
-  notSaved(text) {
+  notSaved(text, turn) {
     this.host.say(text, true);
-    if (this.form) showErrors(this.form, { form: text });
+    if (this.form && turn === this.turn) showErrors(this.form, { form: text });
   }
 
   // The rules of the form, fetched the first time an editor needs them.
@@ -174,7 +199,9 @@ export class TaskEditor {
   }
 }
 
-function isOutside(dialog, event) {
+// Whether the pointer is on the backdrop: the dialog itself is what it met, outside its box.
+function onBackdrop(dialog, event) {
+  if (event.target !== dialog) return false;
   var box = dialog.getBoundingClientRect();
   return event.clientX < box.left || event.clientX > box.right
     || event.clientY < box.top || event.clientY > box.bottom;

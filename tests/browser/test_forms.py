@@ -1,0 +1,134 @@
+"""The editors' three dialogs (a task, an event, a post) in a real browser: what an editor typed is
+not lost, and a save goes to the form it was pressed in.
+
+Run it as tests/browser/test_pages.py says."""
+
+from datetime import timedelta
+
+import pytest
+from django.utils import timezone
+
+from dashboard.models import Event, ShareablePost, Task
+
+sync_api = pytest.importorskip("playwright.sync_api")
+expect = sync_api.expect
+pytestmark = [pytest.mark.browser, pytest.mark.django_db(transaction=True)]
+
+# For each form: the model and its rows, the name of the button that edits one, the parts of the
+# form, and the addresses its rules and its saves go to.
+FORMS = {
+    "task": dict(model=Task, words="title", edit="Edit this task", add="[data-next-add]",
+                 dialog="#next-dialog", field="#next-field-title", save="[data-next-save]",
+                 rules="**/next/schema.mjs*", writes="**/api/tasks/*/", card="volkit-do-this-next"),
+    "event": dict(model=Event, words="title", edit="Edit this event", add="[data-events-add]",
+                  dialog="#events-dialog", field="#events-field-title", save="[data-events-save]",
+                  rules="**/events/schema.mjs*", writes="**/api/events/*/", card="volkit-events"),
+    "post": dict(model=ShareablePost, words="summary", edit="Edit this post", add="[data-amplify-add]",
+                 dialog="#amplify-dialog", field="#amplify-field-summary", save="[data-amplify-save]",
+                 rules="**/amplify/schema.mjs*", writes="**/api/amplify/*/", card="volkit-amplify"),
+}
+
+
+@pytest.fixture(params=FORMS)
+def form(request):
+    return FORMS[request.param]
+
+
+def make(form, words):
+    more = {
+        Task: dict(description="d", due_on=timezone.localdate() + timedelta(days=5)),
+        Event: dict(starts_at=(timezone.now() + timedelta(days=2)).replace(second=0, microsecond=0)),
+        ShareablePost: dict(author="Raise the Voices"),
+    }[form["model"]]
+    return form["model"].objects.create(**{form["words"]: words}, **more)
+
+
+def edit_buttons(page, form):
+    """The rows' edit buttons, with the whole list open."""
+    more = page.locator(form["card"]).get_by_role("button", name="Read more")
+    if more.count():
+        more.click()
+    return page.locator(form["card"]).get_by_role("button", name=form["edit"])
+
+
+def held(page, address, method=None):
+    """Keep the requests to an address waiting; the list holds them, to let go."""
+    waiting = []
+
+    def keep(route):
+        if method and route.request.method != method:
+            route.continue_()
+        else:
+            waiting.append(route)
+
+    page.route(address, keep)
+    return waiting
+
+
+def until(page, ready):
+    for _ in range(100):
+        if ready():
+            return
+        page.wait_for_timeout(50)
+    raise AssertionError("it did not happen")
+
+
+def test_selecting_text_past_the_edge_of_the_dialog_keeps_the_form(open_as, form):
+    page = open_as("e", staff=True)
+    page.locator(form["add"]).click()
+    field = page.locator(form["field"])
+    field.fill("Words an editor typed")
+    box = field.bounding_box()
+    page.mouse.move(box["x"] + 60, box["y"] + 10)
+    page.mouse.down()
+    page.mouse.move(5, box["y"] + 10, steps=4)
+    page.mouse.up()
+    expect(page.locator(form["dialog"])).to_be_visible()
+    expect(field).to_have_value("Words an editor typed")
+    # A press on the backdrop itself still closes it.
+    page.mouse.click(5, 300)
+    expect(page.locator(form["dialog"])).to_be_hidden()
+
+
+def test_a_form_closed_before_its_rules_came_writes_nothing(open_as, form):
+    make(form, "As it was")
+    page = open_as("e", staff=True)
+    waiting = held(page, form["rules"])
+    edit_buttons(page, form).first.click()
+    page.locator(form["field"]).fill("Changed")
+    page.locator(form["save"]).click()
+    until(page, lambda: waiting)
+    page.keyboard.press("Escape")
+    waiting[0].continue_()
+    expect(page.locator(form["card"])).to_contain_text("was not saved.")
+    assert list(form["model"].objects.values_list(form["words"], flat=True)) == ["As it was"]
+
+
+@pytest.mark.parametrize("fails", [False, True])
+def test_a_late_answer_leaves_the_form_that_was_opened_since(open_as, form, fails):
+    make(form, "The first")
+    make(form, "The second")
+    page = open_as("e", staff=True)
+    waiting = held(page, form["writes"], "PUT")
+    buttons = edit_buttons(page, form)
+    buttons.nth(0).click()
+    page.locator(form["save"]).click()
+    until(page, lambda: waiting)
+    page.keyboard.press("Escape")
+    buttons.nth(1).click()
+    page.locator(form["field"]).fill("Typed since")
+    if fails:
+        waiting[0].fulfill(status=500, body="no")
+        expect(page.locator(form["card"])).to_contain_text("was not saved.")
+    else:
+        waiting[0].continue_()
+        expect(page.locator(form["card"])).to_contain_text("was changed.")
+    expect(page.locator(form["dialog"])).to_be_visible()
+    expect(page.locator(form["field"])).to_have_value("Typed since")
+    expect(page.locator(form["dialog"]).locator("[data-error=form]")).to_be_hidden()
+    # And this form can be saved at once.
+    page.locator(form["save"]).click()
+    until(page, lambda: len(waiting) == 2)
+    waiting[1].continue_()
+    expect(page.locator(form["dialog"])).to_be_hidden()
+    assert form["model"].objects.filter(**{form["words"]: "Typed since"}).count() == 1

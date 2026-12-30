@@ -221,6 +221,11 @@ one can never be taken for the other.
 test holds to the model's own limits; the vendored Zod checks the form before it is sent,
 and the server checks it again.
 
+What an editor types is not lost to the dialog. In the three forms (a task, an event, a post) a
+press closes it only when it begins and ends on the backdrop, so selecting text past the edge does
+not. A save belongs to the form it was pressed in: closed before it was sent, nothing is written
+and the card says so; an answer that comes after another form was opened leaves that form alone.
+
 **A claim runs out.** A claim that is not finished is held for `PointsRule.claim_days` (1..365,
 default 5, the admin's), or for the task's own `Task.claim_days` (admin only) when it has one.
 Past that it is let go when the work is next listed or taken (`dashboard/expiry.py`), and the holder
