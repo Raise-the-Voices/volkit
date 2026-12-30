@@ -17,12 +17,12 @@ export const LIMITS = {
   urlMax: 200,
 };
 
-// A fact: letters, numbers, spaces and the punctuation a fact carries
-// ("2 min. read", "Sudan: open petition"). Nothing that could carry a meaning.
-const FACT = /^[\p{L}\p{N}][\p{L}\p{N} .,':()\-\/&]*$/u;
+// A fact: letters of any script with their marks (and the joiners Persian and Hindi write with),
+// numbers, spaces and the punctuation a fact carries ("2 min. read", "40% of families", "$20 a day"). Nothing that could carry a meaning.
+const FACT = /^[\p{L}\p{N}$€][\p{L}\p{M}\p{N}\u200c\u200d .,'’:()\-\/&%$€،]*$/u;
 
 // The letters on the badge: the author's own initials.
-const INITIALS = /^[A-Za-z]*$/;
+const INITIALS = /^[\p{L}\p{M}]*$/u;
 
 // Where a post points: https, and something after it. It is optional: a post
 // may have no source of its own.

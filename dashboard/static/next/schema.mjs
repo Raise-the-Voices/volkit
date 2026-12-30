@@ -22,9 +22,10 @@ export const LIMITS = {
   certificateSlugMax: 50,
 };
 
-// A tag: letters, numbers, spaces and dashes. Nothing that could carry a meaning. A comma is only
+// A tag: letters of any script with their marks (and the joiners Persian and Hindi write with),
+// numbers, spaces and dashes. Nothing that could carry a meaning. A comma is only
 // in one that was made elsewhere: the form splits what is typed at it.
-const TAG = /^[\p{L}\p{N}][\p{L}\p{N} ,-]*$/u;
+const TAG = /^[\p{L}\p{N}][\p{L}\p{M}\p{N}\u200c\u200d ,-]*$/u;
 
 // A link a volunteer follows: https, and something after it.
 const LINK = /^https:\/\/\S+$/i;
