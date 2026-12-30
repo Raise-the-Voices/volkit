@@ -61,7 +61,8 @@ links to LinkedTrust. An account whose **Active** box is unticked in the admin i
 is told that it is switched off, and no sign-in is recorded.
 
 A person who changed their email at LinkedTrust, and verified it, gets the new one here at the next sign-in, and
-the username made from the old one changes with it. Only an account with a password keeps its username.
+the username made from the old one changes with it. Only an account with a password keeps its username. The old address
+is taken out of the admin's history then, because a later deletion could not find it.
 
 ## Publishing on LinkedTrust
 

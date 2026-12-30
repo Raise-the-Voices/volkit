@@ -16,6 +16,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from . import milestones
+from .forget import MOVED, forget_address
 from .models import Identity
 from .people import admin_at_sign_in
 from .session import EMAIL_VERIFIED, is_address
@@ -96,6 +97,11 @@ def person_for(userinfo):
     if found:
         user = found.user
         if email and user.email.lower() != email and not User.objects.filter(email__iexact=email).exists():
+            # Nothing of the account says the old address after this, so the history lets go of it
+            # now: a deletion later could not find it.
+            for old in {user.email, user.username}:
+                if old.lower() != email:
+                    forget_address(old, MOVED)
             # The username was made from the old address, so it goes too. Somebody with a
             # password types theirs at the admin, so that one stays.
             if user.email and user.username.lower().startswith(user.email.lower()) and not user.has_usable_password():

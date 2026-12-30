@@ -1,11 +1,15 @@
 """The sign-in: linking an account by a verified email, and where it sends you."""
 
 import pytest
+from django.contrib.admin.models import DELETION, LogEntry
+from django.contrib.auth import get_user_model
+from django.contrib.contenttypes.models import ContentType
 from django.core.cache import cache
 from django.test import override_settings
 
 from dashboard import team
 from dashboard.auth import Callback, person_for, safe_next
+from dashboard.models import TaskClaim
 from dashboard.people import ensure_account
 
 
@@ -75,6 +79,17 @@ def test_a_username_somebody_signs_in_to_the_admin_with_stays(person):
     person_for({"sub": "7", "email": "new@example.com", "email_verified": True})
     person.refresh_from_db()
     assert (person.username, person.email) == ("a@example.com", "new@example.com")
+
+
+def test_the_history_lets_go_of_the_old_address(person):
+    """A record that is gone is found by the address alone, which the account no longer says."""
+    boss = get_user_model().objects.create_superuser("boss", "boss@example.com", "pw")
+    said = LogEntry.objects.create(user=boss, content_type=ContentType.objects.get_for_model(TaskClaim),
+                                   object_id="999", object_repr="ana@example.com: Call", action_flag=DELETION)
+    for address in ("ana@example.com", "new@example.com"):
+        person_for({"sub": "7", "email": address, "email_verified": True})
+    said.refresh_from_db()
+    assert said.object_repr == "an earlier address: Call"
 
 
 def test_an_unverified_change_leaves_the_stored_email(person):
