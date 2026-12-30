@@ -660,7 +660,7 @@ be noted down first, since the email is gone afterwards. "Review and delete" ope
 4. in one transaction locks and re-reads the request (cancelled meanwhile: nothing is deleted) and locks the person's certificate rows; with
    `withdraw_claims`, a row that holds a claim id now (a certificate published after step 2 listed the claims) deletes nothing and says to press
    again, and that press withdraws it; then takes the name out of the admin history
-   (`forget_in_history`), leaves one history entry, "a deleted account", for who deleted it and when, and deletes the account.
+   (`forget_in_history`: also from the entries of records that were gone before, and of others that hold the address), leaves one history entry, "a deleted account", for who deleted it and when, and deletes the account.
 
 No network call is made inside the transaction. Withdrawing stops after `deletions.BUDGET` seconds (20, under gunicorn's 30) and tells the
 superuser to press again. No log line holds a name or an email. If the email is in `VOLKIT_ADMIN_EMAILS`, the confirmation warns that signing

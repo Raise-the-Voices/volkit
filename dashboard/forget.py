@@ -1,10 +1,14 @@
 """Taking a person's name out of the admin's history, for the two places that delete an account:
 the admin's own page (dashboard/admin.py) and the superuser's page of requests (dashboard/deletions.py)."""
 
+import re
+
 from django.contrib.admin.models import LogEntry
 from django.contrib.auth import get_user_model
 from django.contrib.contenttypes.models import ContentType
-from django.db.models import CASCADE
+from django.db.models import CASCADE, Q
+
+NOBODY = "a deleted account"
 
 
 def forget_in_history(people):
@@ -22,4 +26,21 @@ def forget_in_history(people):
     for model, pks in about:
         LogEntry.objects.filter(content_type=ContentType.objects.get_for_model(model),
                                 object_id__in=[str(pk) for pk in pks],
-                                ).update(object_repr="a deleted account", change_message="")
+                                ).update(object_repr=NOBODY, change_message="")
+    for user in User.objects.filter(pk__in=ids):
+        for address in {user.email, user.username}:
+            _forget_address(address)
+
+
+def _forget_address(address):
+    """The entries about records that are gone already (a claim let go, a request cancelled), and
+    those of another record that name the person: only the address goes. A username that is not an
+    address is left: a plain word would match what is not about them."""
+    if "@" not in address:
+        return
+    # The whole address: "ana@example.com" is not in "joana@example.com".
+    whole = re.compile(rf"(?<![\w.+-]){re.escape(address)}(?![\w-]|\.\w)", re.IGNORECASE)
+    for entry in LogEntry.objects.filter(Q(object_repr__icontains=address) | Q(change_message__icontains=address)):
+        entry.object_repr = whole.sub(NOBODY, entry.object_repr)[:200]
+        entry.change_message = whole.sub(NOBODY, entry.change_message)
+        entry.save(update_fields=["object_repr", "change_message"])

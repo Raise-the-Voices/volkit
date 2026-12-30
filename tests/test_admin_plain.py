@@ -276,3 +276,18 @@ def test_the_history_forgets_who_a_deleted_account_was(client, root, django_user
     assert "ana" not in kept and "bo@example.com" in kept
     deleted = LogEntry.objects.get(action_flag=DELETION)
     assert (deleted.object_repr, deleted.user) == ("a deleted account", root)
+
+
+def test_the_history_forgets_them_in_records_that_are_gone_too(root, django_user_model):
+    """A claim let go before the account was deleted, and another record's own entry."""
+    from dashboard.forget import forget_in_history
+    person = django_user_model.objects.create_user("ana@example.com-2", email="Ana@example.com")
+    django_user_model.objects.create_user("joana@example.com", email="joana@example.com")
+    kind = ContentType.objects.get_for_model(models.TaskClaim)
+    for text in ("ana@example.com-2 claimed Call", "joana@example.com claimed Call"):
+        LogEntry.objects.create(user=root, content_type=kind, object_id="999", object_repr=text,
+                                action_flag=DELETION, change_message='[{"changed": {"object": "ana@example.com"}}]')
+    forget_in_history(django_user_model.objects.filter(pk=person.pk))
+    assert sorted(LogEntry.objects.values_list("object_repr", "change_message")) == [
+        ("a deleted account claimed Call", '[{"changed": {"object": "a deleted account"}}]'),
+        ("joana@example.com claimed Call", '[{"changed": {"object": "a deleted account"}}]')]
