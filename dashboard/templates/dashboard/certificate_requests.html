@@ -38,7 +38,7 @@ reloads when it is issued, so the row moves to the issued list.
         <label class="creq-label" for="creq-reason-{{ row.request.id }}">Reason for rejecting (they read it)</label>
         <input class="field-input creq-link" id="creq-reason-{{ row.request.id }}" name="reason" type="text" dir="auto"
                maxlength="{{ reason_max }}" autocomplete="off">
-        <button type="button" class="btn creq-reject">Reject</button>
+        <button type="button" class="dones-remove creq-reject">Reject</button>
         <p class="field-error creq-error" id="creq-error-{{ row.request.id }}" role="alert" hidden></p>
       </form>
     </li>

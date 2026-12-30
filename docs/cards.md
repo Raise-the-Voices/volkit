@@ -310,7 +310,7 @@ and writes one `CertificateRequest` per person and certificate. Staff (`is_staff
 paste a link to the certificate wherever it lives (http or https, at most `CERT_LINK_MAX`) and
 press Issue (the page asks first; `POST /api/certificates/requests/<id>/issue/`). Only the link, `issued_at` and
 `issued_by` are kept; staff may instead press Reject (`POST /api/certificates/requests/<id>/reject/`, a
-required reason the person reads): the row is kept with `rejected_at`, `rejected_by`, `reject_reason`, the
+required reason the person reads; Enter in the reason is Reject, never Issue): the row is kept with `rejected_at`, `rejected_by`, `reject_reason`, the
 card says "Not approved" beside the request button, nothing earned is taken away, and asking again opens the
 same row. Nothing is uploaded and nobody is emailed. The row then reads `issued`
 with the link. Issued is read from the request row, never worked out again, so a task that is

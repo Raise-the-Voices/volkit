@@ -108,6 +108,16 @@
     }
     var turnDown = form.querySelector('.creq-reject');
     if (turnDown) turnDown.addEventListener('click', function () { reject(form); });
+    // Enter in a field presses the form's submit button, and that one issues and may
+    // publish. In the reason it means Reject.
+    var why = form.querySelector('input[name="reason"]');
+    if (why) {
+      why.addEventListener('keydown', function (event) {
+        if (event.key !== 'Enter' || event.isComposing) return;
+        event.preventDefault();
+        if (!turnDown.disabled) reject(form);
+      });
+    }
     form.addEventListener('submit', function (event) {
       event.preventDefault();
       if (window.confirm(question(form))) issue(form);

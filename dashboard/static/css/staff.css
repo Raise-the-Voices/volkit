@@ -44,6 +44,8 @@
 .creq-issue { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: var(--theme-space-8); }
 .creq-label { flex-basis: 100%; font: var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
 .creq-link { flex: 1 1 auto; width: auto; }
+/* Rejecting is the quiet one of the two buttons, as high as the field beside it. */
+.creq-reject { align-self: stretch; }
 .creq-error { flex-basis: 100%; margin: 0; }
 .creq-hint { margin: 0 0 var(--theme-space-12); }
 .creq-subtitle { margin: var(--theme-space-16) 0 0; font: var(--theme-weight-bold) var(--theme-size-row)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink); }
