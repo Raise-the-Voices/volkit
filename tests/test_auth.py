@@ -108,6 +108,25 @@ def test_no_team_and_a_failed_read_are_kept(settings, monkeypatch, answer):
 
 # --- signing out, an account that is switched off, and an address that is not one -------------
 
+def come_back(client, monkeypatch, userinfo):
+    """The provider sends the person back: the callback, with its answer already read."""
+    def get(self, request):
+        user, tokens = self.get_or_create_user(userinfo)
+        return self._success(request, tokens)
+    monkeypatch.setattr(Callback, "get", get)
+    return client.get("/auth/linkedtrust/callback")
+
+
+def test_an_account_that_is_switched_off_ends_on_a_page_that_says_so(client, person, monkeypatch):
+    person.is_active = False
+    person.save()
+    got = come_back(client, monkeypatch, {"sub": "7", "email": "a@example.com", "email_verified": True})
+    page = client.get(got["Location"])
+    assert page.status_code == 200 and "Your account here is switched off" in page.content.decode()
+    person.refresh_from_db()
+    assert person.last_login is None and not hasattr(person, "milestone") and "_auth_user_id" not in client.session
+
+
 def test_an_address_that_cannot_be_read_goes_home(client, person):
     client.force_login(person)
     for broken in ("http://[", "//[", "https://[x"):

@@ -56,6 +56,9 @@ its own.
 
 Endpoints, scopes and the flow: `trust_claim_backend/docs/sso-integration.md`.
 
+An account whose **Active** box is unticked in the admin is not signed in: the person is told that it is
+switched off, and no sign-in is recorded.
+
 ## Publishing on LinkedTrust
 
 When staff issue a certificate request with no link, VolKit can publish one public claim on

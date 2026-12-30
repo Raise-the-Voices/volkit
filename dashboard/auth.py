@@ -17,6 +17,8 @@ from .people import admin_at_sign_in
 from .session import EMAIL_VERIFIED, is_address
 
 NEXT_KEY = "signin_next"
+# The `error` of a sign-in to an account that is switched off.
+INACTIVE = "inactive"
 
 
 def safe_next(request, raw):
@@ -47,6 +49,7 @@ def login_page(request):
     return render(request, "dashboard/login.html", {
         "providers": settings.AUTH_PROVIDERS,
         "error": error,
+        "inactive": error == INACTIVE,
     })
 
 
@@ -143,6 +146,10 @@ class Callback(lt.CallbackView):
         return self._person, {}
 
     def _success(self, request, tokens):
+        # Django keeps no session for an account that is switched off: the page would send the
+        # person back here, and round again without a word.
+        if not self._person.is_active:
+            return self._fail(request, INACTIVE)
         login(request, self._person, backend="django.contrib.auth.backends.ModelBackend")
         milestones.signed_in(self._person)
         # VolKit: "My articles" matches Ghost authors by email, so only a verified one.

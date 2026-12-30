@@ -4,7 +4,8 @@
 <section class="welcome">
   <span class="welcome-leaf" aria-hidden="true"></span>
   <h1 class="welcome-title">Sign in to {{ site_name }}</h1>
-  {% if error %}<p class="note" role="alert">That sign-in did not finish. Try again.</p>{% endif %}
+  {% if inactive %}<p class="note" role="alert">Your account here is switched off, so you cannot sign in. Ask your team’s coordinator to switch it on again.</p>
+  {% elif error %}<p class="note" role="alert">That sign-in did not finish. Try again.</p>{% endif %}
   <p class="signin welcome-act">
     {% for p in providers %}
       {% if p == "linkedtrust" %}<a class="btn welcome-btn" href="{% url 'linkedtrust_start' %}">Continue with LinkedTrust</a>{% endif %}
