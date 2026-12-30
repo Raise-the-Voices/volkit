@@ -311,7 +311,9 @@ required reason the person reads): the row is kept with `rejected_at`, `rejected
 card says "Not approved" beside the request button, nothing earned is taken away, and asking again opens the
 same row. Nothing is uploaded and nobody is emailed. The row then reads `issued`
 with the link. Issued is read from the request row, never worked out again, so a task that is
-archived or taken back later does not take it away. The row's states are `in_progress`,
+archived or taken back later does not take it away. Nor does a change of the certificate: one that is switched
+off, given levels, or loses them, no longer shows what it issued before, so that gets an `issued` row of its own,
+after the others, with its link and nothing to ask for (`_kept_certificate`). The row's states are `in_progress`,
 `ready`, `requested`, `issued`; the card says so when nothing is started and nothing is asked.
 
 **Publishing on LinkedTrust.** With `VOLKIT_LINKEDTRUST_CLIENT_ID`, `_CLIENT_SECRET` and `_URL` all set

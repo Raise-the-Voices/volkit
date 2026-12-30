@@ -225,6 +225,32 @@ def _level_certificate(certificate, total, asked):
     return row
 
 
+def _shown_by_its_row(request):
+    """Whether the certificate's own row shows this ask: the certificate is offered, and is
+    still counted the way it was then, by levels or by tasks."""
+    certificate = request.certificate
+    return certificate.active and bool(certificate.thresholds) == bool(request.level)
+
+
+def _kept_certificate(request):
+    """The row of an issued certificate that the certificate's own row no longer shows: it was
+    switched off, or was given levels, or lost them, after this was issued. What was issued
+    stays the person's, with its link; there is nothing left to ask for or to count."""
+    level = LEVEL_LABELS.get(request.level, "")
+    name = request.certificate.name
+    return {
+        "id": f"{request.certificate.slug}:{request.level or 'issued'}",
+        "name": f"{name} ({level})" if level else name,
+        "state": "issued",
+        "note": _words("issued", request.certificate),
+        "earned_at": None,
+        "progress": 1,
+        "target": 1,
+        "issued_at": request.issued_at.isoformat(),
+        "link": request.link,
+    }
+
+
 def toward(user, certificate) -> str:
     """How far the person is from the certificate, in the certificate's own terms, as the
     card's counter says it: "1 point to Gold" for one with levels, "2 of 5 done" for one
@@ -247,7 +273,8 @@ def toward(user, certificate) -> str:
 def certificates(user):
     """The person's certificates, and whether there is anything to show.
 
-    The onboarding certificate first, then one row for each active certificate.
+    The onboarding certificate first, then one row for each active certificate, then
+    what was issued and those rows no longer show (`_kept_certificate`).
     Nothing to show is nothing to show: a person who has not started anything
     and has asked for nothing gets no card, and the card hides."""
     counts = dict(
@@ -255,8 +282,10 @@ def certificates(user):
         .values_list("task__certificate").annotate(n=Count("id")))
     # One query for the person's asks, one for their points: a certificate with levels
     # reads both from memory.
-    requests, by_level = {}, {}
-    for r in CertificateRequest.objects.filter(user=user):
+    requests, by_level, earlier = {}, {}, []
+    for r in CertificateRequest.objects.filter(user=user).select_related("certificate"):
+        if r.issued_at and not _shown_by_its_row(r):
+            earlier.append(r)
         by_level.setdefault(r.certificate_id, {})[r.level] = r
         if r.level == "":
             requests[r.certificate_id] = r
@@ -276,6 +305,7 @@ def certificates(user):
                 certificate, counts.get(certificate.id, 0), requests.get(certificate.id)))
             if certificate.id in requests:
                 kept.add(certificate.slug)
+    rows += [_kept_certificate(r) for r in sorted(earlier, key=lambda r: r.issued_at)]
     if all(row["progress"] == 0 and row["state"] not in ("requested", "issued")
            and row["id"] not in kept for row in rows):
         return []
