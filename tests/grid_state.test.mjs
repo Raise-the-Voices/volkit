@@ -35,3 +35,16 @@ test('a heading goes where its saved card went', () => {
   const state = page({ one: { x: 0, y: 9, w: 12 }, two: { x: 0, y: 2, w: 12 } });
   assert.deepEqual(order(state), ['band-b', 'two', 'band-a', 'one']);
 });
+
+test('a card shown wide for now is saved with its own width, and still shown wide', () => {
+  const state = new LayoutState([{ id: 'cases', w: 12, ownW: 7 }, { id: 'next', w: 7 }]);
+  state.saved.items = state.merge([{ id: 'cases', x: 0, y: 4, w: 12 }, { id: 'next', x: 0, y: 0, w: 7 }]);
+  assert.deepEqual(state.saved.items, { cases: { x: 0, y: 4, w: 7 }, next: { x: 0, y: 0, w: 7 } });
+  assert.deepEqual(state.intended('cases'), { x: 0, y: 4, w: 12 });
+});
+
+test('a width the person chose for such a card is kept as it is', () => {
+  const state = new LayoutState([{ id: 'cases', w: 12, ownW: 7 }]);
+  state.saved.items = state.merge([{ id: 'cases', x: 2, y: 4, w: 9 }]);
+  assert.deepEqual(state.intended('cases'), { x: 2, y: 4, w: 9 });
+});

@@ -294,7 +294,8 @@ export class LayoutState {
       var band = this.bandOf(card);
       if (band) return { x: 0, y: band.y - 0.5, w: COLS };
     }
-    if (this.saved.items[id]) return this.saved.items[id];
+    var at = this.saved.items[id];
+    if (at) return card && card.ownW === at.w ? { x: 0, y: at.y, w: card.w } : at;
     var d = this.defaultPos[id];
     if (!Object.keys(this.saved.items).length) return d;
     return { x: d.x, y: 100000 + d.y, w: d.w };
@@ -392,6 +393,15 @@ export class LayoutState {
     var items = Object.assign({}, this.saved.items);
     (nodes || []).forEach(function (n) {
       if (n.id) items[n.id] = { x: n.x, y: n.y, w: n.w };
+    });
+    return this.own(items);
+  }
+
+  // The places, with a card the page shows wide for now at the width that is its own.
+  own(items) {
+    this.cards.forEach(function (c) {
+      var at = items[c.id];
+      if (c.ownW && at && at.w === c.w) items[c.id] = { x: at.x, y: at.y, w: c.ownW };
     });
     return items;
   }

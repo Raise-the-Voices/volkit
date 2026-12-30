@@ -838,7 +838,7 @@ The rules of a form (`schema.mjs`) are not named: they are fetched on the first 
 
 A person in their first days sees the first cards of the home page, and the rest over time (`dashboard/newcomer.py`).
 The first cards are the ones `dashboards/home.json` marks `newcomer`: Getting started, "Do this next", the certificates and the
-cases, the ones the first walk of the tour names. `newcomer_w` is a card's width while its neighbour in the row is still to come.
+cases, the ones the first walk of the tour names. `newcomer_w` is a card's width while its neighbour in the row is still to come. If they move the cards then, it is saved with its own width (`own_w`).
 Under them one line (`.dash-more`, `dashboard.html`) says how many cards are to come and when, with "Show the other cards now".
 The server decides at each opening, so a task finished now brings them at the next one, and the line says so.
 

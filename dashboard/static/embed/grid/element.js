@@ -98,6 +98,9 @@ class DashboardGrid extends HTMLElement {
         id: n.dataset.card, node: n, w: band ? COLS : (w > 0 && w <= COLS ? w : 4),
         band: band, titled: titled,
       };
+      // The page may show a card wide for now (its neighbour is still to come):
+      // this is the width it is saved with.
+      if (n.dataset.ownW) card.ownW = parseInt(n.dataset.ownW, 10);
       // Where the card sits by default: the column and the row the page gives
       // it. A card without them is packed into the row after the ones that do.
       var x = parseInt(n.dataset.x, 10);
@@ -657,7 +660,7 @@ class DashboardGrid extends HTMLElement {
     var places = gridMoved(this.nodes().filter(function (n) { return !self.byId[n.id].band; }), id, key);
     if (!places) return this.notice.tell('There is no card that way.');
     var button = document.activeElement;
-    this.state.saved.items = Object.assign(this.collect(), places);
+    this.state.saved.items = this.state.own(Object.assign(this.collect(), places));
     this.relayout();
     this.save();
     if (button) button.focus();

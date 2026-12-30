@@ -373,6 +373,23 @@ def test_a_new_person_sees_the_first_cards_and_then_all_of_them_on_a_press(open_
     expect(more).to_have_count(0)
 
 
+def test_what_a_new_person_moves_fits_the_whole_page_later(open_as):
+    """"Cases" is wide only until its neighbour comes, and the width is not saved as theirs."""
+    def new(page):
+        VolunteerMilestone.objects.create(
+            user=get_user_model().objects.get(username="v"), first_signed_in_at=timezone.now())
+
+    page = open_as("v", before=new)
+    with page.expect_response(lambda r: "/api/me/layouts/" in r.url and r.request.method == "PUT"):
+        page.locator("[data-card='do-this-next'] .bg-move").press("ArrowRight")
+    page.get_by_role("button", name="Show the other cards now").click()
+    expect(page.locator("dashboard-grid")).to_have_attribute("data-state", "ready")
+    expect(page.locator("[data-card='team']")).to_be_visible()
+    cases, team = (page.locator(f"[data-card='{name}']").bounding_box() for name in ("cases", "team"))
+    assert team["x"] >= cases["x"] + cases["width"]
+    assert abs(team["y"] - cases["y"]) < 60, (cases, team)
+
+
 def test_a_step_shows_where_to_press_and_keeps_its_plant(new_page):
     user = get_user_model().objects.create_user("n")
     page = new_page(user)

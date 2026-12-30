@@ -50,8 +50,9 @@ def first_cards(spec, user, dashboard) -> tuple[dict, int]:
     if not any(c.get("newcomer") for c in cards) or not is_new(user):
         return spec, 0
     mine = arranged(user, dashboard)
-    # "newcomer_w": the width of a card whose neighbour in the row is still to come.
-    shown = [{**c, "w": c["newcomer_w"]} if c.get("newcomer_w") else c
+    # "newcomer_w": the width of a card whose neighbour in the row is still to come. "own_w"
+    # is the one the grid saves for it, so an arrangement made now fits the whole page later.
+    shown = [{**c, "w": c["newcomer_w"], "own_w": c["w"]} if c.get("newcomer_w") else c
              for c in cards if c.get("newcomer") or c.get("in_section") or c.get("id") in mine]
     return {**spec, "cards": shown}, len(cards) - len(shown)
 

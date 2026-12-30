@@ -94,6 +94,8 @@ def build_card(c, apps, allowed):
         card["sidebar"] = True
     else:
         card["w"] = int(c.get("w", 4))
+        if "own_w" in c:  # shown wider for now (dashboard/newcomer.py)
+            card["own_w"] = c["own_w"]
     card["title_level"] = title_level(c.get("title_level", ""), card["id"])
     # The shape the card holds while it waits. The dashboard file names it, so
     # a card can be added, removed or moved without the shapes changing. A
@@ -160,7 +162,7 @@ def setting_is_on(card, dashboard):
 def off(c):
     """The card as it shows while it is not set up: the same place on the page,
     its title and one line. No script and no component."""
-    kept = {key: c[key] for key in ("id", "title", "w", "x", "y", "band", "band_title",
+    kept = {key: c[key] for key in ("id", "title", "w", "own_w", "x", "y", "band", "band_title",
                                     "band_sub", "sidebar") if key in c}
     return {**kept, "section": "dashboard/off_card.html"}
 
