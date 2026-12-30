@@ -60,6 +60,9 @@ Signing out ends the session here and not the one at LinkedTrust, so the sign-in
 links to LinkedTrust. An account whose **Active** box is unticked in the admin is not signed in: the person
 is told that it is switched off, and no sign-in is recorded.
 
+A person who changed their email at LinkedTrust, and verified it, gets the new one here at the next sign-in, and
+the username made from the old one changes with it. Only an account with a password keeps its username.
+
 ## Publishing on LinkedTrust
 
 When staff issue a certificate request with no link, VolKit can publish one public claim on

@@ -90,8 +90,12 @@ def person_for(userinfo):
     if found:
         user = found.user
         if email and user.email.lower() != email and not User.objects.filter(email__iexact=email).exists():
+            # The username was made from the old address, so it goes too. Somebody with a
+            # password types theirs at the admin, so that one stays.
+            if user.email and user.username.lower().startswith(user.email.lower()) and not user.has_usable_password():
+                user.username = free_username(User, email)
             user.email = email
-            user.save(update_fields=["email"])
+            user.save(update_fields=["email", "username"])
         fill_name(user, userinfo)
         return user
     user = None

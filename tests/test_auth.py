@@ -57,6 +57,26 @@ def test_an_email_changed_at_the_provider_replaces_the_old_one(person):
     assert person.email == "new@example.com" and callback._email_verified is True
 
 
+@pytest.mark.parametrize("before", ["a@example.com", "a@example.com-2"])
+def test_the_username_does_not_keep_the_old_address(person, before):
+    person.username = before
+    person.set_unusable_password()
+    person.save()
+    person_for({"sub": "7", "email": "a@example.com", "email_verified": True})
+    person_for({"sub": "7", "email": "new@example.com", "email_verified": True})
+    person.refresh_from_db()
+    assert (person.username, person.email) == ("new@example.com", "new@example.com")
+
+
+def test_a_username_somebody_signs_in_to_the_admin_with_stays(person):
+    person.set_password("typed at the admin")
+    person.save()
+    person_for({"sub": "7", "email": "a@example.com", "email_verified": True})
+    person_for({"sub": "7", "email": "new@example.com", "email_verified": True})
+    person.refresh_from_db()
+    assert (person.username, person.email) == ("a@example.com", "new@example.com")
+
+
 def test_an_unverified_change_leaves_the_stored_email(person):
     person_for({"sub": "7", "email": "a@example.com", "email_verified": True})
     callback = Callback()
