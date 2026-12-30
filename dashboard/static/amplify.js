@@ -311,6 +311,7 @@
         if (!post) return;
         post.shared = true;
         host.markShared(post.id);
+        host.countWaiting();
       });
       loadKit().then(function (kit) {
         host.kit = kit;
@@ -390,7 +391,7 @@
       parts.push(this.status);
       this.replaceChildren.apply(this, parts);
       if (this.kit) this.kit.busy(this, false);
-      this.count(this.posts.length);
+      this.countWaiting();
       this.fresh = null;
     }
 
@@ -428,6 +429,11 @@
       shared.className = 'amp-shared';
       shared.textContent = 'Shared';
       head.appendChild(shared);
+    }
+
+    // Waiting are the posts this person has not shared yet.
+    countWaiting() {
+      this.count(this.posts.filter(function (post) { return !post.shared; }).length);
     }
 
     // The count of posts waiting, beside the card's title. With no posts there

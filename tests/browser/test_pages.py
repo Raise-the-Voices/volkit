@@ -252,6 +252,19 @@ def test_copying_a_link_is_said_in_a_status(open_as):
     expect(said).to_have_text("Copied ✓")
 
 
+def test_a_shared_post_is_not_waiting_any_more(open_as):
+    for summary in ("A fact", "Another"):
+        ShareablePost.objects.create(author="Raise the Voices", summary=summary)
+    page = open_as("v")
+    count = page.locator(".amplify-count")
+    expect(count).to_have_text("2 waiting")
+    copy = page.get_by_role("button", name="Copy link")
+    copy.first.click()
+    expect(count).to_have_text("1 waiting")
+    copy.last.click()
+    expect(count).to_have_count(0)
+
+
 def test_the_keyboard_stays_on_the_row_after_an_action(open_as):
     Task.objects.create(title="Keep me", description="d")
     page = open_as("v")
