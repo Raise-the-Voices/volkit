@@ -94,6 +94,9 @@ Done: a volunteer signs in at the hostname, registry pushed, URL on its own line
 
 ## When the site is down
 
+[docs/team/emergency.md](../docs/team/emergency.md) is the runbook: the first minutes, each symptom, a lost server, a
+leaked secret and who has access.
+
 `.github/workflows/watch.yml` opens the front page every 15 minutes, and a run that fails is an email
 from GitHub to the person who last changed its schedule. On the server:
 
