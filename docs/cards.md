@@ -616,7 +616,7 @@ people shared, drafted, asked for or earned is not shown. The page only reads: i
 volunteer who has not finished onboarding, staff and a superuser alike. Signed out goes to sign-in and back. It is
 server-rendered with plain forms and CSRF and loads no script of its own. It shows, in order: what is kept (the name and
 email on the account, the join date, the last sign-in ("not recorded" when there is none), the LinkedTrust sign-in ID ("none" when the account has no identity), the first sign-in (marked as an estimate when it is one) and the first task date ("not recorded" when there is none), and counts of the tasks and board items taken and finished, points, certificate requests, posts
-shared, own words for company asks, asks sent, ticked getting-started steps and saved layouts), and one sentence on what the team's editors can see to follow up; "Download my data"; and
+shared, own words for company asks, asks sent, ticked getting-started steps and saved layouts), one sentence on what the team's editors can see to follow up and one on where other volunteers see the person's name; "Download my data"; and
 "Delete my account".
 
 **Where it is found.** Three places, all named "Your data" and all in the same tab: the account menu (`me.data_url`), a plain link in the
