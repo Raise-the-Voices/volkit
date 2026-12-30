@@ -422,7 +422,7 @@ test('a draft of their own says so', async () => {
     asks: { asks: [anAsk({ draft: 'My own words about this.' })] },
   });
   assert.equal(host.querySelector('.ask-note').textContent,
-    'Your own words. Nobody else sees them.');
+    'Your own words. Other volunteers and editors do not see them.');
 });
 
 test('the editor opens in the place of the quote', async () => {

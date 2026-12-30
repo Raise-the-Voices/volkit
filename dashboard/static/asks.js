@@ -238,7 +238,7 @@
       var note = document.createElement('p');
       note.className = 'ask-note';
       note.textContent = ask.draft
-        ? 'Your own words. Nobody else sees them.'
+        ? 'Your own words. Other volunteers and editors do not see them.'
         : 'A starting point. Change it in your own words.';
       li.appendChild(note);
 

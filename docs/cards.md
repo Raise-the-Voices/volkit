@@ -447,9 +447,10 @@ https link in a new tab. The reason is context, never words to post: the share l
 only the volunteer's draft or the editor's quote. An empty field draws nothing.
 
 The volunteer's words are theirs alone: `CompanyAskDraft` holds a copy of the text, unique
-on (user, ask), the same shape as `TaskClaim` and `PostShare`. Nobody else sees them, and
-nothing the volunteer writes ever changes the shared ask. The two share buttons carry the
-volunteer's own words once they have written some, and the editor's quote otherwise.
+on (user, ask), the same shape as `TaskClaim` and `PostShare`. No page shows them to anybody else, and the
+admin says only who has a draft, for which ask and since when. The card says "Other volunteers and editors do not
+see them", not "nobody": whoever runs the server can read its database.
+Nothing the volunteer writes ever changes the shared ask. The two share buttons carry the volunteer's own words once they have written some, and the editor's quote otherwise.
 
 "Edit the draft" opens the editor in the place of the quote, in the card: a box to write
 in, with Save and Cancel under it. No modal, no jump. `dashboard/static/ask/schema.mjs`

@@ -337,7 +337,10 @@ class CompanyAskAdmin(KeptRecordMixin, admin.ModelAdmin):
 
 @admin.register(CompanyAskDraft)
 class CompanyAskDraftAdmin(TechnicalAdmin):
+    """That a person has words of their own, and never the words."""
+
     list_display = ("user", "ask", "updated_at")
+    exclude = ("text",)
 
 
 @admin.register(CompanyAskShare)

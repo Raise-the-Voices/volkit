@@ -288,7 +288,7 @@ Before they have written anything, they carry the editor's quote.
 
 "Edit the draft" opens the editor in the place of the quote, in the card: a box to write
 in, with Save and Cancel under it. What the volunteer writes is theirs alone: it is kept
-for them, nobody else sees it, and it never changes the ask other volunteers read. It
+for them, no other volunteer or editor sees it, and it never changes the ask other volunteers read. It
 survives a reload.
 
 The list is this app's own, and the editor (the staff of this app) writes the asks in the
