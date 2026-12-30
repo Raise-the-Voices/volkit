@@ -85,6 +85,14 @@ def test_the_moment_the_list_is_finished_is_written_down(client, person):
     assert OnboardingState.objects.get(user=person).completed_at is not None
 
 
+def test_a_step_the_list_no_longer_has_does_not_stop_the_finish(client, person):
+    OnboardingState.objects.create(user=person, done=["a-step-of-before"])
+    client.force_login(person)
+    for step in client.get(URL).json()["steps"]:
+        tick(client, step["id"])
+    assert OnboardingState.objects.get(user=person).completed_at is not None
+
+
 def test_a_later_tick_does_not_move_the_moment(client, person):
     """The time the list was finished does not change because the person
     ticked something again."""

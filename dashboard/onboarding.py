@@ -117,10 +117,11 @@ class OnboardingView(APIView):
             else:
                 times.pop(step, None)
             state.ticked_at = times
+            # A tick for a step the list no longer has does not stand in the way of finishing it.
             # The moment the list is finished is written down once and kept. A later
             # tick or untick does not move it, and an untick does not take it away:
             # the person did finish, and that happened when it happened.
-            finished = bool(steps) and {s["id"] for s in steps} == set(ticked)
+            finished = bool(steps) and {s["id"] for s in steps} <= set(ticked)
             if finished and state.completed_at is None:
                 state.completed_at = timezone.now()
             state.save(update_fields=["done", "ticked_at", "completed_at", "updated_at"])
