@@ -1,6 +1,9 @@
 # Proposals that need the project owner's OK
 
-Each changes the deploy, adds a service or changes what a deploy does. Most valuable first.
+Nothing here is built. Two lists, each with the most valuable first: how the site runs (1 to 7: the
+deploy, a new service), and what a volunteer meets (8 to 14: product and privacy decisions).
+
+# How the site runs
 
 ## 1. Keep a copy of the backups and of vars.yml somewhere else
 
@@ -108,3 +111,95 @@ allows 3.10. A part of the tests run on 3.10 with Django 5.2 passed, so nothing 
 **Risk.** One more CI job, or an install that fails on an old server.
 
 **Undo.** Remove the job.
+
+# What a volunteer meets
+
+## 8. Decide who may enter
+
+**Problem.** There is no step between a first sign-in and being a volunteer here. For a project where some people are at
+risk, the team may want one.
+
+**Evidence.** `person_for` in `dashboard/auth.py`.
+
+**Change.** A person the team added (at `/people/` or on the team card) goes in as today. Anybody else signs in, gets a
+page that says "The team will let you in", and shows up for the editors in "To welcome", with one button. The accounts
+that exist today stay in.
+
+**Risk.** A newcomer waits for a person, so it works only if somebody looks every day. That is the same habit as
+[the 48-hour welcome](team/welcome.md).
+
+**Undo.** Remove the check; nobody loses an account.
+
+## 9. Let a newcomer past the getting-started steps
+
+**Problem.** The dashboard opens only when all four steps are ticked, and the fourth is "First real tasks". The tasks
+are on the dashboard it holds shut. This delays the number the team watches: a first task finished within a week.
+
+**Evidence.** `home` in `dashboard/views.py` sends the person back to `/onboarding/`; `dashboard/onboarding.json`.
+
+**Change.** Open the dashboard from the first sign-in. The steps stay as the first card until they are ticked, which the
+[newcomer's home](cards.md) already does.
+
+**Risk.** Some people will skip the reading. Watch it in the [five sessions](team/volunteer-interviews.md) before deciding.
+
+**Undo.** Put the redirect back.
+
+## 10. Ask before a certificate is made public
+
+**Problem.** The notice that a certificate will be public shows only while publishing is on. A request made before that
+day can be published for a person who never saw it, and nobody can say "issue it, but not in public".
+
+**Change.** The person chooses when they ask, the answer is kept on the request, and only a yes is published. Requests
+from before count as no.
+
+**Until then.** For a request older than the day publishing was turned on, ask the person first, or paste a link.
+
+**Risk.** One more question on the form, and fewer public certificates.
+
+**Undo.** Drop the column; what was published stays published.
+
+## 11. Let a person choose the name others see
+
+**Problem.** The name comes from the first sign-in and does not change after it, even when the person changes it at
+LinkedTrust. Somebody who needs an alias has to ask an admin.
+
+**Change.** "Name shown to others" on "Your data". Left empty, others read "another volunteer".
+
+**Risk.** Editors must still know who is who, so they keep seeing the email.
+
+**Undo.** Remove the field; the last name typed stays.
+
+## 12. Put the task a person holds first
+
+**Problem.** "Do this next" draws the task board's list above the app's own. A volunteer who took one of the app's tasks
+reads first a board task they cannot take today, and their own task under it.
+
+**Change.** The list with the task they hold goes first. For somebody who holds nothing, a task marked as good to start
+with goes above the board's.
+
+**Risk.** The order is a coordinator's call, and the board's work gets fewer first looks.
+
+**Undo.** Revert the sort.
+
+## 13. Write down who welcomed whom
+
+**Problem.** "To welcome" shows who is new, and it cannot show who has been written to already. Two editors may both
+write, or neither.
+
+**Change.** "I wrote to them" on the row: who pressed it and when, deleted with the account.
+
+**Risk.** A new fact about a person, so it goes in "Your data" and in the download.
+
+**Undo.** Drop the table.
+
+## 14. Two things the shared sign-in would need
+
+**Problem.** Signing out here leaves the person signed in at LinkedTrust. And two links opened together while signed out
+both end in "That sign-in did not finish".
+
+**Change.** In the shared package `django-linkedtrust-auth`: end the LinkedTrust session on sign-out where LinkedTrust
+offers a way to, and keep one waiting sign-in per tab. Here the page after Sign out now says the first and links to LinkedTrust.
+
+**Risk.** Every app that signs in with the package is touched.
+
+**Undo.** Pin the earlier version.
