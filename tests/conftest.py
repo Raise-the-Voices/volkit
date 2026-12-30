@@ -1,5 +1,6 @@
 """What the tests share: the people a test acts on, and the headers a card sends."""
 
+import http.client
 import os
 
 import pytest
@@ -11,6 +12,21 @@ from django.utils import timezone
 # A write from a card on another origin: the header the browser sends after a
 # CORS preflight, and the origin it comes from.
 EMBED = {"HTTP_X_EMBED": "1", "HTTP_ORIGIN": "https://cards.example"}
+
+
+@pytest.fixture(autouse=True)
+def no_other_system(monkeypatch):
+    """No test reaches a system outside this machine: a read nobody stood in for fails at once,
+    as it does when that system is down, and not after a wait for the network."""
+    connect = http.client.HTTPConnection.connect
+
+    def local_only(self):
+        host = getattr(self, "_tunnel_host", None) or self.host
+        if host not in ("localhost", "127.0.0.1"):
+            raise ConnectionRefusedError(f"a test asked {host}")
+        return connect(self)
+
+    monkeypatch.setattr(http.client.HTTPConnection, "connect", local_only)
 
 
 @pytest.fixture(autouse=True)
