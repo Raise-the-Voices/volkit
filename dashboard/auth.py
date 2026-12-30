@@ -17,6 +17,8 @@ from .people import admin_at_sign_in
 from .session import EMAIL_VERIFIED, is_address
 
 NEXT_KEY = "signin_next"
+# Somebody pressed Sign out in this browser and nobody has signed in since.
+SIGNED_OUT = "signed_out"
 # The `error` of a sign-in to an account that is switched off.
 INACTIVE = "inactive"
 
@@ -39,17 +41,25 @@ def safe_next(request, raw):
 
 
 def login_page(request):
+    """The way to the provider. It is a page, not a redirect, when the last sign-in failed
+    and after Sign out: the provider keeps its own session, so going straight on would sign
+    the person back in without asking, or let the next person at a shared computer in."""
     nxt = safe_next(request, request.GET.get("next"))
     if request.user.is_authenticated:
         return redirect(nxt)
     request.session[NEXT_KEY] = nxt
+    if "signed_out" in request.GET:
+        request.session[SIGNED_OUT] = True
+    signed_out = SIGNED_OUT in request.session
     error = request.GET.get("error", "")
-    if settings.AUTH_PROVIDERS == ["linkedtrust"] and not error:
+    if settings.AUTH_PROVIDERS == ["linkedtrust"] and not error and not signed_out:
         return redirect("linkedtrust_start")
     return render(request, "dashboard/login.html", {
         "providers": settings.AUTH_PROVIDERS,
         "error": error,
         "inactive": error == INACTIVE,
+        "signed_out": signed_out,
+        "provider_url": settings.OIDC_ISSUER,
     })
 
 
@@ -154,6 +164,7 @@ class Callback(lt.CallbackView):
         milestones.signed_in(self._person)
         # VolKit: "My articles" matches Ghost authors by email, so only a verified one.
         request.session[EMAIL_VERIFIED] = self._email_verified
+        request.session.pop(SIGNED_OUT, None)
         return redirect(safe_next(request, request.session.pop(NEXT_KEY, "/")))
 
     def _fail(self, request, error_code):

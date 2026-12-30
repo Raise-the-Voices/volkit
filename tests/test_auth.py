@@ -117,6 +117,23 @@ def come_back(client, monkeypatch, userinfo):
     return client.get("/auth/linkedtrust/callback")
 
 
+def test_after_sign_out_the_sign_in_is_a_page_until_somebody_signs_in(client, person, monkeypatch):
+    client.force_login(person)
+    assert client.post("/api/logout/", HTTP_X_EMBED="1", HTTP_ORIGIN="http://testserver").status_code == 204
+    page = client.get("/auth/login/?signed_out=1")
+    assert page.status_code == 200 and "sign out there too" in page.content.decode()
+    # The next press of Sign in, by whoever sits there, does not go straight through either.
+    assert client.get("/auth/login/?next=/people/").status_code == 200
+    come_back(client, monkeypatch, {"sub": "7", "email": "a@example.com", "email_verified": True})
+    assert client.session["_auth_user_id"] == str(person.pk) and "signed_out" not in client.session
+
+
+def test_the_signed_out_address_does_nothing_to_somebody_signed_in(client, person):
+    client.force_login(person)
+    assert client.get("/auth/login/?signed_out=1")["Location"] == "/"
+    assert "signed_out" not in client.session
+
+
 def test_an_account_that_is_switched_off_ends_on_a_page_that_says_so(client, person, monkeypatch):
     person.is_active = False
     person.save()

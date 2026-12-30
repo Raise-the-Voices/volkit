@@ -209,7 +209,8 @@ function makePage({ nav, at = 'http://testserver/d/' } = {}) {
     Number,
     JSON,
     Date,
-    location: { href: at, pathname: new URL(at).pathname, origin: new URL(at).origin },
+    location: { href: at, pathname: new URL(at).pathname, origin: new URL(at).origin,
+      assign(to) { server.went = to; } },
     AbortController,
     fetch(url, options) {
       asked.push(url);
@@ -429,6 +430,14 @@ test('a menu with no links is what it was: the note and Sign out', async () => {
     assert.deepEqual(menu.children.map((c) => c.className), ['bn-menu-note', '']);
     assert.equal(menu.querySelectorAll('a').length, 0);
   }
+});
+
+test('Sign out lands on the sign-in page, which is told of it', async () => {
+  const { element, calls, server } = await mounted(NAV);
+  element.querySelector('.bn-menu').children.at(-1).click();
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.ok(calls.some((c) => c.url === 'http://testserver/api/logout/' && c.options.method === 'POST'));
+  assert.equal(server.went, 'http://testserver/login/?signed_out=1');
 });
 
 test('the menu has "Your data" above Sign out and outside the editors\' group', async () => {

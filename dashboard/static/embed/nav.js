@@ -400,7 +400,7 @@
       // new (an older one) sends no number, and then there is no bell.
       if (nav.me && typeof nav.me.unread === 'number') right.appendChild(this.bell(nav.me.unread));
       if (nav.me) {
-        right.appendChild(this.account(nav.me, nav.site.url));
+        right.appendChild(this.account(nav.me, nav.login_url));
       } else if (location.href !== nav.site.url) {
         // The dashboard app's front page carries its own Sign in; say it once.
         right.appendChild(link(nav.login_url + '?next=' + encodeURIComponent(location.href), 'Sign in', 'bn-signin'));
@@ -687,9 +687,9 @@
 
     // The person's initials open a menu with what is known of them, and Sign
     // out. Signing out ends the session on this dashboard app and lands on its
-    // front page; the sign-in provider keeps its own session, so signing back
-    // in is one click.
-    account(me, home) {
+    // sign-in page, which says that the sign-in provider keeps a session of
+    // its own.
+    account(me, signIn) {
       var up = this.up;
       var wrap = document.createElement('span');
       wrap.className = 'bn-account';
@@ -763,7 +763,7 @@
         fetch(up + '/api/logout/', { method: 'POST', credentials: 'include', headers: { 'X-Embed': '1' } })
           .then(function (r) {
             if (!r.ok) throw new Error(r.status);
-            location.assign(home);
+            location.assign(signIn + '?signed_out=1');
           })
           .catch(function () {
             failed = document.createElement('div');

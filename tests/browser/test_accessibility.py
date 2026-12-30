@@ -107,6 +107,7 @@ PAGES = {
     "landing": ("/", None, "home"),
     # With an error it is a page; without one it goes straight on to LinkedTrust.
     "sign-in": ("/auth/login/?error=1", None, "login"),
+    "sign-in, after signing out": ("/auth/login/?signed_out=1", None, "login"),
     "a shared post": ("/amplify/{post}/", None, "amplify-post"),
     "a post that is gone": ("/amplify/{gone}/", None, "amplify-post"),
     "a page that is not there": ("/nowhere/", None, None),

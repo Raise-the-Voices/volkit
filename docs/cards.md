@@ -679,7 +679,8 @@ other answer raises and stops the deletion.
 `dashboard/static/embed/nav.js` is `<site-nav>`, mounted on this app's pages and on any
 other app that loads the file, so every place looks like one. The bar is one row: the
 site's name on the left, the places a volunteer goes to in the middle, and the person who
-is signed in on the right. The name opens a menu with what is known of them and Sign out.
+is signed in on the right. The name opens a menu with what is known of them and Sign out,
+which lands on the sign-in page: it says that the person may still be signed in to LinkedTrust.
 Up to 1400px, a laptop, the team and the month give way to the places, and a row that is still too
 long takes a second line: the bar never pushes the page sideways.
 Below 1100px the places would not fit in that row, so they go behind a "Menu" button and
