@@ -387,15 +387,12 @@
   // person acts. The server is told, and the card is not built again.
   function tickOne(host, parts, one, index, kit) {
     var done = one.box.checked;
-    // A second press while the write is on its way is put back, so it cannot write
-    // twice. The box is not disabled for it: that would take the keyboard off it.
-    if (one.writing) {
-      one.box.checked = !done;
-      return;
-    }
     setMark(parts, index, done);
     one.count.textContent = done ? '1/1' : '0/1';
     countIn(host, countDone(parts), parts.steps.length);
+    // Pressed again while the write is on its way: it is sent when that one is answered.
+    // The box is not disabled meanwhile: that would take the keyboard off it.
+    if (one.writing) return;
     // Whether the list was finished before this tick. The celebration is for
     // the transition into a finished list, so this has to be read before the
     // write and not after it.
@@ -408,6 +405,7 @@
       .then(function (fresh) {
         one.writing = false;
         one.written = parts.clock = parts.clock + 1;
+        if (one.box.checked !== done) return tickOne(host, parts, one, index, kit);
         if (!fresh) return;
         // The server's own answer is the truth, and the card follows it: but not for
         // another step that is being written, or was since this press.

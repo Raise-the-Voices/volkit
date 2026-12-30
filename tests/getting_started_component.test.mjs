@@ -872,11 +872,17 @@ test('the last two ticks close together still end in the congratulations', async
   assert.equal(title.focused, true, 'the keyboard was left on a box that is gone');
 });
 
-test('a box pressed twice writes once, and is never taken from the keyboard', async () => {
-  const { boxes, writes } = await mountHeld(THREE);
+test('a box pressed again while it is saved is sent once more after, and never taken from the keyboard', async () => {
+  const { boxes, writes, held } = await mountHeld(THREE);
   boxes[0].tick();
   boxes[0].tick();
   assert.equal(writes.length, 1);
-  assert.equal(boxes[0].checked, true);
+  assert.equal(boxes[0].checked, false);
   assert.ok(!boxes[0].disabled);
+  held[0].resolve(afterWrite(THREE, { step: 'team-chat', done: true }));
+  await settle();
+  assert.deepEqual(writes.map((w) => w.body.done), [true, false]);
+  held[1].resolve(THREE);
+  await settle();
+  assert.equal(boxes[0].checked, false);
 });

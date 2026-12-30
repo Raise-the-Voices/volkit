@@ -883,7 +883,7 @@ control: one checkbox from the plant on the tree to the step's words. The tree s
 under the pointer. While the list is not finished the page's lede says what follows: "Tick all 4 and your dashboard opens."
 A press on a row's free space ticks it; the step's name opens the guide.
 Its ticks can be pressed close together: an answer changes no other step that was written since its press.
-A box is never disabled while it is saved, so the keyboard stays on it; after the last tick the keyboard
+A box is never disabled while it is saved, so the keyboard stays on it, and a press meanwhile is sent after; after the last tick the keyboard
 is on the congratulations.
 
 ## The guided tour
