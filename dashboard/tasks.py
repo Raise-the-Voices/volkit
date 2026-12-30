@@ -21,7 +21,7 @@ finished carries the time it was finished at: that is what the staff read.
 
 from django.conf import settings
 from django.db import transaction
-from django.db.models import Q
+from django.db.models import Exists, OuterRef, Q
 from django.http import Http404
 from django.shortcuts import get_object_or_404
 from django.urls import path, reverse
@@ -37,6 +37,7 @@ from .boardclaims import assigned_elsewhere, assignee_for, board_is_on
 from .claimlimits import check_limit, state as claim_limit_state
 from .edits import VersionedSerializer
 from .event_steps import closed, is_offered, link_of, step_for
+from .events import from_today
 from .expiry import held_until, last_day, release_expired, restarted
 from .inputs import storable
 from . import milestones, points
@@ -99,6 +100,13 @@ def not_offered(task):
         return False
     step = step_for(task)
     return step is not None and not is_offered(task.event, step)
+
+
+def not_past_for(user):
+    """Every task but the steps of a past event (`closed`), and of those the ones this
+    person took. In the query, so the years of past events and their claims are not read."""
+    return (Q(event=None) | Q(event__starts_at__gte=from_today())
+            | Exists(TaskClaim.objects.filter(task=OuterRef("pk"), user=user)))
 
 
 def task_page(request, task):
@@ -209,8 +217,12 @@ class TaskSerializer(VersionedSerializer):
         return task.certificate.name if task.certificate else ""
 
     def stand(self, task):
-        """What this reader is told about the task's claims."""
-        return standing(task, self.context.get("holders", {}).get(task.id, []), self.viewer)
+        """What this reader is told about the task's claims, worked out once a row:
+        eight fields read it, and a group task may have hundreds of claims."""
+        stands = self.context.setdefault("stands", {})
+        if task.id not in stands:
+            stands[task.id] = standing(task, self.context.get("holders", {}).get(task.id, []), self.viewer)
+        return stands[task.id]
 
     def get_claimed(self, task):
         """Whether this person has taken this task on."""
@@ -513,13 +525,14 @@ class TaskListView(APIView):
     def get(self, request):
         rows = board_tasks()
         claim_days = release_expired([item_id(row) for row in rows])
-        tasks = list(Task.objects.filter(active=True).select_related("certificate", "event"))
+        tasks = list(Task.objects.filter(not_past_for(request.user), active=True)
+                     .select_related("certificate", "event"))
         holders = holders_of(tasks)
-        # A past event's step stays only for the people who took it, and so does
-        # a step with no link to give (Ghost unset, no fundraiser): the events
+        # A past event's step stays only for the people who took it (`not_past_for`), and
+        # so does a step with no link to give (Ghost unset, no fundraiser): the events
         # card leaves that one out, and a claim on it is never lost from sight.
         tasks = [t for t in tasks
-                 if not (closed(t) or not_offered(t))
+                 if not not_offered(t)
                  or any(c.user_id == request.user.id for c in holders.get(t.id, []))]
         # What is next stays on top: the tasks the reader holds and has not
         # finished first (their own work is never behind the others'), then the
@@ -543,6 +556,7 @@ class TaskListView(APIView):
         local = TaskSerializer(tasks, many=True, context={
             "request": request,
             "holders": holders,
+            "stands": stands,
             "claim_days": claim_days,
         }).data
         # The board lists open items only. A claim of this viewer's whose item is no
