@@ -309,6 +309,8 @@
         back.textContent = 'Back to the suggested words';
         var sure = false;
         back.addEventListener('click', function () {
+          // The card is read again after this, and with it goes an open editor.
+          if (host.backToUnsaved()) return;
           if (!sure) {
             sure = true;
             back.textContent = 'Yes, remove my words';
@@ -316,7 +318,7 @@
           }
           host.kit.request(host, 'DELETE', '/api/asks/' + ask.id + '/draft/')
             .then(function () { return host.reload(); })
-            .catch(function () { host.say('Your words were not removed.', true); });
+            .catch(function (error) { host.say(error.signedOut || 'Your words were not removed.', true); });
         });
         row.appendChild(back);
       }
@@ -340,6 +342,16 @@
         });
     }
 
+    // With words in the editor that are not saved, the person is sent back to them, and
+    // what they pressed waits. Says whether there were any.
+    backToUnsaved() {
+      var field = this.editor && this.editor.querySelector('[name="text"]');
+      if (!field || field.value === this.editingText) return false;
+      this.say('Save or cancel the draft you are writing first.', true);
+      field.focus();
+      return true;
+    }
+
     // The editor, in place of the quote: the person writes their own words
     // where the quote was, with Save and Cancel under it. No modal, no jump.
     openEditor(ask, text) {
@@ -347,12 +359,11 @@
       // One editor at a time. Words not yet saved are not thrown away: the
       // person is sent back to them.
       if (this.editor) {
-        var open = this.editor.querySelector('[name="text"]');
-        if (this.editing === ask || open.value !== this.editingText) {
-          if (this.editing !== ask) this.say('Save or cancel the draft you are writing first.', true);
-          open.focus();
+        if (this.editing === ask) {
+          this.editor.querySelector('[name="text"]').focus();
           return;
         }
+        if (this.backToUnsaved()) return;
         this.closeEditor();
       }
       this.editing = ask;
@@ -425,7 +436,10 @@
       // way until it is needed.
       var signin = document.createElement('a');
       signin.className = 'ask-signin';
-      signin.textContent = 'Sign in';
+      // In a tab of its own: the words are only in this one, and leaving it loses them.
+      signin.textContent = 'Sign in in a new tab';
+      signin.target = '_blank';
+      signin.rel = 'noopener noreferrer';
       signin.hidden = true;
       row.appendChild(signin);
 

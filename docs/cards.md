@@ -461,7 +461,9 @@ Nothing the volunteer writes ever changes the shared ask. The two share buttons 
 "Edit the draft" opens the editor in the place of the quote, in the card: a box to write
 in, with Save and Cancel under it. No modal, no jump. `dashboard/static/ask/schema.mjs`
 holds the rules of the form and exports `LIMITS`, which a test holds to the model's own
-limits.
+limits. Words not yet saved are never thrown away: another ask's "Edit the draft" or "Back to the
+suggested words" sends the person back to them first, and when the session has ended the link to sign
+in opens a tab of its own, so the words stay in the box to be saved after.
 
 Optional `x_handle` and `bluesky_handle` are mentioned under the words in the X and Bluesky
 links, and the card says so. "Copy text" copies the words; "Back to the suggested words" deletes
