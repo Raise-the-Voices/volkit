@@ -1249,6 +1249,9 @@ test('I finished it asks the server about my claim and shows the row as done', a
   assert.equal(host.querySelector('.next-status').textContent, 'Done. You earned 2 points.');
 });
 
+// It says what to do about it, not only what is so.
+const STILL_OPEN = 'The board still shows it open. Close it on the board, or ask the team to, then press "I finished it" again.';
+
 test('the board still showing it open says so on the row and keeps it mine', async () => {
   const { host } = await mount({
     answer: anAnswer([], { board_tasks: [claimable(mine())] }),
@@ -1256,7 +1259,7 @@ test('the board still showing it open says so on the row and keeps it mine', asy
   });
   buttonNamed(host, 'I finished it').click();
   await settle();
-  assert.equal(boardRow(host).querySelector('.next-note').textContent, 'The board still shows it open.');
+  assert.equal(boardRow(host).querySelector('.next-note').textContent, STILL_OPEN);
   assert.ok(buttonNamed(boardRow(host), 'I finished it'), 'cannot press it again');
   assert.equal(boardRow(host).querySelector('.next-done-note'), null);
 });
@@ -1381,7 +1384,7 @@ test('the board still showing it open says so and keeps the row', async () => {
   await settle();
   const row = rowOf(host, 'board:sudan:task:9');
   assert.equal(row.querySelector('.next-note').textContent !== '', true);
-  assert.ok(row.querySelectorAll('.next-note').some((n) => n.textContent === 'The board still shows it open.'));
+  assert.ok(row.querySelectorAll('.next-note').some((n) => n.textContent === STILL_OPEN));
   assert.ok(buttonNamed(row, 'I finished it'));
 });
 
@@ -1980,4 +1983,119 @@ test('a board task let go and taken again does not carry the old last day', asyn
   await settle();
   assert.ok(buttonNamed(host, 'I finished it'));
   assert.equal(untilOf(host), null);
+});
+
+// --- how long it is held, as soon as it is taken -----------------------------
+
+test('a task taken here or on the board says at once how long it is held', async () => {
+  let taken = false;
+  const until = () => (taken ? { claimed: true, held_until: '2027-01-04', last_day: false } : {});
+  const { host } = await mount({
+    answer: () => anAnswer([aTask(until())], {
+      board_tasks: [claimable(taken ? mine() : null, taken ? { held_until: '2027-01-05' } : {})], claim_limit: open(0),
+    }),
+    respond: () => { taken = true; return Promise.resolve({ status: 200, data: mine() }); },
+  });
+  buttonNamed(rowOf(host, 'local:7'), 'Claim this task').click();
+  await settle();
+  await settle();
+  assert.match(rowOf(host, 'local:7').querySelector('.next-until').textContent, /^Yours until 4 Jan 2027/);
+  buttonNamed(boardRow(host), 'Claim this task').click();
+  await settle();
+  await settle();
+  assert.match(boardRow(host).querySelector('.next-until').textContent, /^Yours until 5 Jan 2027/);
+});
+
+test('an older word on the limit does not undo a newer one', async () => {
+  const waiting = [];
+  let first = true;
+  const { host } = await mount({
+    answer: () => {
+      if (first) { first = false; return anAnswer([aTask()], { claim_limit: open() }); }
+      return new Promise((resolve) => waiting.push(resolve));
+    },
+  });
+  buttonNamed(host, 'Claim this task').click();
+  await settle();
+  buttonNamed(host, 'Let it go').click();
+  await settle();
+  assert.equal(waiting.length, 2);
+  waiting[1](anAnswer([aTask()], { claim_limit: open() }));
+  await settle();
+  waiting[0](anAnswer([aTask({ claimed: true })], { claim_limit: reached() }));
+  await settle();
+  assert.ok(!buttonNamed(host, 'Claim this task').disabled, 'the free task cannot be taken');
+});
+
+// --- a press the server refused ----------------------------------------------
+
+test('a step whose event is over says that, and is not called full', async () => {
+  const over = 'This event is over; the task is closed.';
+  const { host } = await mount({
+    answer: anAnswer([aTask({ capacity: 500, open_to_all: true })]),
+    respond: () => refused(409, { detail: over, claimed: false }),
+  });
+  buttonNamed(host, 'Claim this task').click();
+  await settle();
+  assert.equal(host.status.textContent, over);
+  assert.equal(host.querySelector('.next-note').textContent, over);
+  assert.equal(buttonNamed(host, 'Full'), null);
+});
+
+test('claiming a task already finished in another card shows it as done', async () => {
+  const { host } = await mount({
+    answer: anAnswer([aTask()]),
+    respond: () => Promise.resolve({ status: 200, data: { claimed: true, completed: true, taken: 1 } }),
+  });
+  buttonNamed(host, 'Claim this task').click();
+  await settle();
+  assert.equal(host.status.textContent, 'You already finished this task.');
+  assert.equal(host.querySelector('.next-done-note').textContent, 'Done');
+  assert.equal(buttonNamed(host, 'Let it go'), null);
+});
+
+test('a finish refused because the claim ran out says why in the row, and the row is brought up to date', async () => {
+  let now = aTask({ claimed: true });
+  const { host } = await mount({
+    answer: () => anAnswer([now]),
+    respond: () => refused(403, { detail: 'Claim the task before marking it done.' }),
+  });
+  now = aTask({ claimed_by: { name: 'Sam Lee', is_you: false } });
+  buttonNamed(host, 'I finished it').click();
+  await settle();
+  await settle();
+  assert.match(host.querySelector('.next-note').textContent, /^You no longer hold this task/);
+  assert.equal(host.querySelector('.next-taken').textContent, 'Taken by Sam Lee');
+  assert.equal(buttonNamed(host, 'I finished it'), null);
+});
+
+test('a letting go refused because it is done brings the row up to date', async () => {
+  let now = aTask({ claimed: true });
+  const { host } = await mount({
+    answer: () => anAnswer([now]), respond: () => refused(409, { completed: 'True' }),
+  });
+  now = aTask({ claimed: true, completed: true });
+  buttonNamed(host, 'Let it go').click();
+  await settle();
+  await settle();
+  assert.equal(host.querySelector('.next-done-note').textContent, 'Done');
+  assert.equal(host.querySelector('.next-note').textContent, 'The task is done and stays done.');
+});
+
+test('a finish, a letting go and an undo that fail say so in the row', async () => {
+  for (const [words, task, board, said] of [
+    ['I finished it', aTask({ claimed: true }), null, 'The task was not marked as done.'],
+    ['Let it go', aTask({ claimed: true }), null, 'The task was not let go.'],
+    ['undo done', aTask({ claimed: true, completed: true }), null, 'The task was not changed.'],
+    ['I finished it', null, claimable(mine()), 'The task was not marked as done.'],
+    ['Let it go', null, claimable(mine()), 'The task was not let go.'],
+  ]) {
+    const { host } = await mount({
+      answer: anAnswer(task ? [task] : [], { board_tasks: board ? [board] : [] }), respond: () => refused(500, null),
+    });
+    buttonNamed(host, words).click();
+    await settle();
+    assert.equal(host.querySelector('.next-note').textContent, said);
+    assert.equal(host.status.textContent, said);
+  }
 });

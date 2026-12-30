@@ -293,14 +293,17 @@
           // Somebody else got there first: the server says who holds it.
           if (error.status === 429 && error.data) {
             host.say(error.data.detail, true);
-          } else if (error.status === 409 && host.capacity > 1) {
+          } else if (error.status === 409 && error.data && error.data.full && host.capacity > 1) {
             host.full = true;
-            if (error.data && typeof error.data.taken === 'number') host.taken = error.data.taken;
+            if (typeof error.data.taken === 'number') host.taken = error.data.taken;
             host.say('This task is full.', true);
           } else if (error.status === 409 && error.data && error.data.claimed_by) {
             host.held = true;
             host.holder = error.data.claimed_by.name || '';
             host.say('Taken by ' + (host.holder || 'another volunteer') + '.', true);
+          } else if (error.status === 409 && error.data && error.data.detail) {
+            // Nobody has it, and it cannot be taken: its event is over.
+            host.say(error.data.detail, true);
           } else {
             host.say(error.signedOut || 'The task was not claimed.', true);
           }
@@ -350,6 +353,12 @@
           host.refresh();
         })
         .catch(function (error) {
+          // The claim ran out, or was let go in another tab: the page is read again.
+          if (error.status === 403) {
+            host.say('You no longer hold this task: the time for it ran out, or it was let go.', true);
+            host.refresh();
+            return;
+          }
           host.say(error.signedOut || 'The task was not marked as done.', true);
         });
     }

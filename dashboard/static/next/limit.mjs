@@ -33,18 +33,33 @@ export function limitLine(perDay) {
   return el('p', 'next-limit', 'You can take ' + perDay + (perDay === 1 ? ' task' : ' tasks') + ' a day.');
 }
 
-// A claim or a letting go changes what the limit says, and only the server
-// counts: it is asked again, and only its word on the limit is taken, so
-// the rows stay as the person left them. A server that never spoke of a
-// limit is not asked.
+// A claim or a letting go changes what the limit says and how long a task is
+// held, and only the server knows either: it is asked again, and only its word
+// on the two is taken, so the rows stay as the person left them. Only the newest
+// answer counts: an older one may be from before the last press. A server that
+// never spoke of a limit is not asked.
 export function refreshLimit(host) {
   if (!host.limit) return;
+  var turn = host.limitTurn = (host.limitTurn || 0) + 1;
   host.kit.getJSON(host, '/api/tasks/')
     .then(function (data) {
+      if (turn !== host.limitTurn) return;
       host.limit = limitOf(data);
+      takeHolds(host.tasks, data && data.tasks);
+      takeHolds(host.boardTasks, data && data.board_tasks);
       host.paint();
     })
     .catch(function () { /* The limit stays as it was last said. */ });
+}
+
+// The day each claim runs out, from the fresh rows to the same rows on the page.
+function takeHolds(rows, fresh) {
+  (Array.isArray(fresh) ? fresh : []).forEach(function (now) {
+    var row = rows.filter(function (one) { return one.id === now.id; })[0];
+    if (!row) return;
+    row.held_until = now.held_until || null;
+    row.last_day = !!now.last_day;
+  });
 }
 
 // A refusal for the day's or the week's limit is about the person, not the

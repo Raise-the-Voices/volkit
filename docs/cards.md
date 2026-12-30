@@ -148,7 +148,9 @@ they finished it (see "Board claims" below). `dashboard/board.py` is the read:
 `per_day` tasks in a day (default 1) and `per_week` in 7 days, today included (default 3), by the server's
 date; 0 is no limit. Local and board claims are counted together; an event's steps are not. A claim let go
 no longer counts. A refusal is 429 with the reason. The row that was pressed says it, under its button, and so does the
-card's status line; a claim that fails for any other reason is said in the row too.
+card's status line; a claim, a finish, a letting go or an undo that fails for any other reason is said in the
+row too. A refusal that means the row is out of date (finished in the events card or another tab, a claim that
+ran out) reads the whole list again, and the reason stays on the row.
 
 The limit is said before it is met. `GET /api/tasks/` carries `claim_limit`: `per_day` (0: none),
 `can_claim` (whether another ordinary task can be taken now) and `reason`, the refusal's own
@@ -159,7 +161,8 @@ does not count. The card says "You can take 1 task a day." in one quiet line abo
 while `per_day` is not 0, and at the limit every "Claim this task" the limit holds back, the
 board's and this app's own, is disabled with the reason under it; an event's step stays open.
 The card works nothing out: after a claim or a letting go it asks the list again and takes only
-`claim_limit` from it. Editors are held to the limit like anyone.
+`claim_limit` and each row's `held_until` and `last_day` from it, so "Yours until …" is there as soon as
+the task is taken. Only the newest answer counts. Editors are held to the limit like anyone.
 
 **"Added here"** holds this app's own list: the extra, urgent task the board does not
 carry. An editor (the staff of this app, `is_staff`) writes it; a volunteer reads it,

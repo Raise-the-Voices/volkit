@@ -649,3 +649,27 @@ test('a page that says nothing of it keeps the count, whatever the number', asyn
   assert.equal(note(host).textContent, '2 of 500 taken');
   assert.equal(/\b500\b/.test(SOURCE), false, 'the file holds a number of its own');
 });
+
+test('a step whose event is over says that, and is not called full', async () => {
+  const over = 'This event is over; the task is closed.';
+  const { host } = await mount({
+    capacity: 500, openToAll: true, answer: () => Promise.reject({ status: 409, data: { detail: over } }),
+  });
+  buttonNamed(host, 'Claim this task').click();
+  await settle();
+  assert.equal(host.children[1].textContent, over);
+  assert.equal(buttonNamed(host, 'Full'), null);
+});
+
+test('a finish refused because the claim ran out says why, and the page is read again', async () => {
+  const { host, read } = await mount({
+    claimed: true, answer: () => Promise.reject({ status: 403, data: {} }),
+    fresh: freshPage({ facts: { claimed: '0', held: '0', completed: '0' } }),
+  });
+  buttonNamed(host, 'I finished it').click();
+  await settle();
+  await settle();
+  assert.match(host.children[1].textContent, /^You no longer hold this task/);
+  assert.equal(read.length, 1);
+  assert.ok(buttonNamed(host, 'Claim this task'));
+});

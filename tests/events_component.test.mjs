@@ -641,3 +641,12 @@ test('an event that was kept is not said to be deleted', async () => {
   await settle();
   assert.deepEqual(said, ['The event was taken off the board. What was finished stays on record.']);
 });
+
+test('a step of an event that is over says so, not to try again', async () => {
+  const { host } = await mountWriting({ events: [{ ...EVENT, has_steps: true, steps: STEPS }], can_edit: false });
+  const over = 'This event is over; the task is closed.';
+  host.kit.request = () => Promise.reject(Object.assign(new Error('http 409'), { status: 409, data: { detail: over } }));
+  host.querySelectorAll('.events-done')[0].click();
+  await settle();
+  assert.equal(host.querySelector('.events-status').textContent, over);
+});

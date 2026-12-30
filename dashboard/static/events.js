@@ -394,7 +394,9 @@
         // A step is a task: the points beside the name are older than this press.
         host.kit.changed('points', step.id);
       }).catch(function (error) {
-        host.say(error.signedOut || 'The step was not saved. Try again.', true);
+        // An event that is over closes its steps: the server says so, and trying again would not help.
+        var closed = error.status === 409 && error.data && error.data.detail;
+        host.say(error.signedOut || closed || 'The step was not saved. Try again.', true);
       }).then(function () {
         button.disabled = false;
       });
