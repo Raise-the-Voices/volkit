@@ -178,8 +178,11 @@ def test_a_row_somebody_else_changed_is_not_saved_over(open_as, form):
     now = {"version": "v1"}
 
     def read(route):
-        answer = route.fetch()
-        data = answer.json()
+        try:
+            answer = route.fetch()
+            data = answer.json()
+        except sync_api.Error:  # the test ended while the list was read once more
+            return
         for one in data.get("tasks") or data.get("events") or data.get("posts") or []:
             one["version"] = now["version"]
         route.fulfill(response=answer, json=data)
