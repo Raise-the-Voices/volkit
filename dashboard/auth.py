@@ -51,11 +51,13 @@ def login_page(request):
     nxt = safe_next(request, request.GET.get("next"))
     if request.user.is_authenticated:
         return redirect(nxt)
-    request.session[NEXT_KEY] = nxt
     if "signed_out" in request.GET:
         request.session[SIGNED_OUT] = True
     signed_out = SIGNED_OUT in request.session
     error = request.GET.get("error", "")
+    # A sign-in that failed comes back without `next`: where the person was going is still kept.
+    if "next" in request.GET or not error:
+        request.session[NEXT_KEY] = nxt
     if settings.AUTH_PROVIDERS == ["linkedtrust"] and not error and not signed_out:
         return redirect("linkedtrust_start")
     return render(request, "dashboard/login.html", {

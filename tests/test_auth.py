@@ -154,6 +154,19 @@ def test_the_signed_out_address_does_nothing_to_somebody_signed_in(client, perso
     assert "signed_out" not in client.session
 
 
+def test_a_failed_sign_in_keeps_where_the_person_was_going(client, person, monkeypatch):
+    client.get("/auth/login/?next=/me/data/")
+    failed = client.get("/auth/linkedtrust/callback?error=access_denied")
+    assert "error=" in failed["Location"] and client.get(failed["Location"]).status_code == 200
+    got = come_back(client, monkeypatch, {"sub": "7", "email": "a@example.com", "email_verified": True})
+    assert got["Location"] == "/me/data/"
+    # A new visit that names no page goes home.
+    client.logout()
+    client.get("/auth/login/?next=/me/data/")
+    client.get("/auth/login/")
+    assert client.session["signin_next"] == "/"
+
+
 def test_an_account_that_is_switched_off_ends_on_a_page_that_says_so(client, person, monkeypatch):
     person.is_active = False
     person.save()
