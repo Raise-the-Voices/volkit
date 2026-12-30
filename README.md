@@ -42,6 +42,9 @@ finish it.
 
 When all four are ticked, the dashboard opens. "Take the tour" in the top right walks through each card.
 
+In your first days the page has four cards: Getting started, Do this next, your certificates and the cases. The rest come when
+you finish your first task, or 14 days after your first sign-in. **Show all the cards**, under them, brings them now.
+
 ## Do this next
 
 Tasks you can take. Each one says what it is, how long it takes and what it earns.
@@ -124,8 +127,11 @@ Editors are staff accounts. They see extra buttons: add a task, a post, an event
 
 - **Certificate requests** (`/certificates/requests/`): who asked, and the tasks they finished. Press **Issue**, with a link to the certificate or, when LinkedTrust is set up, without one.
 - **Finished tasks** (`/tasks/completions/`): what was done. A task that someone took is archived, not deleted.
-- **Volunteer numbers** (`/people/progress/`): how many volunteers signed in, took a first task, finished one and came back after 30 days. Press a number to see who they are. Under the numbers, **Needs follow-up** lists the people who signed in 7 days ago or more and took no task, and those who took one and have not signed in for 21 days.
+- **Volunteer numbers** (`/people/progress/`): how many volunteers signed in, took a first task, finished one and came back after 30 days. The number to watch is on top: the share who finished a first task within 7 days. Press a number to see who they are. Under the numbers, **Needs follow-up** lists the new people to welcome within 48 hours, the people who signed in 7 days ago or more and took no task, and those who took one and have not signed in for 21 days.
 - **Add people** (`/people/`): one email makes an account here, in the CRM and on the task board, then shows a message to copy to the new person. No email is sent.
+
+For the team, off the screen: [welcoming a new volunteer](docs/team/welcome.md) and [watching five volunteers use the
+site](docs/team/volunteer-interviews.md).
 
 ## For developers
 
