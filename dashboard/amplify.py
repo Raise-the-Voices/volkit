@@ -172,11 +172,16 @@ def readable_ghost_posts():
     return readable
 
 
-def waiting():
-    """How many posts the list holds: the hand ones and Ghost's, ten at most.
-    It is what decides whether a volunteer has a section at all."""
-    hand = ShareablePost.objects.filter(active=True)[:LIST_MAX].count()
-    return min(LIST_MAX, hand + len(readable_ghost_posts()))
+def waiting(user):
+    """How many posts of the list (ten at most) this person has not shared yet: the
+    number beside the card's title, before the card itself is drawn."""
+    dated = [(when, pk) for pk, when in
+             ShareablePost.objects.filter(active=True).values_list("id", "created_at")[:LIST_MAX]]
+    dated += [(when, GHOST_PREFIX + post["id"]) for when, post in readable_ghost_posts()]
+    listed = [ident for _, ident in sorted(dated, key=lambda pair: pair[0], reverse=True)[:LIST_MAX]]
+    shares = PostShare.objects.filter(user=user).values_list("post_id", "ghost_id") if listed else []
+    shared = {ident for pair in shares for ident in pair}
+    return sum(ident not in shared for ident in listed)
 
 
 class PostListView(PostsMixin, APIView):

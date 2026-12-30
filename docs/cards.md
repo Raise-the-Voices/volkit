@@ -424,7 +424,8 @@ where the post points, and the Open Graph tags a link preview needs. The page is
 because a post is made to be shared; the address is built from the request, so it is right
 on whatever host this app is answered on. Delete in the page only takes a post off the board; its link then says it is no longer
 offered (`amplify_gone.html`). A share is written down per person (`PostShare`),
-and the card says "Shared" beside a post this person has shared; nobody else sees it. A
+and the card says "Shared" beside a post this person has shared; nobody else sees it. The number beside the
+title is the posts of the list they have not shared yet (`amplify.waiting`). A
 share of a Ghost post is the post's id (`ghost:<id>`) in `PostShare.ghost_id`, with no post
 key; exactly one of the two is set, and only an id in the current read of Ghost is accepted.
 `/api/activity/mine/` lists it, titled from the cached read while the post is in it.

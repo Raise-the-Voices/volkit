@@ -95,7 +95,7 @@ def dashboard(request, dashboard="home"):
     side, cards, app_cards, scripts = cards_for(spec, dashboard, apps, allowed)
     # What the board and Ghost said on this request, so a card can tell "nothing"
     # from "not set up" and from "cannot be reached". These two read first.
-    projects, posts = active_projects(), amplify.waiting()
+    projects, posts = active_projects(), amplify.waiting(request.user)
     return render(request, "dashboard/dashboard.html", {
         "board_off": not board_is_on(), "board_down": board_down(),
         "ghost_down": ghost_client.content_down(),
@@ -109,7 +109,7 @@ def dashboard(request, dashboard="home"):
         "app_cards": app_cards,
         # No section leaves the page: one with nothing to show says so itself.
         "can_edit_tasks": request.user.is_staff,
-        # The Amplify section: the posts there are to share, for its count.
+        # The Amplify section: the posts this person has not shared yet, for its count.
         "can_edit_posts": request.user.is_staff,
         "post_count": posts,
         # The "Upcoming events" card.
