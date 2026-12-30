@@ -200,6 +200,11 @@ def _delete(claim_id):
         log.warning("LinkedTrust claim %s was not signed and could not be deleted (%s)", claim_id, status)
 
 
+def share_url(claim_id):
+    """A claim's public page: the link of a certificate that was published."""
+    return f"{_base()}/api/share/{claim_id}"
+
+
 def withdraw(claim_id, timeout=TIMEOUT):
     """Take down a public claim this client published: the person's own wish, when they ask
     for their account to be deleted. Returns when the claim is gone, whether this call took it
@@ -267,4 +272,4 @@ def publish(asked, origin):
     if not signed:
         _delete(claim_id)
         raise LinkedTrustError("LinkedTrust did not sign the claim")
-    return claim_id, f"{_base()}/api/share/{claim_id}"
+    return claim_id, share_url(claim_id)

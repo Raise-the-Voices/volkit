@@ -382,3 +382,22 @@ def test_without_the_choice_a_published_claim_does_not_stop_the_deletion(boss, l
     waiting = asked(victim, withdraw=False, claims=["11"])
     delete(boss, waiting)
     assert lt.seen == [] and not User.objects.filter(pk=victim.pk).exists()
+
+
+def test_a_cancel_after_a_partial_withdrawal_says_what_stays_down(boss, lt, db):
+    victim = User.objects.create_user("v@example.com", "v@example.com")
+    person = Client()
+    person.force_login(victim)
+
+    def cancelled():
+        return person.post("/me/data/", {"action": "cancel"}, follow=True).content.decode()
+
+    waiting = asked(victim, withdraw=True, claims=["11", "12"])
+    lt.delete = Answer(500, {})
+    delete(boss, waiting)
+    assert "Nothing was deleted." in cancelled()  # neither came down
+    waiting = DeletionRequest.objects.create(user=victim, withdraw_claims=True)
+    CertificateRequest.objects.filter(linkedtrust_claim_id="11").update(linkedtrust_claim_id="")
+    said = cancelled()
+    assert "stay withdrawn" in said and "Nothing was deleted." not in said
+    assert not DeletionRequest.objects.exists()
