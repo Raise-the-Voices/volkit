@@ -824,6 +824,10 @@ pressed control off the page. The card gives the keyboard to the same control, o
 (`next/focus.mjs` for the tasks, a few lines in each other card), unless the person has moved on;
 `tests/browser/test_focus.py` holds it.
 
+The page's head names every module the grid and "Do this next" need (`modulepreload` in `dashboard.html`), so they
+load side by side and not one step after another. A new part is named there; a test follows the imports and says so.
+The rules of a form (`schema.mjs`) are not named: they are fetched on the first save.
+
 ## The first days
 
 A person in their first days sees the first cards of the home page, and the rest over time (`dashboard/newcomer.py`).
