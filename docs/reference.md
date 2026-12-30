@@ -42,6 +42,11 @@ the tests. `VOLKIT_REDIS_URL` points it at Redis instead: two workers then share
 cache, so the task board is read once and not once per worker. Unset: each worker keeps
 its own.
 
+Each worker keeps its connection to the database for a minute between requests (`CONN_MAX_AGE` in
+`config/settings.py`) and asks whether it still answers before it uses it, so a restarted database
+fails no page. That is one connection open for each worker, at most. `?conn_max_age=0` at the end of
+`DATABASE_URL` turns it off.
+
 ## Sign-in (LinkedTrust)
 
 1. Register a client, one per app. The LinkedTrust admin runs, in `trust_claim_backend`:
