@@ -785,6 +785,9 @@ The grid reads a person's arrangement and saves what the person did. It never re
 Beside each card's heading, and not in it, so a screen reader's list of headings holds the cards' names alone, is a move
 button: its arrow keys move the card, saved the same way a drag is. The line of `notice.js` says what it did ("“Do this
 next” moved right, past “Your certificates”."), that there is no card that way, or, on a plain press, to use an arrow key.
+At 760 px and under the grid is one column in the page's own flow (`bg-narrow`): the page gives each card its height, so
+nothing is measured and a phone is spared that work each time a card answers. Its places there are nobody's arrangement: a
+choice made in it ("One at a time") saves the places that were saved before. A window that crosses that width is laid out anew.
 A band card with no heading of its own gives its name in `data-title`.
 Hiding a card (×) is said: `notice.js` draws one quiet line at the foot of the window, a `role="status"`,
 that names the card and offers **Undo**; the first one also says where hidden cards wait ("Add a card").
