@@ -794,6 +794,11 @@ never answers does not hold the page. With less motion asked for, the cards stil
 hold and only the rise is left out. The tokens are `--theme-duration-enter`, `--theme-stagger`,
 `--theme-enter-distance`, `--theme-boot-limit` and `--theme-height-boot`.
 
+**Coming back with Back.** A browser keeps the last pages whole and shows them again without asking the server. A page drawn
+for somebody signed in loads `dashboard/static/session.js`: it hides the page as it is left, and when the browser brings it back it
+asks `/api/me/viewer/` who is signed in. The same person gets the page as they left it, with what they typed. Anybody else, or no answer
+in 5 seconds, and the page is read again. The Django admin's pages do not load it.
+
 ## The first days
 
 A person in their first days sees the first cards of the home page, and the rest over time (`dashboard/newcomer.py`).

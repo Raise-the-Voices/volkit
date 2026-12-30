@@ -12,6 +12,7 @@ urlpatterns = [
     path("auth/login/", auth.login_page, name="login"),
     path("auth/linkedtrust/redirect", RedirectView.as_view(), name="linkedtrust_start"),
     path("auth/linkedtrust/callback", auth.Callback.as_view(), name="linkedtrust_callback"),
+    path("api/", include(auth.urls)),
     path("api/", include(layouts.urls)),
     path("api/", include(nav.urls)),
     path("api/", include(notifications.urls)),

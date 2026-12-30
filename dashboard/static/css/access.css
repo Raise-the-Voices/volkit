@@ -3,6 +3,10 @@
 .skip-link:focus-visible { transform: none; outline: var(--theme-focus-ring) solid var(--theme-accent); outline-offset: var(--theme-focus-ring); }
 .page:focus { outline: none; }
 
+/* A page the browser kept, until the server says who is signed in (session.js). It wins over the
+   animations that hold a card visible. */
+html[data-held], html[data-held] * { visibility: hidden !important; }
+
 @media (forced-colors: active) {
   .card { border: var(--theme-hairline) solid CanvasText; }
 }

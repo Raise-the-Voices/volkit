@@ -8,8 +8,12 @@ from django.conf import settings
 from django.contrib.auth import get_user_model, login
 from django.db import transaction
 from django.shortcuts import redirect, render
+from django.urls import path
 from django.utils.http import url_has_allowed_host_and_scheme
 from linkedtrust_auth import views as lt
+from rest_framework.permissions import AllowAny
+from rest_framework.response import Response
+from rest_framework.views import APIView
 
 from . import milestones
 from .models import Identity
@@ -173,3 +177,18 @@ class Callback(lt.CallbackView):
 
     def _fail(self, request, error_code):
         return redirect(f"/auth/login/?error={error_code}")
+
+
+class ViewerView(APIView):
+    """Who is signed in now, for a page the browser kept (static/session.js): the number of
+    the account that page was drawn for, or null. It says nothing else about them."""
+
+    permission_classes = [AllowAny]
+
+    def get(self, request):
+        return Response({"viewer": request.user.pk}, headers={"Cache-Control": "no-store"})
+
+
+urls = [
+    path("me/viewer/", ViewerView.as_view()),
+]
