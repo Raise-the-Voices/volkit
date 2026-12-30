@@ -164,9 +164,10 @@ class MemberAddView(APIView):
             return Response({"error": "The task board answered something we cannot read."},
                             status=status.HTTP_503_SERVICE_UNAVAILABLE)
 
-        # The roster this app holds for that person is the old one: the write
-        # changed it, so it is let go and read again.
+        # A roster is held for each reader. The person's own and the editor's are
+        # the old ones now, so they are let go and read again.
         forget(email)
+        forget(request.user.email)
 
         # The person is on the board. Now they can start here as well: the
         # account is made the same way /people/ makes it, so there is one way

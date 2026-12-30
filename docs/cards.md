@@ -40,8 +40,10 @@ account that does not see the person's team or tasks. A person whose VolKit step
 message.
 
 The roster is found by the person's own email address, and only when the sign-in said the
-email is verified. A write lets the roster this app holds go, so the card never shows a
-list that has gone stale — and so does a write from the **Add people** page.
+email is verified. It is held for five minutes for each reader. An add from the card lets go of
+the added person's and the editor's own, so the editor still sees the new teammate after a reload;
+an add from the **Add people** page lets go of the added person's. Everybody else on the team may
+wait up to five minutes to see them.
 
 The **Add a member** button is the control the person presses, and the page changes under
 their finger when they do. Two rules keep that press from being missed: the button is made
