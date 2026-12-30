@@ -1,7 +1,8 @@
 # Proposals that need the project owner's OK
 
 Nothing here is built. Two lists, each with the most valuable first: how the site runs (1 to 7: the
-deploy, a new service), and what a volunteer meets (8 to 14: product and privacy decisions).
+deploy, a new service), and what a volunteer meets (8 to 14: product and privacy decisions). The decisions about what is kept, for
+how long and who sees it are at the end of [privacy.md](privacy.md); 8, 10 and 11 say what building three of them means.
 
 # How the site runs
 

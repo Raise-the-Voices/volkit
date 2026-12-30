@@ -167,4 +167,7 @@ Two sets of tests are left out of a plain `pytest` and need Postgres in `DATABAS
 - [docs/reference.md](docs/reference.md): cards, settings, sign-in, publishing on LinkedTrust, links
 - [docs/design-system.md](docs/design-system.md): the theme and type scale
 - [docs/evolving-volkit.md](docs/evolving-volkit.md): how VolKit grows
+- [docs/privacy.md](docs/privacy.md): what is kept about people, for how long, who sees it
+- [docs/team/emergency.md](docs/team/emergency.md): what to do when something is wrong, and who has access
+- [docs/proposals.md](docs/proposals.md): what needs the project owner's OK
 - [CLAUDE.md](CLAUDE.md) and [AGENTS.md](AGENTS.md): working rules
