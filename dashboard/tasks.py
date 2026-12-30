@@ -35,6 +35,7 @@ from rest_framework.views import APIView
 from .board import board_down, board_tasks, item_id, parse_item
 from .boardclaims import assigned_elsewhere, assignee_for, board_is_on
 from .claimlimits import check_limit, state as claim_limit_state
+from .edits import VersionedSerializer
 from .event_steps import closed, is_offered, link_of, step_for
 from .expiry import held_until, last_day, release_expired, restarted
 from .inputs import storable
@@ -129,7 +130,7 @@ class CertificateField(serializers.SlugRelatedField):
         return super().to_internal_value(data)
 
 
-class TaskSerializer(serializers.ModelSerializer):
+class TaskSerializer(VersionedSerializer):
     """A task of this app's own, as it goes over the wire. The limits are the
     model's."""
 
@@ -171,7 +172,7 @@ class TaskSerializer(serializers.ModelSerializer):
         fields = ["id", "source", "title", "description", "team", "tags", "minutes", "capacity", "points",
                   "due_on", "overdue", "past_due", "certificate", "certificate_name", "url", "good_first", "order", "active", "claimed",
                   "claimed_by", "completed", "completed_by", "taken", "done_count", "full",
-                  "page_url", "held_until", "last_day", "claim_limited", "step_link", "open_to_all"]
+                  "page_url", "held_until", "last_day", "claim_limited", "step_link", "open_to_all", "version"]
         read_only_fields = ["id", "source", "certificate_name", "order", "active", "claimed", "claimed_by",
                             "completed", "completed_by", "taken", "done_count", "full", "overdue", "past_due", "page_url", "held_until", "last_day",
                             "claim_limited", "step_link", "open_to_all"]

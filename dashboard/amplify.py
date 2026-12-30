@@ -31,6 +31,7 @@ from rest_framework.views import APIView
 
 from ghost import client
 
+from .edits import VersionedSerializer
 from .models import FACT_MAX, FACTS_MAX, SUMMARY_MAX, PostShare, ShareablePost
 from .security import IsEditor
 
@@ -56,7 +57,7 @@ def post_page(request, post):
     return request.build_absolute_uri(reverse("amplify-post", args=[post.id]))
 
 
-class PostSerializer(serializers.ModelSerializer):
+class PostSerializer(VersionedSerializer):
     """A post, as it goes over the wire. The limits are the model's."""
 
     facts = serializers.ListField(
@@ -72,7 +73,7 @@ class PostSerializer(serializers.ModelSerializer):
     class Meta:
         model = ShareablePost
         fields = ["id", "author", "initials", "handle", "summary", "facts",
-                  "source_url", "share_url", "active", "created_at", "badge", "shared", "source"]
+                  "source_url", "share_url", "active", "created_at", "badge", "shared", "source", "version"]
         read_only_fields = ["id", "active", "created_at", "badge", "share_url", "shared", "source"]
 
     def get_source(self, post):

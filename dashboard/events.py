@@ -18,6 +18,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from . import event_steps
+from .edits import VersionedSerializer
 from .inputs import limit_of
 from .models import Event, Task, TaskClaim
 from .security import IsEditor
@@ -43,13 +44,13 @@ def upcoming(limit):
     return list(Event.objects.filter(active=True, starts_at__gte=from_today())[:limit])
 
 
-class EventSerializer(serializers.ModelSerializer):
+class EventSerializer(VersionedSerializer):
     """An event, as it goes over the wire. The limits and the https rule are the
     model's."""
 
     class Meta:
         model = Event
-        fields = ["id", "title", "starts_at", "url", "speaker", "place", "fundraiser_url", "active"]
+        fields = ["id", "title", "starts_at", "url", "speaker", "place", "fundraiser_url", "active", "version"]
         read_only_fields = ["id", "active"]
 
     def validate_starts_at(self, value):
