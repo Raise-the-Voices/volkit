@@ -634,17 +634,23 @@ class DashboardGrid extends HTMLElement {
   }
 
   // An arrow key on a card's move button: the arrangement changes as it would by a
-  // drag, and is saved the same way.
+  // drag, and is saved the same way. A press with no arrow, and an arrow with nothing
+  // that way, say so: neither changes what the person sees or hears.
   moveCard(id, key) {
     if (!this.grid || this.classList.contains('bg-static')) return;
     var self = this;
+    if (!key) return this.notice.tell('Press an arrow key to move this card.');
     var places = gridMoved(this.nodes().filter(function (n) { return !self.byId[n.id].band; }), id, key);
-    if (!places) return;
+    if (!places) return this.notice.tell('There is no card that way.');
     var button = document.activeElement;
     this.state.saved.items = Object.assign(this.collect(), places);
     this.relayout();
     this.save();
     if (button) button.focus();
+    // Which card it passed, when it is one: a card of another width takes its whole row.
+    var passed = Object.keys(places).filter(function (one) { return one !== id; });
+    this.notice.tell('\u201c' + cardTitle(this.byId[id]) + '\u201d moved ' + key.slice('Arrow'.length).toLowerCase()
+      + (passed.length === 1 ? ', past \u201c' + cardTitle(this.byId[passed[0]]) + '\u201d.' : '.'));
   }
 
   hideCard(id) {

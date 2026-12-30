@@ -2,7 +2,7 @@
 // from the keyboard and the control that hides it.
 //
 // onHide: the card the person hid, by id.
-// onMove: the card and the arrow key the person pressed on it.
+// onMove: the card and the arrow key the person pressed on it, or no key for a plain press.
 
 import { el } from './dom.js';
 
@@ -38,6 +38,7 @@ export function decorateHead(card, onHide, onMove) {
     e.preventDefault();
     onMove(card.id, e.key);
   });
+  move.addEventListener('click', function () { onMove(card.id, null); });
   put(move);
   var hide = el('button', 'bg-hide', '×');
   hide.type = 'button';

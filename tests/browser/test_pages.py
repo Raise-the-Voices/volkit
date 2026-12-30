@@ -405,6 +405,20 @@ def test_a_reject_waits_for_the_person_to_sign_in_again(open_as, live_server):
     assert ask.reject_reason == "Add the link to the article."
 
 
+def test_a_card_moved_by_a_key_says_what_it_did(open_as):
+    page = open_as("v")
+    said = page.locator("dashboard-grid .bg-notice")
+    move = page.locator("[data-card='do-this-next'] .bg-move")
+    move.focus()
+    page.keyboard.press("ArrowLeft")
+    expect(said).to_have_text("There is no card that way.")
+    page.keyboard.press("ArrowRight")
+    expect(said).to_have_text("“Do this next” moved right, past “Your certificates”.")
+    expect(move).to_be_focused()
+    page.keyboard.press("Enter")
+    expect(said).to_have_text("Press an arrow key to move this card.")
+
+
 def test_a_card_s_heading_is_its_name_alone(open_as):
     page = open_as("v")
     expect(page.get_by_role("heading", name="Your certificates", exact=True)).to_be_visible()
