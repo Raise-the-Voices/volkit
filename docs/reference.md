@@ -30,7 +30,7 @@ uv venv && uv pip install -r requirements.txt
 cp .env.example .env          # then fill in DATABASE_URL and the OIDC client
 .venv/bin/python manage.py migrate
 .venv/bin/python manage.py createsuperuser
-.venv/bin/python manage.py runserver 8000
+.venv/bin/python manage.py runserver 8099
 .venv/bin/pytest
 ```
 
@@ -49,7 +49,8 @@ its own.
    npx ts-node scripts/register-oidc-client.ts --name "VolKit" \
      --redirect https://<this app's host>/auth/linkedtrust/callback
    ```
-   Add a second `--redirect` for `http://localhost:8000/auth/linkedtrust/callback` to sign in locally.
+   Add a second `--redirect` for `http://localhost:8099/auth/linkedtrust/callback` to sign in locally (the port
+   you run the server on, and open the site as `localhost`).
 2. Put the printed `client_id` and `client_secret` (shown once) in `.env` as
    `OIDC_CLIENT_ID` and `OIDC_CLIENT_SECRET`.
 

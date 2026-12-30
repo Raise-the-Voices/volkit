@@ -135,16 +135,34 @@ site](docs/team/volunteer-interviews.md).
 
 ## For developers
 
+You need [uv](https://docs.astral.sh/uv/), Python 3.10 or newer (CI runs 3.12), and Node 22 for the
+tests: some of them run the pages' scripts.
+
 ```
 uv venv && uv pip install -r requirements.txt
-cp .env.example .env          # fill in DATABASE_URL and the OIDC client
+cp .env.example .env          # then set DATABASE_URL, below
 .venv/bin/python manage.py migrate
 .venv/bin/python manage.py createsuperuser
 .venv/bin/python manage.py runserver 8099
 .venv/bin/pytest
 ```
 
-Without a LinkedTrust client, sign in at `/admin/` as the superuser, then open `/`.
+- `DATABASE_URL` in `.env`: for a first look, `sqlite:///volkit-dev.sqlite3` needs nothing else. For Postgres, as on
+  the server, make the database and its user first and give their address.
+- Without a LinkedTrust client, leave the two `OIDC_` lines empty, sign in at `/admin/` as the superuser, then open `/`.
+  To get a client, see [Sign-in](docs/reference.md#sign-in-linkedtrust).
+
+Before a pull request:
+
+```
+uv pip install -r requirements-dev.txt
+.venv/bin/pytest
+.venv/bin/ruff check .
+node --test tests/*.test.mjs
+```
+
+Two sets of tests are left out of a plain `pytest` and need Postgres in `DATABASE_URL`: `pytest -m concurrency`
+(with `pg_dump` and `psql`), and `pytest -m browser` (after `.venv/bin/playwright install chromium`).
 
 - [docs/reference.md](docs/reference.md): cards, settings, sign-in, publishing on LinkedTrust, links
 - [docs/design-system.md](docs/design-system.md): the theme and type scale
