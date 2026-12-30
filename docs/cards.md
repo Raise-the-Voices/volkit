@@ -794,7 +794,7 @@ sidebar, the grid, the tools, the tour button and the footer are `visibility: hi
 pending, and `.dash-boot` (one card beside three, bars and no words, `aria-hidden`) stands over the
 columns. Both let go by the clock after `--theme-boot-limit` (6 s), whatever the script does, so a card that
 never answers does not hold the page. With less motion asked for, the cards still appear after the same
-hold and only the rise is left out. The tokens are `--theme-duration-enter`, `--theme-stagger`,
+hold and only the rise is left out. On paper no card waits: `grid.css` shows them all in print. The tokens are `--theme-duration-enter`, `--theme-stagger`,
 `--theme-enter-distance`, `--theme-boot-limit` and `--theme-height-boot`.
 
 **Coming back with Back.** A browser keeps the last pages whole and shows them again without asking the server. A page drawn

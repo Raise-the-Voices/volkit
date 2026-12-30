@@ -427,3 +427,12 @@ def test_a_card_s_heading_is_its_name_alone(open_as):
     assert inside == []
     # Beside it, each card still has both.
     assert page.locator("[data-card='certificates'] :is(.bg-hide, .bg-move)").count() == 2
+
+
+def test_a_printed_page_holds_every_card(open_as):
+    page = open_as("v")
+    # The cards further down wait until the person scrolls to them; on paper nobody does.
+    waiting = page.locator(".grid-stack-item[data-enter='wait'] > .grid-stack-item-content")
+    assert waiting.count()
+    page.emulate_media(media="print")
+    assert set(waiting.evaluate_all("all => all.map(el => getComputedStyle(el).opacity)")) == {"1"}

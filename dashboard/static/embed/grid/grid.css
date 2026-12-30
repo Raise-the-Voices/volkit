@@ -60,6 +60,10 @@ dashboard-grid.bg-one .ui-resizable-handle { display: none !important; }
 dashboard-grid .grid-stack-item[data-enter] > .grid-stack-item-content { transition: opacity var(--theme-duration-enter, 500ms) var(--theme-ease, cubic-bezier(0.2, 0, 0, 1)), transform var(--theme-duration-enter, 500ms) var(--theme-ease, cubic-bezier(0.2, 0, 0, 1)); }
 dashboard-grid .grid-stack-item[data-enter="wait"] > .grid-stack-item-content { opacity: 0; transform: translateY(var(--theme-enter-distance, 14px)); }
 dashboard-grid .grid-stack-item[data-enter="in"] > .grid-stack-item-content { opacity: 1; transform: none; }
+/* on paper nothing is scrolled to, so no card waits */
+@media print {
+  dashboard-grid .grid-stack-item[data-enter="wait"] > .grid-stack-item-content { opacity: 1; transform: none; transition: none; }
+}
 @media (prefers-reduced-motion: reduce) {
   dashboard-grid .grid-stack-item[data-enter] > .grid-stack-item-content { transition: none; transform: none; }
 }
