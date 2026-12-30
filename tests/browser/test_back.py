@@ -20,8 +20,11 @@ KEPT = "document.documentElement.dataset.kept = 'yes'; document.querySelector('t
 @pytest.fixture
 def keeps_pages(browser):
     """Playwright switches the browser's kept pages off. This browser has them on, like a person's."""
+    path = os.environ.get("VOLKIT_BROWSER_PATH")
+    # The full browser in its new headless mode: the lighter headless shell refuses to keep pages
+    # (BackForwardCacheDisabledForDelegate), flag or no flag.
     kept = browser.browser_type.launch(
-        executable_path=os.environ.get("VOLKIT_BROWSER_PATH"),
+        executable_path=path, channel=None if path else "chromium",
         ignore_default_args=["--disable-back-forward-cache"], args=[
             "--enable-features=BackForwardCache",
             # Signed out, a page may go on to the sign-in provider: this browser reaches this machine only.

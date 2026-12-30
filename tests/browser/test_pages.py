@@ -272,6 +272,7 @@ def test_a_shared_post_is_not_waiting_any_more(open_as):
     for summary in ("A fact", "Another"):
         ShareablePost.objects.create(author="Raise the Voices", summary=summary)
     page = open_as("v")
+    page.context.grant_permissions(["clipboard-read", "clipboard-write"])
     count = page.locator(".amplify-count")
     expect(count).to_have_text("2 waiting")
     copy = page.get_by_role("button", name="Copy link")
