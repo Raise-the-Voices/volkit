@@ -6,6 +6,7 @@ Run it as tests/browser/test_pages.py says."""
 from datetime import timedelta
 
 import pytest
+from django.contrib.auth import get_user_model
 from django.utils import timezone
 
 from dashboard.models import Event, ShareablePost, Task
@@ -213,3 +214,25 @@ def test_a_row_somebody_else_changed_is_not_saved_over(open_as, form):
     expect(dialog).to_be_hidden()
     page.wait_for_load_state("networkidle")  # the list is read once more
     assert sent == ["v1", "v2"]
+
+
+def test_a_press_before_the_page_is_ready_is_kept(new_page):
+    """On a slow line the buttons of a task's page are there before the file that talks to the server."""
+    task = Task.objects.create(title="Translate a report", description="d")
+    page = new_page(get_user_model().objects.create_user("v"))
+    waiting = held(page, "**/task.js*")
+    page.goto(f"/tasks/{task.pk}/", wait_until="commit")
+    kits = []
+    until(page, lambda: waiting)
+    page.evaluate("delete window.embedKits")
+    page.route("**/embed/kit.js*", kits.append)
+    waiting[0].continue_()
+    page.get_by_role("button", name="Claim this task").click()
+    until(page, lambda: kits)
+    # The file did not come: that is said, and the next press asks for it again.
+    kits[0].abort()
+    expect(page.get_by_text("The task was not claimed.")).to_be_visible()
+    page.get_by_role("button", name="Claim this task").click()
+    until(page, lambda: len(kits) == 2)
+    kits[1].continue_()
+    expect(page.get_by_text("The task is yours.")).to_be_visible()

@@ -95,9 +95,26 @@
       this.row.className = 'task-actions';
       this.replaceChildren(this.row, this.status);
       this.paint();
-      loadKit().then(function (kit) {
-        host.kit = kit;
-      });
+      this.load().catch(function () { /* Fetched again at the first press, which says so if it fails. */ });
+    }
+
+    // The kit that talks to the server. A fetch that failed is forgotten, so the next press asks again.
+    load() {
+      var host = this;
+      if (!this.loading) {
+        this.loading = loadKit().then(function (kit) { host.kit = kit; }, function (error) {
+          host.loading = null;
+          throw error;
+        });
+      }
+      return this.loading;
+    }
+
+    // One request. A press can come before the kit does: it waits for it.
+    request(method, path, body) {
+      var host = this;
+      if (this.kit) return this.kit.request(this, method, path, body);
+      return this.load().then(function () { return host.kit.request(host, method, path, body); });
     }
 
     // What the data-* attributes say about the task.
@@ -297,7 +314,7 @@
     claim() {
       var host = this;
       this.say('Claiming the task…');
-      this.kit.request(this, 'POST', '/api/tasks/' + this.id + '/claim/', {})
+      this.request('POST', '/api/tasks/' + this.id + '/claim/', {})
         .then(function () {
           host.claimed = true;
           host.held = true;
@@ -333,7 +350,7 @@
     release() {
       var host = this;
       this.say('Letting the task go…');
-      this.kit.request(this, 'DELETE', '/api/tasks/' + this.id + '/claim/', {})
+      this.request('DELETE', '/api/tasks/' + this.id + '/claim/', {})
         .then(function () {
           host.claimed = false;
           host.held = false;
@@ -358,7 +375,7 @@
     complete() {
       var host = this;
       this.say('Marking the task as done…');
-      this.kit.request(this, 'POST', '/api/tasks/' + this.id + '/complete/', {})
+      this.request('POST', '/api/tasks/' + this.id + '/complete/', {})
         .then(function () {
           host.completed = true;
           host.overdue = false;
@@ -382,7 +399,7 @@
 
     undo() {
       var host = this;
-      this.kit.request(this, 'DELETE', '/api/tasks/' + this.id + '/complete/', {})
+      this.request('DELETE', '/api/tasks/' + this.id + '/complete/', {})
         .then(function () {
           host.completed = false;
           host.overdue = host.pastDue;
