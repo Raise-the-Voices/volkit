@@ -57,11 +57,11 @@ copies their text, so the words are written once, here.
     {# so the row of buttons can bring them up to date after a press. #}
     <div class="task-fact"{% if not mine %} hidden{% endif %}>
       <dt class="task-fact-label">You took it</dt>
-      <dd class="task-fact-value" data-task-live="took">{% if mine %}{{ mine.created_at|date:"j M Y, H:i" }}{% endif %}</dd>
+      <dd class="task-fact-value" data-task-live="took">{% if mine %}{{ mine.created_at|date:"j M Y, H:i" }} UTC{% endif %}</dd>
     </div>
     <div class="task-fact"{% if not mine.completed_at %} hidden{% endif %}>
       <dt class="task-fact-label">You finished it</dt>
-      <dd class="task-fact-value" data-task-live="finished">{% if mine.completed_at %}{{ mine.completed_at|date:"j M Y, H:i" }}{% endif %}</dd>
+      <dd class="task-fact-value" data-task-live="finished">{% if mine.completed_at %}{{ mine.completed_at|date:"j M Y, H:i" }} UTC{% endif %}</dd>
     </div>
     {% if certificate %}
     <div class="task-fact">
