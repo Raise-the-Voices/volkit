@@ -40,7 +40,8 @@ def test_the_first_cards_are_four_and_are_what_the_page_shows(client, new):
     html, ids = home(client, new)
     assert ids == FIRST and len(FIRST) == 4
     to_come = sum(1 for c in HOME["cards"] if not c.get("newcomer") and not c.get("in_section"))
-    assert MORE in html and f"{to_come} more come" in html
+    # Finishing a task does not change the page that is open, so the line names the next visit.
+    assert MORE in html and f"{to_come} more come the next time you open this page after you finish a task" in html
 
 
 def test_a_card_whose_neighbour_is_to_come_fills_the_row(client, new):
