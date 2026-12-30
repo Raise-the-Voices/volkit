@@ -10,10 +10,10 @@ site-nav { display: block; min-height: var(--theme-height-bar); }
 @keyframes dash-boot-gone { to { opacity: 0; visibility: hidden; } }
 @keyframes dash-enter { from { opacity: 0; transform: translateY(var(--theme-enter-distance)); } to { opacity: 1; transform: none; } }
 @media (scripting: enabled) {
-  .dash-cols > .dash-side, .dash-cols > dashboard-grid, .dash-tools, .dash-head > volkit-tour, .site-footer {
+  .dash-cols > .dash-side, .dash-cols > dashboard-grid, .dash-more, .dash-tools, .dash-head > volkit-tour, .site-footer {
     animation: dash-unmask 0s linear var(--theme-boot-limit) forwards;
   }
-  body:has(dashboard-grid[data-state="pending"]) :is(.dash-side, dashboard-grid, .dash-tools, .dash-head > volkit-tour, .site-footer) { visibility: hidden; }
+  body:has(dashboard-grid[data-state="pending"]) :is(.dash-side, dashboard-grid, .dash-more, .dash-tools, .dash-head > volkit-tour, .site-footer) { visibility: hidden; }
   .dash-cols:has(> dashboard-grid[data-state="pending"]) > dashboard-grid { min-height: var(--theme-height-boot); }
   .dash-boot {
     display: grid; position: absolute; grid-column: 1 / -1; grid-row: 2 / 5; inset: 0;

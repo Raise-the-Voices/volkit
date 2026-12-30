@@ -1,10 +1,10 @@
 /* The guided tour: a card fixed at the foot of the page, and the card of the
    page it is about, outlined. The panel does not point at a card, so there is
    no position to work out, and on a phone it is the width of the screen. */
-.tour-open, .dash-data { font: var(--theme-weight-medium) var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink); background: transparent; border: var(--theme-hairline) solid var(--theme-border-strong); border-radius: var(--theme-radius-pill); padding: var(--theme-space-4) var(--theme-space-12); cursor: pointer; }
+.tour-open, .dash-data, .dash-more-btn { font: var(--theme-weight-medium) var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink); background: transparent; border: var(--theme-hairline) solid var(--theme-border-strong); border-radius: var(--theme-radius-pill); padding: var(--theme-space-4) var(--theme-space-12); cursor: pointer; }
 .dash-data { display: inline-flex; align-items: center; text-decoration: none; }
-.tour-open:hover, .dash-data:hover { background: var(--theme-neutral-soft); }
-.tour-open:focus-visible, .dash-data:focus-visible { outline: var(--theme-focus-ring) solid var(--theme-accent); outline-offset: var(--theme-space-2); }
+.tour-open:hover, .dash-data:hover, .dash-more-btn:hover { background: var(--theme-neutral-soft); }
+.tour-open:focus-visible, .dash-data:focus-visible, .dash-more-btn:focus-visible { outline: var(--theme-focus-ring) solid var(--theme-accent); outline-offset: var(--theme-space-2); }
 .tour-panel { position: fixed; z-index: 60; left: var(--theme-space-16); right: var(--theme-space-16); bottom: var(--theme-space-16); max-width: var(--theme-width-tour); margin-inline: auto; padding: var(--theme-space-16); background: var(--theme-surface); color: var(--theme-ink); border: var(--theme-hairline) solid var(--theme-border); border-radius: var(--theme-radius-card); box-shadow: var(--theme-shadow-menu); }
 .tour-count { margin: 0; font: var(--theme-weight-medium) var(--theme-size-label)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }
 .tour-title { margin: var(--theme-space-4) 0 var(--theme-space-8); font: var(--theme-weight-bold) var(--theme-size-card-title)/var(--theme-leading-tight) var(--theme-font-head); }

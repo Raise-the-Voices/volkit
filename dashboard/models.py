@@ -217,6 +217,9 @@ class OnboardingState(models.Model):
         null=True, blank=True,
         help_text="When the person last opened the bell in the nav bar. What is newer than this "
                   "is unread. The notifications themselves are worked out, never stored.")
+    all_cards_at = models.DateTimeField(
+        null=True, blank=True,
+        help_text="When the person asked for the whole home page in their first days. Set once.")
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:

@@ -75,7 +75,8 @@ def export(user) -> dict:
         "onboarding": None if onboarding is None else {
             "steps_done": onboarding.done, "completed_at": onboarding.completed_at,
             "ticked_at": onboarding.ticked_at, "tour_seen_at": onboarding.tour_seen_at,
-            "notifications_seen_at": onboarding.notifications_seen_at, "updated_at": onboarding.updated_at,
+            "notifications_seen_at": onboarding.notifications_seen_at,
+            "all_cards_at": onboarding.all_cards_at, "updated_at": onboarding.updated_at,
         },
         "dashboard_layouts": [{"dashboard": d.dashboard, "layout": d.layout, "updated_at": d.updated_at}
                               for d in DashLayout.objects.filter(user=user).order_by("dashboard")],

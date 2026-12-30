@@ -8,7 +8,7 @@
 }
 /* A finger needs more room than a pointer: the quiet text controls take a tap's height. */
 @media (pointer: coarse) {
-  .next-alt, .amp-alt, .events-alt, .cases-act, .cases-guide, .activity-see-all, .amp-share-btn, .tour-open, .dash-data, .admin-strip-link, .staff-nav-link, .numbers-link, .numbers-email { min-height: var(--theme-control-tap); }
+  .next-alt, .amp-alt, .events-alt, .cases-act, .cases-guide, .activity-see-all, .amp-share-btn, .tour-open, .dash-data, .dash-more-btn, .admin-strip-link, .staff-nav-link, .numbers-link, .numbers-email { min-height: var(--theme-control-tap); }
   a.next-alt, a.amp-alt, a.events-alt, a.cases-act, a.cases-guide, a.activity-see-all, a.amp-share-btn, .admin-strip-link, .staff-nav-link, .numbers-link, .numbers-email { display: inline-flex; align-items: center; }
 }
 

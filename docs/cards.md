@@ -783,6 +783,22 @@ never answers does not hold the page. With less motion asked for, the cards stil
 hold and only the rise is left out. The tokens are `--theme-duration-enter`, `--theme-stagger`,
 `--theme-enter-distance`, `--theme-boot-limit` and `--theme-height-boot`.
 
+## The first days
+
+A person in their first days sees the first cards of the home page, and the rest over time (`dashboard/newcomer.py`).
+The first cards are the ones `dashboards/home.json` marks `newcomer`: Getting started, "Do this next", the certificates and the
+cases, the ones the first walk of the tour names. `newcomer_w` is a card's width while its neighbour in the row is still to come.
+Under them one line (`.dash-more`, `dashboard.html`) says how many cards are to come and when, with "Show all the cards".
+
+A person is new while all of these hold: a real volunteer's account (not staff), a first sign-in less than `NEW_DAYS` (14) ago, no
+finished task or board item, and no press on the button. So nobody who was here before loses a card, and a person who signs in
+after a month away finds the whole page. The press is a plain form (`POST /me/cards/`, `newcomer.show_all`) and is the only
+thing stored: `OnboardingState.all_cards_at`, set once, in the download of "Your data".
+
+The server leaves the other cards out, so their components are not there and ask for nothing. The arrangement is only
+read: a card the person has placed or hidden is always on the page, and saving an arrangement keeps the places of the cards that are
+not there (`state.js`, `merge`). A dashboard whose file marks no card `newcomer` is the same for everybody.
+
 ## The page's columns
 
 The dashboard page has two areas: the sidebar on the left, and the grid of cards beside

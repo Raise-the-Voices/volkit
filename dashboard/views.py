@@ -18,7 +18,7 @@ from django.utils import timezone
 
 from ghost import client as ghost_client
 
-from . import amplify, deletions, followup, linkedtrust, progress
+from . import amplify, deletions, followup, linkedtrust, newcomer, progress
 from .backups import last_backup
 from .event_steps import closed
 from .projects import active_projects
@@ -88,7 +88,8 @@ def onboarding_page(request):
 def dashboard(request, dashboard="home"):
     if not request.user.is_authenticated:
         return redirect_to_login(request.get_full_path(), "/auth/login/")
-    spec = load_dashboard(dashboard)
+    # In their first days a person sees the first cards, and a line that says the rest are coming.
+    spec, to_come = newcomer.first_cards(load_dashboard(dashboard), request.user, dashboard)
     apps = {a.slug: a for a in App.objects.order_by("name")}
     allowed = {url_origin(a.embed_url) for a in apps.values() if a.embed_url}
     side, cards, app_cards, scripts = cards_for(spec, dashboard, apps, allowed)
@@ -100,6 +101,7 @@ def dashboard(request, dashboard="home"):
         "ghost_down": ghost_client.content_down(),
         "ghost_off": not ghost_client.content_on(),
         "dashboard": dashboard, "title": spec.get("title", dashboard),
+        "cards_to_come": to_come, "newcomer_days": newcomer.NEW_DAYS,
         "cards": cards, "side_cards": side, "scripts": scripts,
         # The apps' own components that sit inside a section, each one found by
         # its id: the section renders them, with the app's own backend and page

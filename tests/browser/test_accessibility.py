@@ -112,6 +112,7 @@ PAGES = {
     "a page that is not there": ("/nowhere/", None, None),
     "a page that is refused": ("/people/", "volunteer", None),
     "the dashboard": ("/", "boss", "home"),
+    "the dashboard in the first days": ("/", "first", "home"),
     "what happened": ("/d/activity/", "boss", "dashboard"),
     "onboarding": ("/onboarding/", "new", "onboarding"),
     "onboarding, finished": ("/onboarding/", "boss", "onboarding"),
@@ -124,7 +125,7 @@ PAGES = {
     "your data": ("/me/data/", "boss", "my-data"),
 }
 # Addresses that answer with no page of their own to look at.
-NOT_PAGES = {"robots", "my-data-download", "task-completion-delete", "linkedtrust_start", "linkedtrust_callback"}
+NOT_PAGES = {"robots", "my-data-download", "show-all-cards", "task-completion-delete", "linkedtrust_start", "linkedtrust_callback"}
 
 
 @pytest.fixture
@@ -135,6 +136,10 @@ def visit(new_page, site):
         user = site if who == "boss" else None
         if who in ("new", "volunteer"):
             user = get_user_model().objects.create_user(who, f"{who}@example.com")
+        if who == "first":
+            user = finished_list(get_user_model().objects.create_user(who, f"{who}@example.com"))
+            OnboardingState.objects.filter(user=user).update(tour_seen_at=timezone.now())
+            VolunteerMilestone.objects.create(user=user, first_signed_in_at=timezone.now())
         # A narrow screen is a phone, so it is touched.
         options = {"reduced_motion": "reduce", "touch": options.get("width") == 390, **options}
         page = new_page(user, **options)

@@ -25,6 +25,7 @@ another system owns is shown there and linked to by URL.
 | `dashboard/cases.py`, `dashboard/team.py`, `dashboard/members.py`, `dashboard/certificates.py` | `/api/cases/`, the team card's read and write, and the certificates' endpoints |
 | `dashboard/views.py` (more pages) | `/onboarding/`, `/tasks/<id>/`, `/tasks/completions/`, `/certificates/requests/`, `/people/`, `/people/progress/` |
 | `dashboard/milestones.py`, `dashboard/progress.py`, `dashboard/followup.py` | `/people/progress/` (editors only): how many volunteers signed in, took a first task, finished one and came back after 30 days, the one number to watch (a first task finished within 7 days of the first sign-in), and one group of people at a time (`?group=`): those behind a number, or those who need a follow-up (the new ones to welcome within 48 hours among them). `followup.py` holds the groups; those behind a number read the number's own rule from `progress.py`. `milestones.signed_in` and `milestones.claimed` write the two dates of `VolunteerMilestone` once, from the sign-in callback and from the two claim views; `progress.numbers` counts in two queries |
+| `dashboard/newcomer.py` | The home page of a person in their first days: the cards `dashboards/home.json` marks `newcomer`, and the rest when they finish a task, after 14 days, or on their own press (`POST /me/cards/`). It only reads a saved arrangement |
 | `dashboard/mydata.py`, `dashboard/mydownload.py`, `dashboard/deletions.py` | "Your data": `/me/data/` (what is kept, the request to delete the account, cancelling it), `/me/data/download/` (the person's rows as JSON; `EXPORTED` and `EXCLUDED` decide every relation to the account, and a test fails on one that is in neither) and `/people/deletions/` (a superuser deletes the accounts people asked to have deleted; public LinkedTrust claims come down first when the person chose it, and a failed withdrawal deletes nothing). The admin's own delete of an account refuses the same case. `dashboard/forget.py` takes a name out of the admin's history |
 | `dashboard/asks.py` | The "Ask a company to help" endpoints: `/api/asks/`, `/api/asks/<id>/`, `/api/asks/<id>/draft/`, `/api/asks/<id>/share/` |
 | `dashboard/activity.py`, `dashboard/news.py` | The "What happened" endpoints: `/api/activity/mine/` (this app's own record of the person's doings) and `/api/news/` (this app's own site posts, from Ghost) |
@@ -210,7 +211,7 @@ different things, both are wanted, and unsetting one does not unset the other.
 
 What each card and page does, and the rules that hold there, are in [docs/cards.md](docs/cards.md),
 a section for each. **Read a card's section before you change it, and keep it true in the same
-commit.** It covers: "Your team", "Do this next", A task's own page, The certificates, The way into the control dashboard, Amplify, "Ask a company to help", "Cases that need a voice", "What happened", The nav bar, Your data, The page's footer, The grid, The page coming in, The page's columns, The guided tour.
+commit.** It covers: "Your team", "Do this next", A task's own page, The certificates, The way into the control dashboard, Amplify, "Ask a company to help", "Cases that need a voice", "What happened", The nav bar, Your data, The page's footer, The grid, The page coming in, The first days, The page's columns, The guided tour.
 
 ## Security and data safety
 

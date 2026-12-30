@@ -335,3 +335,23 @@ def test_a_number_opens_the_people_behind_it(open_as, width):
     expect(people.get_by_role("heading", name="Stopped")).to_be_in_viewport()
     expect(people.get_by_text("Quiet Volunteer")).to_be_visible()
     assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+
+
+@pytest.mark.parametrize("width", [1280, 390])
+def test_a_new_person_sees_the_first_cards_and_then_all_of_them_on_a_press(open_as, width):
+    def new(page):
+        VolunteerMilestone.objects.create(
+            user=get_user_model().objects.get(username="v"), first_signed_in_at=timezone.now())
+
+    page = open_as("v", width=width, before=new)
+    cards = page.locator(".card[data-card]")
+    expect(cards).to_have_count(4)
+    more = page.get_by_role("button", name="Show all the cards")
+    # The line stands under the last card, inside the page.
+    last = page.locator("[data-card='cases']").bounding_box()
+    assert more.bounding_box()["y"] >= last["y"] + last["height"]
+    assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+    more.click()
+    expect(page.locator("dashboard-grid")).to_have_attribute("data-state", "ready")
+    expect(page.locator("[data-card='events']")).to_have_count(1)
+    expect(more).to_have_count(0)

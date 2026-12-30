@@ -21,6 +21,13 @@
   <dashboard-grid data-up="{{ app_origin }}" data-dashboard="{{ dashboard }}" data-state="pending">
     {% for c in cards %}{% include "dashboard/card.html" with card=c %}{% endfor %}
   </dashboard-grid>
+  {% if cards_to_come %}
+  <form class="dash-more" method="post" action="{% url 'show-all-cards' %}">
+    {% csrf_token %}
+    <p class="dash-more-text">These are the first cards. {{ cards_to_come }} more come when you finish your first task, or {{ newcomer_days }} days after your first sign-in.</p>
+    <button class="dash-more-btn" type="submit">Show all the cards</button>
+  </form>
+  {% endif %}
   <div class="dash-boot" aria-hidden="true">
     <div class="dash-boot-side">
       {% include "dashboard/_boot_card.html" %}
