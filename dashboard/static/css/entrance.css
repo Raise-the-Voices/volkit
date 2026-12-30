@@ -59,8 +59,15 @@ site-nav { display: block; min-height: var(--theme-height-bar); }
   /* The tour's button stands beside the page's name, so the grid's controls have a
      row to themselves and the heading takes two rows, not three. */
   .dash-tools { order: 1; }
+  .dash-head:has(> volkit-tour) .dash-tools { flex: 1 0 100%; justify-content: flex-end; }
+  .dash-data { margin-inline-start: auto; }
+  /* That row holds its room before the controls are made: one line of them. */
+  .dash-cols:has(> dashboard-grid[data-state="pending"]) .dash-tools { min-height: calc(var(--theme-size-control) * var(--theme-leading) + var(--theme-space-2) * 2); }
   .dash-boot-main { row-gap: var(--theme-space-12); }
   .dash-boot-main > :nth-child(n) { grid-column: 1 / -1; }
+}
+@media (max-width: 760px) and (pointer: coarse) {
+  .dash-cols:has(> dashboard-grid[data-state="pending"]) .dash-tools { min-height: var(--theme-control-tap); }
 }
 @media (prefers-reduced-motion: reduce) {
   .dash-boot { transition: none; }

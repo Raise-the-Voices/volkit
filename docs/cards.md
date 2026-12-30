@@ -814,7 +814,9 @@ The hold is CSS only (`css/entrance.css`, "The page coming in"), and only for a 
 sidebar, the grid, the tools, the tour button and the footer are `visibility: hidden` while the grid is
 pending, and `.dash-boot` (one card beside three, bars and no words, `aria-hidden`) stands over the
 columns. Both let go by the clock after `--theme-boot-limit` (6 s), whatever the script does, so a card that
-never answers does not hold the page. With less motion asked for, the cards still appear after the same
+never answers does not hold the page. On a phone the row of the grid's controls holds its room from the first
+byte and "Your data" stands at the far end, so nothing in the heading moves when the controls and the tour's
+button are made. With less motion asked for, the cards still appear after the same
 hold and only the rise is left out. On paper no card waits: `grid.css` shows them all in print. The tokens are `--theme-duration-enter`, `--theme-stagger`,
 `--theme-enter-distance`, `--theme-boot-limit` and `--theme-height-boot`.
 
