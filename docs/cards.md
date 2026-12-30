@@ -312,7 +312,8 @@ press Issue (the page asks first; `POST /api/certificates/requests/<id>/issue/`)
 `issued_by` are kept; staff may instead press Reject (`POST /api/certificates/requests/<id>/reject/`, a
 required reason the person reads; Enter in the reason is Reject, never Issue): the row is kept with `rejected_at`, `rejected_by`, `reject_reason`, the
 card says "Not approved" beside the request button, nothing earned is taken away, and asking again opens the
-same row. Nothing is uploaded and nobody is emailed. The row then reads `issued`
+same row. Nothing is uploaded and nobody is emailed. A press after the session ended says so and keeps what was typed; signing in in another
+tab is enough to press again. The row then reads `issued`
 with the link. Issued is read from the request row, never worked out again, so a task that is
 archived or taken back later does not take it away. Nor does a change of the certificate: one that is switched
 off, given levels, or loses them, no longer shows what it issued before, so that gets an `issued` row of its own,

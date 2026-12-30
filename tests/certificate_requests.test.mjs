@@ -93,6 +93,7 @@ for (const [status, body, words] of [
   [502, { detail: 'LinkedTrust did not sign the claim' }, 'LinkedTrust did not sign the claim'],
   [409, { detail: 'This certificate was already issued.' }, 'This certificate was already issued.'],
   [400, { link: 'Use a link that starts with http:// or https://.' }, 'Use a link that starts with http:// or https://.'],
+  [401, { detail: 'Authentication credentials were not provided.' }, 'You are signed out. Sign in in another tab, then try again.'],
   [500, null, 'It was not issued. Try again.'],
 ]) {
   test(`a ${status} answer is shown as words and the button works again`, async () => {
@@ -105,6 +106,15 @@ for (const [status, body, words] of [
     assert.equal(p.context.reloaded, false);
   });
 }
+
+test('a reject after the session ended says so, and the button works again', async () => {
+  const p = page({ publish: true, label: 'Issue and publish', answer: { status: 401, body: {} } });
+  p.why.value = 'Add the link.';
+  p.turnDown.click();
+  await settle();
+  assert.equal(p.error.textContent, 'You are signed out. Sign in in another tab, then try again.');
+  assert.equal(p.turnDown.disabled, false);
+});
 
 test('Enter in the reason rejects, and never offers to issue', async () => {
   const p = page({ publish: true, label: 'Issue and publish', answer: { status: 200, body: {} } });

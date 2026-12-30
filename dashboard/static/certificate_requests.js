@@ -1,20 +1,19 @@
 // The staff's list of certificate requests: pasting the link and pressing Issue (or, with
 // LinkedTrust set up and no link, "Issue and publish").
 //
-// A form posts the link to this app's own issue endpoint with the page's CSRF
-// token. The server checks the link and who is asking; this only says what it
-// answered. When it is issued the page is read again, so the row moves to the
-// list of what was issued.
+// A form posts the link to this app's own issue endpoint. It says X-Embed, as the
+// cards do, and not the page's CSRF token: a sign-in in another tab makes that token
+// old, and the press after it would be refused. The server checks the link, where the
+// request came from and who is asking; this only says what it answered. When it is
+// issued the page is read again, so the row moves to the list of what was issued.
 //
 // Vanilla JS, no framework, no build step.
 
 (function () {
   'use strict';
 
-  function token(form) {
-    var input = form.querySelector('input[name="csrfmiddlewaretoken"]');
-    return input ? input.value : '';
-  }
+  // The session has ended (401). What was typed stays on the page.
+  var SIGNED_OUT = 'You are signed out. Sign in in another tab, then try again.';
 
   function say(form, words) {
     var slot = form.querySelector('.creq-error');
@@ -25,6 +24,7 @@
 
   // What went wrong, in the words the server gave, or plain ones.
   function reason(status, data) {
+    if (status === 401) return SIGNED_OUT;
     if (data && typeof data.link === 'string') return data.link;
     if (data && typeof data.detail === 'string') return data.detail;
     return 'It was not issued. Try again.';
@@ -38,7 +38,7 @@
     fetch('/api/certificates/requests/' + encodeURIComponent(form.getAttribute('data-issue')) + '/issue/', {
       method: 'POST',
       credentials: 'same-origin',
-      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': token(form) },
+      headers: { 'Content-Type': 'application/json', 'X-Embed': '1' },
       body: JSON.stringify({ link: link.value }),
     }).then(function (response) {
       return response.text().then(function (text) {
@@ -70,14 +70,14 @@
     fetch('/api/certificates/requests/' + encodeURIComponent(form.getAttribute('data-issue')) + '/reject/', {
       method: 'POST',
       credentials: 'same-origin',
-      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': token(form) },
+      headers: { 'Content-Type': 'application/json', 'X-Embed': '1' },
       body: JSON.stringify({ reason: why.value }),
     }).then(function (response) {
       if (response.ok) {
         window.location.reload();
         return;
       }
-      say(form, 'It was not rejected. Reload the page and try again.');
+      say(form, response.status === 401 ? SIGNED_OUT : 'It was not rejected. Reload the page and try again.');
       button.disabled = false;
     }).catch(function () {
       say(form, 'It was not rejected. Try again.');

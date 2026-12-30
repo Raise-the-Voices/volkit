@@ -10,10 +10,13 @@ from datetime import timedelta
 
 import pytest
 from django.contrib.auth import get_user_model
+from django.contrib.sessions.models import Session
+from django.test import Client
 from django.utils import timezone
 
 from conftest import finished_list
-from dashboard.models import CompanyAsk, ShareablePost, Task, TaskClaim, VolunteerMilestone
+from dashboard.models import (Certificate, CertificateRequest, CompanyAsk, ShareablePost, Task, TaskClaim,
+                              VolunteerMilestone)
 
 sync_api = pytest.importorskip("playwright.sync_api")
 expect = sync_api.expect
@@ -378,3 +381,25 @@ def test_a_step_shows_where_to_press_and_keeps_its_plant(new_page):
     expect(box).to_be_checked()
     assert box.evaluate("el => getComputedStyle(el, '::after').transform") != "none"
     assert leaf.evaluate(over)
+
+
+def test_a_reject_waits_for_the_person_to_sign_in_again(open_as, live_server):
+    volunteer = get_user_model().objects.create_user("v", first_name="Ann")
+    certificate = Certificate.objects.create(name="Writer", slug="writer", tasks_required=1)
+    ask = CertificateRequest.objects.create(user=volunteer, certificate=certificate)
+    page = open_as("e", staff=True)
+    page.goto("/certificates/requests/")
+    page.locator('input[name="reason"]').fill("Add the link to the article.")
+    Session.objects.all().delete()
+    page.locator('input[name="reason"]').press("Enter")
+    expect(page.locator(".creq-error")).to_have_text("You are signed out. Sign in in another tab, then try again.")
+    # The sign-in in the other tab gives the browser a new session and a new CSRF token.
+    client = Client()
+    client.force_login(get_user_model().objects.get(username="e"))
+    page.context.add_cookies([{"name": "volkit_session", "url": live_server.url,
+                               "value": client.cookies["volkit_session"].value},
+                              {"name": "volkit_csrftoken", "url": live_server.url, "value": "a" * 32}])
+    page.locator('input[name="reason"]').press("Enter")
+    expect(page.get_by_role("heading", name="Rejected")).to_be_visible()
+    ask.refresh_from_db()
+    assert ask.reject_reason == "Add the link to the article."
