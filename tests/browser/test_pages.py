@@ -355,3 +355,26 @@ def test_a_new_person_sees_the_first_cards_and_then_all_of_them_on_a_press(open_
     expect(page.locator("dashboard-grid")).to_have_attribute("data-state", "ready")
     expect(page.locator("[data-card='events']")).to_have_count(1)
     expect(more).to_have_count(0)
+
+
+def test_a_step_shows_where_to_press_and_keeps_its_plant(new_page):
+    user = get_user_model().objects.create_user("n")
+    page = new_page(user)
+    page.goto("/onboarding/")
+    box = page.locator(".gs-box").first
+    ring = "el => { const s = getComputedStyle(el, '::before'); return [parseFloat(s.width), s.borderTopStyle]; }"
+    width, line = box.evaluate(ring)
+    assert width >= 16 and line == "solid"
+    # The row under the pointer takes a ground of its own, and the plant is drawn over it.
+    page.locator(".gs-step").first.hover()
+    over = """el => { const r = el.getBoundingClientRect(); el.closest('.gs-tree').style.pointerEvents = 'auto';
+      const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      el.closest('.gs-tree').style.pointerEvents = ''; return !!top.closest('.gs-tree'); }"""
+    leaf = page.locator(".gs-tree-leaf").first
+    assert leaf.evaluate(over)
+    # A press on the plant ticks, as a press on the ring does.
+    spot = leaf.bounding_box()
+    page.mouse.click(spot["x"] + spot["width"] / 2, spot["y"] + spot["height"] / 2)
+    expect(box).to_be_checked()
+    assert box.evaluate("el => getComputedStyle(el, '::after').transform") != "none"
+    assert leaf.evaluate(over)

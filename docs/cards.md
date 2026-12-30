@@ -859,7 +859,9 @@ narrow screen the list folds away (the `gs-toggle` button and `gs-open`): there 
 above everything else, and an open list pushes the rest of the page down. On a wide screen the
 list stays open and the button is not there, until every step is done: then the list starts
 folded at every width, and the button ("Show"/"Hide", `aria-expanded`) is there at every width.
-The checklist on `/onboarding/` never folds by itself.
+The checklist on `/onboarding/` never folds by itself. Its steps have the same ring and tick, and there they are the
+control: one checkbox from the plant on the tree to the step's words. The tree stands over the rows, so a leaf stays on a row
+under the pointer.
 
 ## The guided tour
 
