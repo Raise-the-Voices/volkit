@@ -96,6 +96,13 @@
     };
   }
 
+  // What is sent for a row that was there: with the version the editor read, so the server can
+  // refuse a save over somebody else's change. An older server gives none, and none is sent.
+  function versioned(values, editing) {
+    if (!editing || editing.version === undefined) return values;
+    return Object.assign({}, values, { version: editing.version });
+  }
+
   // What is in the fields now, as one string: two that are equal say that nothing was typed between.
   function written(form) {
     return JSON.stringify(Array.prototype.map.call(form.querySelectorAll('[name]'), function (input) {
@@ -591,10 +598,14 @@
       this.left();
     }
 
-    // The form is closed: what was in it is let go.
+    // The form is closed: what was in it is let go. A row somebody else changed meanwhile
+    // is read again, so opening it once more gives the row as it is now.
     left() {
       this.turn += 1;
       this.editing = null;
+      if (!this.outdated) return;
+      this.outdated = false;
+      this.reload();
     }
 
     askDelete() {
@@ -659,13 +670,17 @@
           return;
         }
         var path = editing ? '/api/events/' + editing.id + '/' : '/api/events/';
-        return host.kit.request(host, editing ? 'PUT' : 'POST', path, parsed.data)
+        return host.kit.request(host, editing ? 'PUT' : 'POST', path, versioned(parsed.data, editing))
           .then(function () {
             if (turn === host.turn) host.closeForm();
             host.say(editing ? 'The event was changed.' : 'The event was added.');
             host.reload();
           })
           .catch(function (error) {
+            if (error.status === 409 && error.data && error.data.detail) {
+              host.changedMeanwhile(String(error.data.detail), turn);
+              return;
+            }
             host.notSaved(error.signedOut || 'The event was not saved.', turn);
             if (turn === host.turn && error.status === 400 && error.data) host.showErrors(error.data);
           });
@@ -673,6 +688,19 @@
         host.notSaved(turn === host.turn
           ? 'The event was not saved. What you wrote is still here. Try again.' : 'The event was not saved.', turn);
       }).then(done, done);
+    }
+
+    // Somebody else changed the row while this form was open. The server says so, and what
+    // to do; it is said in the form alone, over the words it is about.
+    changedMeanwhile(text, turn) {
+      if (turn !== this.turn) {
+        this.notSaved('The event was not saved: someone changed it meanwhile.', turn);
+        this.reload();
+        return;
+      }
+      this.outdated = true;
+      if (this.question && !this.question.hidden) this.hideConfirm();
+      this.showErrors({ form: text });
     }
 
     // Said in the form as well: while the dialog is open it covers the card's own line.

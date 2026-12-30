@@ -224,7 +224,9 @@ one can never be taken for the other.
 test holds to the model's own limits; the vendored Zod checks the form before it is sent,
 and the server checks it again.
 
-What an editor types is not lost to the dialog. In the three forms (a task, an event, a post)
+Two editors on one row: a row carries `version`, the form sends it back with the save, and the server
+answers 409 when somebody changed the row meanwhile. Its words are shown in the form, over what was
+typed, and closing the form reads the list again. What an editor types is not lost to the dialog. In the three forms (a task, an event, a post)
 Escape, Cancel, the x and a press on the backdrop ask before they close one with something typed and
 not saved ("Keep writing" is the way back); an untouched form closes at once. A press on the backdrop
 is one only when it begins and ends there, so selecting text past the edge does

@@ -129,10 +129,14 @@ export class TaskEditor {
     this.left();
   }
 
-  // The form is closed: what was in it is let go.
+  // The form is closed: what was in it is let go. A row somebody else changed meanwhile
+  // is read again, so opening it once more gives the row as it is now.
   left() {
     this.turn += 1;
     this.editing = null;
+    if (!this.outdated) return;
+    this.outdated = false;
+    this.host.reload();
   }
 
   askDelete() {
@@ -203,7 +207,7 @@ export class TaskEditor {
     var self = this;
     var host = this.host;
     var path = editing ? '/api/tasks/' + pkOf(editing) + '/' : '/api/tasks/';
-    return host.kit.request(host, editing ? 'PUT' : 'POST', path, values)
+    return host.kit.request(host, editing ? 'PUT' : 'POST', path, versioned(values, editing))
       .then(function (answer) {
         if (turn === self.turn) self.closeForm();
         host.say(editing ? 'The task was changed.' : 'The task was added.');
@@ -211,9 +215,26 @@ export class TaskEditor {
         host.reload(answer.data);
       })
       .catch(function (error) {
+        if (error.status === 409 && error.data && error.data.detail) {
+          self.changedMeanwhile(String(error.data.detail), turn);
+          return;
+        }
         self.notSaved(error.signedOut || 'The task was not saved.', turn);
         if (turn === self.turn && error.status === 400 && error.data) showErrors(self.form, error.data);
       });
+  }
+
+  // Somebody else changed the row while this form was open. The server says so, and what
+  // to do; it is said in the form alone, over the words it is about.
+  changedMeanwhile(text, turn) {
+    if (turn !== this.turn) {
+      this.notSaved('The task was not saved: someone changed it meanwhile.', turn);
+      this.host.reload();
+      return;
+    }
+    this.outdated = true;
+    if (this.question && !this.question.hidden) this.hideConfirm();
+    showErrors(this.form, { form: text });
   }
 
   // Said in the form as well: while the dialog is open it covers the card's own line.
@@ -240,6 +261,13 @@ export class TaskEditor {
     }
     return this.schemaPromise;
   }
+}
+
+// What is sent for a row that was there: with the version the editor read, so the server can
+// refuse a save over somebody else's change. An older server gives none, and none is sent.
+function versioned(values, editing) {
+  if (!editing || editing.version === undefined) return values;
+  return Object.assign({}, values, { version: editing.version });
 }
 
 // Whether the pointer is on the backdrop: the dialog itself is what it met, outside its box.

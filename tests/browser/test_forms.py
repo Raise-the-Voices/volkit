@@ -166,3 +166,50 @@ def test_a_late_answer_leaves_the_form_that_was_opened_since(open_as, form, fail
     waiting[1].continue_()
     expect(page.locator(form["dialog"])).to_be_hidden()
     assert form["model"].objects.filter(**{form["words"]: "Typed since"}).count() == 1
+
+
+def test_a_row_somebody_else_changed_is_not_saved_over(open_as, form):
+    """The form sends the version it read. Refused, it says why over the words, and closing it brings the
+    row as it is now."""
+    row = make(form, "As it was")
+    detail = "Someone changed this while you were editing, so it was not saved."
+    sent = []
+    now = {"version": "v1"}
+
+    def read(route):
+        answer = route.fetch()
+        data = answer.json()
+        for one in data.get("tasks") or data.get("events") or data.get("posts") or []:
+            one["version"] = now["version"]
+        route.fulfill(response=answer, json=data)
+
+    def write(route):
+        if route.request.method != "PUT":
+            return route.continue_()
+        sent.append(route.request.post_data_json.get("version"))
+        if sent[-1] == now["version"]:
+            return route.fulfill(json={})
+        return route.fulfill(status=409, json={"detail": detail})
+
+    page = open_as("e", staff=True, before=lambda page: (
+        page.route(form["writes"].removesuffix("*/"), read), page.route(form["writes"], write)))
+    dialog, field = page.locator(form["dialog"]), page.locator(form["field"])
+    edit_buttons(page, form).first.click()
+    field.fill("Mine")
+    # Another editor saves meanwhile.
+    form["model"].objects.filter(pk=row.pk).update(**{form["words"]: "Theirs"})
+    now["version"] = "v2"
+    page.locator(form["save"]).click()
+    expect(dialog.locator("[data-error=form]")).to_have_text(detail)
+    expect(field).to_have_value("Mine")
+    expect(page.get_by_text(detail)).to_have_count(1)
+    # As the message says: close it and open it again.
+    page.keyboard.press("Escape")
+    page.get_by_role("button", name="Close without saving").click()
+    expect(page.locator(form["card"])).to_contain_text("Theirs")
+    edit_buttons(page, form).first.click()
+    expect(field).to_have_value("Theirs")
+    page.locator(form["save"]).click()
+    expect(dialog).to_be_hidden()
+    page.wait_for_load_state("networkidle")  # the list is read once more
+    assert sent == ["v1", "v2"]
