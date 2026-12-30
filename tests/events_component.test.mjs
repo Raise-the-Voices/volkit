@@ -13,7 +13,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { makePage, element, importing, withImport } from './kit_shim.mjs';
-import { eventSchema, fieldErrors, LIMITS, PAST_START } from '../dashboard/static/events/schema.mjs';
+import { eventRules, eventSchema, fieldErrors, LIMITS, PAST_START } from '../dashboard/static/events/schema.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SOURCE = readFileSync(join(ROOT, 'dashboard/static/events.js'), 'utf8');
@@ -406,7 +406,7 @@ async function editorDialog(values, request) {
   const calls = { closed: 0, said: [] };
   host.form = fakeForm(values);
   host.editing = null;
-  host.schema = () => Promise.resolve({ eventSchema, fieldErrors });
+  host.schema = () => Promise.resolve({ eventRules, eventSchema, fieldErrors });
   host.kit = { request };
   host.closeForm = () => { calls.closed += 1; };
   host.say = (words, isError) => calls.said.push([words, !!isError]);
@@ -428,6 +428,35 @@ test('a past start typed in the form is refused on the date field, the dialog st
   assert.equal(host.form.inputs.starts_at.focused, true);
   assert.equal(host.form.inputs.title.value, 'Vigil');
   assert.equal(host.form.inputs.speaker.value, 'Leyla A.');
+});
+
+// The start as the form's field shows it: the reader's own time, with no seconds.
+function inField(iso) {
+  const then = new Date(iso);
+  return new Date(then.getTime() - then.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+}
+
+test('an event that has begun can be put right while its start is left as it is', async () => {
+  const begun = new Date(Date.now() - 3600000).toISOString().replace(/\d\d\.\d+Z$/, '42Z');
+  const sent = [];
+  const { host } = await editorDialog({ ...TYPED, starts_at: inField(begun) },
+    (card, method, path, body) => { sent.push([method, body]); return Promise.resolve({}); });
+  host.editing = { ...EVENT, starts_at: begun };
+  host.save();
+  await settle();
+  assert.equal(sent.length, 1);
+  assert.equal(sent[0][0], 'PUT');
+  assert.equal(sent[0][1].starts_at, begun, 'the start is not the one the server has');
+});
+
+test('an event that has begun is still not moved to another moment in the past', async () => {
+  const begun = new Date(Date.now() - 3600000).toISOString();
+  const { host } = await editorDialog({ ...TYPED, starts_at: inField(new Date(Date.now() - 7200000)) },
+    () => assert.fail('it was sent'));
+  host.editing = { ...EVENT, starts_at: begun };
+  host.save();
+  await settle();
+  assert.equal(host.form.slots.starts_at.textContent, PAST_START);
 });
 
 test('a 400 from the server is shown on its field, the dialog stays open and the typed values stay', async () => {

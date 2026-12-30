@@ -571,6 +571,12 @@
       this.saving = turn;
       var done = function () { if (host.saving === turn) host.saving = 0; };
       var values = readForm(this.form);
+      // A start nobody touched goes back as it came: the field holds no seconds, and the
+      // server lets an event that has begun be changed only while its start is the same.
+      var field = this.form.querySelector('[name="starts_at"]');
+      var kept = editing && field && field.value && field.value === toLocalField(editing.starts_at)
+        ? editing.starts_at : '';
+      if (kept) values.starts_at = kept;
       this.clearErrors();
       this.schema().then(function (schema) {
         // Closed while the rules were coming: nothing is sent, and the card says so.
@@ -578,7 +584,7 @@
           host.notSaved('The event was not saved.', turn);
           return;
         }
-        var parsed = schema.eventSchema.safeParse(values);
+        var parsed = (kept ? schema.eventRules(kept) : schema.eventSchema).safeParse(values);
         if (!parsed.success) {
           host.showErrors(schema.fieldErrors(parsed.error));
           return;
