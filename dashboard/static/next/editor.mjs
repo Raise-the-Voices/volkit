@@ -1,7 +1,8 @@
 // The editor's dialog: add a task, change one, or take one off the board. It is
 // on the page only for a person who may edit; without it the editor does nothing.
 
-import { clearErrors, fillForm, readForm, showErrors } from './form.mjs';
+import { button, el } from './dom.mjs';
+import { clearErrors, field, fillForm, readForm, showErrors, written } from './form.mjs';
 import { pkOf } from './tasks.mjs';
 
 var SUB = 'What a volunteer is to do, and what it takes.';
@@ -35,20 +36,29 @@ export class TaskEditor {
       event.preventDefault();
       self.save();
     });
-    onClick(this.form, '[data-next-cancel]', function () { self.closeForm(); });
-    onClick(this.form, '[data-next-close]', function () { self.closeForm(); });
+    onClick(this.form, '[data-next-cancel]', function () { self.askLeave(); });
+    onClick(this.form, '[data-next-close]', function () { self.askLeave(); });
     onClick(this.form, '[data-next-delete]', function () { self.askDelete(); });
     onClick(this.form, '[data-next-delete-yes]', function () { self.remove(); });
     onClick(this.form, '[data-next-delete-no]', function () { self.hideConfirm(); });
-    // The escape key closes the dialog on its own. This puts the form back as
-    // it was, so the next time it opens it is not half a delete.
+    // The escape key, and a phone's back, close a dialog on their own; what was typed is asked about first.
+    this.dialog.addEventListener('keydown', function (event) {
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      self.askLeave();
+    });
+    this.dialog.addEventListener('cancel', function (event) {
+      event.preventDefault();
+      self.askLeave();
+    });
+    // However it closed, the form is put back as it was, so the next time it opens it is not half a delete.
     this.dialog.addEventListener('close', function () { self.left(); });
     // A click on the backdrop, outside the dialog, closes it too. The press has to begin
     // there: selecting text and letting go outside the dialog is a click on it as well.
     var pressed = false;
     this.dialog.addEventListener('mousedown', function (event) { pressed = onBackdrop(self.dialog, event); });
     this.dialog.addEventListener('click', function (event) {
-      if (pressed && onBackdrop(self.dialog, event)) self.closeForm();
+      if (pressed && onBackdrop(self.dialog, event)) self.askLeave();
       pressed = false;
     });
   }
@@ -61,11 +71,40 @@ export class TaskEditor {
     if (under) under.textContent = sub;
   }
 
-  // The dialog holds the fields or the question before a delete, never both.
-  askingDelete(asking) {
-    this.form.querySelector('.next-fields').hidden = asking;
-    this.form.querySelector('.next-dialog-actions').hidden = asking;
-    this.confirm.hidden = !asking;
+  // The dialog holds the fields, or one question: before a delete, or before
+  // what was typed is thrown away. `question` is the block that asks, or none.
+  show(question) {
+    this.form.querySelector('.next-fields').hidden = !!question;
+    this.form.querySelector('.next-dialog-actions').hidden = !!question;
+    this.confirm.hidden = question !== this.confirm;
+    if (this.question) this.question.hidden = question !== this.question;
+  }
+
+  // Leave the form. With something typed and not saved it asks first.
+  askLeave() {
+    if (this.question && !this.question.hidden) return this.stay();
+    if (written(this.form) === this.opened) return this.closeForm();
+    if (!this.question) this.question = this.leaveQuestion();
+    this.setTitle('Leave without saving?', 'What you wrote here is not saved.');
+    this.show(this.question);
+    this.question.querySelector('.next-quiet').focus();
+  }
+
+  // Back to the fields, with what was typed in them.
+  stay() {
+    this.hideConfirm();
+    var first = field(this.form, 'title');
+    if (first) first.focus();
+  }
+
+  leaveQuestion() {
+    var self = this;
+    var box = el('div', 'next-confirm');
+    box.appendChild(el('p', 'next-confirm-text', 'Close the form? What you wrote will be lost.'));
+    box.appendChild(button('btn next-danger', 'Close without saving', function () { self.closeForm(); }));
+    box.appendChild(button('btn next-quiet', 'Keep writing', function () { self.stay(); }));
+    this.form.appendChild(box);
+    return box;
   }
 
   openForm(task) {
@@ -79,6 +118,7 @@ export class TaskEditor {
     if (save) save.textContent = task ? 'Save changes' : 'Save the task';
     form.querySelector('[data-next-delete]').hidden = !task;
     fillForm(form, task, this.host.certificates);
+    this.opened = written(form);
     this.dialog.showModal();
     var first = form.querySelector('[name="title"]');
     if (first) first.focus();
@@ -97,14 +137,14 @@ export class TaskEditor {
 
   askDelete() {
     this.setTitle('Take the task off the board', 'It is deleted, or archived if anyone took it. What was finished stays on record.');
-    this.askingDelete(true);
+    this.show(this.confirm);
     var yes = this.form.querySelector('[data-next-delete-yes]');
     if (yes) yes.focus();
   }
 
   hideConfirm() {
     this.setTitle(this.editing ? 'Edit the task' : 'Add a task', SUB);
-    this.askingDelete(false);
+    this.show(null);
   }
 
   remove() {
@@ -179,7 +219,10 @@ export class TaskEditor {
   // Said in the form as well: while the dialog is open it covers the card's own line.
   notSaved(text, turn) {
     this.host.say(text, true);
-    if (this.form && turn === this.turn) showErrors(this.form, { form: text });
+    if (!this.form || turn !== this.turn) return;
+    // Asked whether to leave meanwhile: the fields come back, with the message in them.
+    if (this.question && !this.question.hidden) this.hideConfirm();
+    showErrors(this.form, { form: text });
   }
 
   // The rules of the form, fetched the first time an editor needs them.

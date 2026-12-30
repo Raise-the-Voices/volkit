@@ -100,6 +100,7 @@ def test_a_field_takes_the_direction_of_what_is_typed(open_as):
         field.fill("Plain words")
         assert field.evaluate("el => getComputedStyle(el).direction") == "ltr", name
     page.keyboard.press("Escape")
+    page.get_by_role("button", name="Close without saving").click()
     page.get_by_role("button", name="Edit the draft").click()
     draft = page.locator(".ask-editor textarea")
     draft.fill(ARABIC)

@@ -4,7 +4,7 @@
 import { el } from './dom.mjs';
 import { todayHint } from './format.mjs';
 
-function field(form, name) {
+export function field(form, name) {
   return form.querySelector('[name="' + name + '"]');
 }
 
@@ -28,6 +28,13 @@ export function readForm(form) {
     certificate: text('certificate') || null,
     url: text('url'),
   };
+}
+
+// What is in the fields now, as one string: two that are equal say that nothing was typed between.
+export function written(form) {
+  return JSON.stringify(Array.prototype.map.call(form.querySelectorAll('[name]'), function (input) {
+    return input.type === 'checkbox' ? input.checked : input.value;
+  }));
 }
 
 // The task's own values, or a new task's.

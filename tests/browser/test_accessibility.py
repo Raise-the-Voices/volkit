@@ -264,6 +264,13 @@ def the_tour(page):
     expect(page.locator(".tour-panel")).to_be_visible()
 
 
+def leaving_a_form(page):
+    page.locator("[data-amplify-add]").click()
+    page.locator("#amplify-field-summary").fill("Words not saved")
+    page.keyboard.press("Escape")
+    expect(page.get_by_role("button", name="Keep writing")).to_be_visible()
+
+
 STATES = {
     "the task form": the_form("[data-next-add]", "[data-next-save]"),
     "the event form": the_form("[data-events-add]", "[data-events-save]"),
@@ -271,6 +278,7 @@ STATES = {
     "taking a task off": the_form_deleting("Edit this task", "[data-next-delete]", "[data-next-delete-yes]"),
     "deleting an event": the_form_deleting("Edit this event", "[data-events-delete]", "[data-events-delete-yes]"),
     "deleting a post": the_form_deleting("Edit this post", "[data-amplify-delete]", "[data-amplify-delete-yes]"),
+    "leaving a form": leaving_a_form,
     "everything unfolded": everything_unfolded,
     "the account menu": the_account_menu,
     "the bell": the_bell,

@@ -224,8 +224,10 @@ one can never be taken for the other.
 test holds to the model's own limits; the vendored Zod checks the form before it is sent,
 and the server checks it again.
 
-What an editor types is not lost to the dialog. In the three forms (a task, an event, a post) a
-press closes it only when it begins and ends on the backdrop, so selecting text past the edge does
+What an editor types is not lost to the dialog. In the three forms (a task, an event, a post)
+Escape, Cancel, the x and a press on the backdrop ask before they close one with something typed and
+not saved ("Keep writing" is the way back); an untouched form closes at once. A press on the backdrop
+is one only when it begins and ends there, so selecting text past the edge does
 not. A save belongs to the form it was pressed in: closed before it was sent, nothing is written
 and the card says so; an answer that comes after another form was opened leaves that form alone.
 

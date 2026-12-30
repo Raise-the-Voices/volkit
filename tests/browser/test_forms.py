@@ -85,9 +85,42 @@ def test_selecting_text_past_the_edge_of_the_dialog_keeps_the_form(open_as, form
     page.mouse.up()
     expect(page.locator(form["dialog"])).to_be_visible()
     expect(field).to_have_value("Words an editor typed")
-    # A press on the backdrop itself still closes it.
+    # A press on the backdrop itself does leave the form: it asks about what was typed.
     page.mouse.click(5, 300)
-    expect(page.locator(form["dialog"])).to_be_hidden()
+    expect(page.get_by_role("button", name="Keep writing")).to_be_visible()
+
+
+def test_leaving_a_form_asks_about_what_was_typed(open_as, form):
+    page = open_as("e", staff=True)
+    dialog, field = page.locator(form["dialog"]), page.locator(form["field"])
+    keep = page.get_by_role("button", name="Keep writing")
+    ways = {
+        "Escape": lambda: page.keyboard.press("Escape"),
+        "Cancel": lambda: dialog.get_by_role("button", name="Cancel").click(),
+        "the x": lambda: dialog.get_by_role("button", name="Close", exact=True).click(),
+        "the backdrop": lambda: page.mouse.click(5, 300),
+    }
+    for way in ways.values():
+        # Untouched, it closes at once.
+        page.locator(form["add"]).click()
+        way()
+        expect(dialog).to_be_hidden()
+        # With something typed it asks, and the way back has it all.
+        page.locator(form["add"]).click()
+        field.fill("Words an editor typed")
+        way()
+        expect(keep).to_be_focused()
+        # Escape is the way back too, however often it is pressed.
+        page.keyboard.press("Escape")
+        page.keyboard.press("Escape")
+        expect(keep).to_be_focused()
+        keep.click()
+        expect(field).to_be_visible()
+        expect(field).to_have_value("Words an editor typed")
+        way()
+        page.get_by_role("button", name="Close without saving").click()
+        expect(dialog).to_be_hidden()
+    assert form["model"].objects.count() == 0
 
 
 def test_a_form_closed_before_its_rules_came_writes_nothing(open_as, form):
@@ -99,6 +132,7 @@ def test_a_form_closed_before_its_rules_came_writes_nothing(open_as, form):
     page.locator(form["save"]).click()
     until(page, lambda: waiting)
     page.keyboard.press("Escape")
+    page.get_by_role("button", name="Close without saving").click()
     waiting[0].continue_()
     expect(page.locator(form["card"])).to_contain_text("was not saved.")
     assert list(form["model"].objects.values_list(form["words"], flat=True)) == ["As it was"]
