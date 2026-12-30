@@ -8,7 +8,6 @@ while it waits; a superuser carries it out (dashboard/deletions.py)."""
 
 from django.conf import settings
 from django.contrib import messages
-from django.contrib.auth.views import redirect_to_login
 from django.db.models import Count, Q
 from django.http import HttpResponse, HttpResponseNotAllowed
 from django.shortcuts import redirect, render
@@ -18,6 +17,7 @@ from .models import (LEVEL_LABELS, BoardClaim, CertificateRequest, CompanyAskDra
                      DashLayout, DeletionRequest, Identity, OnboardingState, PostShare, TaskClaim, VolunteerMilestone)
 from .onboarding import web_url
 from .people import board_on, crm_on
+from .session import to_sign_in, unsent
 
 def kept(user) -> dict:
     """What is kept about this person, as counts for the page. A few queries, none per row."""
@@ -91,7 +91,7 @@ def data_page(request):
     """GET: the page. POST `action=request` asks for the account's deletion, `action=cancel`
     takes the ask back. Both act on the signed-in person and on nobody else."""
     if not request.user.is_authenticated:
-        return redirect_to_login(request.get_full_path(), "/auth/login/")
+        return to_sign_in(request)
     error = ""
     if request.method == "POST":
         action = request.POST.get("action")
@@ -120,6 +120,7 @@ def data_page(request):
         "others": other_places(),
         "privacy_url": web_url(settings.VOLKIT_PRIVACY_URL),
         "error": error,
+        "unsent": unsent(request),
     }, status=400 if error else 200)
     response["Cache-Control"] = "no-store"
     return response

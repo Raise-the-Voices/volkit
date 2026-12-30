@@ -32,7 +32,7 @@ from .expiry import held_until, last_day, release_expired
 from .onboarding import onboarding
 from .people import (BATCH_LIMIT, EXACT_EMAIL, PAGE_BUDGET, Batch, add_person, board_on, crm_on,
                      handoff_message, parse_emails)
-from .session import name_for, name_of
+from .session import name_for, name_of, to_sign_in, unsent
 from .board import board_down
 from .tasks import board_is_on, board_url, open_to_all, past_due, standing, step_link
 
@@ -370,7 +370,7 @@ def people_page(request):
     superuser makes another admin: it opens the CRM and the task board as well. What happened in each place is shown
     per person, and the one link to send them, so nobody has to ask."""
     if not request.user.is_authenticated:
-        return redirect_to_login(request.get_full_path(), "/auth/login/")
+        return to_sign_in(request)
     if not request.user.is_staff:
         raise PermissionDenied
     results, rejected, over, waiting, typed, admin = [], [], [], [], "", False
@@ -401,6 +401,7 @@ def people_page(request):
     return render(request, "dashboard/people.html", {
         "results": results, "rejected": rejected, "over": over, "typed": typed,
         "waiting": waiting,
+        "unsent": unsent(request),
         # The addresses still in the box were to be admins, so the box is still ticked.
         "admin_ticked": admin and bool(typed),
         "start_url": start + "/",

@@ -629,6 +629,8 @@ has a certificate request with a `linkedtrust_claim_id`, is never ticked, and is
 request waits the page shows its date, whether the certificates will be withdrawn, and "Cancel my request"
 (`action=cancel`, which deletes the row, and says so when certificates were already withdrawn: those stay withdrawn). Every write is POST only and acts on `request.user`; no user id is read from the client.
 
+A press after the session ended goes to the sign-in and does nothing; the page the person comes back to says so (`?unsent=1`,
+`session.to_sign_in`), and Add people does the same. Nothing of what was typed is kept.
 The page says: an admin reviews the request and no time is promised; finished tasks, points, certificate records,
 drafts and shares are deleted with the account; the LinkedTrust account, the CRM user (only where `crm_on()`), the task
 board membership (only where `board_on()`) and the Ghost articles are not; public certificates stay public unless the person

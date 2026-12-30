@@ -3,7 +3,25 @@
 Sign-in writes these; the parts that need them read them here, so no one has to
 reach into the sign-in module's own names."""
 
+from django.contrib.auth.views import redirect_to_login
+
 EMAIL_VERIFIED = "email_verified"
+# In the address a person comes back to when the form they sent met an ended session.
+UNSENT = "unsent"
+
+
+def to_sign_in(request):
+    """To the sign-in, and back to this page. A form sent after the session ended comes back
+    empty and nothing was done, so the address says so and the page can (`unsent`). Nothing
+    of what was typed is kept."""
+    if request.method == "POST":
+        return redirect_to_login(f"{request.path}?{UNSENT}=1", "/auth/login/")
+    return redirect_to_login(request.get_full_path(), "/auth/login/")
+
+
+def unsent(request):
+    """Whether this page is being shown because the form sent before the sign-in went nowhere."""
+    return request.method == "GET" and UNSENT in request.GET
 
 
 def email_verified(request):

@@ -12,6 +12,8 @@ not reach and promises no time, because an admin carries it out by hand.
 
   {% for m in messages %}<p class="mydata-status" role="status">{{ m }}</p>{% endfor %}
 
+  {% include "dashboard/_unsent.html" %}
+
   <h2 class="people-sub">What {{ site_name }} keeps about you</h2>
   <dl class="mydata-list">
     <div><dt>Account</dt><dd>{% if kept.name %}{{ kept.name }}, {% endif %}{{ kept.email|default:"no email" }}</dd></div>
