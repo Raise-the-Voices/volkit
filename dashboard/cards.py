@@ -53,27 +53,6 @@ def title_level(level, card_id):
     return ""
 
 
-def position(c, card_id):
-    """Where the card sits on the grid by default: the column and the row.
-
-    A card that says nothing is packed into the row after the ones that do. A
-    card that says half of it is a mistake in the file: it is logged, and the
-    card is packed like the rest."""
-    x, y = c.get("x"), c.get("y")
-    if x is None and y is None:
-        return {}
-    if x is None or y is None:
-        log.warning("card %r: x and y go together", card_id)
-        return {}
-    if not all(isinstance(v, int) and not isinstance(v, bool) for v in (x, y)):
-        log.warning("card %r: x and y are whole numbers", card_id)
-        return {}
-    if not 0 <= x < COLS or y < 0:
-        log.warning("card %r: x is 0-%d and y is 0 or more", card_id, COLS - 1)
-        return {}
-    return {"x": x, "y": y}
-
-
 def app_script(app, script, allowed):
     """The URL of a second component file of an app, or the reason it cannot be used.
 
