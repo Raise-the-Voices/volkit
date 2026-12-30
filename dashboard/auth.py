@@ -27,7 +27,10 @@ def safe_next(request, raw):
     if url_has_allowed_host_and_scheme(raw, allowed_hosts={request.get_host()},
                                        require_https=request.is_secure()):
         return raw
-    parts = urlsplit(raw)
+    try:
+        parts = urlsplit(raw)
+    except ValueError:  # not an address at all
+        return "/"
     if f"{parts.scheme}://{parts.netloc}" in settings.EMBED_ORIGINS:
         return raw
     return "/"

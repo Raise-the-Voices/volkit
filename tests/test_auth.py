@@ -104,3 +104,11 @@ def test_no_team_and_a_failed_read_are_kept(settings, monkeypatch, answer):
     monkeypatch.setattr(team, "_fetch", fetch)
     assert team.team_for("kept@example.com") is None and team.team_for("kept@example.com") is None
     assert len(calls) == 1
+
+
+# --- signing out, an account that is switched off, and an address that is not one -------------
+
+def test_an_address_that_cannot_be_read_goes_home(client, person):
+    client.force_login(person)
+    for broken in ("http://[", "//[", "https://[x"):
+        assert client.get("/auth/login/", {"next": broken})["Location"] == "/"

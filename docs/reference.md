@@ -90,7 +90,7 @@ The same client withdraws a claim (`DELETE /api/claims/<id>`) when a superuser d
 | `/tasks/completions/` | The staff's list of finished tasks: who did what and when, and the way to take a task off the board (staff only). 50 a page (`?page=N`), newest first |
 | `/people/progress/` | The staff's volunteer numbers: signed in, took a first task, finished one, came back after 30 days, and people added who never signed in. `?group=` lists the people behind a number (`signed-in`, `first-task`, `finished`, `returned`, `never-signed-in`) or those who need a follow-up (`not-started`, the default, and `stopped`): name, email and dates, 50 a page (`?page=N`), newest first (staff only) |
 | `/certificates/requests/` | The staff's list of certificate requests: who asked, for which level, the tasks they finished, and the link to issue with (staff only). 50 a page (`?page=N`), what waits first |
-| `/auth/login/?next=` | Sign in; `next` may be a path here or a URL on an origin in `EMBED_ORIGINS` |
+| `/auth/login/?next=` | Sign in; `next` may be a path here or a URL on an origin in `EMBED_ORIGINS`; anything else goes to `/` |
 | `/static/embed/nav.js` | `<site-nav data-up="<this app>">`: the nav bar, for any other app to mount so everything looks like one place |
 | `/static/embed/theme.css` | The `--theme-*` variables |
 | `/static/embed/grid.js` | `<dashboard-grid>`, the arrangeable dashboard |
