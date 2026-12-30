@@ -58,6 +58,9 @@ TASKS_PATH = "/api/v1/tasks"
 STORIES_PATH = "/api/v1/userstories"
 PAGE_SIZE = 100
 MAX_DETAILS = 30  # the most items whose own page is read in one read
+# An item's words are read again when the board says the item changed, and after an
+# hour whatever it says. They are shown only on a row the board lists.
+WORDS_SECONDS = 3600
 BY_SLUG_PATH = "/api/v1/projects/by_slug"
 PROJECT_ID_SECONDS = 3600  # a project's id does not change; an hour is plenty
 BY_REF_PATHS = {"task": "/api/v1/tasks/by_ref", "story": "/api/v1/userstories/by_ref"}
@@ -465,6 +468,25 @@ def _read_project(project_id, tag, budget=None):
     return tasks + [story for story in stories if story["_id"] not in split]
 
 
+def _words(row, number, budget=None):
+    """An item's description as plain text: held from the last read when the item has
+    not changed since, else read. One that could not be read is not held. There is one
+    entry for an item, so the words of a change take the place of the ones before it.
+    `number` is the board's own id for the item, which its address takes."""
+    key = f"volkit:board:words:{_base()}:{item_id(row)}"
+    changed = row.get("modified_date")
+    held = cache.get(key) if changed else None
+    if held and held["changed"] == changed:
+        return held["words"]
+    if budget is not None and budget.expired():
+        return ""
+    detail = _detail(row.get("kind"), number, budget)
+    words = _plain(detail.get("description") or detail.get("description_html"))
+    if detail and changed:
+        cache.set(key, {"changed": changed, "words": words}, WORDS_SECONDS)
+    return words
+
+
 def _describe(rows, budget=None):
     """Each row's own words, read from the item itself.
 
@@ -472,13 +494,12 @@ def _describe(rows, budget=None):
     on the task. At most MAX_DETAILS are read, the newest first, so a slow
     board cannot stretch the page; a row past the cap, or one whose
     description cannot be read, is still shown, and says less. When the read's
-    time has run out, the rest are not read at all."""
+    time has run out, the rest are not read at all. An item that has not changed
+    since its words were read is not read again (`_words`)."""
     for number, row in enumerate(rows):
         item_id = row.pop("_id", None)
         row.pop("_story", None)
-        read = number < MAX_DETAILS and not (budget is not None and budget.expired())
-        detail = _detail(row.get("kind"), item_id, budget) if read else {}
-        row["description"] = _plain(detail.get("description") or detail.get("description_html"))
+        row["description"] = _words(row, item_id, budget) if number < MAX_DETAILS else ""
         row["url"] = item_url(row)
     return rows
 

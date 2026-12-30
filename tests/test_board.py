@@ -1408,3 +1408,53 @@ def test_a_mistake_in_our_own_code_is_still_raised():
     with mock.patch.object(board.urllib.request, "urlopen", broken):
         with pytest.raises(RuntimeError):
             board.board_tasks()
+
+
+# --- the words are read once for each change ----------------------------------------
+
+def expire_the_list():
+    """What a minute does: the rows are asked for again."""
+    cache.delete(board._complete_key([6], board._tag()))
+
+
+@override_settings(VOLKIT_TASK_BOARD_PROJECT="6", **SETTINGS)
+def test_an_item_s_words_are_read_again_only_after_it_changed():
+    tasks = [a_task(id=100 + n, ref=n + 1, modified_date=f"2026-02-01T00:00:{n:02d}.000Z") for n in range(3)]
+    opener, calls = answering([(tasks, {})], detail={"description": "<p>Words.</p>"})
+    with mock.patch.object(board.urllib.request, "urlopen", opener):
+        first = board.board_tasks()
+        expire_the_list()
+        assert board.board_tasks() == first
+        assert (len(calls), len(opener.details)) == (2, 3)
+
+        tasks[1]["modified_date"] = "2026-02-02T00:00:00.000Z"
+        expire_the_list()
+        board.board_tasks()
+        assert opener.details[3:] == [opener.details[0].rsplit("/", 1)[0] + "/101"]
+
+
+@override_settings(VOLKIT_TASK_BOARD_PROJECT="6", **SETTINGS)
+def test_words_that_could_not_be_read_are_asked_for_again():
+    opener, _ = answering([([a_task()], {})], detail={"description": "<p>Words.</p>"})
+    failing = []
+
+    def once(req, timeout=None):
+        if req.full_url.endswith("/tasks/8") and not failing:
+            failing.append(req)
+            raise OSError("down")
+        return opener(req, timeout)
+
+    with mock.patch.object(board.urllib.request, "urlopen", once):
+        assert board.board_tasks()[0]["description"] == ""
+        expire_the_list()
+        assert board.board_tasks()[0]["description"] == "Words."
+
+
+@override_settings(VOLKIT_TASK_BOARD_PROJECT="6", **SETTINGS)
+def test_an_item_the_board_stops_listing_is_gone_with_its_words():
+    pages = [([a_task()], {}), ([], {})]
+    opener, _ = answering(pages, detail={"description": "<p>Words.</p>"})
+    with mock.patch.object(board.urllib.request, "urlopen", opener):
+        assert board.board_tasks()
+        expire_the_list()
+        assert board.board_tasks() == []

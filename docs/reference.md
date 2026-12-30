@@ -181,7 +181,9 @@ How it is read:
   is a `task` or a `story` and which project it is on.
 - **The words.** A row's description is read from the item itself, for at most 30 rows a
   read, the newest change first; a row past the cap, or whose description cannot be read, is
-  shown with none. Descriptions are never written to the log.
+  shown with none. Descriptions are never written to the log. An item's words are held for an hour at
+  most and read again as soon as its `modified_date` changes; they are shown only on a row the board
+  lists, so an item taken off the list is gone with the next read, words and all.
 - **Failure.** Each project is read whole or not at all, and one that fails (an error, a
   timeout, an unreadable answer) is logged and left out; the others still show. If every
   project fails there are no board rows. The board unset, down or slow is never an error here.
