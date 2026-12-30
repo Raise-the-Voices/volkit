@@ -276,7 +276,7 @@ def progress_page(request):
     group = followup.group_of(request.GET.get("group"))
     page = Paginator(group.listed(now), STAFF_PAGE_SIZE).get_page(request.GET.get("page"))
     return render(request, "dashboard/progress.html", {
-        "n": progress.numbers(now), "return_days": progress.RETURN_DAYS,
+        "n": progress.numbers(now), "return_days": progress.RETURN_DAYS, "week_days": progress.FIRST_WEEK_DAYS,
         "group": group, "tabs": followup.tabs(now),
         "rows": [followup.row(user) for user in page], "page_obj": page,
     })

@@ -1,6 +1,6 @@
 {% extends "dashboard/base.html" %}
 {% comment %}
-What the staff read to see how volunteers do: four numbers and one line of people who were
+What the staff read to see how volunteers do: the number to watch, four numbers and one line of people who were
 added and never signed in, each a link to the people behind it, and under them one group of
 people at a time. It opens on the ones who need a follow-up. Links only: nothing here writes.
 {% endcomment %}
@@ -12,6 +12,14 @@ people at a time. It opens on the ones who need a follow-up. Links only: nothing
   <span class="eyebrow">For editors</span>
   <h1 class="dones-title">Volunteer numbers</h1>
   <p class="numbers-lede">Counts of volunteers who have signed in. Editors and admins are not counted. Open a number to see who is behind it.</p>
+
+  <dl class="numbers-list numbers-watch">
+    <div class="numbers-row">
+      <dt>The number to watch: finished a first task within {{ week_days }} days</dt>
+      <dd class="numbers-count"><a class="numbers-link" href="?group=first-week#people" aria-label="Finished a first task within {{ week_days }} days: {{ n.first_week }} of {{ n.first_week_of }}. Show the people"{% if group.key == "first-week" %} aria-current="true"{% endif %}>{% if n.first_week_percent is None %}{{ n.first_week }}{% else %}{{ n.first_week_percent }}%{% endif %}</a></dd>
+      <dd class="numbers-note">{% if n.first_week_percent is None %}There is nobody to count yet.{% else %}{{ n.first_week }} of the {{ n.first_week_of }} volunteer{{ n.first_week_of|pluralize }} whose first sign-in was at least {{ week_days }} days ago.{% endif %}{% if n.estimated %} People whose first sign-in is an estimate are not counted here.{% endif %}</dd>
+    </div>
+  </dl>
 
   <dl class="numbers-list">
     <div class="numbers-row">

@@ -565,6 +565,9 @@ are listed under them ("The people", below).
 **Who is counted.** The base is every active account that is not `is_staff`, not `is_superuser`, and whose
 `VolunteerMilestone.first_signed_in_at` is set. A person who signed in twice counts once.
 
+- **The number to watch** stands first, on its own: the share who finished a first task (a `TaskClaim.completed_at` or a
+  `BoardClaim.done_at`) within `progress.FIRST_WEEK_DAYS` (7) days of their first sign-in. It is out of the base whose first sign-in was 7
+  days ago or more and is not an estimate: an estimate is the day the account was made and says nothing of how long the person took.
 - **Signed in**: the base.
 - **Took a first task**: the base with `first_claimed_at` set. A claim that was let go or ran out still counts.
 - **Finished a task**: the base with a `TaskClaim.completed_at` or a `BoardClaim.done_at`. Each person counts once; event steps are task claims.
@@ -584,8 +587,8 @@ migration cannot be recovered, so a person who took a task and let it go earlier
 admin, under "Technical records", and is in the download of "Your data".
 
 **The people.** `?group=` names the group listed under the numbers (`dashboard/followup.py`), 50 a page, newest first. A group
-behind a number (`signed-in`, `first-task`, `finished`, `returned`, `never-signed-in`) reads the same rule as the number, so the two
-cannot disagree. "Needs follow-up" has two groups, from the base without anyone whose `DeletionRequest` waits:
+behind a number (`signed-in`, `first-task`, `finished`, `first-week`, `returned`, `never-signed-in`) reads the same rule as the number, so the two
+cannot disagree. "Needs follow-up" has three groups, from the base without anyone whose `DeletionRequest` waits:
 
 - **Not started** (`not-started`, shown when the address names no group or an unknown one): no `first_claimed_at`, and the first
   sign-in was `NOT_STARTED_DAYS` (7) days ago or more.

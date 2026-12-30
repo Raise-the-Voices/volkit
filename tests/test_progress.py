@@ -8,7 +8,7 @@ from django.db import connection
 from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
-from dashboard import progress
+from dashboard import followup, progress
 from dashboard.models import BoardClaim, Identity, Task, TaskClaim, VolunteerMilestone
 
 NOW = timezone.now()
@@ -180,3 +180,47 @@ def test_the_links_are_there_for_staff_and_carry_no_count(client, editor, person
     assert 'href="/people/progress/"' in client.get("/").content.decode()
     client.force_login(person)
     assert "/people/progress/" not in client.get("/").content.decode()
+
+
+# --- The number to watch: a first task finished within a week. ---
+
+def finished_after(user, *days, board=False):
+    """The user finishes one task each so many days after their first sign-in."""
+    first = user.milestone.first_signed_in_at
+    for n, day in enumerate(days):
+        if board:
+            BoardClaim.objects.create(user=user, item=f"board:p:task:w{user.pk}-{n}", title="x",
+                                      done_at=first + timedelta(days=day), points=1)
+        else:
+            task = Task.objects.create(title=f"W{user.pk}-{n}")
+            TaskClaim.objects.create(user=user, task=task, completed_at=first + timedelta(days=day), points=1)
+    return user
+
+
+def test_the_first_week_counts_a_first_finish_within_seven_days_of_either_kind(db):
+    inside = [finished_after(volunteer(30), 7), finished_after(volunteer(30), 2, 20),
+              finished_after(volunteer(30), 1, board=True)]
+    finished_after(volunteer(30), 7.01)
+    finished_after(volunteer(30), 8, board=True)
+    volunteer(30)
+    got = progress.numbers(NOW)
+    assert (got["first_week"], got["first_week_of"], got["first_week_percent"]) == (3, 6, 50)
+    assert set(followup.GROUPS["first-week"].listed(NOW)) == set(inside)
+
+
+def test_the_first_week_is_out_of_people_who_had_a_week_and_a_real_date(db):
+    finished_after(volunteer(3), 1)
+    finished_after(volunteer(30, estimated=True), 1)
+    finished_after(volunteer(30, is_staff=True), 1)
+    got = progress.numbers(NOW)
+    assert (got["first_week"], got["first_week_of"], got["first_week_percent"]) == (0, 0, None)
+
+
+def test_the_page_puts_the_number_to_watch_first(client, editor):
+    client.force_login(editor)
+    assert "There is nobody to count yet." in client.get(PAGE).content.decode()
+    finished_after(volunteer(30), 1)
+    volunteer(30)
+    html = client.get(PAGE).content.decode()
+    assert html.index("The number to watch") < html.index("<dt>Signed in</dt>")
+    assert ">50%</a>" in html and "1 of the 2 volunteers" in html
