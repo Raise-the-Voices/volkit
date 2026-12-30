@@ -301,13 +301,17 @@ export class LayoutState {
   }
 
   // Where the band a heading heads sits: the place of the first card of the
-  // band that the person has put, else the place the page gave it.
+  // band that the person has put, else the place the page gave it. Once there is
+  // a saved arrangement, a band the person put no card of goes below it, as its
+  // cards do (`intended`): a heading never stands above cards that are not its own.
   bandOf(head) {
     var members = this.cards.filter(function (c) { return !c.band && c.bandId === head.id; });
     for (var i = 0; i < members.length; i++) {
       if (this.saved.items[members[i].id]) return this.saved.items[members[i].id];
     }
-    return this.defaultPos[head.id];
+    var d = this.defaultPos[head.id];
+    if (!Object.keys(this.saved.items).length) return d;
+    return { x: d.x, y: 100000 + d.y, w: d.w };
   }
 
   // Cards on the grid in reading order.
