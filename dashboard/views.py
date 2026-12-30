@@ -282,7 +282,7 @@ def progress_page(request):
     return render(request, "dashboard/progress.html", {
         "n": progress.numbers(now), "return_days": progress.RETURN_DAYS, "week_days": progress.FIRST_WEEK_DAYS,
         "group": group, "tabs": followup.tabs(now),
-        "rows": [followup.row(user) for user in page], "page_obj": page,
+        "rows": [followup.row(user, now) for user in page], "page_obj": page,
     })
 
 

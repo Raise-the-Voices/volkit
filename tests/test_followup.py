@@ -93,6 +93,12 @@ def test_the_row_of_a_new_person_says_by_when_to_write_and_no_other_row_does(pag
     assert "Welcome by" not in people_part(page("?group=signed-in"))
 
 
+def test_a_welcome_whose_time_has_passed_says_so(page):
+    someone(days(3))
+    part = people_part(page("?group=new"))
+    assert "Welcome was due" in part and "Welcome by" not in part
+
+
 def test_stopped_begins_on_the_twenty_first_day_without_a_sign_in(db):
     on_it = someone(days(90), claimed=days(80), last=days(followup.STOPPED_DAYS))
     past = someone(days(90), claimed=days(80), last=days(70))

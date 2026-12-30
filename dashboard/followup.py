@@ -115,11 +115,12 @@ def to_welcome(now=None) -> int:
     return _reachable().filter(_new(now or timezone.now())).count()
 
 
-def row(user) -> dict:
+def row(user, now=None) -> dict:
     """What the page says of one person. The name is the one they gave: an email never stands in
     for it, because the email has a place of its own."""
     milestone = getattr(user, "milestone", None)
     first = milestone.first_signed_in_at if milestone else None
+    welcome_by = first + timedelta(hours=WELCOME_HOURS) if first else None
     return {
         "name": user.get_full_name(),
         "email": user.email,
@@ -127,7 +128,8 @@ def row(user) -> dict:
         "added": user.date_joined,
         "last": user.last_login,
         "first": first,
-        "welcome_by": first + timedelta(hours=WELCOME_HOURS) if first else None,
+        "welcome_by": welcome_by,
+        "welcome_past": bool(welcome_by and welcome_by < (now or timezone.now())),
         "estimated": bool(milestone and milestone.first_sign_in_estimated),
         "claimed": milestone.first_claimed_at if milestone else None,
     }
