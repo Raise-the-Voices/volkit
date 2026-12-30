@@ -43,7 +43,7 @@ finish it.
 When all four are ticked, the dashboard opens. "Take the tour" in the top right walks through each card.
 
 In your first days the page has four cards: Getting started, Do this next, your certificates and the cases. The rest come when
-you finish your first task, or 14 days after your first sign-in. **Show all the cards**, under them, brings them now.
+you finish your first task, or 14 days after your first sign-in. **Show the other cards now**, under them, brings them now.
 
 ## Do this next
 

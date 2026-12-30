@@ -808,7 +808,7 @@ in 5 seconds, and the page is read again. The Django admin's pages do not load i
 A person in their first days sees the first cards of the home page, and the rest over time (`dashboard/newcomer.py`).
 The first cards are the ones `dashboards/home.json` marks `newcomer`: Getting started, "Do this next", the certificates and the
 cases, the ones the first walk of the tour names. `newcomer_w` is a card's width while its neighbour in the row is still to come.
-Under them one line (`.dash-more`, `dashboard.html`) says how many cards are to come and when, with "Show all the cards".
+Under them one line (`.dash-more`, `dashboard.html`) says how many cards are to come and when, with "Show the other cards now".
 The server decides at each opening, so a task finished now brings them at the next one, and the line says so.
 
 A person is new while all of these hold: a real volunteer's account (not staff), a first sign-in less than `NEW_DAYS` (14) ago, no

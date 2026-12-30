@@ -25,7 +25,7 @@
   <form class="dash-more" method="post" action="{% url 'show-all-cards' %}">
     {% csrf_token %}
     <p class="dash-more-text">These are the first cards. {{ cards_to_come }} more come the next time you open this page after you finish a task, or {{ newcomer_days }} days after your first sign-in.</p>
-    <button class="dash-more-btn" type="submit">Show all the cards</button>
+    <button class="dash-more-btn" type="submit">Show the other cards now</button>
   </form>
   {% endif %}
   <div class="dash-boot" aria-hidden="true">

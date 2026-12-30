@@ -349,7 +349,7 @@ def test_a_new_person_sees_the_first_cards_and_then_all_of_them_on_a_press(open_
     page = open_as("v", width=width, before=new)
     cards = page.locator(".card[data-card]")
     expect(cards).to_have_count(4)
-    more = page.get_by_role("button", name="Show all the cards")
+    more = page.get_by_role("button", name="Show the other cards now")
     # The line stands under the last card, inside the page.
     last = page.locator("[data-card='cases']").bounding_box()
     assert more.bounding_box()["y"] >= last["y"] + last["height"]

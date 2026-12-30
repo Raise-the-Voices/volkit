@@ -15,7 +15,7 @@ from dashboard.models import BoardClaim, DashLayout, OnboardingState, Task, Task
 
 HOME = load_dashboard("home")
 FIRST = [c["id"] for c in HOME["cards"] if c.get("newcomer")]
-MORE = "Show all the cards"
+MORE = "Show the other cards now"
 
 
 def signed_in(user, days_ago=0, **over):

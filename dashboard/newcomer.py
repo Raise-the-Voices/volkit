@@ -57,7 +57,7 @@ def first_cards(spec, user, dashboard) -> tuple[dict, int]:
 
 
 def show_all(request):
-    """The person's own press on "Show all the cards". The first time is kept."""
+    """The person's own press on "Show the other cards now". The first time is kept."""
     if not request.user.is_authenticated:
         return redirect_to_login("/", "/auth/login/")
     if request.method != "POST":
