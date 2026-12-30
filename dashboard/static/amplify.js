@@ -107,8 +107,15 @@
     });
   }
 
-  // What the form holds, in the shape the checker wants.
-  function readForm(form) {
+  // The words of a list, typed with commas between them. A list nobody touched goes back as it
+  // was: one of its own words may hold a comma, and splitting it would make two of it.
+  function listed(text, kept) {
+    if (kept && text === kept.join(', ')) return kept.slice();
+    return text.split(',').map(function (word) { return word.trim(); }).filter(Boolean);
+  }
+
+  // What the form holds, in the shape the checker wants. `post` is the one being changed.
+  function readForm(form, post) {
     var field = function (name) {
       return form.querySelector('[name="' + name + '"]');
     };
@@ -116,13 +123,12 @@
       var input = field(name);
       return input ? input.value : '';
     };
-    var facts = text('facts').split(',').map(function (fact) { return fact.trim(); }).filter(Boolean);
     return {
       author: text('author'),
       initials: text('initials'),
       handle: text('handle'),
       summary: text('summary'),
-      facts: facts,
+      facts: listed(text('facts'), post && post.facts),
       source_url: text('source_url'),
     };
   }
@@ -794,7 +800,7 @@
       if (this.saving === turn) return;
       this.saving = turn;
       var done = function () { if (host.saving === turn) host.saving = 0; };
-      var values = readForm(this.form);
+      var values = readForm(this.form, editing);
       this.clearErrors();
       this.schema().then(function (schema) {
         // Closed while the rules were coming: nothing is sent, and the card says so.

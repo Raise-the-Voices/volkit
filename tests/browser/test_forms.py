@@ -236,3 +236,22 @@ def test_a_press_before_the_page_is_ready_is_kept(new_page):
     until(page, lambda: len(kits) == 2)
     kits[1].continue_()
     expect(page.get_by_text("The task is yours.")).to_be_visible()
+
+
+def test_a_list_nobody_touched_goes_back_as_it_was(open_as):
+    """A word with a comma in it, made in the admin or the API, is one word after a save too."""
+    task = Task.objects.create(title="One", description="d", tags=["Khartoum, Sudan", "writing"],
+                               due_on=timezone.localdate() + timedelta(days=5))
+    post = ShareablePost.objects.create(author="Raise the Voices", summary="One",
+                                        facts=["disappeared, Khartoum", "41 days"])
+    page = open_as("e", staff=True)
+    for name, words in [("task", "Two"), ("post", "Two")]:
+        form = FORMS[name]
+        edit_buttons(page, form).first.click()
+        page.locator(form["field"]).fill(words)
+        page.locator(form["save"]).click()
+        expect(page.locator(form["dialog"])).to_be_hidden()
+    task.refresh_from_db()
+    post.refresh_from_db()
+    assert (task.title, task.tags) == ("Two", ["Khartoum, Sudan", "writing"])
+    assert (post.summary, post.facts) == ("Two", ["disappeared, Khartoum", "41 days"])

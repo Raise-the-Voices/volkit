@@ -184,7 +184,7 @@ export class TaskEditor {
     if (this.saving === turn) return;
     this.saving = turn;
     var done = function () { if (self.saving === turn) self.saving = 0; };
-    var values = readForm(this.form);
+    var values = readForm(this.form, editing);
     clearErrors(this.form);
     this.schema().then(function (schema) {
       // Closed while the rules were coming: nothing is sent, and the card says so.
