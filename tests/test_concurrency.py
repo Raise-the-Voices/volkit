@@ -15,6 +15,7 @@ from django.test import Client, override_settings
 from django.utils import timezone
 
 from conftest import EMBED
+from dashboard.event_steps import create_event_steps
 from dashboard.models import BoardClaim, CompanyAsk, Event, OnboardingState, ShareablePost, Task, TaskClaim
 from dashboard.onboarding import onboarding_list
 
@@ -168,3 +169,10 @@ def test_the_places_never_go_below_a_claim_of_the_same_moment():
                         editor, "put", url, {**body, "capacity": 1})
     row.refresh_from_db()
     assert got == 400 and row.capacity == 2
+
+
+def test_an_event_deleted_while_its_steps_are_made_takes_them_off():
+    row, url, _ = a_row("event")
+    got = while_writing(row, lambda: create_event_steps(row), people(1, is_staff=True)[0], "delete", url)
+    assert got == 204 and not Event.objects.exists()
+    assert set(Task.objects.values_list("active", "event")) == {(False, None)}
