@@ -18,6 +18,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from . import event_steps
+from .inputs import limit_of
 from .models import Event, Task, TaskClaim
 from .security import IsEditor
 
@@ -29,14 +30,6 @@ MAX_LIMIT = 20
 # What an editor reads when the start is already past. The form's rule
 # (static/events/schema.mjs) says the same words.
 PAST_START = "Pick a start in the future. Past events are not shown on the card."
-
-
-def limit_of(request):
-    """How many events to give: what was asked for, held to the limits."""
-    try:
-        return max(1, min(int(request.GET.get("limit", DEFAULT_LIMIT)), MAX_LIMIT))
-    except ValueError:
-        return DEFAULT_LIMIT
 
 
 def from_today():
@@ -129,7 +122,7 @@ class EventListView(APIView):
         return super().get_permissions()
 
     def get(self, request):
-        events = upcoming(limit_of(request))
+        events = upcoming(limit_of(request, DEFAULT_LIMIT, MAX_LIMIT))
         steps = steps_of(events, request.user)
         made = made_steps(events)
         lacking = makeable(events)

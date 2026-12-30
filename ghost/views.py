@@ -10,18 +10,12 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from dashboard.inputs import limit_of
 from dashboard.session import email_verified
 
 from . import client
 
 log = logging.getLogger(__name__)
-
-
-def limit_of(request, default, most):
-    try:
-        return max(1, min(int(request.GET.get("limit", default)), most))
-    except ValueError:
-        return default
 
 
 def down():

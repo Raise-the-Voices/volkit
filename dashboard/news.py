@@ -23,6 +23,8 @@ from rest_framework.views import APIView
 
 from ghost import client
 
+from .inputs import limit_of
+
 log = logging.getLogger(__name__)
 
 # The most posts one list holds.
@@ -30,14 +32,6 @@ DEFAULT_LIMIT = 10
 MAX_LIMIT = 50
 
 KIND_POST = "post"
-
-
-def limit_of(request, default=DEFAULT_LIMIT, most=MAX_LIMIT):
-    """How many posts to give: what was asked for, held to the limits."""
-    try:
-        return max(1, min(int(request.GET.get("limit", default)), most))
-    except ValueError:
-        return default
 
 
 def web_url(url):
@@ -74,7 +68,7 @@ class NewsView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
-        limit = limit_of(request)
+        limit = limit_of(request, DEFAULT_LIMIT, MAX_LIMIT)
         try:
             posts = client.team_posts(limit)
         except (OSError, ValueError, KeyError):
