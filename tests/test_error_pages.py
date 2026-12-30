@@ -6,8 +6,10 @@ from pathlib import Path
 
 import pytest
 from django.contrib.staticfiles import finders
+from django.test import Client
 
 from dashboard.errors import server_error
+from dashboard.models import DeletionRequest
 
 BACK = '<a class="people-back" href="/">&larr; Back to the home page</a>'
 
@@ -62,6 +64,19 @@ def test_a_failure_under_api_keeps_its_short_answer(client, person, monkeypatch)
     got = client.get("/api/tasks/")
     assert got.status_code == 500
     assert "<h1>Server Error (500)</h1>" in got.content.decode()
+
+
+def test_a_form_with_an_old_token_gets_the_sites_own_page(person):
+    """The page was open while the person signed in again: its form carries another token."""
+    browser = Client(enforce_csrf_checks=True)
+    browser.force_login(person)
+    got = browser.post("/me/data/", {"action": "request", "confirm": "on", "typed": "secret words"})
+    html = got.content.decode()
+    assert got.status_code == 403
+    assert "<site-nav" in html and 'class="site-footer' in html
+    assert "This was not sent</h1>" in html and "Nothing was saved or changed." in html
+    assert "CSRF" not in html and "secret words" not in html
+    assert not DeletionRequest.objects.exists()
 
 
 def test_the_failure_page_needs_no_database_and_no_static_manifest(rf, settings):

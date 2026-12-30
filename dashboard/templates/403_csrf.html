@@ -1,0 +1,17 @@
+{% extends "dashboard/base.html" %}
+{% comment %}
+A form that was refused because its token is not this session's: the page was open while the
+person signed in again in another tab, or the browser keeps no cookies. Django renders this
+with the request and nothing else. Nothing was saved, and going back is what still holds what
+they typed, so the page says both.
+{% endcomment %}
+{% block title %}Not sent · {{ site_name }}{% endblock %}
+{% block content %}
+<section class="card people-page">
+  <a class="people-back" href="/">&larr; Back to the dashboard</a>
+  <h1 class="people-title">This was not sent</h1>
+  <p class="people-lede">Nothing was saved or changed. The page was open for a long time, or you signed in again in another tab.</p>
+  <p class="people-lede">Go back in your browser and copy what you typed, if you need it. Then reload that page and send it again.</p>
+  <p class="people-lede">If it happens every time, allow cookies for this site.</p>
+</section>
+{% endblock %}
