@@ -45,7 +45,8 @@ volkit-cases { display: grid; gap: var(--theme-space-8); align-content: start; }
 .cases-dot-urgent { background: var(--theme-cases-urgent); }
 .cases-dot-warn { background: var(--theme-cases-warn); }
 .cases-dot-none { background: var(--theme-cases-rail); }
-.cases-name { font: var(--theme-weight-bold) var(--theme-size-row)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink); text-decoration: none; overflow-wrap: anywhere; }
+/* An Arabic name reads from the right, and still starts beside its dot. */
+.cases-name { font: var(--theme-weight-bold) var(--theme-size-row)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink); text-decoration: none; overflow-wrap: anywhere; justify-self: start; }
 .cases-name:hover { color: var(--theme-accent-deep); text-decoration: underline; }
 .cases-name:focus-visible { outline: var(--theme-focus-ring) solid var(--theme-accent); outline-offset: var(--theme-space-2); }
 /* The name and the status are the two parts that come from the cases app and

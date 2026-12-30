@@ -8,7 +8,8 @@
 volkit-team-articles ul, volkit-my-articles ul { list-style: none; margin: 0; padding: 0; }
 volkit-team-articles li, volkit-my-articles li { display: flex; align-items: baseline; gap: var(--theme-space-10, 10px); padding: var(--theme-space-9, 9px) 0; border-bottom: var(--theme-hairline, 1px) solid var(--theme-border-strong, #ddd5e4); }
 volkit-team-articles li:last-child, volkit-my-articles li:last-child { border-bottom: none; }
-volkit-team-articles li a, volkit-my-articles li a { color: var(--theme-ink, #21172b); text-decoration: none; }
+/* a post's title is its writer's: a long word breaks in the row, and it reads in its own direction */
+volkit-team-articles li a, volkit-my-articles li a { color: var(--theme-ink, #21172b); text-decoration: none; overflow-wrap: anywhere; unicode-bidi: plaintext; }
 volkit-team-articles li a:hover, volkit-my-articles li a:hover { text-decoration: underline; }
 /* the time, the status: the same row, pushed to the right */
 volkit-team-articles li > :last-child, volkit-my-articles li > :last-child { margin-inline-start: auto; }

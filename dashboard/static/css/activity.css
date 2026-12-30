@@ -55,7 +55,7 @@
 /* The words of an entry: what it was, and the detail that goes with it. One
    run of text, so a long title wraps and the detail follows it on the same
    line, the way the mock reads it. */
-.act-text { min-width: 0; }
+.act-text { min-width: 0; overflow-wrap: anywhere; }
 .act-title { font: var(--theme-size-row)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink); text-decoration: none; }
 a.act-title:hover { text-decoration: underline; }
 .act-detail { font: var(--theme-size-control)/var(--theme-leading) var(--theme-font-body); color: var(--theme-muted); }

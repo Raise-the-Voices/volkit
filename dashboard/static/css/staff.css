@@ -33,7 +33,8 @@
 .numbers-people { display: grid; gap: var(--theme-space-12); padding-top: var(--theme-space-16); border-top: var(--theme-hairline) solid var(--theme-border-strong); }
 .numbers-people > * { margin: 0; }
 .numbers-person > * { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
-.numbers-person .dones-who { width: 100%; }
+/* A name on a line of its own starts where its row does, an Arabic one too. */
+.numbers-person .dones-who { width: 100%; text-align: left; }
 .numbers-email { color: var(--theme-accent-deep); font: var(--theme-size-row)/var(--theme-leading) var(--theme-font-body); }
 .creq-row { align-items: flex-start; }
 .creq-cert { font: var(--theme-size-row)/var(--theme-leading) var(--theme-font-body); color: var(--theme-ink); }

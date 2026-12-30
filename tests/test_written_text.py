@@ -1,5 +1,5 @@
 """The fields a person writes words in. How the written text looks on the page is in
-tests/browser/test_written_text.py."""
+tests/browser/test_text_direction.py."""
 
 import re
 from pathlib import Path
